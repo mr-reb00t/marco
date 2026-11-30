@@ -120,7 +120,7 @@ const highlights = new Highlights($('#highlights'), { shown: () => ctx.cfg.scree
 const weather = new Weather($('#weather'));
 // touch (#51): a move by touch draws the grid again as the screen always does
 const calendar = new MonthCalendar($('#calendar'), { redraw: () => renderCalendar(current()) });
-const agenda = new Agenda($('#agenda'), {}); // days: calendar.agendaDays
+const agenda = new Agenda($('#agenda'), { nav: true, redraw: () => renderCalendar(current()) }); // days: calendar.agendaDays
 const sideAgenda = new Agenda($('#side-agenda'), { days: 3, compact: true, maxPerDay: 4, legend: false });
 const news = new News($('#news'));
 const photoMeta = $('.photo-meta');

@@ -306,7 +306,7 @@ export function DisplaysSection({ saved, go }: SectionProps) {
         </div>
       ) : list.length === 0 ? (
         <Card>
-          <Empty icon="monitor" title={t('Ninguna pantalla conectada')}>
+          <Empty icon="monitor" title={t('Ningún dispositivo conectado')}>
             {saved.security?.displayAccess === 'open' ? (
               <>
                 {t('Abre')} <code>{absUrl(screenHref(saved, filter || saved.defaultScreen, links))}</code> {t('en el dispositivo y aparecerá aquí.')}

@@ -329,7 +329,7 @@ function onZoneUp(e: PointerEvent): void {
 
 // ------------------------------------------------------------------------------------------------ pressed look
 /** What shows it was touched: event chips, days, rows of the tap zones, the header buttons and the sheet's buttons. */
-const PRESSABLE = '.cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
+const PRESSABLE = '.cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
 let pressed: HTMLElement | null = null;
 let pressedAt = 0;
 

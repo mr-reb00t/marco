@@ -18,6 +18,7 @@ import { DA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DA_SINGULAR_VCARD, DA_VCARD } from './i18n-dict-vcard';
 import { DA_MEALIE } from './i18n-dict-mealie';
 import { DA_TOUCH } from './i18n-dict-touch';
+import { DA_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
 export const DA: Record<string, string> = {
@@ -37,6 +38,7 @@ export const DA: Record<string, string> = {
   ...DA_VCARD,
   ...DA_MEALIE,
   ...DA_TOUCH,
+  ...DA_CHORES,
   '(ninguno)': '(ingen)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Du bruger den første adgangskode. Skift den: indtil da godtages den kun fra dit lokale netværk.',
   'Sesiones': 'Sessioner',
@@ -738,8 +740,8 @@ export const DA: Record<string, string> = {
   'Nada que mostrar': 'Intet at vise',
   'Navegador': 'Browser',
   'Navidad': 'Jul',
-  'Ninguna pantalla conectada': 'Ingen skærm forbundet',
-  'Ninguna pantalla conectada ahora mismo.': 'Ingen skærm er forbundet lige nu.',
+  'Ningún dispositivo conectado': 'Ingen enhed forbundet',
+  'Ningún dispositivo conectado ahora mismo.': 'Ingen enhed er forbundet lige nu.',
   'Ninguno marcado: el mismo día de la semana que la fecha de inicio ({day}).': 'Ingen valgt: samme ugedag som startdatoen ({day}).',
   'Ninguno marcado: todos los días': 'Ingen valgt: hver dag',
   'Ningún token todavía': 'Ingen tokens endnu',
@@ -1810,7 +1812,7 @@ export const DA: Record<string, string> = {
   'Carruseles': 'Karruseller',
   'carrusel': 'karrusel',
   'Carruseles (varias pantallas en bucle)': 'Karruseller (flere skærme på skift)',
-  'Muestra varias pantallas en bucle en el mismo televisor, cada una el tiempo que elijas. Todas las teles con el mismo carrusel cambian a la vez.': 'Viser flere skærme på skift på ét tv, hver så længe du vil. Alle tv\'er på samme karrusel skifter i samme øjeblik.',
+  'Muestra varias pantallas en bucle en un dispositivo conectado, cada una el tiempo que elijas. Todos los dispositivos conectados con el mismo carrusel cambian a la vez.': 'Viser flere skærme på skift på én forbundet enhed, hver så længe du vil. Alle forbundne enheder på samme karrusel skifter i samme øjeblik.',
   'Nuevo carrusel': 'Ny karrusel',
   'Crear carrusel': 'Opret karrusel',
   'Por ejemplo: Cocina en bucle': 'For eksempel: Køkkenkarrusel',
@@ -1823,8 +1825,8 @@ export const DA: Record<string, string> = {
   'De noche se queda en una pantalla': 'Om natten bliver den på én skærm',
   '(pantalla borrada)': '(slettet skærm)',
   'Eliminar el carrusel “{name}”': 'Slet karrusellen “{name}”',
-  'Sus pantallas no se tocan. Las teles emparejadas con él se desconectan y su enlace privado deja de funcionar.': 'Dens skærme forbliver, som de er. Tv\'er, der er parret med den, bliver koblet fra, og dens private link holder op med at virke.',
-  'Las teles emparejadas con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Tv\'er, der er parret med denne skærm, bliver koblet fra, og dens private link holder op med at virke.',
+  'Sus pantallas no se tocan. Los dispositivos emparejados con él se desconectan y su enlace privado deja de funcionar.': 'Dens skærme forbliver, som de er. Enheder, der er parret med den, bliver koblet fra, og dens private link holder op med at virke.',
+  'Los dispositivos emparejados con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Enheder, der er parret med denne skærm, bliver koblet fra, og dens private link holder op med at virke.',
   'Máximo {n} carruseles': 'Højst {n} karruseller',
   'Ningún carrusel todavía': 'Ingen karruseller endnu',
   'Para un carrusel necesitas al menos dos pantallas.': 'En karrusel skal have mindst to skærme.',
@@ -1886,7 +1888,7 @@ export const DA: Record<string, string> = {
   'Duración de la animación': 'Animationens længde',
   'Rápida': 'Hurtig',
   'Lenta': 'Langsom',
-  'Cada cambio usa otra; todas las teles del carrusel eligen la misma.': 'Hvert skift bruger en anden animation; alle tv\'er på karrusellen vælger den samme.',
+  'Cada cambio usa otra; todos los dispositivos del carrusel eligen la misma.': 'Hvert skift bruger en anden animation; alle enheder på karrusellen vælger den samme.',
   'Necesita WebGL; sin él, fundido.': 'Kræver WebGL; uden det bruges en toning.',
   'En una Raspberry Pi o con «Reducir movimiento» siempre es un fundido corto.': 'På en Raspberry Pi eller med “Reducer bevægelse” er det altid en kort toning.',
   'Immich': 'Immich',

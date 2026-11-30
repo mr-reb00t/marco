@@ -2358,6 +2358,9 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cal-away .num.out { opacity: 0.4; }
 .cal-away .cell.out { background: color-mix(in srgb, currentColor 3%, transparent); }
 .lite .cal-nav button, html.low-power .cal-nav button { transition: none; }
+/* the agenda moved by touch: the buttons over the day blocks, across the columns */
+.agenda .ag-nav { column-span: all; margin: 0 0 1.8rem; padding: 0 0.4rem; }
+.agenda.cal-loading .ag-day { opacity: 0.55; }
 
 /* the sheet: one event, or the events of a day; large text, read from across the room */
 #cal-sheet {

@@ -86,6 +86,13 @@ test('moving: a month grid moves by month with rows for the whole month, a span 
   assert.equal(navAllowed('2026-11-26', -12, month), false);
   assert.equal(navAllowed('2026-11-26', 23, month), true);
   assert.equal(navAllowed('2026-11-26', 24, month), false);
+  // the agenda: a week at a time, as far as the grids
+  assert.equal(core.agendaStart('2026-11-26', 1), '2026-12-03');
+  assert.equal(core.agendaStart('2026-11-26', -2), '2026-11-12');
+  assert.equal(core.agendaAllowed('2026-11-26', -52, 14), true);
+  assert.equal(core.agendaAllowed('2026-11-26', -53, 14), false);
+  assert.equal(core.agendaAllowed('2026-11-26', 102, 14), true);
+  assert.equal(core.agendaAllowed('2026-11-26', 103, 14), false);
 });
 
 test('headings of a moved grid: the month, or the days and the year', () => {
@@ -210,6 +217,7 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
       timed('l_b4', 'Cuatro', busyDay(), '14:00', '15:00'),
       { id: 'l_prev', title: 'Antes', allDay: true, date: prevDay(), endDate: prevDay() },
       { id: 'l_far', title: 'Excursión', allDay: true, date: farDay(), endDate: farDay() },
+      timed('l_week', 'Piscina', addDays(today, 8), '17:00', '18:00'),
     ];
     const tmr = addDays(today, 1);
     c.birthdays.items = [{ id: 'b_ana', name: 'Ana', month: +tmr.slice(5, 7), day: +tmr.slice(8, 10), year: +tmr.slice(0, 4) - 36, emoji: '' }];
@@ -426,7 +434,7 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
   });
   // ---------------------------------------------------------------- phase 2: the lists
 
-  const MARKED = `document.querySelectorAll('.tap-zone, [data-tcd], #agenda [data-eid], #agenda [data-tday], #view [data-eid], #view [data-tday], #highlights [data-eid], #countdowns [data-tcd]').length`;
+  const MARKED = `document.querySelectorAll('.tap-zone, [data-tcd], #agenda [data-eid], #agenda [data-tday], #view [data-eid], #view [data-tday], #highlights [data-eid], #countdowns [data-tcd], #agenda .ag-nav').length`;
 
   test('touch off: the agenda, Today, the pills and the countdowns mark nothing and open nothing', async () => {
     for (const preset of ['agenda', 'today', 'bigCalendar']) {
@@ -472,6 +480,42 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
       await tap(p, '#cal-sheet .cs-row', 'Cena');
       assert.equal((await p.eval(SHEET)).back, true);
       await tap(p, '#cal-sheet .cs-close');
+      assert.deepEqual(p.errors().map((e) => JSON.stringify(e.params).slice(0, 200)).filter((e) => !/vite/i.test(e)), []);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('agenda: previous, next and Today move it a week at a time and read the days it needs; idle returns to today', async () => {
+    const p = await browser.page(`${web.url}/?screen=living-room&lite=1&preset=agenda&touchIdle=2500`);
+    const FIRST = `document.querySelector('#agenda .ag-day .ag-date')?.dataset.tday`;
+    try {
+      assert.ok(await until(p, `[...document.querySelectorAll('#agenda .ag-ev')].some((e) => e.textContent.includes('Cena'))`));
+      assert.equal(await p.eval(FIRST), today);
+      assert.equal(await p.eval(`document.querySelectorAll('#agenda .ag-nav [data-nav]').length`), 3);
+      await tap(p, '#agenda .ag-nav [data-nav="1"]');
+      const next = addDays(today, 7);
+      assert.ok(await until(p, `${FIRST} === ${JSON.stringify(next)} && !document.querySelector('#agenda.cal-loading')`));
+      assert.equal(await p.eval(`[...document.querySelectorAll('#agenda .ag-ev')].some((e) => e.textContent.includes('Cena'))`), false);
+      assert.equal(await p.eval(`document.querySelector('#agenda .ag-nav .cal-today').classList.contains('is-away')`), true);
+      // the first day of a moved agenda says its date, not "Today"
+      assert.equal(await p.eval(`document.querySelector('#agenda .ag-day .ag-date span')`), null);
+      assert.ok((await p.eval(RANGES)).some((r) => r.startsWith(`${next}/`)), 'the days of the moved agenda were read');
+      // its events open as on today's agenda
+      await tap(p, '#agenda .ag-ev[data-eid]', 'Piscina');
+      assert.match((await until(p, SHEET)).text, /Piscina/);
+      await tap(p, '#cal-sheet .cs-close');
+      // back two weeks: the week before today
+      await tap(p, '#agenda .ag-nav [data-nav="-1"]');
+      await tap(p, '#agenda .ag-nav [data-nav="-1"]');
+      assert.ok(await until(p, `${FIRST} === ${JSON.stringify(addDays(today, -7))}`));
+      await tap(p, '#agenda .ag-nav [data-nav="0"]');
+      assert.ok(await until(p, `${FIRST} === ${JSON.stringify(today)}`));
+      assert.equal(await p.eval(`document.querySelector('#agenda .ag-nav .cal-today').classList.contains('is-away')`), false);
+      // moved and left alone: back on today by itself
+      await tap(p, '#agenda .ag-nav [data-nav="1"]');
+      assert.ok(await until(p, `${FIRST} === ${JSON.stringify(next)}`));
+      assert.ok(await until(p, `${FIRST} === ${JSON.stringify(today)}`, 8000), 'idle returns to today');
       assert.deepEqual(p.errors().map((e) => JSON.stringify(e.params).slice(0, 200)).filter((e) => !/vite/i.test(e)), []);
     } finally {
       await p.close();

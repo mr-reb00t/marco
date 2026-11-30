@@ -77,6 +77,21 @@ export function navRange(g: NavGrid): [string, string] {
   return [g.start, addDays(g.start, g.weeks * 7 + 1)];
 }
 
+/** The agenda (the Agenda layout) moves a week at a time. */
+export const AGENDA_STEP_DAYS = 7;
+
+/** The first day of the agenda `off` steps away from today (0 = today). */
+export function agendaStart(today: string, off: number): string {
+  return addDays(today, off * AGENDA_STEP_DAYS);
+}
+
+/** The agenda `off` steps away, showing up to `horizon` days, stays inside what the server can answer. */
+export function agendaAllowed(today: string, off: number, horizon: number): boolean {
+  if (!off) return true;
+  const start = agendaStart(today, off);
+  return diffDays(today, start) >= -NAV_BACK_DAYS && diffDays(today, addDays(start, horizon)) <= NAV_AHEAD_DAYS;
+}
+
 const escH = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 

@@ -18,6 +18,7 @@ import { DE_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DE_SINGULAR_VCARD, DE_VCARD } from './i18n-dict-vcard';
 import { DE_MEALIE } from './i18n-dict-mealie';
 import { DE_TOUCH } from './i18n-dict-touch';
+import { DE_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
 export const DE: Record<string, string> = {
@@ -37,6 +38,7 @@ export const DE: Record<string, string> = {
   ...DE_VCARD,
   ...DE_MEALIE,
   ...DE_TOUCH,
+  ...DE_CHORES,
   '(ninguno)': '(keine)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Du verwendest noch das Startpasswort. Ändere es: bis dahin wird es nur im lokalen Netzwerk akzeptiert.',
   'Sesiones': 'Sitzungen',
@@ -738,8 +740,8 @@ export const DE: Record<string, string> = {
   'Nada que mostrar': 'Nichts anzuzeigen',
   'Navegador': 'Browser',
   'Navidad': 'Weihnachten',
-  'Ninguna pantalla conectada': 'Kein Bildschirm verbunden',
-  'Ninguna pantalla conectada ahora mismo.': 'Gerade ist kein Bildschirm verbunden.',
+  'Ningún dispositivo conectado': 'Kein Gerät verbunden',
+  'Ningún dispositivo conectado ahora mismo.': 'Gerade ist kein Gerät verbunden.',
   'Ninguno marcado: el mismo día de la semana que la fecha de inicio ({day}).': 'Keiner ausgewählt: derselbe Wochentag wie das Startdatum ({day}).',
   'Ninguno marcado: todos los días': 'Keiner ausgewählt: jeden Tag',
   'Ningún token todavía': 'Noch keine Tokens',
@@ -1810,7 +1812,7 @@ export const DE: Record<string, string> = {
   'Carruseles': 'Karussells',
   'carrusel': 'Karussell',
   'Carruseles (varias pantallas en bucle)': 'Karussells (mehrere Bildschirme im Wechsel)',
-  'Muestra varias pantallas en bucle en el mismo televisor, cada una el tiempo que elijas. Todas las teles con el mismo carrusel cambian a la vez.': 'Zeigt mehrere Bildschirme im Wechsel auf demselben Fernseher, jeden so lange, wie du willst. Alle Fernseher mit demselben Karussell wechseln gleichzeitig.',
+  'Muestra varias pantallas en bucle en un dispositivo conectado, cada una el tiempo que elijas. Todos los dispositivos conectados con el mismo carrusel cambian a la vez.': 'Zeigt mehrere Bildschirme im Wechsel auf einem verbundenen Gerät, jeden so lange, wie du willst. Alle verbundenen Geräte mit demselben Karussell wechseln gleichzeitig.',
   'Nuevo carrusel': 'Neues Karussell',
   'Crear carrusel': 'Karussell erstellen',
   'Por ejemplo: Cocina en bucle': 'Zum Beispiel: Küche im Wechsel',
@@ -1823,8 +1825,8 @@ export const DE: Record<string, string> = {
   'De noche se queda en una pantalla': 'Nachts bleibt es auf einem Bildschirm',
   '(pantalla borrada)': '(gelöschter Bildschirm)',
   'Eliminar el carrusel “{name}”': 'Karussell „{name}“ löschen',
-  'Sus pantallas no se tocan. Las teles emparejadas con él se desconectan y su enlace privado deja de funcionar.': 'Seine Bildschirme bleiben unverändert. Fernseher, die damit gekoppelt sind, werden getrennt und sein privater Link funktioniert nicht mehr.',
-  'Las teles emparejadas con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Mit diesem Bildschirm gekoppelte Fernseher werden getrennt und sein privater Link funktioniert nicht mehr.',
+  'Sus pantallas no se tocan. Los dispositivos emparejados con él se desconectan y su enlace privado deja de funcionar.': 'Seine Bildschirme bleiben unverändert. Geräte, die damit gekoppelt sind, werden getrennt und sein privater Link funktioniert nicht mehr.',
+  'Los dispositivos emparejados con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Mit diesem Bildschirm gekoppelte Geräte werden getrennt und sein privater Link funktioniert nicht mehr.',
   'Máximo {n} carruseles': 'Höchstens {n} Karussells',
   'Ningún carrusel todavía': 'Noch keine Karussells',
   'Para un carrusel necesitas al menos dos pantallas.': 'Für ein Karussell brauchst du mindestens zwei Bildschirme.',
@@ -1886,7 +1888,7 @@ export const DE: Record<string, string> = {
   'Duración de la animación': 'Animationsdauer',
   'Rápida': 'Schnell',
   'Lenta': 'Langsam',
-  'Cada cambio usa otra; todas las teles del carrusel eligen la misma.': 'Jeder Wechsel nutzt eine andere; alle Fernseher im Karussell wählen dieselbe.',
+  'Cada cambio usa otra; todos los dispositivos del carrusel eligen la misma.': 'Jeder Wechsel nutzt eine andere; alle Geräte im Karussell wählen dieselbe.',
   'Necesita WebGL; sin él, fundido.': 'Braucht WebGL; ohne wird überblendet.',
   'En una Raspberry Pi o con «Reducir movimiento» siempre es un fundido corto.': 'Auf einem Raspberry Pi oder mit „Bewegung reduzieren“ ist es immer ein kurzes Überblenden.',
   'Immich': 'Immich',

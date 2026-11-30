@@ -197,7 +197,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
   const remove = async (c: Carousel) => {
     const ok = await confirmDialog({
       title: t('Eliminar el carrusel “{name}”', { name: c.name }),
-      body: <p>{t('Sus pantallas no se tocan. Las teles emparejadas con él se desconectan y su enlace privado deja de funcionar.')}</p>,
+      body: <p>{t('Sus pantallas no se tocan. Los dispositivos emparejados con él se desconectan y su enlace privado deja de funcionar.')}</p>,
       confirm: t('Eliminar'),
       danger: true,
     });
@@ -226,7 +226,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
       <PageHeader
         title={t('Carruseles')}
         scope="global"
-        desc={t('Muestra varias pantallas en bucle en el mismo televisor, cada una el tiempo que elijas. Todas las teles con el mismo carrusel cambian a la vez.')}
+        desc={t('Muestra varias pantallas en bucle en un dispositivo conectado, cada una el tiempo que elijas. Todos los dispositivos conectados con el mismo carrusel cambian a la vez.')}
       >
         <Button variant="primary" icon="plus" disabled={atLimit('carousels', items.length) || screens.length < 2} onClick={() => setCreating(true)}>
           {t('Nuevo carrusel')}
@@ -406,7 +406,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
                       label={t('Animación entre pantallas')}
                       hint={
                         c.transition === 'random'
-                          ? t('Cada cambio usa otra; todas las teles del carrusel eligen la misma.')
+                          ? t('Cada cambio usa otra; todos los dispositivos del carrusel eligen la misma.')
                           : c.transition === 'dissolve'
                             ? t('Necesita WebGL; sin él, fundido.')
                             : t('En una Raspberry Pi o con «Reducir movimiento» siempre es un fundido corto.')

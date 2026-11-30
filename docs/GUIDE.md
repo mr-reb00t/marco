@@ -147,6 +147,8 @@ calendar cards of a Custom screen), the agenda and the other lists of events res
 - **Change month:** the arrows next to the month name go to the previous or next month (in *Two weeks* and the week
   view, by two weeks or a week), and *Today* comes back. While the calendar shows another month, the month name is in
   the accent colour.
+- **Move the agenda:** on the *Agenda* layout, the arrows over the days move it a week back or ahead, and *Today*
+  comes back. *Today* is in the accent colour while the agenda shows other days.
 - **Lists open too:** tap an event in the agenda (the *Agenda* layout or view, the agenda next to the clock of *Left /
   right* and *Big time*), on the *Today* layout (the next event, the all-day chips and every block of the hour by hour
   line), in the *Per person* columns, on the *Board* and the next event of *Photo frame*, and it opens the same way. A
@@ -249,7 +251,8 @@ days* is not used (cards already stack up in each day).
   save. The crop happens in the browser and only a small square is sent; the server keeps it without its camera data
   (location, date, device).
 - **Routines:** what each person does and when (morning, afternoon, evening or any time), on which days and for how
-  many stars (0 to 20). *Add example routines* fills in a few to start with. Today's routines can be ticked here too.
+  many stars (0 to 20). *Add example routines* fills in a few to start with. The copy button on a routine gives other
+  people their own copy, with the same time of day, days and stars; each copy is changed and ticked on its own. Today's routines can be ticked here too.
 - **Rewards:** what the stars buy ("Pick Friday's film 🎬, 10 stars"), whether stars are shown at all and whether
   rewards can be redeemed from a phone. Each kid's balance, +1 / -1 or a custom adjustment with a note, and the
   history with *Undo*. Rewards are never redeemed on the TV.

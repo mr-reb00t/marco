@@ -295,6 +295,7 @@ const doneOn = (st: FamilyAdminState | null, date: string) =>
 function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam: FamilyStateApi }) {
   const f = full.family;
   const [only, setOnly] = useState('');
+  const [copying, setCopying] = useState<FamilyChore | null>(null);
   const wd = weekdayNames('narrow');
   const shown = f.members.filter((m) => !only || m.id === only);
   const atMax = f.chores.length >= MAX_CHORES;
@@ -313,6 +314,18 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
       for (const e of EXAMPLE_CHORES) {
         if (d.family.chores.length >= MAX_CHORES) break;
         d.family.chores.push({ id: uid('h'), memberId, title: t(e.title), emoji: e.emoji, days: [...e.days], slot: e.slot, points: 1, enabled: true });
+      }
+    });
+  /** Independent copies of a routine for other people (#53): each one is edited, ticked and earns stars on its own. */
+  const copyTo = (src: FamilyChore, memberIds: string[]) =>
+    setFull((d) => {
+      for (const memberId of memberIds) {
+        if (d.family.chores.length >= MAX_CHORES) break;
+        const copy: FamilyChore = { ...src, days: [...src.days], id: uid('h'), memberId };
+        // after that person's last routine, so it shows at the end of their list
+        let at = -1;
+        d.family.chores.forEach((h, i) => void (h.memberId === memberId && (at = i)));
+        d.family.chores.splice(at < 0 ? d.family.chores.length : at + 1, 0, copy);
       }
     });
   const move = (id: string, dir: -1 | 1) =>
@@ -422,6 +435,11 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
                             <Icon name="down" size={14} />
                           </button>
                         </div>
+                        {f.members.length > 1 && (
+                          <button type="button" class="icon-btn" disabled={atMax} aria-label={t('Copiar a otras personas')} title={t('Copiar a otras personas')} onClick={() => setCopying(h)}>
+                            <Icon name="copy" size={15} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           class="icon-btn icon-btn--danger"
@@ -441,7 +459,55 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
           </Card>
         );
       })}
+      {copying && (
+        <CopyRoutineDialog
+          chore={copying}
+          members={f.members.filter((m) => m.id !== copying.memberId)}
+          room={MAX_CHORES - f.chores.length}
+          onClose={() => setCopying(null)}
+          onCopy={(ids) => {
+            copyTo(copying, ids);
+            setCopying(null);
+            toast(t('Copiada. Cada copia se cambia por separado; guarda para que se vea en las pantallas.'));
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Pick who else gets a copy of a routine. */
+function CopyRoutineDialog({ chore, members, room, onClose, onCopy }: { chore: FamilyChore; members: FamilyMember[]; room: number; onClose: () => void; onCopy: (ids: string[]) => void }) {
+  const [sel, setSel] = useState<string[]>([]);
+  const over = sel.length > room;
+  const flip = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  return (
+    <Modal
+      title={t('Copiar “{title}”', { title: `${chore.emoji} ${chore.title || t('Sin nombre')}` })}
+      icon="copy"
+      size="sm"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t('Cancelar')}
+          </Button>
+          <Button variant="primary" disabled={!sel.length || over} onClick={() => onCopy(members.map((m) => m.id).filter((id) => sel.includes(id)))}>
+            {t('Copiar')}
+          </Button>
+        </>
+      }
+    >
+      <p class="muted">{t('Con el mismo horario, días y estrellas. Cada copia es independiente: luego puedes cambiarla sin tocar las demás.')}</p>
+      <div class="fam-filter">
+        {members.map((m) => (
+          <button type="button" class={`pill ${sel.includes(m.id) ? 'is-on' : ''}`} aria-pressed={sel.includes(m.id)} onClick={() => flip(m.id)}>
+            <Avatar m={m} size={20} /> {m.name || t('Sin nombre')}
+          </button>
+        ))}
+      </div>
+      {over && <Callout kind="warn">{t('Has llegado al máximo de 80 rutinas.')}</Callout>}
+    </Modal>
   );
 }
 

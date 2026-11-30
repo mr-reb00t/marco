@@ -18,6 +18,7 @@ import { NL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_TOUCH } from './i18n-dict-touch';
+import { NL_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
 export const NL: Record<string, string> = {
@@ -37,6 +38,7 @@ export const NL: Record<string, string> = {
   ...NL_VCARD,
   ...NL_MEALIE,
   ...NL_TOUCH,
+  ...NL_CHORES,
   '(ninguno)': '(geen)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Je gebruikt het startwachtwoord. Wijzig het: tot dan wordt het alleen vanuit je lokale netwerk geaccepteerd.',
   'Sesiones': 'Sessies',
@@ -738,8 +740,8 @@ export const NL: Record<string, string> = {
   'Nada que mostrar': 'Niets te tonen',
   'Navegador': 'Browser',
   'Navidad': 'Kerstmis',
-  'Ninguna pantalla conectada': 'Geen scherm verbonden',
-  'Ninguna pantalla conectada ahora mismo.': 'Er is nu geen scherm verbonden.',
+  'Ningún dispositivo conectado': 'Geen apparaat verbonden',
+  'Ningún dispositivo conectado ahora mismo.': 'Er is nu geen apparaat verbonden.',
   'Ninguno marcado: el mismo día de la semana que la fecha de inicio ({day}).': 'Niets aangevinkt: dezelfde weekdag als de startdatum ({day}).',
   'Ninguno marcado: todos los días': 'Niets aangevinkt: elke dag',
   'Ningún token todavía': 'Nog geen tokens',
@@ -1810,7 +1812,7 @@ export const NL: Record<string, string> = {
   'Carruseles': 'Carrousels',
   'carrusel': 'carrousel',
   'Carruseles (varias pantallas en bucle)': 'Carrousels (meerdere schermen achter elkaar)',
-  'Muestra varias pantallas en bucle en el mismo televisor, cada una el tiempo que elijas. Todas las teles con el mismo carrusel cambian a la vez.': 'Toont meerdere schermen achter elkaar op één tv, elk zo lang als je wilt. Alle tv\'s met dezelfde carrousel wisselen tegelijk.',
+  'Muestra varias pantallas en bucle en un dispositivo conectado, cada una el tiempo que elijas. Todos los dispositivos conectados con el mismo carrusel cambian a la vez.': 'Toont meerdere schermen achter elkaar op één verbonden apparaat, elk zo lang als je wilt. Alle verbonden apparaten met dezelfde carrousel wisselen tegelijk.',
   'Nuevo carrusel': 'Nieuwe carrousel',
   'Crear carrusel': 'Carrousel maken',
   'Por ejemplo: Cocina en bucle': 'Bijvoorbeeld: Keukencarrousel',
@@ -1823,8 +1825,8 @@ export const NL: Record<string, string> = {
   'De noche se queda en una pantalla': '\'s Nachts blijft hij op één scherm',
   '(pantalla borrada)': '(verwijderd scherm)',
   'Eliminar el carrusel “{name}”': 'Carrousel “{name}” verwijderen',
-  'Sus pantallas no se tocan. Las teles emparejadas con él se desconectan y su enlace privado deja de funcionar.': 'De schermen zelf blijven zoals ze zijn. Tv\'s die ermee gekoppeld zijn worden losgekoppeld en de privélink werkt niet meer.',
-  'Las teles emparejadas con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Tv\'s die met dit scherm gekoppeld zijn worden losgekoppeld en de privélink werkt niet meer.',
+  'Sus pantallas no se tocan. Los dispositivos emparejados con él se desconectan y su enlace privado deja de funcionar.': 'De schermen zelf blijven zoals ze zijn. Apparaten die ermee gekoppeld zijn worden losgekoppeld en de privélink werkt niet meer.',
+  'Los dispositivos emparejados con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Apparaten die met dit scherm gekoppeld zijn worden losgekoppeld en de privélink werkt niet meer.',
   'Máximo {n} carruseles': 'Maximaal {n} carrousels',
   'Ningún carrusel todavía': 'Nog geen carrousels',
   'Para un carrusel necesitas al menos dos pantallas.': 'Voor een carrousel heb je minstens twee schermen nodig.',
@@ -1886,7 +1888,7 @@ export const NL: Record<string, string> = {
   'Duración de la animación': 'Duur van de animatie',
   'Rápida': 'Snel',
   'Lenta': 'Langzaam',
-  'Cada cambio usa otra; todas las teles del carrusel eligen la misma.': 'Elke wissel gebruikt een andere; alle tv\'s van de carrousel kiezen dezelfde.',
+  'Cada cambio usa otra; todos los dispositivos del carrusel eligen la misma.': 'Elke wissel gebruikt een andere; alle apparaten van de carrousel kiezen dezelfde.',
   'Necesita WebGL; sin él, fundido.': 'Heeft WebGL nodig; anders vloeit het beeld over.',
   'En una Raspberry Pi o con «Reducir movimiento» siempre es un fundido corto.': 'Op een Raspberry Pi of met “Verminder beweging” vloeit het beeld altijd kort over.',
   'Immich': 'Immich',

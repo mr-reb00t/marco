@@ -87,7 +87,8 @@ test('agendaKeep: leading day blocks that fit, never cut, never fewer than the f
 
 test('the agenda view follows calendar.agendaDays; the compact side agenda keeps 3 days', () => {
   const main = read('web/display/main.ts');
-  assert.match(main, /new Agenda\(\$\('#agenda'\), \{\}\)/);
+  // no fixed days (calendar.agendaDays); with touch it moves by itself (nav)
+  assert.match(main, /new Agenda\(\$\('#agenda'\), \{ nav: true, redraw: [^}]*\}\)/);
   assert.match(main, /new Agenda\(\$\('#side-agenda'\), \{ days: 3, compact: true/);
   // the events fetched reach as far as the agenda looks
   assert.match(main, /agendaDays: cfg\.calendar\.agendaDays/);

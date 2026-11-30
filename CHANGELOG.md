@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.50.0] - 2026-11-30
+
+### Added
+- *Touch screen*, part 3 (#51): on the *Agenda* layout, arrows over the days move the agenda a week back or ahead and
+  *Today* comes back. The events of those days are read when needed, open like today's, and the agenda goes back to
+  today by itself after 2 minutes without a touch.
+- *Family* > *Routines* (#53): the copy button on a routine gives other people their own copy in one step, with the same
+  time of day, days and stars. Each copy is independent: change one later and the others stay as they are.
+
+### Changed
+- "TV" and "screen" in the admin now say "device" where they mean the thing that shows a screen (#54, #55): *Carousels*
+  says it shows screens in a loop on one connected device, the *Home* page and *Connected devices* say "No device
+  connected right now", and the delete dialogs speak of devices paired with the screen or carousel.
+
 ## [0.49.1] - 2026-11-26
 
 ### Fixed

@@ -11,6 +11,7 @@ import { PL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { PL_FEW_VCARD, PL_SINGULAR_VCARD, PL_VCARD } from './i18n-dict-vcard';
 import { PL_MEALIE } from './i18n-dict-mealie';
 import { PL_TOUCH } from './i18n-dict-touch';
+import { PL_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
 export const PL: Record<string, string> = {
@@ -22,6 +23,7 @@ export const PL: Record<string, string> = {
   ...PL_VCARD,
   ...PL_MEALIE,
   ...PL_TOUCH,
+  ...PL_CHORES,
   '(ninguno)': '(brak)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Używasz hasła początkowego. Zmień je: do tego czasu działa tylko z sieci lokalnej.',
   'Sesiones': 'Sesje',
@@ -721,8 +723,8 @@ export const PL: Record<string, string> = {
   'Nada que mostrar': 'Nic do pokazania',
   'Navegador': 'Przeglądarka',
   'Navidad': 'Boże Narodzenie',
-  'Ninguna pantalla conectada': 'Brak połączonych ekranów',
-  'Ninguna pantalla conectada ahora mismo.': 'W tej chwili nie ma połączonych ekranów.',
+  'Ningún dispositivo conectado': 'Brak połączonych urządzeń',
+  'Ningún dispositivo conectado ahora mismo.': 'W tej chwili nie ma połączonych urządzeń.',
   'Ninguno marcado: el mismo día de la semana que la fecha de inicio ({day}).': 'Nic nie zaznaczono: ten sam dzień tygodnia co data początku ({day}).',
   'Ninguno marcado: todos los días': 'Nic nie zaznaczono: codziennie',
   'Ningún token todavía': 'Nie ma jeszcze tokenów',
@@ -1782,7 +1784,7 @@ export const PL: Record<string, string> = {
   'Carruseles': 'Karuzele',
   'carrusel': 'karuzela',
   'Carruseles (varias pantallas en bucle)': 'Karuzele (kilka ekranów w pętli)',
-  'Muestra varias pantallas en bucle en el mismo televisor, cada una el tiempo que elijas. Todas las teles con el mismo carrusel cambian a la vez.': 'Pokazuje kilka ekranów w pętli na jednym telewizorze, każdy przez wybrany czas. Wszystkie telewizory z tą samą karuzelą zmieniają się jednocześnie.',
+  'Muestra varias pantallas en bucle en un dispositivo conectado, cada una el tiempo que elijas. Todos los dispositivos conectados con el mismo carrusel cambian a la vez.': 'Pokazuje kilka ekranów w pętli na jednym połączonym urządzeniu, każdy przez wybrany czas. Wszystkie połączone urządzenia z tą samą karuzelą zmieniają się jednocześnie.',
   'Nuevo carrusel': 'Nowa karuzela',
   'Crear carrusel': 'Utwórz karuzelę',
   'Por ejemplo: Cocina en bucle': 'Na przykład: Kuchnia w pętli',
@@ -1795,8 +1797,8 @@ export const PL: Record<string, string> = {
   'De noche se queda en una pantalla': 'W nocy zostaje na jednym ekranie',
   '(pantalla borrada)': '(usunięty ekran)',
   'Eliminar el carrusel “{name}”': 'Usuń karuzelę „{name}”',
-  'Sus pantallas no se tocan. Las teles emparejadas con él se desconectan y su enlace privado deja de funcionar.': 'Jej ekrany zostają bez zmian. Telewizory z nią sparowane zostaną rozłączone, a jej prywatny link przestanie działać.',
-  'Las teles emparejadas con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Telewizory sparowane z tym ekranem zostaną rozłączone, a jego prywatny link przestanie działać.',
+  'Sus pantallas no se tocan. Los dispositivos emparejados con él se desconectan y su enlace privado deja de funcionar.': 'Jej ekrany zostają bez zmian. Urządzenia z nią sparowane zostaną rozłączone, a jej prywatny link przestanie działać.',
+  'Los dispositivos emparejados con esta pantalla se desconectan y su enlace privado deja de funcionar.': 'Urządzenia sparowane z tym ekranem zostaną rozłączone, a jego prywatny link przestanie działać.',
   'Máximo {n} carruseles': 'Maksymalnie {n} karuzel',
   'Ningún carrusel todavía': 'Nie ma jeszcze karuzel',
   'Para un carrusel necesitas al menos dos pantallas.': 'Karuzela wymaga co najmniej dwóch ekranów.',
@@ -1858,7 +1860,7 @@ export const PL: Record<string, string> = {
   'Duración de la animación': 'Czas animacji',
   'Rápida': 'Szybka',
   'Lenta': 'Wolna',
-  'Cada cambio usa otra; todas las teles del carrusel eligen la misma.': 'Każda zmiana używa innej; wszystkie telewizory w karuzeli wybierają tę samą.',
+  'Cada cambio usa otra; todos los dispositivos del carrusel eligen la misma.': 'Każda zmiana używa innej; wszystkie urządzenia w karuzeli wybierają tę samą.',
   'Necesita WebGL; sin él, fundido.': 'Wymaga WebGL; bez niego przenikanie.',
   'En una Raspberry Pi o con «Reducir movimiento» siempre es un fundido corto.': 'Na Raspberry Pi lub przy „Ogranicz ruch” zawsze jest to krótkie przenikanie.',
   'Immich': 'Immich',
