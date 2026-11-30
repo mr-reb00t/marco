@@ -706,11 +706,51 @@ test('shared chores (#53): a TV ticks a turn and a grab only for the people it s
     assert.equal(familyState().completions[familyClock(store.getConfig()).today].h_dish.memberId, 'm_mateo');
     // the admin sees whose turn it is, and gives today's to Lucía (the stars move with it)
     const adm = await call('GET', '/api/admin/family', { cookie });
-    assert.deepEqual(adm.json.turns.h_dish, { turn: 'm_mateo', done: true, next: 'm_lucia' });
+    assert.deepEqual(adm.json.chores.h_dish, { open: false, turn: 'm_mateo', next: 'm_lucia' });
     const moved = await call('POST', '/api/admin/family/toggle', { cookie, body: { choreId: 'h_dish', done: true, memberId: 'm_lucia' } });
     assert.equal(moved.status, 200, moved.text);
-    assert.deepEqual(moved.json.state.turns.h_dish, { turn: 'm_lucia', done: true, next: 'm_mateo' });
+    assert.deepEqual(moved.json.state.chores.h_dish, { open: false, turn: 'm_lucia', next: 'm_mateo' });
     assert.equal(moved.json.state.points.m_lucia, 5);
     assert.equal(moved.json.state.points.m_mateo, 0);
   }, { mut: shared });
+});
+
+test('a parent\'s change (#53): skip, a turn to someone, ready again; admin only, bad actions refused', async () => {
+  const chores = (c) => {
+    c.family.chores.push(
+      { id: 'h_dish', kind: 'turns', memberIds: ['m_lucia', 'm_mateo'], memberId: 'm_mateo', title: 'Lavavajillas', emoji: '🍽️', points: 2 },
+      { id: 'h_trash', kind: 'solo', memberId: 'm_lucia', title: 'Basura', emoji: '🗑️', repeat: 'done', ready: 'parent', points: 1 },
+    );
+  };
+  await withServer(async ({ call, login, makeLink, phone }) => {
+    const anon = await call('POST', '/api/admin/family/chore', { body: { choreId: 'h_dish', action: 'skip' } });
+    assert.equal(anon.status, 401);
+    const cookie = await login();
+    const chore = (body) => call('POST', '/api/admin/family/chore', { cookie, body });
+    // Mateo's turn is skipped: no stars, Lucía's next
+    const skip = await chore({ choreId: 'h_dish', action: 'skip' });
+    assert.equal(skip.status, 200, skip.text);
+    assert.deepEqual(skip.json.state.chores.h_dish, { open: false, turn: 'm_mateo', next: 'm_lucia', skip: true });
+    assert.equal(skip.json.state.points.m_mateo, 0);
+    const un = await chore({ choreId: 'h_dish', action: 'unskip' });
+    assert.deepEqual(un.json.state.chores.h_dish, { open: true, turn: 'm_mateo', next: 'm_lucia' });
+    // today's turn to Lucía
+    const turn = await chore({ choreId: 'h_dish', action: 'turn', memberId: 'm_lucia' });
+    assert.equal(turn.json.state.chores.h_dish.turn, 'm_lucia');
+    assert.equal((await chore({ choreId: 'h_dish', action: 'turn', memberId: 'm_nobody' })).status, 400);
+    // the trash waits for a parent once it is done
+    const key = await makeLink(cookie);
+    const done = await call('POST', '/api/family/toggle', { headers: phone(key), body: { choreId: 'h_trash', done: true } });
+    assert.equal(done.status, 200, done.text);
+    assert.equal(done.json.state.chores.find((c) => c.id === 'h_trash').waiting, true);
+    const ready = await chore({ choreId: 'h_trash', action: 'ready' });
+    assert.equal(ready.json.state.chores.h_trash.open, true);
+    // bad input
+    for (const [body, status] of [
+      [{ choreId: 'h_dish', action: 'nap' }, 400], [{ choreId: 'h_dish' }, 400], [{ choreId: 'h_nope', action: 'skip' }, 404],
+      [{ choreId: 'h_dish', action: 'skip', date: '1999-01-01' }, 400], [{ choreId: 'h_trash', action: 'turn', memberId: 'm_lucia' }, 400],
+    ]) assert.equal((await chore(body)).status, status, JSON.stringify(body));
+    // the family page and the TVs have no such route
+    assert.equal((await call('POST', '/api/family/chore', { headers: phone(key), body: { choreId: 'h_dish', action: 'skip' } })).status, 404);
+  }, { mut: chores });
 });

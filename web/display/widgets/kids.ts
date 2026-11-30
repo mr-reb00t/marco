@@ -215,18 +215,23 @@ export class ChoreTaps {
 }
 
 /** An up for grabs chore (#53): who did it once done, a button that asks who when taps are on. */
-export function grabHtml(g: FamilyGrabView, f: FamilyDisplayState, o: { touch: boolean; pop: string; pill?: boolean }): string {
+export function grabHtml(g: FamilyGrabView, f: FamilyDisplayState, o: { touch: boolean; pop: string; pill?: boolean; own?: boolean }): string {
   const by = g.doneBy ? f.members.find((m) => m.id === g.doneBy) : null;
   const attrs = o.touch ? ` type="button" data-chore="${esc(g.id)}" data-grab="1" data-done="${g.done ? 1 : 0}" data-by="${esc(g.doneBy ?? '')}" data-who="${esc(g.memberIds.join(','))}"` : '';
   const tag = o.touch ? 'button' : 'div';
   const pts = f.showPoints && g.points > 0 && !o.pill ? `<span class="k-pts">+${g.points}⭐</span>` : '';
-  const doneBy = g.done ? `<span class="k-by">${esc(by ? ctx.t('kidsDoneBy', { name: by.name }) : '')}</span>` : '';
+  // in the card of who did it, the name goes without saying; when it comes back, the time
+  const note = g.done && g.readyAt ? ctx.t('kidsBackAt', { time: hm(Date.parse(g.readyAt)) }) : g.done && by && !o.own ? ctx.t('kidsDoneBy', { name: by.name }) : '';
+  const doneBy = g.done ? `<span class="k-by">${esc(note)}</span>` : '';
   return `<${tag} class="k-chore k-grab${o.pill ? ' k-pill' : ''}${g.done ? ' is-done' : ''}${g.id === o.pop ? ' k-pop' : ''}"${attrs}><span class="k-em">${esc(g.emoji || '⭐')}</span><span class="k-tt">${esc(g.title)}</span>${doneBy}${pts}<span class="k-check">${g.done ? CHECK : ''}</span></${tag}>`;
 }
 
-/** The up for grabs card of the Rutinas layout: the chores of the day anyone (of this screen) may do. */
-export function grabsCardHtml(f: FamilyDisplayState, o: { touch: boolean; pop: string }): string {
-  const list = (f.grabs ?? []).filter((g) => g.memberIds.length || g.done);
+/**
+ * The up for grabs card of the Rutinas layout: the chores of the day anyone (of this screen) may do. One done by
+ * someone with a card of their own (`cards`) moves to that card.
+ */
+export function grabsCardHtml(f: FamilyDisplayState, o: { touch: boolean; pop: string; cards?: Set<string> }): string {
+  const list = (f.grabs ?? []).filter((g) => (g.done ? !o.cards?.has(g.doneBy ?? '') : g.memberIds.length));
   if (!list.length) return '';
   return `<section class="k-card k-grabs-card" style="${memberStyle('#ffc46b')}">
       <div class="k-meta"><span class="k-av"><i>🙋</i></span><div class="k-who"><span class="k-name">${esc(ctx.t('kidsGrabs'))}</span></div></div>
@@ -243,16 +248,38 @@ export function barHtml(m: FamilyMemberView): string {
   return `<div class="k-progress"><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-frac">${m.done}/${m.total}</span></div>`;
 }
 
-/** A routine: a big button when taps are on (`touch`), a plain row otherwise; `pop` = the routine tapped last. */
-export function choreHtml(c: FamilyChoreView, f: FamilyDisplayState, o: { touch: boolean; pop: string; pill?: boolean; by?: string }): string {
+/** A chore to do that is late (#53): from an earlier day, or past its time today (`hhmm`, the screen's clock). */
+export const isLate = (c: FamilyChoreView, hhmm?: string) => !c.done && (!!c.late || (!!c.due && !!hhmm && hhmm >= c.due));
+
+/** A wall-clock HH:MM as the screen writes times (24 h or am/pm). */
+const clockText = (hhmm: string, cfg: DisplayConfig = ctx.cfg) => formatTime(new Date(`2000-01-01T${hhmm}:00Z`), 'UTC', cfg.datetime.format24, cfg.datetime.showAmPm);
+
+/** HH:MM of the screen's clock. */
+export const hhmmOf = (tick: Tick) => `${String(tick.parts.hour).padStart(2, '0')}:${String(tick.parts.minute).padStart(2, '0')}`;
+
+/**
+ * A routine or chore: a big button when taps are on (`touch`), a plain row otherwise; `pop` = the one tapped last;
+ * `hhmm` the screen's clock (a chore past its time is late).
+ */
+export function choreHtml(c: FamilyChoreView, f: FamilyDisplayState, o: { touch: boolean; pop: string; pill?: boolean; by?: string; hhmm?: string }): string {
+  const { t } = ctx;
   const pill = !!o.pill;
   const tag = o.touch ? 'button' : 'div';
   const attrs = o.touch ? ` type="button" data-chore="${esc(c.id)}" data-done="${c.done ? 1 : 0}"` : '';
   const pts = f.showPoints && c.points > 0 && !pill ? `<span class="k-pts">+${c.points}⭐</span>` : '';
-  // a turn (#53) that is done says whose turn comes next (when that person is on this screen)
+  const late = isLate(c, o.hhmm);
+  // a turn (#53) that is done says who did it and whose turn comes next (when that person is on this screen); a chore
+  // that comes back says when, one still to do by when, or that it is late
+  const who = f.members.find((m) => m.id === c.memberId);
   const next = c.kind === 'turns' && c.done && c.next && c.next !== c.memberId ? f.members.find((m) => m.id === c.next) : null;
-  const by = o.by ?? (next ? ctx.t('kidsTurnNext', { name: next.name }) : '');
-  const cls = `k-chore${pill ? ' k-pill' : ''}${c.kind === 'turns' ? ' k-turn' : ''}${c.done ? ' is-done' : ''}${c.id === o.pop ? ' k-pop' : ''}`;
+  const note = next
+    ? (who ? t('kidsFinishedNext', { who: who.name, name: next.name }) : t('kidsTurnNext', { name: next.name }))
+    : c.done && c.readyAt ? t('kidsBackAt', { time: hm(Date.parse(c.readyAt)) })
+    : late ? t('kidsLate')
+    : !c.done && c.due ? t('kidsDueAt', { time: clockText(c.due) })
+    : '';
+  const by = o.by ?? note;
+  const cls = `k-chore${pill ? ' k-pill' : ''}${c.kind === 'turns' ? ' k-turn' : ''}${c.done ? ' is-done' : ''}${late ? ' is-late' : ''}${c.id === o.pop ? ' k-pop' : ''}`;
   return `<${tag} class="${cls}"${attrs}><span class="k-em">${esc(c.emoji || '⭐')}</span><span class="k-tt">${esc(c.title)}</span>${by ? `<span class="k-by">${esc(by)}</span>` : ''}${pts}<span class="k-check">${c.done ? CHECK : ''}</span></${tag}>`;
 }
 
@@ -270,9 +297,22 @@ export function emptyStateHtml(f: FamilyDisplayState | null, cls = ''): string {
  */
 export function routineCardsHtml(f: FamilyDisplayState, people: FamilyMemberView[], tick: Tick, o: { touch: boolean; pop: string; showDone?: boolean }): string[] {
   const nowIdx = SLOTS.indexOf(slotOf(tick));
+  const hhmm = hhmmOf(tick);
   return people.map((m) => {
     const mine = f.chores.filter((c) => c.memberId === m.id && (o.showDone !== false || !c.done));
-    const groups = SLOTS.map((slot) => ({ slot, list: mine.filter((c) => c.slot === slot) })).filter((g) => g.list.length);
+    const groups = SLOTS.map((slot) => ({ slot, list: mine.filter((c) => !c.kind && c.slot === slot) })).filter((g) => g.list.length);
+    // chores (#53): apart from the routines, whatever the time of day; the late ones first, then the ones to do,
+    // then the done ones (with the up for grabs ones this person did)
+    const chores = mine.filter((c) => c.kind).sort((a, b) => Number(isLate(b, hhmm)) - Number(isLate(a, hhmm)) || Number(a.done) - Number(b.done));
+    const grabbed = o.showDone === false ? [] : (f.grabs ?? []).filter((g) => g.done && g.doneBy === m.id);
+    let choresHtml = '';
+    if (chores.length || grabbed.length) {
+      const left = chores.filter((c) => !c.done).length;
+      const count = left ? `<span class="k-slot-n k-fold-only">${left}</span>` : `<span class="k-slot-ok k-fold-only">${CHECK}</span>`;
+      const rows = [...chores.map((c) => choreHtml(c, f, { touch: o.touch, pop: o.pop, hhmm })), ...grabbed.map((g) => grabHtml(g, f, { touch: o.touch, pop: o.pop, own: true }))];
+      choresHtml = `<div class="k-slot is-any is-chores" data-slot="chores"><div class="k-slot-h"><span class="k-slot-em">🧹</span><span class="k-slot-l">${esc(ctx.t('kidsChores'))}</span>${count}</div>
+          <div class="k-list">${rows.join('')}<span class="k-more"></span></div></div>`;
+    }
     const slotsHtml = groups.map(({ slot, list }) => {
       const idx = SLOTS.indexOf(slot);
       const done = list.filter((c) => c.done).length;
@@ -289,7 +329,7 @@ export function routineCardsHtml(f: FamilyDisplayState, people: FamilyMemberView
       const head = `${label}${state === 'is-now' ? '<span class="k-now-dot"></span>' : ''}${count}`;
       return `<div class="k-slot ${state}${later ? ' k-foldable' : ''}" data-slot="${slot}"><div class="k-slot-h">${head}</div>
           <div class="k-list">${list.map((c) => choreHtml(c, f, { touch: o.touch, pop: o.pop })).join('')}<span class="k-more"></span></div></div>`;
-    }).join('');
+    }).join('') + choresHtml;
     const allDone = m.total > 0 && m.done >= m.total;
     return `<section class="k-card${allDone ? ' is-all-done' : ''}" style="${memberStyle(m.color)}">
         <div class="k-meta">${avatar(m)}<div class="k-who"><span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>${barHtml(m)}</div>
@@ -303,11 +343,14 @@ export function routineCardsHtml(f: FamilyDisplayState, people: FamilyMemberView
  */
 export function personRowHtml(f: FamilyDisplayState, m: FamilyMemberView, tick: Tick, o: { touch: boolean; pop: string; next?: boolean }): string {
   const slotNow = slotOf(tick);
-  const pending = f.chores.find((c) => c.memberId === m.id && !c.done && (c.slot === slotNow || c.slot === 'any'))
+  const hhmm = hhmmOf(tick);
+  // a late chore first, then what is for this time of day
+  const pending = f.chores.find((c) => c.memberId === m.id && isLate(c, hhmm))
+    ?? f.chores.find((c) => c.memberId === m.id && !c.done && (c.slot === slotNow || c.slot === 'any'))
     ?? f.chores.find((c) => c.memberId === m.id && !c.done);
   const nextHtml = o.next === false ? '' : m.done >= m.total
     ? `<div class="kf-next is-done">🎉 ${esc(ctx.t('kidsAllDone'))}</div>`
-    : pending ? choreHtml(pending, f, { touch: o.touch, pop: o.pop, pill: true }) : '';
+    : pending ? choreHtml(pending, f, { touch: o.touch, pop: o.pop, pill: true, hhmm }) : '';
   return `<div class="kf-row" style="${memberStyle(m.color)}">${avatar(m)}<div class="kf-row-main"><div class="kf-row-top"><span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>${barHtml(m)}${nextHtml}</div></div>`;
 }
 
@@ -530,9 +573,10 @@ export class Kids {
     setHTML(head, `<div class="k-when"><span class="k-date">${esc(this.dateLine(tick.dayKey))}</span><span class="k-time">${esc(hm(tick.now.getTime()))}</span></div>
       <div class="k-side">${this.weather(d.weather)}${this.qrTile(f)}</div>`);
     const body = this.root.querySelector<HTMLElement>('.kr-cards')!;
-    const people = f && !f.hidden ? f.members.filter((m) => m.total > 0) : [];
-    // up for grabs (#53): a card of its own after the people
-    const grabs = f && !f.hidden ? grabsCardHtml(f, { touch: this.taps.active, pop: this.popId }) : '';
+    // people with something today (an up for grabs chore they did counts)
+    const people = f && !f.hidden ? f.members.filter((m) => m.total > 0 || f.grabs?.some((g) => g.done && g.doneBy === m.id)) : [];
+    // up for grabs (#53): a card of its own, first, with what is still open
+    const grabs = f && !f.hidden ? grabsCardHtml(f, { touch: this.taps.active, pop: this.popId, cards: new Set(people.map((m) => m.id)) }) : '';
     this.taps.people = f?.members ?? [];
     const n = people.length + (grabs ? 1 : 0);
     body.style.setProperty('--kr-n', String(Math.max(1, n)));
@@ -542,7 +586,7 @@ export class Kids {
       return;
     }
     const cards = routineCardsHtml(f!, people, tick, { touch: this.taps.active, pop: this.popId });
-    setHTML(body, cards.join('') + grabs);
+    setHTML(body, grabs + cards.join(''));
   }
 
   // ------------------------------------------------------------------------------------------------ Familia

@@ -68,7 +68,10 @@ test('sanitizeFamily: defaults for a missing block, and the per-screen defaults'
   assert.equal(v.ok, true);
   assert.deepEqual(v.value.family, defaultFamily());
   assert.deepEqual(v.value.screens[0].family, { memberIds: null, touch: false, showQr: true });
-  assert.deepEqual(SCREEN_SPLIT_KEYS.family, ['memberIds', 'touch', 'showQr']);
+  // up for grabs off on a screen (#53): written only then
+  assert.deepEqual(sanitizeScreenFamily({ grabs: false }, err), { memberIds: null, touch: false, showQr: true, grabs: false });
+  assert.deepEqual(sanitizeScreenFamily({ grabs: true }, err), defaultScreenFamily());
+  assert.deepEqual(SCREEN_SPLIT_KEYS.family, ['memberIds', 'touch', 'showQr', 'grabs']);
   assert.deepEqual(KIDS_PRESETS, ['kidsRoutines', 'kidsFamily', 'kidsMeals']);
 });
 
@@ -258,7 +261,7 @@ test('applyToggle: idempotent, unknown and not-scheduled routines, snapshots sur
   s = applyToggle(f, s, { choreId: 'h_coffee', date: MON, done: true, at: AT }).state;
   assert.equal(s.completions[MON].h_coffee.points, 0);
   assert.deepEqual(Object.keys(pointsOf(f, s)).sort(), ['m_lucia', 'm_mateo']);
-  assert.deepEqual(todayProgress(f, s, MON), { m_lucia: { done: 1, total: 3 }, m_mateo: { done: 0, total: 1 }, m_mama: { done: 1, total: 1 } });
+  assert.deepEqual(todayProgress(f, s, { today: MON, now: `${MON}T12:00:00.000Z` }), { m_lucia: { done: 1, total: 3 }, m_mateo: { done: 0, total: 1 }, m_mama: { done: 1, total: 1 } });
   const off = applyToggle(f, s, { choreId: 'h_bed', date: MON, done: false, at: AT });
   assert.equal(off.changed, true);
   assert.equal(off.state.completions[MON].h_bed, undefined);
@@ -266,12 +269,12 @@ test('applyToggle: idempotent, unknown and not-scheduled routines, snapshots sur
   assert.equal(off2.state.completions[MON], undefined, 'an empty day is removed');
   // a routine moved to someone else the same day starts undone for them; ticking it gives them the stars
   const moved = family((x) => { x.chores.find((c) => c.id === 'h_bed').memberId = 'm_mateo'; });
-  assert.equal(todayProgress(moved, s, MON).m_mateo.done, 0);
+  assert.equal(todayProgress(moved, s, { today: MON, now: `${MON}T12:00:00.000Z` }).m_mateo.done, 0);
   assert.equal(applyToggle(moved, s, { choreId: 'h_bed', date: MON, done: false, at: AT }).changed, false, "Lucía's stars stay");
   const mine = applyToggle(moved, s, { choreId: 'h_bed', date: MON, done: true, at: AT });
   assert.equal(mine.changed, true);
   assert.equal(mine.state.completions[MON].h_bed.memberId, 'm_mateo');
-  assert.equal(todayProgress(moved, mine.state, MON).m_mateo.done, 1);
+  assert.equal(todayProgress(moved, mine.state, { today: MON, now: `${MON}T12:00:00.000Z` }).m_mateo.done, 1);
 });
 
 test('points: base + completions + adjustments − redemptions; redeem, adjust and undo', () => {

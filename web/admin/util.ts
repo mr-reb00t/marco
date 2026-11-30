@@ -270,8 +270,9 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
   fam?.chores.forEach((h) => {
     if (!h.title.trim()) e[`fam.h.${h.id}.title`] = 'Obligatorio';
     if (!(Number.isInteger(h.points) && h.points >= 0 && h.points <= 20)) e[`fam.h.${h.id}.points`] = 'Entre 0 y 20';
-    // shared chores (#53): two people take turns, one may grab
-    if (h.kind && (h.memberIds?.length ?? 0) < (h.kind === 'turns' ? 2 : 1)) e[`fam.h.${h.id}.memberIds`] = h.kind === 'turns' ? 'Elige al menos dos personas.' : 'Elige al menos una persona.';
+    // chores (#53): two people take turns, one may grab; a chore of one day needs the day
+    if ((h.kind === 'turns' || h.kind === 'grabs') && (h.memberIds?.length ?? 0) < (h.kind === 'turns' ? 2 : 1)) e[`fam.h.${h.id}.memberIds`] = h.kind === 'turns' ? 'Elige al menos dos personas.' : 'Elige al menos una persona.';
+    if (h.repeat === 'once' && !/^\d{4}-\d{2}-\d{2}$/.test(h.date ?? '')) e[`fam.h.${h.id}.date`] = 'Elige el día.';
   });
   fam?.rewards.forEach((w) => {
     if (!w.title.trim()) e[`fam.w.${w.id}.title`] = 'Obligatorio';
@@ -291,7 +292,7 @@ const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 export const daysInMonth = (m: number) => DAYS_IN_MONTH[m - 1] ?? 31;
 
 /** Keys produced by validateConfig() that belong to the selected screen (the rest are global). */
-const PER_SCREEN_KEY = /^(screen\.|background\.|layout\.|widgets\.|message\.|alerts\.|privacy\.|calendar\.(weeks|maxEventsPerDay)$|news\.rotateSec$|countdowns\.max$|family\.(memberIds|touch|showQr)$)/;
+const PER_SCREEN_KEY = /^(screen\.|background\.|layout\.|widgets\.|message\.|alerts\.|privacy\.|calendar\.(weeks|maxEventsPerDay)$|news\.rotateSec$|countdowns\.max$|family\.(memberIds|touch|showQr|grabs)$)/;
 export const isPerScreenKey = (k: string) => PER_SCREEN_KEY.test(k);
 
 /** Validation of the global v2 lists (local events, birthdays, rules, countdowns, schedules, screens). */

@@ -4,6 +4,8 @@
 //     GET    /family                         → FamilyAdminState
 //     POST   /family/toggle    { choreId, date?, done, memberId? } → { ok, state }  (today or up to 7 days back;
 //            memberId: who did a shared chore)
+//     POST   /family/chore     { choreId, action, date?, memberId? } → { ok, state }  (a parent's change: 'skip' /
+//            'unskip' a routine on date (today or up to 7 days back) or a chore today, 'turn' to memberId, 'ready')
 //     POST   /family/adjust    { memberId, delta, note? } → { ok, state }
 //     POST   /family/redeem    { rewardId, memberId, force? } → { ok, state }
 //     DELETE /family/redemptions/:id, /family/adjustments/:id → { ok, state }
@@ -37,14 +39,14 @@ import { PHOTO_ID_RE, photoIdsOf, MAX_PHOTO_BYTES } from '../core/familyPhotoCor
 import fs from 'node:fs';
 import { screenPrivacy } from '../privacy.js';
 import {
-  adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, redeemReward, adjustPoints, undoFamilyEntry,
+  adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, choreAction, redeemReward, adjustPoints, undoFamilyEntry,
   rotateFamilyLink, revokeFamilyLink, familyKeyAuth, allowFamilyAction, allowDisplayToggle, familyQrUrl, trustedDisplay,
 } from '../family.js';
 
 /** HTTP status of each familyCore / family.js error code. */
 const STATUS = {
   unknown_chore: 404, unknown_reward: 404, unknown_member: 404, not_found: 404,
-  not_today: 409, not_enough: 409, taken: 409, not_kid: 400, bad_delta: 400, bad_date: 400,
+  not_today: 409, not_enough: 409, taken: 409, done: 409, too_many: 409, not_kid: 400, bad_delta: 400, bad_date: 400, bad_action: 400,
 };
 const fail = (res, code) => res.status(STATUS[code] || 400).json({ error: code, code });
 
@@ -68,6 +70,13 @@ export function familyAdminRouter() {
   r.post('/family/toggle', (req, res) => {
     const b = body(req);
     const out = toggleChore({ choreId: b.choreId, date: b.date || undefined, done: b.done === true, by: 'admin', req, memberId: b.memberId });
+    if (out.error) return fail(res, out.error);
+    res.json({ ok: true, state: adminFamilyState() });
+  });
+
+  r.post('/family/chore', (req, res) => {
+    const b = body(req);
+    const out = choreAction({ choreId: b.choreId, action: b.action, date: b.date || undefined, memberId: b.memberId, req });
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: adminFamilyState() });
   });

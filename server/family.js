@@ -15,7 +15,7 @@ import { defaultScreen } from './core/screens.js';
 import { photoUrl } from './familyPhotos.js';
 import { mealieMeals } from './mealie.js';
 import {
-  FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyRedeem, applyAdjust, undoEntry,
+  FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyChore, applyRedeem, applyAdjust, undoEntry,
   adminFamily, phoneFamily, displayFamily, hhmmOf,
 } from './core/familyCore.js';
 
@@ -281,7 +281,7 @@ export function toggleChore({ choreId, date, done, by = 'admin', screen = null, 
   const day = date ?? c.today;
   if (!isDateStr(day) || day > c.today || day < addDays(c.today, by === 'admin' ? -ADMIN_DAYS_BACK : 0)) return { error: 'bad_date' };
   if (typeof choreId !== 'string') return { error: 'unknown_chore' };
-  const r = applyToggle(cfg.family, state, { choreId, date: day, done: Boolean(done), by, at: c.at, memberId: typeof memberId === 'string' ? memberId : null });
+  const r = applyToggle(cfg.family, state, { choreId, date: day, today: c.today, done: Boolean(done), by, at: c.at, memberId: typeof memberId === 'string' ? memberId : null });
   if (r.error) return r;
   // a TV only ticks for the people it shows (a turn or a grab of someone else is not its to change)
   if (onlyMembers && r.member && !onlyMembers.includes(r.member.id)) return { error: 'touch_off' };
@@ -292,6 +292,31 @@ export function toggleChore({ choreId, date, done, by = 'admin', screen = null, 
       data: {
         member: r.member.name, chore: r.chore.title, done: Boolean(done), via: by,
         ...(screen ? { screen: screen.slug } : {}), ...(day !== c.today ? { date: day } : {}),
+      },
+    });
+  }
+  return { ok: true, changed: r.changed };
+}
+
+/**
+ * A parent's change to a routine or chore (admin, familyCore applyChore): skip or unskip it (a routine on `date`,
+ * today or up to ADMIN_DAYS_BACK days back; a chore today), give a turn to someone, or say a chore is ready again.
+ */
+export function choreAction({ choreId, action, date, memberId = null, req = null }) {
+  load();
+  const cfg = getConfig();
+  const c = familyClock(cfg);
+  const day = date ?? c.today;
+  if (!isDateStr(day) || day > c.today || day < addDays(c.today, -ADMIN_DAYS_BACK)) return { error: 'bad_date' };
+  if (typeof choreId !== 'string' || typeof action !== 'string') return { error: typeof choreId !== 'string' ? 'unknown_chore' : 'bad_action' };
+  const r = applyChore(cfg.family, state, { choreId, action, date: day, today: c.today, at: c.at, memberId: typeof memberId === 'string' ? memberId : null });
+  if (r.error) return r;
+  if (r.changed) {
+    commit(r.state);
+    logActivity('family.chore', {
+      req,
+      data: {
+        chore: r.chore.title, action, ...(action === 'turn' ? { member: memberName(cfg, memberId) } : {}), ...(day !== c.today ? { date: day } : {}),
       },
     });
   }
@@ -343,7 +368,8 @@ export function undoFamilyEntry({ kind, id, req = null }) {
 export function adminFamilyState() {
   load();
   const cfg = getConfig();
-  return { ...adminFamily(cfg.family, state, { today: familyClock(cfg).today }), link: familyLinkInfo(), lanAddresses: lanAddresses(), publicUrl: publicOrigin() };
+  const c = familyClock(cfg);
+  return { ...adminFamily(cfg.family, state, { today: c.today, at: c.at }), link: familyLinkInfo(), lanAddresses: lanAddresses(), publicUrl: publicOrigin() };
 }
 
 /** FamilyPhoneState (the language is the default screen's). */
@@ -351,7 +377,7 @@ export function phoneFamilyState() {
   load();
   const cfg = getConfig();
   const c = familyClock(cfg);
-  return phoneFamily(cfg, state, { today: c.today, hhmm: c.hhmm, lang: defaultScreen(cfg)?.screen?.language || 'en', photoUrl, mealOverlay: mealieMeals() });
+  return phoneFamily(cfg, state, { today: c.today, hhmm: c.hhmm, at: c.at, lang: defaultScreen(cfg)?.screen?.language || 'en', photoUrl, mealOverlay: mealieMeals() });
 }
 
 /** FamilyDisplayState of `screen` (`priv` = its privacy mode is on, `qrUrl` = familyQrUrl()). */
@@ -359,7 +385,7 @@ export function displayFamilyState(cfg, screen, { priv = false, qrUrl = null } =
   load();
   const c = familyClock(cfg);
   // meals from Mealie (server/mealie.js) replace Marco's own per meal; null when Mealie is not in use
-  return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals() });
+  return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, at: c.at, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals() });
 }
 
 /** Tests only: forget the in-memory state (next call reloads from disk) and the rate limits. */

@@ -36,8 +36,9 @@ export const SCREEN_SPLIT_KEYS = {
   // the to-do part of the screen (#15, core/todoCore.js): its lists, title, icon and which tasks
   todo: ['enabled', 'listIds', 'title', 'icon', 'filter'],
   countdowns: ['enabled', 'max'],
-  // who appears on this screen (null = everyone), checking routines off by touching it, the QR of the family page
-  family: ['memberIds', 'touch', 'showQr'],
+  // who appears on this screen (null = everyone), checking routines off by touching it, the QR of the family page,
+  // the up for grabs chores (#53, written only when off)
+  family: ['memberIds', 'touch', 'showQr', 'grabs'],
 };
 /** Calendar settings the 'planner' layout comes with (the admin and the setup wizard apply them when it is picked). */
 export const PLANNER_CALENDAR = { weeks: 'auto', eventStyle: 'cards' };

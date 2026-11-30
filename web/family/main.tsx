@@ -297,12 +297,12 @@ function Notice({ emoji, title, text, page = false }: { emoji: string; title: st
   );
 }
 
-function ChoreRow({ c, m, showStars, disabled, onToggle, note }: { c: FamilyChoreView; m: FamilyMemberView; showStars: boolean; disabled: boolean; onToggle: (c: FamilyChoreView) => void; note?: string }) {
+function ChoreRow({ c, m, showStars, disabled, onToggle, note, late }: { c: FamilyChoreView; m: FamilyMemberView; showStars: boolean; disabled: boolean; onToggle: (c: FamilyChoreView) => void; note?: string; late?: boolean }) {
   return (
     <li>
       <button
         type="button"
-        class={`f-chore${c.done ? ' is-done' : ''}`}
+        class={`f-chore${c.done ? ' is-done' : ''}${late ? ' is-late' : ''}`}
         aria-pressed={c.done}
         disabled={disabled}
         onClick={() => onToggle(c)}
@@ -375,10 +375,24 @@ function Member({
   );
 }
 
-/** A done turn (#53): whose turn comes next. */
+/** HH:MM now on this phone. */
+const nowHHMM = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+/** A time of day (HH:MM or an ISO time) as this phone writes times. */
+const timeText = (v: string) => new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(v.length === 5 ? new Date(`2000-01-01T${v}:00`) : new Date(v));
+/** A chore still to do that is late (#53): from an earlier day, or past its time today. */
+const isLate = (c: FamilyChoreView) => !c.done && (!!c.late || (!!c.due && nowHHMM() >= c.due));
+
+/** A chore's note (#53): whose turn comes next once done, when it comes back, late, or by when. */
 function turnNote(data: FamilyPhoneState, c: FamilyChoreView): string | undefined {
   const next = c.kind === 'turns' && c.done && c.next && c.next !== c.memberId ? data.members.find((x) => x.id === c.next) : null;
-  return next ? t('Ahora le toca a {name}', { name: next.name }) : undefined;
+  if (next) return t('Ahora le toca a {name}', { name: next.name });
+  if (c.done && c.readyAt) return t('Vuelve a las {time}', { time: timeText(c.readyAt) });
+  if (isLate(c)) return t('Atrasada');
+  if (!c.done && c.due) return t('Antes de las {time}', { time: timeText(c.due) });
+  return undefined;
 }
 
 /**
@@ -415,6 +429,8 @@ function Grabs({ data, m, offline, busy, onGrab }: { data: FamilyPhoneState; m: 
 
 function Routines({ data, m, chores, offline, onToggle, busy, onGrab }: { data: FamilyPhoneState; m: FamilyMemberView; chores: FamilyChoreView[]; offline: boolean; onToggle: (c: FamilyChoreView) => void; busy: Set<string>; onGrab: (id: string, done: boolean) => void }) {
   const grabs = <Grabs data={data} m={m} offline={offline} busy={busy} onGrab={onGrab} />;
+  // chores (#53): apart from the routines, whatever the time of day; the late ones first, the done ones last
+  const jobs = chores.filter((c) => c.kind).sort((a, b) => Number(isLate(b)) - Number(isLate(a)) || Number(a.done) - Number(b.done));
   if (!chores.length) {
     return (
       <div class="f-routines">
@@ -432,7 +448,7 @@ function Routines({ data, m, chores, offline, onToggle, busy, onGrab }: { data: 
         </div>
       ) : null}
       {slotsFrom(data.slotNow).map((slot) => {
-        const list = chores.filter((c) => c.slot === slot);
+        const list = chores.filter((c) => !c.kind && c.slot === slot);
         if (!list.length) return null;
         const now = slot === data.slotNow;
         return (
@@ -452,6 +468,21 @@ function Routines({ data, m, chores, offline, onToggle, busy, onGrab }: { data: 
           </section>
         );
       })}
+      {jobs.length ? (
+        <section class="f-slot f-jobs" aria-label={t('Tareas de casa')}>
+          <h2 class="f-slot-head">
+            <span aria-hidden="true">🧹</span> {t('Tareas de casa')}
+            <span class="f-slot-count">
+              {jobs.filter((c) => c.done).length}/{jobs.length}
+            </span>
+          </h2>
+          <ul class="f-chores">
+            {jobs.map((c) => (
+              <ChoreRow c={c} m={m} showStars={data.showPoints} disabled={offline} onToggle={onToggle} note={turnNote(data, c)} late={isLate(c)} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {grabs}
     </div>
   );
@@ -534,6 +565,7 @@ function actionError(e: unknown): string {
     case 'unknown_reward': return t('Este premio ya no está.');
     case 'unknown_chore': case 'not_today': return t('Esta rutina ya no está en la lista de hoy.');
     case 'taken': return t('Ya la ha hecho otra persona.');
+    case 'too_many': return t('Por hoy ya está hecha bastantes veces.');
     default: return t('No se ha podido guardar. Inténtalo otra vez.');
   }
 }

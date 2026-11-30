@@ -11,7 +11,7 @@ export const SCREEN_SPLIT_KEYS = {
   news: ['enabled', 'rotateSec'],
   todo: ['enabled', 'listIds', 'title', 'icon', 'filter'],
   countdowns: ['enabled', 'max'],
-  family: ['memberIds', 'touch', 'showQr'],
+  family: ['memberIds', 'touch', 'showQr', 'grabs'],
 } as const;
 /** Sections that live entirely in the screen profile. */
 export const SCREEN_ONLY_KEYS = ['screen', 'layout', 'background', 'message', 'alerts', 'privacy', 'widgets', 'canvas'] as const;

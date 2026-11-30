@@ -102,7 +102,7 @@ test('every admin and phone text of Familia has an English and a Portuguese row'
 test('the per-screen family keys are split the same way by the server and the admin', async () => {
   const [screens] = await loadWebModules('/web/shared/screens.ts');
   assert.deepEqual(screens.SCREEN_SPLIT_KEYS.family, SCREEN_SPLIT_KEYS.family);
-  assert.deepEqual(SCREEN_SPLIT_KEYS.family, ['memberIds', 'touch', 'showQr']);
+  assert.deepEqual(SCREEN_SPLIT_KEYS.family, ['memberIds', 'touch', 'showQr', 'grabs']);
 });
 
 test('a tap shows at once: the routine, the done count and the stars move together', async () => {

@@ -437,6 +437,9 @@
   font-size: 1.6rem; font-weight: 650; color: var(--k-ink); background: var(--kc-soft);
 }
 .style-modern #app.is-kids .k-grabs-card .k-meta { grid-template-rows: auto; }
+/* chores (#53): apart from the routines; a late one says so in red */
+.style-modern #app.is-kids .k-slot.is-chores { border-top: 0.2rem solid var(--k-ink-3); padding-top: 0.6rem; }
+.style-modern #app.is-kids .k-chore.is-late .k-by { color: #fff; background: #e5484d; }
 /* the Familia layout: the open ones as pills after the people */
 .style-modern #app.is-kids .kf-grabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding-top: 0.4rem; }
 .style-modern #app.is-kids .kf-grabs-h { width: 100%; font-size: 1.8rem; font-weight: 650; color: var(--k-ink-2); }

@@ -32,7 +32,7 @@ test('the family cards reuse the kids renderers and data path: no request, no ta
   for (const f of ['routineCardsHtml', 'personRowHtml', 'rewardRowsHtml', 'mealRowsHtml', 'mealsGridHtml', 'choreHtml', 'ChoreTaps', 'fitRoutineCards']) assert.ok(fam.includes(f), f);
   assert.match(fam, /from '\.\.\/highlights'/);
   assert.equal(/\bfetch\(|\bapi\.|XMLHttpRequest|EventSource/.test(fam), false, 'family.ts asks for nothing itself');
-  assert.match(fam, /env\.toggleChore\(id, done\)/);
+  assert.match(fam, /env\.toggleChore\(id, done, memberId\)/);
   const kids = read('web/display/widgets/kids.ts');
   // the kids layouts draw with the same exported pieces
   assert.match(kids, /routineCardsHtml\(f!, people, tick, \{ touch: this\.taps\.active, pop: this\.popId \}\)/);
@@ -41,7 +41,7 @@ test('the family cards reuse the kids renderers and data path: no request, no ta
   assert.match(kids, /mealsGridHtml\(meals, today,/);
   const main = read('web/display/main.ts');
   // one family state and one rule for taps: the kids layouts and the canvas cards both go through familyShown()
-  assert.match(main, /family: \(\) => familyShown\(current\(\)\),\n\s+toggleChore: \(id, done\) => toggleChore\(id, done\),/);
+  assert.match(main, /family: \(\) => familyShown\(current\(\)\),\n\s+toggleChore: \(id, done, memberId\) => toggleChore\(id, done, memberId\),/);
   assert.match(main, /const \{ state: fam, touch \} = familyShown\(tick\);/);
   assert.match(main, /return \{ state: fam, touch: kidsTouch\(\) && !stale && !!fam\?\.touch \};/);
   assert.match(main, /function kidsTouch\(\): boolean \{\n\s+return !!state\.family\?\.touch && !!ctx\.cfg\.family\?\.touch && \(state\.online \|\| state\.demo\) && !state\.config\?\.privacy\?\.active && !isPreview;/);

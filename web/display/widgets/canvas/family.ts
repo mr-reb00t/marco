@@ -17,7 +17,7 @@ import { ctx } from '../../ctx';
 import { esc, setHTML } from '../../dom';
 import { Highlights, isBirthday } from '../highlights';
 import {
-  avatar, barHtml, ChoreTaps, choreHtml, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
+  avatar, barHtml, ChoreTaps, choreHtml, grabHtml, hhmmOf, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
   personRowHtml, rewardRowsHtml, routineCardsHtml, starsHtml, visible, watchAvatarErrors,
 } from '../kids';
 import type { AdapterBox, AdapterEnv, CanvasAdapter, CanvasTopic } from './types';
@@ -135,6 +135,7 @@ function familyCard(spec: Spec): () => CanvasAdapter {
     const render = () => {
       const touch = !!spec.taps && env.family().touch;
       taps?.set(touch);
+      if (taps) taps.people = env.family().state?.members ?? [];
       const html = spec.html(env, box, { touch, pop });
       pop = '';
       empty = html === null;
@@ -148,9 +149,10 @@ function familyCard(spec: Spec): () => CanvasAdapter {
         root.classList.add('cv-fam', spec.cls);
         watchAvatarErrors(root);
         if (spec.taps) {
-          taps = new ChoreTaps(root, (id, done) => {
+          // memberId: who did an up for grabs chore (the name picker)
+          taps = new ChoreTaps(root, (id, done, memberId) => {
             pop = id;
-            env.toggleChore(id, done);
+            env.toggleChore(id, done, memberId);
           });
         }
         render();
@@ -352,15 +354,26 @@ const chores = familyCard({
     const people = membersOf(f, p.memberIds);
     const byId = new Map(people.map((m) => [m.id, m]));
     const mine = f.chores.filter((c) => byId.has(c.memberId) && (p.showDone !== false || !c.done));
-    if (!mine.length) return emptyStateHtml(f, 'is-small');
+    // up for grabs (#53): the open ones the people of the card may do, and the done ones of those people
+    const grabs = (f.grabs ?? []).filter((g) => (g.done ? p.showDone !== false && byId.has(g.doneBy ?? '') : g.memberIds.some((id) => byId.has(id))));
+    if (!mine.length && !grabs.length) return emptyStateHtml(f, 'is-small');
+    const hhmm = hhmmOf(env.now());
     const sorted = [...mine.filter((c) => !c.done), ...mine.filter((c) => c.done)];
     // several people's chores: whose each one is, by name beside it (the face alone does not say it to everyone)
     const named = new Set(mine.map((c) => c.memberId)).size > 1;
     const rows = sorted.map((c) => {
       const m = byId.get(c.memberId)!;
-      return `<div class="cvf-chore" style="${memberStyle(m.color)}">${avatar(m)}${choreHtml(c, f, { touch: o.touch, pop: o.pop, by: named ? m.name : undefined })}</div>`;
+      return `<div class="cvf-chore" style="${memberStyle(m.color)}">${avatar(m)}${choreHtml(c, f, { touch: o.touch, pop: o.pop, hhmm, by: named ? m.name : undefined })}</div>`;
     });
-    return `<div class="kf-list">${rows.join('')}</div><div class="kf-more"></div>`;
+    const anyone = `<span class="k-av"><i>🙋</i></span>`;
+    const open = grabs.filter((g) => !g.done).map((g) => `<div class="cvf-chore cvf-grab" style="${memberStyle('#ffc46b')}">${anyone}${grabHtml(g, f, { touch: o.touch, pop: o.pop })}</div>`);
+    const done = grabs.filter((g) => g.done).map((g) => {
+      const m = byId.get(g.doneBy!)!;
+      return `<div class="cvf-chore" style="${memberStyle(m.color)}">${avatar(m)}${grabHtml(g, f, { touch: o.touch, pop: o.pop })}</div>`;
+    });
+    // what is left first: the routines and chores to do, then the ones anyone may do, then the done ones
+    const left = rows.slice(0, mine.filter((c) => !c.done).length);
+    return `<div class="kf-list">${[...left, ...open, ...rows.slice(left.length), ...done].join('')}</div><div class="kf-more"></div>`;
   },
   fit(root) {
     fitList(root, root.querySelector<HTMLElement>('.kf-list'), '.cvf-chore');

@@ -744,6 +744,7 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-fam.is-narrow .cvf-chore { gap: 0.5rem; }
 /* whose chore it is, by name after its title (Tareas with several people), in the person's colour */
 #app.preset-canvas .cv-fam .k-chore .k-by { flex: none; margin-left: 0.2em; padding: 0.15em 0.6em; border-radius: 1em; font-size: 1.5rem; font-weight: 650; white-space: nowrap; color: var(--kc-shade, var(--fg-2)); background: color-mix(in srgb, var(--kc, currentColor) 16%, transparent); }
+#app.preset-canvas .cv-fam .k-chore.is-late .k-by { color: #fff; background: #e5484d; }
 /* a faces card with the stars on the same screen: the person's Rutinas card keeps the name and the progress only */
 #app.preset-canvas .cv-fam.cvf-no-stars .k-meta .k-stars { display: none; }
 /* meals of today */

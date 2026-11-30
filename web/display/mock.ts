@@ -3,7 +3,7 @@
 import { presetBands } from '../../server/core/tariffsCore.js';
 import type {
   AlertStyle, Announcement, CalEvent, CarouselDots, CarouselTransition, ChoreSlot, CountdownItem, CountdownsResponse, DisplayConfig, EventsResponse,
-  FamilyChoreView, FamilyDisplayState, FamilyMemberView, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
+  FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
   WeatherResponse,
 } from '../shared/types';
 import { DEFAULT_ICON_RULES, resolveEventStyle } from '../shared/emoji';
@@ -359,6 +359,20 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
       return { id: `h_demo${i}`, memberId, title: F(title), emoji, slot, points: showPoints && kidOf.get(memberId) ? points : 0, done };
     })
     .sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
+  // ?chores=1 (#53): chores apart from the routines (a turn done, a late one, one by a time) and up for grabs
+  const grabs: FamilyGrabView[] = [];
+  if (q.get('chores') === '1' && !EMPTY) {
+    const pts = (n: number) => (showPoints ? n : 0);
+    chores.push(
+      { id: 'h_demo_dish', memberId: 'm_lucia', title: F('Vaciar el lavavajillas'), emoji: '🍽️', slot: 'any', points: pts(2), done: true, kind: 'turns', next: 'm_mateo' },
+      { id: 'h_demo_room', memberId: 'm_mateo', title: F('Ordenar el cuarto'), emoji: '🧸', slot: 'any', points: pts(2), done: false, kind: 'solo', late: true },
+      { id: 'h_demo_cat', memberId: 'm_sofia', title: F('Dar de comer al gato'), emoji: '🐱', slot: 'any', points: pts(1), done: false, kind: 'solo', due: '19:00' },
+    );
+    grabs.push(
+      { id: 'h_demo_plants', title: F('Regar las plantas'), emoji: '🪴', slot: 'any', points: pts(3), memberIds: ['m_lucia', 'm_mateo', 'm_sofia'], done: false, doneBy: null },
+      { id: 'h_demo_dog', title: F('Sacar al perro'), emoji: '🐕', slot: 'any', points: pts(2), memberIds: ['m_lucia', 'm_mateo', 'm_sofia'], done: true, doneBy: 'm_lucia' },
+    );
+  }
   chores.sort((a, b) => members.findIndex((m) => m[0] === a.memberId) - members.findIndex((m) => m[0] === b.memberId));
   const views: FamilyMemberView[] = members.map(([id, name0, avatar, color, kid, stars, calendarId]) => {
     const name = F(name0);
@@ -392,6 +406,7 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     qrUrl: priv ? null : fam?.qrUrl ?? null,
     members: hidden ? [] : views,
     chores: hidden ? [] : chores,
+    ...(grabs.length && !hidden ? { grabs } : {}),
     meals: fam?.mealsEnabled === false ? null : { slots, days },
     ...(showPoints && !hidden ? { nextReward } : {}),
     generatedAt: now.toISOString(),

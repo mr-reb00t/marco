@@ -973,10 +973,17 @@ and what was done in `data/family.json`. The rules are in `server/core/familyCor
 `server/family.js` keeps the state file and the family link, `server/routes/family.js` the endpoints. Needs
 `features.family`. Every answer is `Cache-Control: private, no-store`; POST bodies must be `application/json` (else
 `415 { error: "json required" }`) and at most 4 kB. Errors are `{ error: code, code }`: `unknown_chore`,
-`unknown_reward`, `unknown_member`, `not_found` (404), `not_today`, `not_enough`, `taken` (409), `not_kid`,
-`bad_delta`, `bad_date` (400).
+`unknown_reward`, `unknown_member`, `not_found` (404), `not_today`, `not_enough`, `taken`, `done`, `too_many` (409),
+`not_kid`, `bad_delta`, `bad_date`, `bad_action` (400).
 
-Shared chores (`kind: "turns"` or `"grabs"` with `memberIds`): every toggle takes an optional `memberId`, who did it.
+Chores (`kind: "solo"`, `"turns"` or `"grabs"`; the last two with `memberIds`) have no time of day and are listed
+apart from the routines. `repeat` says how they come back: absent once on each of their `days` (a chore nobody did
+stays, late, until its next day; never before `from`, the day it was added), `"done"` again after it is done (`again`
+minutes later, 0 right away, or `ready: "parent"` when the admin says so), `"once"` on `date`. `due` (HH:MM) is when
+it is late that day. A chore ticked twice in a day (repeat `"done"`) has its second and later entries in
+`completions[date]` under `<id>:<n>`.
+
+Every toggle of a shared chore takes an optional `memberId`, who did it.
 A turn without it goes to whoever's turn it is; with it, to that person (the turn then goes on from them). A chore up
 for grabs needs it (`404 unknown_member` without) and stays with the first one: someone else gets `409 taken`, and
 only that person or the admin unticks it. Only the admin moves a done turn to someone else.
@@ -985,8 +992,9 @@ only that person or the admin unticks it. Only the admin moves a done turn to so
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/admin/family` | | `FamilyAdminState`: `{ today, rev, points, progress, completions (last 14 days, newest first), redemptions (50), adjustments (50), turns? ({ [choreId]: { turn, done, next } }, today's turn of each chore taken in turns), link: { exists, path, createdAt }, lanAddresses, publicUrl }` |
-| POST | `/api/admin/family/toggle` | `{ choreId, date?, done, memberId? }` | today or up to 7 days back → `{ ok, state }` |
+| GET | `/api/admin/family` | | `FamilyAdminState`: `{ today, rev, points, progress, completions (last 14 days, newest first; `skip: true` on a skip), redemptions (50), adjustments (50), chores? ({ [choreId]: { open, turn, next, late?, skip?, readyAt?, waiting? } }, where each chore on today's lists stands), link: { exists, path, createdAt }, lanAddresses, publicUrl }` |
+| POST | `/api/admin/family/toggle` | `{ choreId, date?, done, memberId? }` | a routine today or up to 7 days back, a chore today (unticking also on an earlier day) → `{ ok, state }` |
+| POST | `/api/admin/family/chore` | `{ choreId, action, date?, memberId? }` | a parent's change: `skip` / `unskip` a routine on `date` (today or up to 7 days back) or today's chore (no stars, not counted, a turn moves on), `turn` give a turn to `memberId` (until it is next done or skipped), `ready` a chore that waits for a parent is back → `{ ok, state }` |
 | POST | `/api/admin/family/adjust` | `{ memberId, delta, note? }` | `delta` -500..500, not 0 → `{ ok, state }` |
 | POST | `/api/admin/family/redeem` | `{ rewardId, memberId, force? }` | `force: true` lets the balance go below zero → `{ ok, state }` |
 | DELETE | `/api/admin/family/redemptions/:id`, `/api/admin/family/adjustments/:id` | | undo → `{ ok, state }` |
@@ -998,7 +1006,7 @@ only that person or the admin unticks it. Only the admin moves a done turn to so
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/family/state` | | `FamilyPhoneState`: `{ today, slotNow, lang, rev, showPoints, allowRedeem, members, chores (today), grabs?, rewards, meals }`. Never calendars, screens or other settings |
+| GET | `/api/family/state` | | `FamilyPhoneState`: `{ today, slotNow, lang, rev, showPoints, allowRedeem, members, chores (today), grabs?, refreshAt?, rewards, meals }`. Never calendars, screens or other settings |
 | POST | `/api/family/toggle` | `{ choreId, done, memberId? }` | today only → `{ ok, state }` |
 | POST | `/api/family/redeem` | `{ rewardId, memberId }` | `403 redeem_off` unless `family.allowRedeemFromPhone` → `{ ok, state }` |
 
@@ -1011,12 +1019,15 @@ redeems a minute.
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/api/display/family` | `FamilyDisplayState` of the request's screen: `{ today, slotNow, rev, private, hidden, showPoints, touch, qrUrl, members, chores, grabs?, meals, nextReward, generatedAt }`; `404 family_off` while Familia is off |
+| GET | `/api/display/family` | `FamilyDisplayState` of the request's screen: `{ today, slotNow, rev, private, hidden, showPoints, touch, qrUrl, members, chores, grabs?, refreshAt?, meals, nextReward, generatedAt }`; `404 family_off` while Familia is off |
 | POST | `/api/display/family/toggle` `{ choreId, done, memberId? }` | `{ ok, state }` |
 
-In `chores`, a turn comes with `kind: "turns"`, `memberId` whose turn it is (who did it, once done) and `next`.
-`grabs` (only when there are some) lists the chores up for grabs of the day: `{ id, title, emoji, slot, points,
-memberIds (of the people shown), done, doneBy }`.
+In `chores`, a chore comes with `kind` (`"solo"` or `"turns"`), `memberId` whose it is (who did it, once done),
+`next` (turns), `late` (from an earlier day), `due` (HH:MM, late after it today), and once done `readyAt` (when it
+comes back) or `waiting` (for a parent). Skipped routines and chores are not listed. `grabs` (only when there are some
+and the screen's `family.grabs` is not `false`) lists the chores up for grabs of the day: `{ id, title, emoji, slot,
+points, memberIds (of the people shown), done, doneBy, readyAt?, waiting? }`. `refreshAt`: the first time a chore
+comes back; the screen asks for its data again then.
 
 A tick from the TV is accepted only when the screen has `family.touch` on, is not private, shows the routine's person
 (for a shared chore, the person it is ticked for),

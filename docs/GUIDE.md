@@ -254,13 +254,26 @@ days* is not used (cards already stack up in each day).
   many stars (0 to 20). *Add example routines* fills in a few to start with. The copy button on a routine gives other
   people their own copy, with the same time of day, days and stars; each copy is changed and ticked on its own.
   Today's routines can be ticked here too.
-- **Shared chores** (under the routines, with two people or more): chores the kids share, in two kinds.
+- **Chores** (under the routines): jobs apart from the routines, with no time of day. Three kinds:
+  - *One person*: one kid's job, like tidying their room.
   - *Take turns*: the people in order and who starts. Whoever's turn it is sees it in their list and gets the stars;
     once it is done, the turn goes to the next person. The turn follows who did it, not the calendar: if nobody empties
     the dishwasher on Monday, it is still the same kid's turn on Tuesday. If someone else did it this time, tick it for
     them in *Today* and the turn goes on from them.
   - *Up for grabs*: optional chores and who may do them. The first kid to do one gets the stars, and it is gone for
-    the others that day. It never counts toward anyone's routines.
+    the others. It never counts toward anyone's progress.
+
+  And how each one comes back (*Repeats*):
+  - *On its days*: once on each of its days, with an optional time it is due by. One nobody did stays on the list,
+    marked late, until its next day.
+  - *When it's done*: it comes back once it is done, right away, after a while (15 minutes to a week), or when a
+    grown-up says so. With *Right away*, a dishwasher taken in turns can come up twice in a day: the next kid's turn
+    is there as soon as the first one ticks it.
+  - *Once*: on one day, and late after that until it is done (at most 30 days).
+
+  The *Today* line of each chore says whose turn it is and what comes next, and has the parent controls: tick it for
+  someone, *Skip this turn* (no stars, it does not count, and the turn moves on), give the turn to someone else, and
+  *It can be done again* for one that waits for a grown-up. The routines of *Today* can be skipped for the day too.
 - **Rewards:** what the stars buy ("Pick Friday's film 🎬, 10 stars"), whether stars are shown at all and whether
   rewards can be redeemed from a phone. Each kid's balance, +1 / -1 or a custom adjustment with a note, and the
   history with *Undo*. Rewards are never redeemed on the TV.
@@ -275,8 +288,10 @@ weeks you do not plan: *Copy last week*, *Save as template* and *Clear this week
 In *Layout*, the **Kids** style card shows three layouts:
 
 - **Routines:** a card per person with today's routines grouped by time of day (the current one open and
-  highlighted), a progress bar and the stars. "All done!" when everything is ticked. A turn that is done says whose
-  turn is next, and the chores up for grabs have a card of their own.
+  highlighted), their chores in a section of their own, a progress bar and the stars. "All done!" when everything is
+  ticked. A late chore says so in red, one due later today says by when, and a turn that is done says who did it and
+  whose turn is next. The chores up for grabs have a card of their own, first; one that is done moves to the card of
+  whoever did it. *Show the up for grabs chores* in *Access* turns them off for a screen.
 - **Family:** a greeting, today's and tomorrow's events, everyone's routines (and the chores up for grabs still
   open), today's meals, the to-do list and how far each kid is from the next reward.
 - **Meals of the week:** seven days of meals with today highlighted, the time and what is next today.

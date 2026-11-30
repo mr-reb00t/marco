@@ -954,7 +954,7 @@
         "completions",
         "redemptions",
         "adjustments",
-        "turns?",
+        "chores?",
         "link",
         "lanAddresses?",
         "publicUrl?"
@@ -1098,6 +1098,22 @@
         "familyAdjust"
       ],
       "request": "{ memberId: string; delta: number; note?: string }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/family/chore",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "familyChore"
+      ],
+      "request": "{ choreId: string; action: 'skip' | 'unskip' | 'turn' | 'ready'; date?: string; memberId?: string }",
       "response": "inline",
       "responseArray": false,
       "responseKeys": [

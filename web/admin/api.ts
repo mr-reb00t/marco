@@ -343,6 +343,8 @@ export const api = {
   // ---- Familia: what was done, stars, the family link (server/routes/family.js) ----
   family: () => request<FamilyAdminState>('GET', '/api/admin/family'),
   familyToggle: (body: { choreId: string; done: boolean; date?: string; memberId?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/toggle', body),
+  /** A parent's change (#53): skip or unskip today's (a routine: on `date`), give a turn, say a chore is ready again. */
+  familyChore: (body: { choreId: string; action: 'skip' | 'unskip' | 'turn' | 'ready'; date?: string; memberId?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/chore', body),
   familyAdjust: (body: { memberId: string; delta: number; note?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/adjust', body),
   familyRedeem: (body: { rewardId: string; memberId: string; force?: boolean }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/redeem', body),
   familyUndo: (kind: 'redemption' | 'adjustment', id: string) =>

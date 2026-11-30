@@ -197,6 +197,11 @@ export const DEMO_MORE: Record<string, [string, string, string]> = {
 /** The family demo in English, only on the showcase screens (&shot=show.*, mockCanvas.ts); elsewhere English keeps the
  * Spanish family as the golden fixtures show it. Keys: the Spanish string. */
 export const DEMO_FAMILY_EN: Record<string, string> = {
+  // chores (?chores=1, #53)
+  'Vaciar el lavavajillas': 'Empty the dishwasher',
+  'Ordenar el cuarto': 'Tidy your room',
+  'Dar de comer al gato': 'Feed the cat',
+  'Sacar al perro': 'Walk the dog',
   'Mamá': 'Mum', 'Papá': 'Dad', 'Abuela Carmen': 'Grandma Carmen',
   'Lavarse los dientes': 'Brush teeth', 'Hacer la cama': 'Make the bed', 'Deberes': 'Homework', 'Poner la mesa': 'Set the table',
   'Vestirse solo': 'Get dressed', 'Preparar la mochila': 'Pack the school bag', 'Recoger los juguetes': 'Tidy up the toys',

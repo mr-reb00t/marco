@@ -224,7 +224,7 @@ const canvasView = new Canvas($('#canvas'), $('#canvas-side'), {
   media: (boxes) => custom.setCanvasBoxes(boxes),
   // the family cards get what the kids layouts get, with the same rules (familyShown, toggleChore)
   family: () => familyShown(current()),
-  toggleChore: (id, done) => toggleChore(id, done),
+  toggleChore: (id, done, memberId) => toggleChore(id, done, memberId),
   announcement: () => announcements.newest(),
   morePhotos: (after) => morePhotos(after),
   ownPhotos: {
@@ -1452,6 +1452,24 @@ function takeFamily(sid: string, seq: number, r: FamilyDisplayState): void {
   let shown = r;
   for (const [id, p] of familyPending) shown = withToggle(shown, id, p.done);
   set('family', shown);
+  planFamilyRefresh(r);
+}
+
+let familyRefresh: ReturnType<typeof setTimeout> | null = null;
+/**
+ * A chore comes back at `refreshAt` (#53): the family data is asked for again a second after it (in 30 s when this
+ * clock says that time is gone, it is ahead of the server's; nothing when it is more than a day ahead).
+ */
+function planFamilyRefresh(r: FamilyDisplayState): void {
+  if (familyRefresh) clearTimeout(familyRefresh);
+  familyRefresh = null;
+  if (!r.refreshAt) return;
+  const ms = Date.parse(r.refreshAt) - Date.now() + 1000;
+  if (!Number.isFinite(ms) || ms > 86_400_000) return;
+  familyRefresh = setTimeout(() => {
+    familyRefresh = null;
+    void fetchFamily();
+  }, ms > 0 ? ms : 30_000);
 }
 
 async function fetchFamily(): Promise<void> {

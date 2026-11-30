@@ -168,6 +168,14 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       return { icon: 'settings', text: d.auto ? t('Actualizaciones automáticas activadas ({from}–{to})', { from: str(d.from), to: str(d.to) }) : t('Ajustes de actualización guardados') };
     case 'family.chore': {
       const vars = { chore: q(d.chore), member: str(d.member) };
+      // a parent's change from the panel (#53)
+      if (d.action) {
+        const day = d.date ? ` · ${str(d.date)}` : '';
+        if (d.action === 'skip') return { icon: 'redo', text: t('Saltada hoy: {chore}', vars) + day };
+        if (d.action === 'unskip') return { icon: 'undo', text: t('Ya no se salta: {chore}', vars) + day };
+        if (d.action === 'turn') return { icon: 'users', text: t('Turno de {chore} para {member}', vars) };
+        return { icon: 'check', text: t('Lista otra vez: {chore}', vars) };
+      }
       const via = d.via === 'phone' ? t('desde el móvil') : d.via === 'display' ? t('tocando la pantalla {screen}', { screen: str(d.screen) }) : t('desde el panel');
       return {
         icon: d.done ? 'check' : 'x',

@@ -3,6 +3,29 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.52.0] - 2026-11-30
+
+### Added
+- *Family* > *Routines* > *Chores* (#53, after Skylight and ChoreOps): jobs apart from the routines, with no time of
+  day. Besides *Take turns* and *Up for grabs* there is *One person*, and each chore says how it comes back:
+  - *On its days*, with an optional time it is due by. One nobody did stays on the list, marked late, until its next
+    day.
+  - *When it's done*: right away, after a while (15 minutes to a week) or when a grown-up says so. With *Right away*
+    a dishwasher taken in turns can come up twice in a day, the next kid's turn ready as soon as the first one ticks it.
+  - *Once*, on a day, and late after it until it is done (at most 30 days).
+- Parent controls in the *Today* lines: *Skip this turn* (no stars, it does not count, the turn moves on), give the
+  turn to someone else, *It can be done again* for a chore that waits for a grown-up, and skipping a routine for the
+  day. Unskipping undoes it.
+- On the *Routines* layout each person's chores have a section of their own under the routines. A late chore says so
+  in red, one due later today says by when, a chore that comes back says when, and a done turn says "Alex finished ·
+  Sam's turn next". The *Up for grabs* card comes first, and one that is done moves to the card of whoever did it.
+  *Access* has *Show the up for grabs chores* to turn them off for a screen. The family page lists the chores apart
+  too.
+- The Custom screen's *Today's chores* card shows the chores up for grabs, and a tap asks "Who did it?".
+
+### Changed
+- Chores taken in turns or up for grabs no longer have a time of day: they are in the *Chores* section.
+
 ## [0.51.0] - 2026-11-30
 
 ### Added

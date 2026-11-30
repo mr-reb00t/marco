@@ -13,7 +13,7 @@ import { has } from '../caps';
 import { Icon, type IconName } from '../components/icons';
 import { CopyField, Qr } from '../components/share';
 import { Button, Callout, Card, ColorPicker, EmojiPicker, Empty, Field, Modal, NumberInput, PageHeader, ReorderButtons, Segmented, Select, TextInput, Toggle, ToggleRow, WeekdayPicker } from '../components/ui';
-import { fmtDateTime, weekdayNames } from '../dates';
+import { fmtDateTime, fmtTime, todayIn, weekdayNames } from '../dates';
 import { relTime, t } from '../i18n';
 import { setPreviewFamilyQr } from '../livePreview';
 import { allSourceOptions, moveItem, uid } from '../util';
@@ -299,8 +299,8 @@ function MembersTab({ full, setFull, errors }: SectionProps) {
 /* ------------------------------------------------------------------ Rutinas */
 
 /** Done chores of a date in the admin state (`choreId|memberId`: a routine moved to someone else starts undone). */
-const doneOn = (st: FamilyAdminState | null, date: string) =>
-  new Set((st?.completions ?? []).filter((c) => c.date === date).map((c) => `${c.choreId}|${c.memberId}`));
+const doneOn = (st: FamilyAdminState | null, date: string, skip = false) =>
+  new Set((st?.completions ?? []).filter((c) => c.date === date && !!c.skip === skip).map((c) => `${c.choreId}|${c.memberId}`));
 
 function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam: FamilyStateApi }) {
   const f = full.family;
@@ -471,7 +471,7 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
           </Card>
         );
       })}
-      {f.members.length > 1 && !only && <SharedChores {...{ full, setFull, saved, errors, fam }} move={move} />}
+      {!only && <SharedChores {...{ full, setFull, saved, errors, fam }} move={move} copy={setCopying} />}
       {copying && (
         <CopyRoutineDialog
           chore={copying}
@@ -489,30 +489,71 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
   );
 }
 
+/** How long a chore that comes back after it is done waits (minutes). */
+const AGAIN_OPTIONS = [15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080];
+const againLabel = (min: number) => (min < 60 ? t('{n} min', { n: min }) : min < 1440 ? t('{n} h', { n: min / 60 }) : min === 1440 ? t('1 día') : min === 10080 ? t('1 semana') : t('{n} días', { n: min / 1440 }));
+
 /**
- * Chores the kids share (#53): taken in turns (the turn moves on when it is done) or up for grabs (optional, the first
- * to do it gets the stars). Config like the routines; today's line ticks them (saved config, live state).
+ * Chores (#53), apart from the routines and without a time of day: one person's, taken in turns (the turn moves on
+ * when it is done) or up for grabs (optional, the first to do it gets the stars); on their days, again after they are
+ * done, or once. Config like the routines; today's lines tick them, skip them and give turns (saved config, live
+ * state).
  */
-function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionProps, 'full' | 'setFull' | 'saved' | 'errors'> & { fam: FamilyStateApi; move: (id: string, dir: -1 | 1) => void }) {
+function SharedChores({ full, setFull, saved, errors, fam, move, copy }: Pick<SectionProps, 'full' | 'setFull' | 'saved' | 'errors'> & { fam: FamilyStateApi; move: (id: string, dir: -1 | 1) => void; copy: (h: FamilyChore) => void }) {
   const f = full.family;
   const wd = weekdayNames('narrow');
   const atMax = f.chores.length >= MAX_CHORES;
   const shared = f.chores.filter((h) => h.kind);
   const kids = f.members.filter((m) => m.kid);
+  const today = todayIn(full.datetime?.timezone);
   const upd = (id: string, fn: (h: FamilyChore) => void) =>
     setFull((d) => {
       const h = d.family.chores.find((x) => x.id === id);
       if (h) fn(h);
     });
-  const add = (kind: 'turns' | 'grabs') =>
+  const add = (kind: 'solo' | 'turns' | 'grabs') =>
     setFull((d) => {
       if (d.family.chores.length >= MAX_CHORES) return;
       const pool = d.family.members.filter((m) => m.kid);
       const ids = (pool.length >= 2 ? pool : d.family.members).map((m) => m.id);
-      d.family.chores.push({ id: uid('h'), memberId: ids[0], title: '', emoji: kind === 'turns' ? '🔁' : '🙋', days: [], slot: 'any', points: 1, enabled: true, kind, memberIds: ids });
+      const emoji = kind === 'turns' ? '🔁' : kind === 'grabs' ? '🙋' : '🧹';
+      d.family.chores.push({
+        id: uid('h'), memberId: ids[0], title: '', emoji, days: [], slot: 'any', points: 1, enabled: true, kind, from: today,
+        ...(kind === 'solo' ? {} : { memberIds: ids }),
+      });
+    });
+  const setKind = (h: FamilyChore, kind: 'solo' | 'turns' | 'grabs') =>
+    upd(h.id, (x) => {
+      if (kind === 'solo') delete x.memberIds;
+      else if (!x.memberIds || x.memberIds.length < 2) {
+        const pool = f.members.filter((m) => m.kid);
+        x.memberIds = (pool.length >= 2 ? pool : f.members).map((m) => m.id);
+        if (!x.memberIds.includes(x.memberId)) x.memberId = x.memberIds[0];
+      }
+      x.kind = kind;
+    });
+  const setRepeat = (h: FamilyChore, repeat: 'days' | 'done' | 'once') =>
+    upd(h.id, (x) => {
+      delete x.again;
+      delete x.ready;
+      delete x.date;
+      delete x.from;
+      if (repeat === 'days') {
+        delete x.repeat;
+        x.from = today;
+      } else x.repeat = repeat;
+      if (repeat === 'done') {
+        x.again = 0;
+        delete x.due;
+      }
+      if (repeat === 'once') x.date = today;
     });
   const setPeople = (h: FamilyChore, id: string) =>
     upd(h.id, (x) => {
+      if (x.kind === 'solo') {
+        x.memberId = id;
+        return;
+      }
       const cur = new Set(x.memberIds ?? []);
       if (cur.has(id)) cur.delete(id);
       else cur.add(id);
@@ -521,18 +562,24 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
       if (!x.memberIds.includes(x.memberId) && x.memberIds.length) x.memberId = x.memberIds[0];
     });
   const name = (id: string) => f.members.find((m) => m.id === id)?.name || t('Sin nombre');
+  const comeBack = (h: FamilyChore) => (h.ready === 'parent' ? 'parent' : h.again ? 'later' : 'now');
   return (
     <Card
       id="fam-shared"
       scope="global"
-      title={t('Tareas compartidas')}
-      icon="users"
-      desc={t('Por turnos: le toca a cada uno por orden y el turno pasa cuando alguien la hace. Para quien quiera: opcional, las estrellas son para el primero que la hace.')}
+      title={t('Tareas de casa')}
+      icon="checklist"
+      desc={t('Aparte de las rutinas y sin hora del día. De una persona; por turnos, que pasan cuando alguien la hace; o para quien quiera, opcional, con las estrellas para el primero que la hace.')}
       actions={
         <div class="row-actions">
-          <Button size="sm" icon="plus" disabled={atMax} onClick={() => add('turns')}>
-            {t('Por turnos')}
+          <Button size="sm" icon="plus" disabled={atMax} onClick={() => add('solo')}>
+            {t('De una persona')}
           </Button>
+          {f.members.length > 1 && (
+            <Button size="sm" icon="plus" disabled={atMax} onClick={() => add('turns')}>
+              {t('Por turnos')}
+            </Button>
+          )}
           <Button size="sm" icon="plus" disabled={atMax} onClick={() => add('grabs')}>
             {t('Para quien quiera')}
           </Button>
@@ -545,8 +592,14 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
       ) : (
         <ul class="fam-chores">
           {shared.map((h, k) => {
-            const ids = h.memberIds ?? [];
+            const ids = h.kind === 'solo' ? [h.memberId] : h.memberIds ?? [];
             const pplErr = errors[`fam.h.${h.id}.memberIds`];
+            const repeat = h.repeat ?? 'days';
+            const kinds = [
+              { value: 'solo' as const, label: t('De una persona') },
+              ...(f.members.length > 1 ? [{ value: 'turns' as const, label: t('Por turnos') }] : []),
+              { value: 'grabs' as const, label: t('Para quien quiera') },
+            ];
             return (
               <li class={`fam-chore ${h.enabled ? '' : 'is-off'}`} key={h.id}>
                 <div class="fam-chore__top">
@@ -555,14 +608,11 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
                     class="fam-chore__title"
                     value={h.title}
                     maxLength={60}
-                    placeholder={h.kind === 'turns' ? t('Ej.: Vaciar el lavavajillas') : t('Ej.: Regar las plantas')}
+                    placeholder={h.kind === 'grabs' ? t('Ej.: Regar las plantas') : t('Ej.: Vaciar el lavavajillas')}
                     error={!!errors[`fam.h.${h.id}.title`]}
-                    aria-label={t('Tarea compartida')}
+                    aria-label={t('Tarea')}
                     onValue={(v) => upd(h.id, (x) => void (x.title = v))}
                   />
-                  <div class="fam-chore__slot">
-                    <Select value={h.slot} options={SLOTS.map((s) => ({ value: s.id, label: `${s.emoji} ${t(s.label)}` }))} onChange={(v) => upd(h.id, (x) => void (x.slot = v))} />
-                  </div>
                   {f.showPoints && (
                     <div class="fam-chore__pts" title={t('Estrellas')}>
                       <NumberInput value={h.points} min={0} max={20} suffix="⭐" error={!!errors[`fam.h.${h.id}.points`]} onValue={(v) => upd(h.id, (x) => void (x.points = v))} />
@@ -570,13 +620,8 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
                   )}
                 </div>
                 <div class="fam-chore__bottom">
-                  <Segmented
-                    size="sm"
-                    value={h.kind!}
-                    options={[{ value: 'turns', label: t('Por turnos') }, { value: 'grabs', label: t('Para quien quiera') }]}
-                    onChange={(v) => upd(h.id, (x) => void (x.kind = v as 'turns' | 'grabs'))}
-                  />
-                  <span class="muted small">{h.kind === 'turns' ? t('Por orden:') : t('Pueden hacerla:')}</span>
+                  <Segmented size="sm" value={h.kind as 'solo' | 'turns' | 'grabs'} options={kinds} onChange={(v) => setKind(h, v)} />
+                  <span class="muted small">{h.kind === 'turns' ? t('Por orden:') : h.kind === 'grabs' ? t('Pueden hacerla:') : t('Quién:')}</span>
                   {f.members.map((m) => (
                     <button type="button" class={`pill pill--sm ${ids.includes(m.id) ? 'is-on' : ''}`} aria-pressed={ids.includes(m.id)} onClick={() => setPeople(h, m.id)}>
                       <Avatar m={m} size={16} /> {m.name || t('Sin nombre')}
@@ -590,10 +635,59 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
                   )}
                 </div>
                 <div class="fam-chore__bottom">
-                  <button type="button" class={`pill pill--sm ${h.days.length ? '' : 'is-on'}`} onClick={() => upd(h.id, (x) => void (x.days = []))}>
-                    {t('Todos los días')}
-                  </button>
-                  <WeekdayPicker labels={wd} value={h.days} onChange={(v) => upd(h.id, (x) => void (x.days = v.length === 7 ? [] : v))} />
+                  <span class="muted small">{t('Se repite')}</span>
+                  <Segmented
+                    size="sm"
+                    value={repeat}
+                    options={[
+                      { value: 'days', label: t('En sus días') },
+                      { value: 'done', label: t('Al hacerla') },
+                      { value: 'once', label: t('Una vez') },
+                    ]}
+                    onChange={(v) => setRepeat(h, v as 'days' | 'done' | 'once')}
+                  />
+                  {repeat === 'once' ? (
+                    <input class={`input ${errors[`fam.h.${h.id}.date`] ? 'is-invalid' : ''}`} type="date" aria-label={t('Día')} value={h.date ?? ''} onInput={(e) => upd(h.id, (x) => void (x.date = e.currentTarget.value))} />
+                  ) : (
+                    <>
+                      <button type="button" class={`pill pill--sm ${h.days.length ? '' : 'is-on'}`} onClick={() => upd(h.id, (x) => void (x.days = []))}>
+                        {t('Todos los días')}
+                      </button>
+                      <WeekdayPicker labels={wd} value={h.days} onChange={(v) => upd(h.id, (x) => void (x.days = v.length === 7 ? [] : v))} />
+                    </>
+                  )}
+                  {repeat === 'done' ? (
+                    <label class="fam-shared__start">
+                      <span class="muted small">{t('Vuelve')}</span>
+                      <Select
+                        value={comeBack(h) === 'later' ? String(h.again) : comeBack(h)}
+                        options={[
+                          { value: 'now', label: t('Al momento') },
+                          ...AGAIN_OPTIONS.map((m) => ({ value: String(m), label: t('Al cabo de {time}', { time: againLabel(m) }) })),
+                          ...(h.again && !AGAIN_OPTIONS.includes(h.again) ? [{ value: String(h.again), label: t('Al cabo de {time}', { time: againLabel(h.again) }) }] : []),
+                          { value: 'parent', label: t('Cuando un adulto diga') },
+                        ]}
+                        onChange={(v) =>
+                          upd(h.id, (x) => {
+                            if (v === 'parent') {
+                              x.ready = 'parent';
+                              delete x.again;
+                            } else {
+                              delete x.ready;
+                              x.again = v === 'now' ? 0 : Number(v);
+                            }
+                          })
+                        }
+                      />
+                    </label>
+                  ) : h.kind === 'grabs' ? null : (
+                    <label class="fam-shared__start">
+                      <span class="muted small">{t('Antes de las')}</span>
+                      <input class={`input input--time ${errors[`fam.h.${h.id}.due`] ? 'is-invalid' : ''}`} type="time" value={h.due ?? ''} onInput={(e) => upd(h.id, (x) => void (e.currentTarget.value ? (x.due = e.currentTarget.value) : delete x.due))} />
+                    </label>
+                  )}
+                </div>
+                <div class="fam-chore__bottom">
                   <span class="fam-chore__spacer" />
                   <label class="mini-toggle" title={h.enabled ? t('Activa') : t('En pausa')}>
                     <Toggle size="sm" checked={h.enabled} onChange={(v) => upd(h.id, (x) => void (x.enabled = v))} />
@@ -607,6 +701,11 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
                       <Icon name="down" size={14} />
                     </button>
                   </div>
+                  {h.kind === 'solo' && f.members.length > 1 && (
+                    <button type="button" class="icon-btn" disabled={atMax} aria-label={t('Copiar a otras personas')} title={t('Copiar a otras personas')} onClick={() => copy(h)}>
+                      <Icon name="copy" size={15} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     class="icon-btn icon-btn--danger"
@@ -618,6 +717,7 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
                   </button>
                 </div>
                 {pplErr && <span class="field__error">{h.kind === 'turns' ? t('Elige al menos dos personas.') : t('Elige al menos una persona.')}</span>}
+                {errors[`fam.h.${h.id}.date`] && <span class="field__error">{t('Elige el día.')}</span>}
                 {kids.length === 0 && f.showPoints && <span class="muted small">{t('Solo los niños ganan estrellas.')}</span>}
               </li>
             );
@@ -628,20 +728,22 @@ function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionP
   );
 }
 
-/** Today's shared chores (saved config, live state): whose turn it is, who did what, and ticking them by hand. */
+/**
+ * Today's chores (saved config, live state): whose turn it is, who did what, what comes back when; ticking them by
+ * hand, skipping today's, giving the turn to someone and saying one that waits for a grown-up is ready.
+ */
 function SharedToday({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi }) {
   const { st, run } = fam;
   const [busy, setBusy] = useState('');
   const sf = saved.family;
   if (!st || !sf) return null;
-  const dow = new Date(`${st.today}T12:00:00Z`).getUTCDay();
-  const todays = sf.chores.filter((h) => h.kind && h.enabled && (!h.days.length || h.days.includes(dow)));
+  const todays = sf.chores.filter((h) => h.kind && h.enabled && st.chores?.[h.id]);
   if (!todays.length) return null;
   const byId = new Map(sf.members.map((m) => [m.id, m]));
-  const doneBy = new Map(st.completions.filter((c) => c.date === st.today).map((c) => [c.choreId, c.memberId]));
-  const tick = async (key: string, body: { choreId: string; done: boolean; memberId?: string }) => {
+  const nameOf = (id: string) => byId.get(id)?.name ?? '';
+  const go = async (key: string, p: Promise<{ ok: true; state: FamilyAdminState }>) => {
     setBusy(key);
-    await run(api.familyToggle(body));
+    await run(p);
     setBusy('');
   };
   const chip = (h: FamilyChore, mid: string, on: boolean, label: string) => {
@@ -655,7 +757,7 @@ function SharedToday({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi 
         style={{ '--mc': m.color } as any}
         aria-pressed={on}
         disabled={busy === key}
-        onClick={() => void tick(key, { choreId: h.id, done: !on, memberId: mid })}
+        onClick={() => void go(key, api.familyToggle({ choreId: h.id, done: !on, memberId: mid }))}
       >
         <span class="fam-check__box">{on && <Icon name="check" size={12} />}</span>
         <span>{label}</span>
@@ -666,27 +768,57 @@ function SharedToday({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi 
     <div class="fam-today">
       <strong class="small">{t('Hoy')}</strong>
       {todays.map((h) => {
-        const who = doneBy.get(h.id);
-        const turn = st.turns?.[h.id];
-        const ids = (h.memberIds ?? []).filter((id) => byId.has(id));
+        const x = st.chores![h.id];
+        const ids = (h.kind === 'solo' ? [h.memberId] : h.memberIds ?? []).filter((id) => byId.has(id));
+        const done = !x.open && !x.skip;
+        const status = x.skip
+          ? t('Saltada hoy')
+          : done
+            ? [
+                h.kind === 'turns' ? t('Hecha por {name} · ahora le toca a {next}', { name: nameOf(x.turn), next: nameOf(x.next) }) : h.kind === 'grabs' ? t('Hecha por {name}', { name: nameOf(x.turn) }) : t('Hecha'),
+                x.readyAt ? t('vuelve a las {time}', { time: fmtTime(x.readyAt) }) : x.waiting ? t('espera a que un adulto diga que vuelve') : '',
+              ].filter(Boolean).join(' · ')
+            : [h.kind === 'turns' ? t('Le toca a {name}', { name: nameOf(x.turn) }) : '', x.late ? t('Atrasada') : ''].filter(Boolean).join(' · ');
+        const action = (key: string, body: { action: 'skip' | 'unskip' | 'turn' | 'ready'; memberId?: string }) => void go(`${h.id}|${key}`, api.familyChore({ choreId: h.id, ...body }));
         return (
           <div class="fam-shared__today" key={h.id}>
             <span class="fam-shared__name">
               {h.emoji} {h.title || t('Sin nombre')}
             </span>
-            {h.kind === 'turns' && turn && (
-              <span class="muted small">
-                {turn.done
-                  ? t('Hecha por {name} · ahora le toca a {next}', { name: byId.get(turn.turn)?.name ?? '', next: byId.get(turn.next)?.name ?? '' })
-                  : t('Le toca a {name}', { name: byId.get(turn.turn)?.name ?? '' })}
-              </span>
-            )}
+            {status && <span class={`muted small ${x.late && x.open ? 'fam-late' : ''}`}>{status}</span>}
             <div class="fam-today__list">
-              {who
-                ? chip(h, who, true, byId.get(who)?.name ?? '')
-                : h.kind === 'turns' && turn
-                  ? chip(h, turn.turn, false, byId.get(turn.turn)?.name ?? '')
-                  : ids.map((id) => chip(h, id, false, byId.get(id)?.name ?? ''))}
+              {done
+                ? chip(h, x.turn, true, nameOf(x.turn))
+                : x.open && h.kind !== 'grabs'
+                  ? chip(h, x.turn, false, nameOf(x.turn))
+                  : x.open
+                    ? ids.map((id) => chip(h, id, false, nameOf(id)))
+                    : null}
+              {x.open && (
+                <Button size="sm" variant="ghost" icon="redo" disabled={busy === `${h.id}|skip`} onClick={() => action('skip', { action: 'skip' })}>
+                  {h.kind === 'turns' ? t('Saltar este turno') : t('Saltar hoy')}
+                </Button>
+              )}
+              {x.skip && (
+                <Button size="sm" variant="ghost" icon="undo" disabled={busy === `${h.id}|unskip`} onClick={() => action('unskip', { action: 'unskip' })}>
+                  {t('No saltar')}
+                </Button>
+              )}
+              {x.waiting && (
+                <Button size="sm" variant="ghost" icon="check" disabled={busy === `${h.id}|ready`} onClick={() => action('ready', { action: 'ready' })}>
+                  {t('Ya puede hacerse otra vez')}
+                </Button>
+              )}
+              {h.kind === 'turns' && ids.length > 1 && (
+                <label class="fam-shared__start">
+                  <span class="muted small">{x.open ? t('Dar el turno a') : t('El siguiente turno para')}</span>
+                  <Select
+                    value={x.open ? x.turn : x.next}
+                    options={ids.map((id) => ({ value: id, label: nameOf(id) }))}
+                    onChange={(v) => action('turn', { action: 'turn', memberId: v })}
+                  />
+                </label>
+              )}
             </div>
           </div>
         );
@@ -743,39 +875,59 @@ function TodayChecks({ member, saved, fam }: { member: FamilyMember; saved: Stor
   const todays = choresForDay(savedFam, st.today, [member.id]).filter((h) => !h.kind);
   if (!todays.length) return <p class="muted small fam-today__note">{t('Hoy no le toca ninguna rutina.')}</p>;
   const done = doneOn(st, st.today);
-  const n = todays.filter((h) => done.has(`${h.id}|${h.memberId}`)).length;
+  // skipped today (#53): not counted, a click on it undoes the skip
+  const skipped = doneOn(st, st.today, true);
+  const counted = todays.filter((h) => !skipped.has(`${h.id}|${h.memberId}`));
+  const n = counted.filter((h) => done.has(`${h.id}|${h.memberId}`)).length;
   return (
     <div class="fam-today">
       <div class="fam-today__head">
         <strong class="small">{t('Hoy')}</strong>
-        <div class="fam-bar" style={{ '--mc': member.color, '--pct': `${Math.round((n / todays.length) * 100)}%` } as any}>
+        <div class="fam-bar" style={{ '--mc': member.color, '--pct': `${counted.length ? Math.round((n / counted.length) * 100) : 0}%` } as any}>
           <span />
         </div>
         <span class="small muted">
-          {n}/{todays.length}
+          {n}/{counted.length}
         </span>
       </div>
       <div class="fam-today__list">
         {todays.map((h) => {
           const on = done.has(`${h.id}|${h.memberId}`);
+          const skip = skipped.has(`${h.id}|${h.memberId}`);
+          const go = async (key: string, p: Promise<unknown>) => {
+            setBusy(key);
+            await run(p as Promise<{ ok: true; state: FamilyAdminState }>);
+            setBusy('');
+          };
           return (
-            <button
-              type="button"
-              class={`fam-check ${on ? 'is-done' : ''}`}
-              style={{ '--mc': member.color } as any}
-              aria-pressed={on}
-              disabled={busy === h.id}
-              onClick={async () => {
-                setBusy(h.id);
-                await run(api.familyToggle({ choreId: h.id, done: !on }));
-                setBusy('');
-              }}
-            >
-              <span class="fam-check__box">{on && <Icon name="check" size={12} />}</span>
-              <span>
-                {h.emoji} {h.title}
-              </span>
-            </button>
+            <span class="fam-check-wrap" key={h.id}>
+              <button
+                type="button"
+                class={`fam-check ${on ? 'is-done' : ''} ${skip ? 'is-skipped' : ''}`}
+                style={{ '--mc': member.color } as any}
+                aria-pressed={on}
+                title={skip ? t('Saltada hoy') : undefined}
+                disabled={busy === h.id}
+                onClick={() => void go(h.id, api.familyToggle({ choreId: h.id, done: !on }))}
+              >
+                <span class="fam-check__box">{on && <Icon name="check" size={12} />}</span>
+                <span>
+                  {h.emoji} {h.title}
+                </span>
+              </button>
+              {!on && (
+                <button
+                  type="button"
+                  class="icon-btn"
+                  aria-label={skip ? t('No saltar') : t('Saltar hoy')}
+                  title={skip ? t('No saltar') : t('Saltar hoy')}
+                  disabled={busy === `${h.id}|skip`}
+                  onClick={() => void go(`${h.id}|skip`, api.familyChore({ choreId: h.id, action: skip ? 'unskip' : 'skip' }))}
+                >
+                  <Icon name={skip ? 'undo' : 'redo'} size={14} />
+                </button>
+              )}
+            </span>
           );
         })}
       </div>
@@ -1229,6 +1381,19 @@ export function FamilyScreenOptions({ cfg, set, compact }: { cfg: AppConfig; set
         checked={f.showQr}
         onChange={(v) => set((d) => void (d.family.showQr = v))}
       />
+      {f.chores.some((h) => h.kind === 'grabs') && (
+        <ToggleRow
+          label={t('Mostrar las tareas para quien quiera')}
+          hint={t('Las opcionales que cualquiera puede hacer. Apagado, esta pantalla no las muestra.')}
+          checked={f.grabs !== false}
+          onChange={(v) =>
+            set((d) => {
+              if (v) delete d.family.grabs;
+              else d.family.grabs = false;
+            })
+          }
+        />
+      )}
       {!compact && f.members.length > 0 && (
         <Field label={t('Quién sale en esta pantalla')}>
           <Segmented

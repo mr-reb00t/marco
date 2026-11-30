@@ -659,3 +659,17 @@
   font-weight: 600;
   font-size: 13px;
 }
+/* a routine of today with its skip button (#53); a skipped one is struck through and not counted */
+.fam-check-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fam-check.is-skipped {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.fam-late {
+  color: var(--err);
+  font-weight: 600;
+}

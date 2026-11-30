@@ -1686,12 +1686,26 @@ export interface FamilyChore {
   points: number;
   enabled: boolean;
   /**
-   * Shared chores (#53), absent for a routine of one person: 'turns' the people of memberIds in turn (memberId starts),
-   * 'grabs' any of them, the first to do it gets the stars.
+   * Chores (#53), absent for a routine: 'solo' one person's (memberId), 'turns' the people of memberIds in turn
+   * (memberId starts), 'grabs' any of them, the first to do it gets the stars. A chore has no time of day (slot 'any').
    */
-  kind?: 'turns' | 'grabs';
-  /** turn order, or who may grab it */
+  kind?: 'solo' | 'turns' | 'grabs';
+  /** turn order, or who may grab it (turns and grabs) */
   memberIds?: string[];
+  /**
+   * chores only, absent = 'days': once on each of its days (late until the next one when nobody did it); 'done' again
+   * after it is done (`again` minutes later, or `ready: 'parent'` when a parent says so); 'once' on `date`
+   */
+  repeat?: 'days' | 'done' | 'once';
+  /** minutes, 0..10080 (repeat 'done') */
+  again?: number;
+  ready?: 'parent';
+  /** YYYY-MM-DD (repeat 'once') */
+  date?: string;
+  /** HH:MM: late after this time on its day (repeat 'days' and 'once') */
+  due?: string;
+  /** YYYY-MM-DD, the day it was added (repeat 'days'): never late from before */
+  from?: string;
 }
 
 export interface FamilyReward {
@@ -1744,6 +1758,8 @@ export interface ScreenFamilyConfig {
   touch: boolean;
   /** QR card of the family page on the kids layouts */
   showQr: boolean;
+  /** false: no up for grabs chores on this screen (#53); absent = shown */
+  grabs?: false;
 }
 
 /** `family` of GET /api/display/config. */
@@ -1765,6 +1781,8 @@ export interface FamilyCompletionRow {
   points: number;
   by: 'phone' | 'display' | 'admin';
   at: string;
+  /** a parent skipped it (#53): no stars, not counted */
+  skip?: boolean;
 }
 
 export interface FamilyRedemption {
@@ -1797,8 +1815,11 @@ export interface FamilyAdminState {
   /** newest first */
   redemptions: FamilyRedemption[];
   adjustments: FamilyAdjustment[];
-  /** today's turn of each chore taken in turns (#53), only when there are some */
-  turns?: Record<string, { turn: string; done: boolean; next: string }>;
+  /**
+   * Where each chore stands today (#53), only the ones on today's lists, and only when there are some: `open` to be
+   * done, else done (or skipped) today; `turn` whose it is (who did it), `next` whose turn comes after (turns).
+   */
+  chores?: Record<string, FamilyChoreToday>;
   link: { exists: boolean; path: string | null; createdAt: string | null };
   lanAddresses?: string[];
   publicUrl?: string | null;
@@ -1925,6 +1946,16 @@ export interface FamilyMemberView {
   total: number;
 }
 
+export interface FamilyChoreToday {
+  open: boolean;
+  turn: string;
+  next: string;
+  late?: boolean;
+  skip?: boolean;
+  readyAt?: string;
+  waiting?: boolean;
+}
+
 export interface FamilyChoreView {
   id: string;
   memberId: string;
@@ -1933,9 +1964,20 @@ export interface FamilyChoreView {
   slot: ChoreSlot;
   points: number;
   done: boolean;
-  /** a turn (#53): memberId is whose turn it is (who did it, once done), `next` whose turn comes after */
-  kind?: 'turns';
+  /**
+   * a chore, not a routine (#53): listed apart, without a time of day. A turn: memberId is whose turn it is (who did
+   * it, once done), `next` whose turn comes after.
+   */
+  kind?: 'solo' | 'turns';
   next?: string;
+  /** from an earlier day */
+  late?: boolean;
+  /** HH:MM: late after this time today */
+  due?: string;
+  /** done, and back at this time (ISO) */
+  readyAt?: string;
+  /** done, and back when a parent says so */
+  waiting?: boolean;
 }
 
 /** An up for grabs chore (#53): optional, the first of `memberIds` to do it gets the stars. */
@@ -1948,6 +1990,8 @@ export interface FamilyGrabView {
   memberIds: string[];
   done: boolean;
   doneBy: string | null;
+  readyAt?: string;
+  waiting?: boolean;
 }
 
 /** GET /api/display/family */
@@ -1964,6 +2008,8 @@ export interface FamilyDisplayState {
   chores: FamilyChoreView[];
   /** only when there are some */
   grabs?: FamilyGrabView[];
+  /** the first time a chore comes back (ISO): the screen asks for its data again then */
+  refreshAt?: string;
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */
   meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[] } | null;
   nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number }>;
@@ -1982,6 +2028,7 @@ export interface FamilyPhoneState {
   chores: FamilyChoreView[];
   /** only when there are some */
   grabs?: FamilyGrabView[];
+  refreshAt?: string;
   rewards: { id: string; title: string; emoji: string; cost: number }[];
   meals: { slots: MealSlot[]; today: Partial<Record<MealSlot, string>> } | null;
 }
