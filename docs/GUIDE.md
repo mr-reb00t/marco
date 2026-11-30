@@ -261,7 +261,8 @@ days* is not used (cards already stack up in each day).
     the dishwasher on Monday, it is still the same kid's turn on Tuesday. If someone else did it this time, tick it for
     them in *Today* and the turn goes on from them.
   - *Up for grabs*: optional chores and who may do them. The first kid to do one gets the stars, and it is gone for
-    the others. It never counts toward anyone's progress.
+    the others. It never counts toward anyone's progress. On a Custom screen they have a card of their own, *Up for
+    grabs* (in *Family and home*), and *Today's chores* then leaves them out.
 
   And how each one comes back (*Repeats*):
   - *On its days*: once on each of its days, with an optional time it is due by. One nobody did stays on the list,

@@ -16,14 +16,14 @@ const FAMILY_CAT = Object.keys(CANVAS_KINDS).filter((k) => CANVAS_KINDS[k].cat =
 
 test('every "Familia y hogar" kind has an adapter, and the registry draws them', () => {
   assert.deepEqual(FAMILY_CAT.sort(), [
-    'announcement', 'birthdays', 'family.chores', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'highlights', 'meals.today', 'meals.week',
+    'announcement', 'birthdays', 'family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'highlights', 'meals.today', 'meals.week',
   ]);
   const src = read('web/display/widgets/canvas/family.ts');
   const block = src.slice(src.indexOf('export const FAMILY_ADAPTERS'));
   for (const k of FAMILY_CAT) assert.ok(block.includes(k.includes('.') ? `'${k}':` : `  ${k}`), `${k} has no adapter`);
   assert.match(read('web/display/widgets/canvas/registry.ts'), /\.\.\.FAMILY_ADAPTERS,/);
   // the family data kinds are the ones that need GET /api/display/family
-  assert.deepEqual(FAMILY_CAT.filter((k) => CANVAS_KINDS[k].family).sort(), ['family.chores', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'meals.today', 'meals.week']);
+  assert.deepEqual(FAMILY_CAT.filter((k) => CANVAS_KINDS[k].family).sort(), ['family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'meals.today', 'meals.week']);
 });
 
 test('the family cards reuse the kids renderers and data path: no request, no tap path of their own', () => {
@@ -68,7 +68,7 @@ test('countdowns and news cards read the data the other layouts have; birthdays 
 
 test('display strings of the family cards: seven languages, no em dashes', async () => {
   const [i18n] = await loadWebModules('/web/shared/i18n.ts');
-  for (const k of ['cvFamilyOff', 'cvPointsOff', 'cvNoRewards', 'cvNoBirthdays']) {
+  for (const k of ['cvFamilyOff', 'cvPointsOff', 'cvNoRewards', 'cvNoGrabs', 'cvNoBirthdays']) {
     for (const l of ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de']) {
       const s = i18n.DICTS[l][k];
       assert.ok(s, `${k} ${l}`);
@@ -147,6 +147,31 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     assert.match(card(cards, 'family.rewards').text, /Helado/);
     assert.match(card(cards, 'meals.today').text, /Yogur con fruta/);
     assert.ok(card(cards, 'family.chores').text.length > 0);
+  });
+
+  test('up for grabs (#53): a card of their own, for the people picked, and out of today\'s chores on that screen', async () => {
+    const { value: cards, errors } = await open('preset=canvas&shot=grabs&chores=1', CARDS);
+    assert.deepEqual(errors, []);
+    const all = card(cards, 'family.grabs');
+    assert.match(all.text, /Regar las plantas/);
+    assert.match(all.text, /Sacar al perro Done by Lucía/);
+    // Mateo's, without the done ones
+    const one = card(cards, 'family.grabs', 1);
+    assert.match(one.text, /Regar las plantas/);
+    assert.equal(/Sacar al perro/.test(one.text), false, one.text);
+    assert.equal(/Regar las plantas|Sacar al perro/.test(card(cards, 'family.chores').text), false, 'the grabs card takes them');
+    for (const c of cards) assert.equal(c.cramped, false, c.kind);
+    // a tap asks who did it
+    const tap = await open('preset=canvas&shot=grabs&chores=1', `(async () => {
+      const b = document.querySelector('.cv-item[data-kind="family.grabs"] [data-chore][data-done="0"]');
+      b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 300));
+      return document.querySelectorAll('.k-picker [data-pick]').length;
+    })()`);
+    assert.ok(tap.value > 0, 'the name picker opens');
+    // nothing up for grabs today
+    const none = await open('preset=canvas&shot=grabs', CARDS);
+    assert.match(card(none.value, 'family.grabs').text, /Nothing up for grabs today/);
   });
 
   test('private screen: initials, no photos, no stars or rewards, no taps (as the kids layouts)', async () => {

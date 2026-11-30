@@ -2295,6 +2295,7 @@ export const PL: Record<string, string> = {
   'Quién lleva más estrellas.': 'Kto ma najwięcej gwiazdek.',
   'El próximo premio de cada uno y cuánto le falta.': 'Najbliższa nagroda każdego i ile jeszcze brakuje.',
   'Todo lo que queda por hacer hoy, con la cara de quién lo hace.': 'Wszystko, co zostało do zrobienia dziś, z twarzą osoby, która to robi.',
+  'Las tareas de hoy que puede hacer cualquiera: quien la hace primero se lleva las estrellas.': 'Dzisiejsze obowiązki dla chętnych: gwiazdki dostaje ten, kto zrobi je pierwszy.',
   'El desayuno, la comida y la cena de hoy.': 'Dzisiejsze śniadanie, obiad i kolacja.',
   'Los menús de la semana, con hoy resaltado.': 'Posiłki na cały tydzień z wyróżnionym dniem dzisiejszym.',
   'Los cumpleaños del próximo mes, del calendario Cumpleaños.': 'Urodziny w najbliższym miesiącu, z kalendarza Urodziny.',

@@ -799,6 +799,16 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'clock.digital', pos: M(20, 8, 'xs') },
     ],
   },
+  // up for grabs (#53, with &chores=1): everyone's, one person's without the done ones, and today's chores without them
+  grabs: {
+    canvas: { background: 'ambient' },
+    items: [
+      { kind: 'family.routines', pos: M(0, 0, 'l') },
+      { kind: 'family.grabs', pos: M(12, 0, 't') },
+      { kind: 'family.chores', pos: M(18, 0, 't') },
+      { kind: 'family.grabs', pos: M(0, 8, 's'), props: { memberIds: ['m_mateo'], showDone: false } },
+    ],
+  },
   // the rest of Familia y hogar: highlights, the announcement (&announce=info), birthdays, countdowns, news, the week's meals
   household: {
     canvas: { background: 'ambient' },

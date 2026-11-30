@@ -52,6 +52,14 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Alles, was heute noch zu tun ist, mit dem Gesicht der Person, die es macht.',
   ],
   [
+    'Las tareas de hoy que puede hacer cualquiera: quien la hace primero se lleva las estrellas.',
+    'Today’s chores anyone may do: whoever does one first gets the stars.',
+    'As tarefas de hoje que qualquer um pode fazer: quem fizer primeiro fica com as estrelas.',
+    'De taken van vandaag die iedereen mag doen: wie er een als eerste doet, krijgt de sterren.',
+    'Dagens opgaver, som alle må tage: den, der gør en først, får stjernerne.',
+    'Die Aufgaben von heute, die jeder machen darf: Wer eine zuerst erledigt, bekommt die Sterne.',
+  ],
+  [
     'El desayuno, la comida y la cena de hoy.',
     'Today’s breakfast, lunch and dinner.',
     'O pequeno-almoço, o almoço e o jantar de hoje.',

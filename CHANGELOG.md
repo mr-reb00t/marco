@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.53.0] - 2026-11-30
+
+### Added
+- An *Up for grabs* card for Custom screens (#53), in *Family and home*: today's chores up for grabs, open ones
+  first, done ones with the face of whoever did it. *People* limits it to the chores those people may do, and *Show
+  the ones done* hides them. A tap asks "Who did it?". With this card on a screen, *Today's chores* leaves
+  them out.
+
 ## [0.52.0] - 2026-11-30
 
 ### Added

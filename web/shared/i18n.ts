@@ -372,6 +372,7 @@ const es: Dict = {
   cvFamilyOff: 'Activa Familia en el panel de control',
   cvPointsOff: 'Las estrellas están desactivadas',
   cvNoRewards: 'Todavía no hay premios',
+  cvNoGrabs: 'Hoy no hay nada para quien quiera',
   cvNoBirthdays: 'No hay cumpleaños próximos',
 };
 
@@ -739,6 +740,7 @@ const en: Dict = {
   cvFamilyOff: 'Turn on Family in the admin panel',
   cvPointsOff: 'Stars are turned off',
   cvNoRewards: 'No rewards yet',
+  cvNoGrabs: 'Nothing up for grabs today',
   cvNoBirthdays: 'No birthdays coming up',
 };
 
@@ -1106,6 +1108,7 @@ const pt: Dict = {
   cvFamilyOff: 'Ativa a Família no painel de controlo',
   cvPointsOff: 'As estrelas estão desativadas',
   cvNoRewards: 'Ainda não há prémios',
+  cvNoGrabs: 'Hoje não há nada para quem quiser',
   cvNoBirthdays: 'Não há aniversários próximos',
 };
 
@@ -1473,6 +1476,7 @@ const nl: Dict = {
   cvFamilyOff: 'Zet Gezin aan in het beheerpaneel',
   cvPointsOff: 'Sterren staan uit',
   cvNoRewards: 'Nog geen beloningen',
+  cvNoGrabs: 'Vandaag niets voor wie wil',
   cvNoBirthdays: 'Geen verjaardagen binnenkort',
 };
 
@@ -1840,6 +1844,7 @@ const da: Dict = {
   cvFamilyOff: 'Slå Familie til i kontrolpanelet',
   cvPointsOff: 'Stjerner er slået fra',
   cvNoRewards: 'Ingen belønninger endnu',
+  cvNoGrabs: 'Intet til den der vil i dag',
   cvNoBirthdays: 'Ingen fødselsdage på vej',
 };
 
@@ -2211,6 +2216,7 @@ const pl: Dict = {
   cvFamilyOff: 'Włącz Rodzinę w panelu',
   cvPointsOff: 'Gwiazdki są wyłączone',
   cvNoRewards: 'Nie ma jeszcze nagród',
+  cvNoGrabs: 'Dziś nic dla chętnych',
   cvNoBirthdays: 'Brak nadchodzących urodzin',
 };
 
@@ -2579,6 +2585,7 @@ const de: Dict = {
   cvFamilyOff: 'Schalte Familie im Admin-Bereich ein',
   cvPointsOff: 'Sterne sind ausgeschaltet',
   cvNoRewards: 'Noch keine Belohnungen',
+  cvNoGrabs: 'Heute nichts für alle',
   cvNoBirthdays: 'Keine Geburtstage in Sicht',
 };
 

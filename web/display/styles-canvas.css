@@ -612,6 +612,7 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-fam .k-empty b { color: var(--k-ink); font-weight: 600; text-wrap: balance; }
 #app.preset-canvas .cv-fam .k-empty > span:not(.k-empty-em) { font-size: 1.6rem; text-wrap: balance; }
 #app.preset-canvas .cv-fam .k-empty-em { font-family: var(--font-emoji); font-size: 4rem; line-height: 1; }
+#app.preset-canvas .cv-fam .k-empty.is-bare .k-empty-em { display: none; }
 /* avatar, name, stars, progress */
 #app.preset-canvas .cv-fam .k-av {
   flex: none; position: relative; display: grid; place-items: center; width: 5.2rem; height: 5.2rem; border-radius: 50%;

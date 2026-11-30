@@ -873,6 +873,12 @@ export const CANVAS_KINDS = {
     defaults: () => ({ memberIds: null, showDone: true }),
     props: (c, p, x, refs) => ({ memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12), showDone: P.bool(c, `${p}.showDone`, x.showDone, true) }),
   },
+  // up for grabs (#53): only the chores anyone may do, a card of their own
+  'family.grabs': {
+    cat: 'family', sizes: ['s', 't', 'm', 'l'], def: 't', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
+    defaults: () => ({ memberIds: null, showDone: true }),
+    props: (c, p, x, refs) => ({ memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12), showDone: P.bool(c, `${p}.showDone`, x.showDone, true) }),
+  },
   'meals.today': {
     cat: 'family', sizes: ['s', 'w', 'm'], def: 'w', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
     defaults: () => ({}),
@@ -1678,6 +1684,7 @@ const FINE_MIN = {
   'family.points': [4, 1],
   'family.rewards': [4, 1],
   'family.chores': [4, 2],
+  'family.grabs': [4, 2],
   'meals.today': [3, 1],
   'meals.week': [3, 2],
   'birthdays': [4, 1],

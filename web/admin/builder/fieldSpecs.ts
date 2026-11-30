@@ -295,6 +295,7 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
   'family.points': [{ k: 'memberIds', type: 'members', label: 'Personas' }],
   'family.rewards': [{ k: 'max', type: 'num', label: 'Cuántos como mucho', min: 1, max: 6, unit: 'n' }],
   'family.chores': [{ k: 'memberIds', type: 'members', label: 'Personas' }, { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' }],
+  'family.grabs': [{ k: 'memberIds', type: 'members', label: 'Personas' }, { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' }],
   'meals.week': [{ k: 'days', type: 'num', label: 'Días', min: 3, max: 7, unit: 'days' }],
   birthdays: [{ k: 'max', type: 'num', label: 'Cuántos como mucho', min: 1, max: 8, unit: 'n' }],
   announcement: [{ type: 'note', text: 'Los avisos se mandan desde Avisos.', go: { label: 'Ir a Avisos', route: 'alerts' } }],

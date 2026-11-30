@@ -124,6 +124,7 @@ const FILL: Record<string, number> = {
   'meals.week': 2,
   // today's routines in columns (a box past the named sizes)
   'family.chores': 2,
+  'family.grabs': 2,
 };
 /** How much of its box a grown card's content may take. */
 const FILL_AT = 0.84;
@@ -132,7 +133,7 @@ const FILL_AT = 0.84;
  * box holds no wider text), share out the height between their rows (.is-spread), and lay a row out over two lines in
  * a tall narrow box (.is-tall), styles-canvas-room.css.
  */
-const SPREAD = new Set(['meals.week', 'countdowns', 'birthdays', 'todo', 'meals.today', 'family.points', 'family.rewards', 'family.members', 'family.chores', 'highlights', 'weather.forecast', 'weather.hourly', 'news', 'message', 'announcement']);
+const SPREAD = new Set(['meals.week', 'countdowns', 'birthdays', 'todo', 'meals.today', 'family.points', 'family.rewards', 'family.members', 'family.chores', 'family.grabs', 'highlights', 'weather.forecast', 'weather.hourly', 'news', 'message', 'announcement']);
 
 /**
  * How much more a card may grow than at its named sizes: 1 inside the largest of them, else with the square root of how
@@ -532,7 +533,7 @@ export class Canvas {
     // (the week's meals as a list of days: a narrow box no named size of it has)
     const room = Math.max(cw ? roomFactor(e.kind, cw, ch, this.portrait ? 'portrait' : 'landscape') : 1, b.querySelector('.cvf-mlist') ? 1.5 : 1);
     // cards that grow only in a box past their named sizes (their named sizes look as before)
-    if (room <= 1 && (e.kind === 'family.chores' || e.kind === 'meals.week')) {
+    if (room <= 1 && (e.kind === 'family.chores' || e.kind === 'family.grabs' || e.kind === 'meals.week')) {
       applyScale(e);
       return;
     }

@@ -146,7 +146,7 @@ function familyCard(spec: Spec): () => CanvasAdapter {
       mount(r, e) {
         root = r;
         env = e;
-        root.classList.add('cv-fam', spec.cls);
+        root.classList.add('cv-fam', ...spec.cls.split(' '));
         watchAvatarErrors(root);
         if (spec.taps) {
           // memberId: who did an up for grabs chore (the name picker)
@@ -340,9 +340,12 @@ const rewards = familyCard({
 });
 
 // ------------------------------------------------------------------------------------------------ chores
-/** Today's routines of everyone (or the people picked) in one list: what is left first, a face on each. */
-const chores = familyCard({
-  cls: 'cvf-chores',
+/**
+ * Today's routines of everyone (or the people picked) in one list: what is left first, a face on each. `only`: the
+ * chores up for grabs alone (family.grabs, #53); a card of those on the same screen takes them out of this one.
+ */
+const choresCard = (only: boolean) => familyCard({
+  cls: only ? 'cvf-chores cvf-grabs' : 'cvf-chores',
   topics: [],
   taps: true,
   html(env, _box, o) {
@@ -353,10 +356,11 @@ const chores = familyCard({
     const p = env.item().props as Props;
     const people = membersOf(f, p.memberIds);
     const byId = new Map(people.map((m) => [m.id, m]));
-    const mine = f.chores.filter((c) => byId.has(c.memberId) && (p.showDone !== false || !c.done));
+    const mine = only ? [] : f.chores.filter((c) => byId.has(c.memberId) && (p.showDone !== false || !c.done));
     // up for grabs (#53): the open ones the people of the card may do, and the done ones of those people
-    const grabs = (f.grabs ?? []).filter((g) => (g.done ? p.showDone !== false && byId.has(g.doneBy ?? '') : g.memberIds.some((id) => byId.has(id))));
-    if (!mine.length && !grabs.length) return emptyStateHtml(f, 'is-small');
+    const grabs = !only && onSameScreen(env, 'family.grabs') ? []
+      : (f.grabs ?? []).filter((g) => (g.done ? p.showDone !== false && byId.has(g.doneBy ?? '') : g.memberIds.some((id) => byId.has(id))));
+    if (!mine.length && !grabs.length) return only ? note('🙋', ctx.t('cvNoGrabs')) : emptyStateHtml(f, 'is-small');
     const hhmm = hhmmOf(env.now());
     const sorted = [...mine.filter((c) => !c.done), ...mine.filter((c) => c.done)];
     // several people's chores: whose each one is, by name beside it (the face alone does not say it to everyone)
@@ -376,6 +380,13 @@ const chores = familyCard({
     return `<div class="kf-list">${[...left, ...open, ...rows.slice(left.length), ...done].join('')}</div><div class="kf-more"></div>`;
   },
   fit(root) {
+    // the note of an empty card in a small box: the words without the emoji
+    const e = root.querySelector('.k-empty');
+    if (e) {
+      e.classList.remove('is-bare');
+      if (root.scrollHeight > root.clientHeight + 1) e.classList.add('is-bare');
+      return;
+    }
     fitList(root, root.querySelector<HTMLElement>('.kf-list'), '.cvf-chore');
   },
   // a box wider than the named sizes: the list in two or three columns (about 40rem each)
@@ -700,7 +711,8 @@ export const FAMILY_ADAPTERS: Record<string, () => CanvasAdapter> = {
   'family.routines': routines,
   'family.points': points,
   'family.rewards': rewards,
-  'family.chores': chores,
+  'family.chores': choresCard(false),
+  'family.grabs': choresCard(true),
   'meals.today': mealsToday,
   'meals.week': mealsWeek,
   birthdays,
