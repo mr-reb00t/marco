@@ -429,3 +429,39 @@
 }
 .style-modern.theme-light #app.is-kids.bg-screen .main { --sheet-rgb: 246 243 238; }
 .style-modern #app.is-kids.bg-screen .scrim { background: rgb(0 0 0 / 0.12); }
+
+/* ------------------------------------------------------------------------------------------- shared chores (#53) */
+/* a turn that is done says whose turn is next; up for grabs says who did it */
+.style-modern #app.is-kids .k-chore .k-by {
+  flex: none; max-width: 45%; padding: 0.3rem 1rem; border-radius: 99rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 1.6rem; font-weight: 650; color: var(--k-ink); background: var(--kc-soft);
+}
+.style-modern #app.is-kids .k-grabs-card .k-meta { grid-template-rows: auto; }
+/* the Familia layout: the open ones as pills after the people */
+.style-modern #app.is-kids .kf-grabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding-top: 0.4rem; }
+.style-modern #app.is-kids .kf-grabs-h { width: 100%; font-size: 1.8rem; font-weight: 650; color: var(--k-ink-2); }
+.style-modern #app.is-kids .kf-grabs .k-chore { width: auto; flex: 1 1 22rem; min-height: 5.6rem; padding: 0.6rem 1rem; gap: 1rem; background: var(--k-raise); }
+.style-modern #app.is-kids .k-touch .kf-grabs .k-chore { min-height: 8rem; }
+.style-modern #app.is-kids .kf-grabs .k-em { width: 4rem; height: 4rem; font-size: 2.4rem; background: var(--k-fill); }
+.style-modern #app.is-kids .kf-grabs .k-tt { font-size: 2.1rem; -webkit-line-clamp: 1; }
+.style-modern #app.is-kids .kf-grabs .k-check { width: 3.6rem; height: 3.6rem; }
+/* who did it? one big button per person, over the whole layout */
+.style-modern #app.is-kids .k-picker {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 4rem;
+  background: rgb(0 0 0 / 0.45);
+}
+.style-modern #app.is-kids .k-picker-box {
+  display: flex; flex-direction: column; align-items: center; gap: 2.4rem; max-width: 100%; padding: 3.2rem 3.6rem;
+  border-radius: var(--m-r-lg); background: var(--k-card); box-shadow: var(--k-shadow); color: var(--k-ink);
+}
+.style-modern #app.is-kids .k-picker-box > b { font-size: 3.2rem; font-weight: 700; }
+.style-modern #app.is-kids .k-picker-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem; }
+.style-modern #app.is-kids .k-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 1rem; min-width: 16rem; padding: 2rem 2.4rem; margin: 0;
+  border: 0; border-radius: 2rem; background: var(--kc-soft); color: var(--k-ink); font: inherit; font-size: 2.6rem; font-weight: 650;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.style-modern #app.is-kids .k-pick:active { transform: scale(0.97); }
+.style-modern #app.is-kids .k-pick .k-av { width: 8rem; height: 8rem; background: var(--k-raise); }
+.style-modern #app.is-kids .k-pick .k-av i { font-size: 4.6rem; }
+.style-modern #app.is-kids #kids { position: relative; }

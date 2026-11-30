@@ -17,6 +17,11 @@ export const MAX_REWARDS = 20;
 export const MAX_MEAL_WEEKS = 26;
 export const RETENTION_DAYS = 90;
 export const CHORE_SLOTS = Object.freeze(['morning', 'afternoon', 'evening', 'any']);
+/**
+ * Who does a chore (#53): 'own' one person (a routine, as always), 'turns' the people of `memberIds` in turn (the turn
+ * moves on when it is done, not with the calendar), 'grabs' any of them, the first to do it gets the stars.
+ */
+export const CHORE_KINDS = Object.freeze(['own', 'turns', 'grabs']);
 export const MEAL_SLOTS = Object.freeze(['breakfast', 'lunch', 'snack', 'dinner']);
 /** When the afternoon and the evening start (the morning runs from midnight). */
 export const SLOT_STARTS = Object.freeze({ afternoon: '12:00', evening: '18:00' });
@@ -183,17 +188,30 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
   const chores = list(err, 'family.chores', x.chores, MAX_CHORES).map((c, i) => {
     const p = `family.chores[${i}]`;
     if (!isObj(c)) { err(p, 'expected object'); return null; }
+    const kind = oneOf(err, `${p}.kind`, c.kind, 'own', CHORE_KINDS);
+    // shared chores: the people who share it, in turn order (unknown ones, people who are gone, drop quietly);
+    // memberId is who starts the turns (a shared chore without people goes, like a routine of someone who is gone)
+    let ids = null;
+    let owner = c.memberId;
+    if (kind !== 'own') {
+      ids = [...new Set(list(err, `${p}.memberIds`, c.memberIds, MAX_MEMBERS).filter((m) => typeof m === 'string' && memberIds.has(m)))];
+      if (!ids.length) { err(`${p}.memberIds`, 'pick who does it'); return null; }
+      if (kind === 'turns' && ids.length < 2) err(`${p}.memberIds`, 'at least two people take turns');
+      if (!ids.includes(owner)) owner = ids[0];
+    }
     // a routine of a member that is gone goes with them (the admin deletes both; this is the safety net)
-    if (typeof c.memberId !== 'string' || !memberIds.has(c.memberId)) { err(`${p}.memberId`, 'unknown member'); return null; }
+    if (typeof owner !== 'string' || !memberIds.has(owner)) { err(`${p}.memberId`, 'unknown member'); return null; }
     return {
       id: id(c.id, 'h_', choreSeen),
-      memberId: c.memberId,
+      memberId: owner,
       title: required(err, `${p}.title`, c.title, 60),
       emoji: text(err, `${p}.emoji`, c.emoji, '', 16) || '⭐',
       days: weekdays(err, `${p}.days`, c.days),
       slot: oneOf(err, `${p}.slot`, c.slot, 'any', CHORE_SLOTS),
       points: int(err, `${p}.points`, c.points, 1, 0, 20),
       enabled: bool(err, `${p}.enabled`, c.enabled, true),
+      // written only for shared chores, so the routines of configs before #53 stay as they were
+      ...(ids ? { kind, memberIds: ids } : {}),
     };
   }).filter(Boolean);
 
@@ -352,20 +370,62 @@ function mealsWeekView(meals, startDate, overlay, photoUrl) {
 
 // ---------------------------------------------------------------- routines and points
 
+const kindOf = (c) => c.kind ?? 'own';
+const on = (c, date) => c.enabled && (!c.days.length || c.days.includes(dayOfWeek(date)));
+
+/** The member of the latest completion of chore `id` before `date` (state.completions), or null. */
+function lastBefore(state, id, date) {
+  let best = null;
+  for (const [d, day] of Object.entries(state?.completions || {})) {
+    const x = d < date ? day[id] : null;
+    if (x && (!best || d > best.d || (d === best.d && x.at > best.at))) best = { d, at: x.at, memberId: x.memberId };
+  }
+  return best?.memberId ?? null;
+}
+const after = (ids, mid) => {
+  const i = ids.indexOf(mid);
+  return i < 0 ? null : ids[(i + 1) % ids.length];
+};
+
 /**
- * Enabled routines scheduled on `date` (days [] = every day) for the members in `memberIds` (null = everyone),
- * ordered by member, then slot (morning, afternoon, evening, any), then config order.
+ * A 'turns' chore on `date`: `turn` = who does it (who did it, once done), `done`, and `next` = whose turn comes after.
+ * The turn follows completions, never the calendar: it is the person after whoever did it last before `date`, or the
+ * one who starts (memberId) when nobody did it yet. Completions older than RETENTION_DAYS are gone, so a chore left
+ * that long starts again from that person.
  */
-export function choresForDay(family, date, memberIds = null) {
-  const dow = dayOfWeek(date);
+export function turnOf(c, state, date) {
+  const ids = c.memberIds || [c.memberId];
+  const x = state?.completions?.[date]?.[c.id];
+  const by = x && ids.includes(x.memberId) ? x.memberId : null;
+  const prev = lastBefore(state, c.id, date);
+  const turn = by ?? ((prev && after(ids, prev)) || c.memberId);
+  return { turn, done: Boolean(by), next: after(ids, turn) ?? turn };
+}
+
+/**
+ * Enabled routines and turns scheduled on `date` (days [] = every day) for the members in `memberIds` (null =
+ * everyone), ordered by member, then slot (morning, afternoon, evening, any), then config order. A turns chore comes
+ * as a copy whose memberId is whose turn it is (turnOf, with `state`; without it, who starts). Up for grabs chores
+ * are not anyone's: grabsForDay().
+ */
+export function choresForDay(family, date, memberIds = null, state = null) {
   const order = new Map(family.members.map((m, i) => [m.id, i]));
   const only = memberIds ? new Set(memberIds) : null;
   return family.chores
-    .map((c, i) => ({ c, i }))
-    .filter(({ c }) => c.enabled && order.has(c.memberId) && (!only || only.has(c.memberId)) && (!c.days.length || c.days.includes(dow)))
+    .map((c, i) => ({ c: kindOf(c) === 'turns' ? { ...c, memberId: turnOf(c, state, date).turn } : c, i }))
+    .filter(({ c }) => kindOf(c) !== 'grabs' && on(c, date) && order.has(c.memberId) && (!only || only.has(c.memberId)))
     .sort((a, b) => order.get(a.c.memberId) - order.get(b.c.memberId)
       || CHORE_SLOTS.indexOf(a.c.slot) - CHORE_SLOTS.indexOf(b.c.slot) || a.i - b.i)
     .map(({ c }) => c);
+}
+
+/**
+ * Enabled up for grabs chores scheduled on `date` that someone of `memberIds` (null = everyone) may do, in config
+ * order. They are optional: never part of anyone's progress.
+ */
+export function grabsForDay(family, date, memberIds = null) {
+  const only = memberIds ? new Set(memberIds) : null;
+  return family.chores.filter((c) => kindOf(c) === 'grabs' && on(c, date) && (!only || c.memberIds.some((m) => only.has(m))));
 }
 
 /**
@@ -380,7 +440,7 @@ export function todayProgress(family, state, date, memberIds = null) {
   const only = memberIds ? new Set(memberIds) : null;
   const out = {};
   for (const m of family.members) if (!only || only.has(m.id)) out[m.id] = { done: 0, total: 0 };
-  for (const c of choresForDay(family, date, memberIds)) {
+  for (const c of choresForDay(family, date, memberIds, state)) {
     out[c.memberId].total++;
     if (doneBy(done, c)) out[c.memberId].done++;
   }
@@ -489,16 +549,37 @@ function capped(list, max, base, sign) {
 /**
  * Tick or untick a routine on `date`. The completion keeps a copy of the routine's points (kids only; adults earn
  * none), title and emoji, so editing the routine later never rewrites history. Idempotent.
- * @returns {{ state, changed: boolean, chore, member } | { error: 'unknown_chore' | 'not_today' }}
+ * Shared chores (#53): a turn is done by whoever's turn it is, or by `memberId` when given (someone else did it this
+ * time; the turn then goes on from them); up for grabs needs `memberId` (who did it) and stays with the first one:
+ * another kid gets 'taken', and only that person (or the admin) unticks it.
+ * @returns {{ state, changed: boolean, chore, member } | { error: 'unknown_chore' | 'not_today' | 'unknown_member' | 'taken' }}
  */
-export function applyToggle(family, state, { choreId, date, done, by = 'admin', at }) {
+export function applyToggle(family, state, { choreId, date, done, by = 'admin', at, memberId = null }) {
   const chore = family.chores.find((c) => c.id === choreId && c.enabled);
-  const member = chore && family.members.find((m) => m.id === chore.memberId);
-  if (!chore || !member) return { error: 'unknown_chore' };
+  if (!chore) return { error: 'unknown_chore' };
   if (chore.days.length && !chore.days.includes(dayOfWeek(date))) return { error: 'not_today' };
+  const kind = kindOf(chore);
   const day = state.completions[date] || {};
+  const cur = day[choreId];
+  const asked = typeof memberId === 'string' && memberId ? memberId : null;
+  if (asked && kind !== 'own' && !chore.memberIds.includes(asked)) return { error: 'unknown_member' };
+  let who = chore.memberId;
   // a completion of the person the routine had before does not count (ticking replaces it)
-  const has = doneBy(day, chore);
+  let has = doneBy(day, chore);
+  if (kind !== 'own') {
+    has = Boolean(cur && chore.memberIds.includes(cur.memberId));
+    // done by someone else: only the admin moves it (a turn given to whoever really did it) or unticks a grab
+    if (has && asked && asked !== cur.memberId) {
+      if (by !== 'admin') return { error: 'taken' };
+      if (done) has = false;
+    }
+    if (kind === 'grabs' && has && !done && by !== 'admin' && asked !== cur.memberId) return { error: 'taken' };
+    who = has ? cur.memberId : asked ?? (kind === 'turns' ? turnOf(chore, state, date).turn : null);
+    if (!who && done) return { error: 'unknown_member' };
+    if (!who) return { state, changed: false, chore, member: null };
+  }
+  const member = family.members.find((m) => m.id === who);
+  if (!member) return { error: 'unknown_member' };
   if (has === Boolean(done)) return { state, changed: false, chore, member };
   const nextDay = { ...day };
   if (done) {
@@ -580,10 +661,29 @@ export function nextRewards(family, points) {
   return out;
 }
 
-const choreRow = (c, done, member, showPoints) => ({
+const choreRow = (c, done, member, showPoints, state, date) => ({
   id: c.id, memberId: c.memberId, title: c.title, emoji: c.emoji, slot: c.slot,
   points: showPoints && member?.kid ? c.points : 0, done: doneBy(done, c),
+  // a turn: who comes next (the screen says "Sam's turn next" once it is done), among the people shown
+  ...(c.kind === 'turns' ? { kind: 'turns', next: turnOf(c, state, date).next } : {}),
 });
+
+/**
+ * The up for grabs rows of `date`: who may do it (of the people in `memberIds`, null = everyone), and who did it.
+ * Stars are those of a kid; `showPoints` false hides them.
+ */
+function grabRows(fam, state, date, memberIds, showPoints) {
+  const day = state.completions[date] || {};
+  const only = memberIds ? new Set(memberIds) : null;
+  return grabsForDay(fam, date, memberIds).map((c) => {
+    const x = day[c.id];
+    const by = x && c.memberIds.includes(x.memberId) ? x.memberId : null;
+    return {
+      id: c.id, title: c.title, emoji: c.emoji, slot: c.slot, points: showPoints ? c.points : 0,
+      memberIds: c.memberIds.filter((m) => !only || only.has(m)), done: Boolean(by), doneBy: by,
+    };
+  });
+}
 
 /**
  * FamilyDisplayState for one screen. `private` = the screen's privacy mode is on: with family.privacy 'initials'
@@ -611,9 +711,11 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', priva
   const done = state.completions[today] || {};
   const byId = new Map(shown.map((m) => [m.id, m]));
   const order = new Map(ids.map((x, i) => [x, i]));
-  const chores = hidden ? [] : choresForDay(fam, today, ids)
+  const chores = hidden ? [] : choresForDay(fam, today, ids, state)
     .sort((a, b) => order.get(a.memberId) - order.get(b.memberId))
-    .map((c) => choreRow(c, done, byId.get(c.memberId), showPoints));
+    .map((c) => choreRow(c, done, byId.get(c.memberId), showPoints, state, today));
+  // up for grabs (#53): only when there are some, so screens without them get what they always got
+  const grabs = hidden ? [] : grabRows(fam, state, today, ids, showPoints);
   const members = hidden ? [] : shown.map((m) => ({
     id: m.id, name: priv ? initials(m.name) : m.name, initials: initials(m.name), color: m.color, avatar: m.avatar, kid: m.kid,
     // a photo says more than a name: in privacy mode the emoji stays and the photo goes (the photo address answers
@@ -638,6 +740,7 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', priva
     qrUrl: fam.enabled && sf.showQr !== false && !priv && showsFamilyQr(screen) ? qrUrl : null,
     members,
     chores,
+    ...(grabs.length ? { grabs } : {}),
     meals: fam.meals.enabled
       ? { slots: [...fam.meals.slots], days: mealsWeekView(fam.meals, weekStartOf(today, weekStart), mealOverlay, priv && screen.privacy?.hidePhotos ? null : mealPhotoUrl) }
       : null,
@@ -652,6 +755,7 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', priva
  */
 export function phoneFamily(cfg, state, { today, hhmm = '00:00', lang = 'en', photoUrl = photoPath, mealOverlay = null }) {
   const fam = cfg.family;
+  const grabs = grabRows(fam, state, today, null, fam.showPoints);
   const progress = todayProgress(fam, state, today);
   const points = pointsOf(fam, state);
   const done = state.completions[today] || {};
@@ -668,7 +772,8 @@ export function phoneFamily(cfg, state, { today, hhmm = '00:00', lang = 'en', ph
       points: fam.showPoints && m.kid ? Math.max(0, points[m.id] || 0) : null,
       done: progress[m.id].done, total: progress[m.id].total,
     })),
-    chores: choresForDay(fam, today).map((c) => choreRow(c, done, byId.get(c.memberId), fam.showPoints)),
+    chores: choresForDay(fam, today, null, state).map((c) => choreRow(c, done, byId.get(c.memberId), fam.showPoints, state, today)),
+    ...(grabs.length ? { grabs } : {}),
     rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })),
     meals: fam.meals.enabled ? { slots: [...fam.meals.slots], today: mealsForDate(fam.meals, today, mealOverlay) } : null,
   };
@@ -688,6 +793,9 @@ export function adminFamily(family, state, { today }) {
   }
   completions.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   const last = (l) => l.slice(-50).reverse();
+  // today's turn of each chore taken in turns (#53), only when there are some
+  const turns = {};
+  for (const c of family.chores) if (c.kind === 'turns' && c.enabled) turns[c.id] = turnOf(c, state, today);
   return {
     today,
     rev: state.rev,
@@ -696,6 +804,7 @@ export function adminFamily(family, state, { today }) {
     completions,
     redemptions: last(state.redemptions),
     adjustments: last(state.adjustments),
+    ...(Object.keys(turns).length ? { turns } : {}),
   };
 }
 

@@ -147,7 +147,7 @@ const doorbell = new DoorbellOverlay($('#doorbell'), doorbellFrames, (on) => {
   if (!on) carousel?.tick();
 });
 const views = new Views($('#view'));
-const kids = new Kids($('#kids'), (id, done) => toggleChore(id, done));
+const kids = new Kids($('#kids'), (id, done, memberId) => toggleChore(id, done, memberId));
 const custom = new CustomWidgets();
 // the owner's HTML overlays and the seasonal decorations over the whole screen (#24, widgets/decor.ts)
 const decor = new ScreenDecor();
@@ -1487,12 +1487,15 @@ function syncFamily(c: DisplayConfig): void {
   void fetchFamily();
 }
 
-/** A tap on a routine: shown at once, sent to the server, put back if it says no. */
-function toggleChore(choreId: string, done: boolean): void {
+/**
+ * A tap on a routine: shown at once, sent to the server, put back if it says no. `memberId`: who did an up for grabs
+ * chore (#53).
+ */
+function toggleChore(choreId: string, done: boolean, memberId?: string): void {
   const fam = state.family;
   if (!fam || !kidsTouch()) return;
   kids.pop(choreId);
-  set('family', withToggle(fam, choreId, done));
+  set('family', withToggle(fam, choreId, done, memberId));
   if (state.demo) return;
   const sid = familyScreen;
   const seq = ++familySeq;
@@ -1502,7 +1505,7 @@ function toggleChore(choreId: string, done: boolean): void {
   const settle = () => {
     if (familyPending.get(choreId)?.n === n) familyPending.delete(choreId);
   };
-  api.familyToggle(choreId, done).then(
+  api.familyToggle(choreId, done, undefined, memberId).then(
     (r) => {
       settle();
       takeFamily(sid, seq, r.state);
@@ -1514,7 +1517,8 @@ function toggleChore(choreId: string, done: boolean): void {
       console.warn('[family] toggle', (e as Error).message);
       const base = familyOf.get(sid);
       if (sid === familyScreen && state.family && !familyPending.has(choreId)) {
-        set('family', withToggle(state.family, choreId, base?.chores.find((c) => c.id === choreId)?.done ?? !done));
+        const was = base?.grabs?.find((g) => g.id === choreId);
+        set('family', was ? { ...state.family, grabs: state.family.grabs?.map((g) => (g.id === choreId ? was : g)) } : withToggle(state.family, choreId, base?.chores.find((c) => c.id === choreId)?.done ?? !done));
       }
       void fetchFamily();
     },

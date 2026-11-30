@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.51.0] - 2026-11-30
+
+### Added
+- *Family* > *Routines* > *Shared chores* (#53): chores the kids share, in two kinds.
+  - *Take turns*: the people in order and who starts. The chore shows in the list of whoever's turn it is and, once
+    done, the turn goes to the next one. The turn follows who did it, not the calendar. On the *Routines* layout and the
+    family page a done turn says whose turn is next, and the admin's *Today* line says whose turn it is. Ticking it
+    there for someone else gives them today's turn and its stars.
+  - *Up for grabs*: optional chores and who may do them. The first kid to do one gets the stars and it is gone for the
+    others; a second kid gets "Someone else already did it". They never count toward anyone's routines. The *Routines*
+    layout shows them in a card of their own and the *Family* layout under the people. On a touch screen a tap asks
+    "Who did it?" with the people of that screen, and on the family page they are at the end of each person's list.
+- A TV with *Allow ticking by touching this screen* only ticks shared chores for the people it shows.
+
 ## [0.50.0] - 2026-11-30
 
 ### Added

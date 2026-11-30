@@ -973,15 +973,20 @@ and what was done in `data/family.json`. The rules are in `server/core/familyCor
 `server/family.js` keeps the state file and the family link, `server/routes/family.js` the endpoints. Needs
 `features.family`. Every answer is `Cache-Control: private, no-store`; POST bodies must be `application/json` (else
 `415 { error: "json required" }`) and at most 4 kB. Errors are `{ error: code, code }`: `unknown_chore`,
-`unknown_reward`, `unknown_member`, `not_found` (404), `not_today`, `not_enough` (409), `not_kid`, `bad_delta`,
-`bad_date` (400).
+`unknown_reward`, `unknown_member`, `not_found` (404), `not_today`, `not_enough`, `taken` (409), `not_kid`,
+`bad_delta`, `bad_date` (400).
+
+Shared chores (`kind: "turns"` or `"grabs"` with `memberIds`): every toggle takes an optional `memberId`, who did it.
+A turn without it goes to whoever's turn it is; with it, to that person (the turn then goes on from them). A chore up
+for grabs needs it (`404 unknown_member` without) and stays with the first one: someone else gets `409 taken`, and
+only that person or the admin unticks it. Only the admin moves a done turn to someone else.
 
 **Admin** (session required):
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/admin/family` | | `FamilyAdminState`: `{ today, rev, points, progress, completions (last 14 days, newest first), redemptions (50), adjustments (50), link: { exists, path, createdAt }, lanAddresses, publicUrl }` |
-| POST | `/api/admin/family/toggle` | `{ choreId, date?, done }` | today or up to 7 days back → `{ ok, state }` |
+| GET | `/api/admin/family` | | `FamilyAdminState`: `{ today, rev, points, progress, completions (last 14 days, newest first), redemptions (50), adjustments (50), turns? ({ [choreId]: { turn, done, next } }, today's turn of each chore taken in turns), link: { exists, path, createdAt }, lanAddresses, publicUrl }` |
+| POST | `/api/admin/family/toggle` | `{ choreId, date?, done, memberId? }` | today or up to 7 days back → `{ ok, state }` |
 | POST | `/api/admin/family/adjust` | `{ memberId, delta, note? }` | `delta` -500..500, not 0 → `{ ok, state }` |
 | POST | `/api/admin/family/redeem` | `{ rewardId, memberId, force? }` | `force: true` lets the balance go below zero → `{ ok, state }` |
 | DELETE | `/api/admin/family/redemptions/:id`, `/api/admin/family/adjustments/:id` | | undo → `{ ok, state }` |
@@ -993,8 +998,8 @@ and what was done in `data/family.json`. The rules are in `server/core/familyCor
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/family/state` | | `FamilyPhoneState`: `{ today, slotNow, lang, rev, showPoints, allowRedeem, members, chores (today), rewards, meals }`. Never calendars, screens or other settings |
-| POST | `/api/family/toggle` | `{ choreId, done }` | today only → `{ ok, state }` |
+| GET | `/api/family/state` | | `FamilyPhoneState`: `{ today, slotNow, lang, rev, showPoints, allowRedeem, members, chores (today), grabs?, rewards, meals }`. Never calendars, screens or other settings |
+| POST | `/api/family/toggle` | `{ choreId, done, memberId? }` | today only → `{ ok, state }` |
 | POST | `/api/family/redeem` | `{ rewardId, memberId }` | `403 redeem_off` unless `family.allowRedeemFromPhone` → `{ ok, state }` |
 
 No key: `401 key_required`; a wrong one: `403 invalid_key`; Familia off: `404 family_off`. Wrong or missing keys are
@@ -1006,10 +1011,15 @@ redeems a minute.
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/api/display/family` | `FamilyDisplayState` of the request's screen: `{ today, slotNow, rev, private, hidden, showPoints, touch, qrUrl, members, chores, meals, nextReward, generatedAt }`; `404 family_off` while Familia is off |
-| POST | `/api/display/family/toggle` `{ choreId, done }` | `{ ok, state }` |
+| GET | `/api/display/family` | `FamilyDisplayState` of the request's screen: `{ today, slotNow, rev, private, hidden, showPoints, touch, qrUrl, members, chores, grabs?, meals, nextReward, generatedAt }`; `404 family_off` while Familia is off |
+| POST | `/api/display/family/toggle` `{ choreId, done, memberId? }` | `{ ok, state }` |
 
-A tick from the TV is accepted only when the screen has `family.touch` on, is not private, shows the routine's person,
+In `chores`, a turn comes with `kind: "turns"`, `memberId` whose turn it is (who did it, once done) and `next`.
+`grabs` (only when there are some) lists the chores up for grabs of the day: `{ id, title, emoji, slot, points,
+memberIds (of the people shown), done, doneBy }`.
+
+A tick from the TV is accepted only when the screen has `family.touch` on, is not private, shows the routine's person
+(for a shared chore, the person it is ticked for),
 and the request carries the screen's key, a paired device, an admin session, or comes from the local network in open
 mode; otherwise `403 touch_off`. 30 ticks a minute per screen. There is no way to redeem from the TV.
 

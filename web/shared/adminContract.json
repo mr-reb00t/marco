@@ -954,6 +954,7 @@
         "completions",
         "redemptions",
         "adjustments",
+        "turns?",
         "link",
         "lanAddresses?",
         "publicUrl?"
@@ -1173,7 +1174,7 @@
       "callers": [
         "familyToggle"
       ],
-      "request": "{ choreId: string; done: boolean; date?: string }",
+      "request": "{ choreId: string; done: boolean; date?: string; memberId?: string }",
       "response": "inline",
       "responseArray": false,
       "responseKeys": [

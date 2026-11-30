@@ -91,9 +91,9 @@ export const api = {
   /** Familia of a screen (kids layouts): today's routines, stars and the meals of the week. */
   family: (screen?: string) => getJSON<FamilyDisplayState>(withScreen('/api/display/family', screen)),
   /** A tap on a routine (only screens with touch on): the new state of that screen. */
-  familyToggle: (choreId: string, done: boolean, screen?: string) =>
+  familyToggle: (choreId: string, done: boolean, screen?: string, memberId?: string) =>
     request<{ ok: boolean; state: FamilyDisplayState }>(withScreen('/api/display/family/toggle', screen), {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choreId, done }),
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(memberId ? { choreId, done, memberId } : { choreId, done }),
     }, 8000),
   /** A tap on a Microsoft To Do task (`id`: the opaque id of the display config; only screens with touch on). */
   todoToggle: (id: string, done: boolean, screen?: string) =>

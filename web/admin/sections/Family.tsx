@@ -190,7 +190,7 @@ function MembersTab({ full, setFull, errors }: SectionProps) {
       d.family.members.push({ id: uid('m'), name: '', color, avatar: '🙂', kid: true, calendarId: null });
     });
   const remove = async (m: FamilyMember) => {
-    const n = f.chores.filter((h) => h.memberId === m.id).length;
+    const n = f.chores.filter((h) => !h.kind && h.memberId === m.id).length;
     const ok = await confirmDialog({
       title: t('¿Quitar a {name}?', { name: m.name || t('esta persona') }),
       body: n ? t('También se borran sus rutinas ({n}).', { n }) : undefined,
@@ -200,7 +200,17 @@ function MembersTab({ full, setFull, errors }: SectionProps) {
     if (!ok) return;
     setFull((d) => {
       d.family.members = d.family.members.filter((x) => x.id !== m.id);
-      d.family.chores = d.family.chores.filter((h) => h.memberId !== m.id);
+      d.family.chores = d.family.chores.flatMap((h) => {
+        if (!h.kind) return h.memberId === m.id ? [] : [h];
+        // a shared chore (#53) goes on without them; a turn left with one person becomes that person's routine
+        const ids = (h.memberIds ?? []).filter((x) => x !== m.id);
+        if (!ids.length) return [];
+        if (h.kind === 'turns' && ids.length < 2) {
+          const { kind: _k, memberIds: _m, ...own } = h;
+          return [{ ...own, memberId: ids[0] }];
+        }
+        return [{ ...h, memberIds: ids, memberId: ids.includes(h.memberId) ? h.memberId : ids[0] }];
+      });
       for (const s of d.screens) if (s.family?.memberIds) s.family.memberIds = s.family.memberIds.filter((x) => x !== m.id);
     });
   };
@@ -333,7 +343,9 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
       const list = d.family.chores;
       const i = list.findIndex((x) => x.id === id);
       let j = i + dir;
-      while (j >= 0 && j < list.length && list[j].memberId !== list[i].memberId) j += dir;
+      // within the same list: one person's routines, or the shared chores
+      const same = (h: FamilyChore) => (list[i].kind ? !!h.kind : !h.kind && h.memberId === list[i].memberId);
+      while (j >= 0 && j < list.length && !same(list[j])) j += dir;
       if (i >= 0 && j >= 0 && j < list.length) d.family.chores = moveItem(list, i, j);
     });
 
@@ -363,7 +375,7 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
       )}
       {atMax && <Callout kind="warn">{t('Has llegado al máximo de 80 rutinas.')}</Callout>}
       {shown.map((m) => {
-        const mine = f.chores.filter((h) => h.memberId === m.id);
+        const mine = f.chores.filter((h) => !h.kind && h.memberId === m.id);
         const stars = f.showPoints && m.kid;
         return (
           <Card
@@ -459,6 +471,7 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
           </Card>
         );
       })}
+      {f.members.length > 1 && !only && <SharedChores {...{ full, setFull, saved, errors, fam }} move={move} />}
       {copying && (
         <CopyRoutineDialog
           chore={copying}
@@ -472,6 +485,212 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
           }}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Chores the kids share (#53): taken in turns (the turn moves on when it is done) or up for grabs (optional, the first
+ * to do it gets the stars). Config like the routines; today's line ticks them (saved config, live state).
+ */
+function SharedChores({ full, setFull, saved, errors, fam, move }: Pick<SectionProps, 'full' | 'setFull' | 'saved' | 'errors'> & { fam: FamilyStateApi; move: (id: string, dir: -1 | 1) => void }) {
+  const f = full.family;
+  const wd = weekdayNames('narrow');
+  const atMax = f.chores.length >= MAX_CHORES;
+  const shared = f.chores.filter((h) => h.kind);
+  const kids = f.members.filter((m) => m.kid);
+  const upd = (id: string, fn: (h: FamilyChore) => void) =>
+    setFull((d) => {
+      const h = d.family.chores.find((x) => x.id === id);
+      if (h) fn(h);
+    });
+  const add = (kind: 'turns' | 'grabs') =>
+    setFull((d) => {
+      if (d.family.chores.length >= MAX_CHORES) return;
+      const pool = d.family.members.filter((m) => m.kid);
+      const ids = (pool.length >= 2 ? pool : d.family.members).map((m) => m.id);
+      d.family.chores.push({ id: uid('h'), memberId: ids[0], title: '', emoji: kind === 'turns' ? '🔁' : '🙋', days: [], slot: 'any', points: 1, enabled: true, kind, memberIds: ids });
+    });
+  const setPeople = (h: FamilyChore, id: string) =>
+    upd(h.id, (x) => {
+      const cur = new Set(x.memberIds ?? []);
+      if (cur.has(id)) cur.delete(id);
+      else cur.add(id);
+      // in the family's order; who starts stays when still there
+      x.memberIds = f.members.map((m) => m.id).filter((m) => cur.has(m));
+      if (!x.memberIds.includes(x.memberId) && x.memberIds.length) x.memberId = x.memberIds[0];
+    });
+  const name = (id: string) => f.members.find((m) => m.id === id)?.name || t('Sin nombre');
+  return (
+    <Card
+      id="fam-shared"
+      scope="global"
+      title={t('Tareas compartidas')}
+      icon="users"
+      desc={t('Por turnos: le toca a cada uno por orden y el turno pasa cuando alguien la hace. Para quien quiera: opcional, las estrellas son para el primero que la hace.')}
+      actions={
+        <div class="row-actions">
+          <Button size="sm" icon="plus" disabled={atMax} onClick={() => add('turns')}>
+            {t('Por turnos')}
+          </Button>
+          <Button size="sm" icon="plus" disabled={atMax} onClick={() => add('grabs')}>
+            {t('Para quien quiera')}
+          </Button>
+        </div>
+      }
+    >
+      <SharedToday saved={saved} fam={fam} />
+      {shared.length === 0 ? (
+        <p class="muted small">{t('Ninguna todavía. Por ejemplo: vaciar el lavavajillas por turnos, o regar las plantas para quien quiera.')}</p>
+      ) : (
+        <ul class="fam-chores">
+          {shared.map((h, k) => {
+            const ids = h.memberIds ?? [];
+            const pplErr = errors[`fam.h.${h.id}.memberIds`];
+            return (
+              <li class={`fam-chore ${h.enabled ? '' : 'is-off'}`} key={h.id}>
+                <div class="fam-chore__top">
+                  <EmojiPicker value={h.emoji} onChange={(v) => upd(h.id, (x) => void (x.emoji = v || '⭐'))} />
+                  <TextInput
+                    class="fam-chore__title"
+                    value={h.title}
+                    maxLength={60}
+                    placeholder={h.kind === 'turns' ? t('Ej.: Vaciar el lavavajillas') : t('Ej.: Regar las plantas')}
+                    error={!!errors[`fam.h.${h.id}.title`]}
+                    aria-label={t('Tarea compartida')}
+                    onValue={(v) => upd(h.id, (x) => void (x.title = v))}
+                  />
+                  <div class="fam-chore__slot">
+                    <Select value={h.slot} options={SLOTS.map((s) => ({ value: s.id, label: `${s.emoji} ${t(s.label)}` }))} onChange={(v) => upd(h.id, (x) => void (x.slot = v))} />
+                  </div>
+                  {f.showPoints && (
+                    <div class="fam-chore__pts" title={t('Estrellas')}>
+                      <NumberInput value={h.points} min={0} max={20} suffix="⭐" error={!!errors[`fam.h.${h.id}.points`]} onValue={(v) => upd(h.id, (x) => void (x.points = v))} />
+                    </div>
+                  )}
+                </div>
+                <div class="fam-chore__bottom">
+                  <Segmented
+                    size="sm"
+                    value={h.kind!}
+                    options={[{ value: 'turns', label: t('Por turnos') }, { value: 'grabs', label: t('Para quien quiera') }]}
+                    onChange={(v) => upd(h.id, (x) => void (x.kind = v as 'turns' | 'grabs'))}
+                  />
+                  <span class="muted small">{h.kind === 'turns' ? t('Por orden:') : t('Pueden hacerla:')}</span>
+                  {f.members.map((m) => (
+                    <button type="button" class={`pill pill--sm ${ids.includes(m.id) ? 'is-on' : ''}`} aria-pressed={ids.includes(m.id)} onClick={() => setPeople(h, m.id)}>
+                      <Avatar m={m} size={16} /> {m.name || t('Sin nombre')}
+                    </button>
+                  ))}
+                  {h.kind === 'turns' && ids.length >= 2 && (
+                    <label class="fam-shared__start">
+                      <span class="muted small">{t('Empieza')}</span>
+                      <Select value={h.memberId} options={ids.map((id) => ({ value: id, label: name(id) }))} onChange={(v) => upd(h.id, (x) => void (x.memberId = v))} />
+                    </label>
+                  )}
+                </div>
+                <div class="fam-chore__bottom">
+                  <button type="button" class={`pill pill--sm ${h.days.length ? '' : 'is-on'}`} onClick={() => upd(h.id, (x) => void (x.days = []))}>
+                    {t('Todos los días')}
+                  </button>
+                  <WeekdayPicker labels={wd} value={h.days} onChange={(v) => upd(h.id, (x) => void (x.days = v.length === 7 ? [] : v))} />
+                  <span class="fam-chore__spacer" />
+                  <label class="mini-toggle" title={h.enabled ? t('Activa') : t('En pausa')}>
+                    <Toggle size="sm" checked={h.enabled} onChange={(v) => upd(h.id, (x) => void (x.enabled = v))} />
+                    <span class="hide-xs">{h.enabled ? t('Activa') : t('En pausa')}</span>
+                  </label>
+                  <div class="reorder">
+                    <button type="button" class="icon-btn" disabled={k === 0} onClick={() => move(h.id, -1)} aria-label={t('Subir')} title={t('Subir')}>
+                      <Icon name="up" size={14} />
+                    </button>
+                    <button type="button" class="icon-btn" disabled={k === shared.length - 1} onClick={() => move(h.id, 1)} aria-label={t('Bajar')} title={t('Bajar')}>
+                      <Icon name="down" size={14} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn--danger"
+                    aria-label={t('Eliminar')}
+                    title={t('Eliminar')}
+                    onClick={() => setFull((d) => void (d.family.chores = d.family.chores.filter((x) => x.id !== h.id)))}
+                  >
+                    <Icon name="trash" size={15} />
+                  </button>
+                </div>
+                {pplErr && <span class="field__error">{h.kind === 'turns' ? t('Elige al menos dos personas.') : t('Elige al menos una persona.')}</span>}
+                {kids.length === 0 && f.showPoints && <span class="muted small">{t('Solo los niños ganan estrellas.')}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Today's shared chores (saved config, live state): whose turn it is, who did what, and ticking them by hand. */
+function SharedToday({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi }) {
+  const { st, run } = fam;
+  const [busy, setBusy] = useState('');
+  const sf = saved.family;
+  if (!st || !sf) return null;
+  const dow = new Date(`${st.today}T12:00:00Z`).getUTCDay();
+  const todays = sf.chores.filter((h) => h.kind && h.enabled && (!h.days.length || h.days.includes(dow)));
+  if (!todays.length) return null;
+  const byId = new Map(sf.members.map((m) => [m.id, m]));
+  const doneBy = new Map(st.completions.filter((c) => c.date === st.today).map((c) => [c.choreId, c.memberId]));
+  const tick = async (key: string, body: { choreId: string; done: boolean; memberId?: string }) => {
+    setBusy(key);
+    await run(api.familyToggle(body));
+    setBusy('');
+  };
+  const chip = (h: FamilyChore, mid: string, on: boolean, label: string) => {
+    const m = byId.get(mid);
+    if (!m) return null;
+    const key = `${h.id}|${mid}`;
+    return (
+      <button
+        type="button"
+        class={`fam-check ${on ? 'is-done' : ''}`}
+        style={{ '--mc': m.color } as any}
+        aria-pressed={on}
+        disabled={busy === key}
+        onClick={() => void tick(key, { choreId: h.id, done: !on, memberId: mid })}
+      >
+        <span class="fam-check__box">{on && <Icon name="check" size={12} />}</span>
+        <span>{label}</span>
+      </button>
+    );
+  };
+  return (
+    <div class="fam-today">
+      <strong class="small">{t('Hoy')}</strong>
+      {todays.map((h) => {
+        const who = doneBy.get(h.id);
+        const turn = st.turns?.[h.id];
+        const ids = (h.memberIds ?? []).filter((id) => byId.has(id));
+        return (
+          <div class="fam-shared__today" key={h.id}>
+            <span class="fam-shared__name">
+              {h.emoji} {h.title || t('Sin nombre')}
+            </span>
+            {h.kind === 'turns' && turn && (
+              <span class="muted small">
+                {turn.done
+                  ? t('Hecha por {name} · ahora le toca a {next}', { name: byId.get(turn.turn)?.name ?? '', next: byId.get(turn.next)?.name ?? '' })
+                  : t('Le toca a {name}', { name: byId.get(turn.turn)?.name ?? '' })}
+              </span>
+            )}
+            <div class="fam-today__list">
+              {who
+                ? chip(h, who, true, byId.get(who)?.name ?? '')
+                : h.kind === 'turns' && turn
+                  ? chip(h, turn.turn, false, byId.get(turn.turn)?.name ?? '')
+                  : ids.map((id) => chip(h, id, false, byId.get(id)?.name ?? ''))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -520,7 +739,8 @@ function TodayChecks({ member, saved, fam }: { member: FamilyMember; saved: Stor
   if (!savedFam?.members.some((m) => m.id === member.id)) {
     return <p class="muted small fam-today__note">{t('Guarda los cambios para marcar las rutinas de hoy.')}</p>;
   }
-  const todays = choresForDay(savedFam, st.today, [member.id]);
+  // routines of this person (shared chores have their own card)
+  const todays = choresForDay(savedFam, st.today, [member.id]).filter((h) => !h.kind);
   if (!todays.length) return <p class="muted small fam-today__note">{t('Hoy no le toca ninguna rutina.')}</p>;
   const done = doneOn(st, st.today);
   const n = todays.filter((h) => done.has(`${h.id}|${h.memberId}`)).length;

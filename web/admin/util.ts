@@ -270,6 +270,8 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
   fam?.chores.forEach((h) => {
     if (!h.title.trim()) e[`fam.h.${h.id}.title`] = 'Obligatorio';
     if (!(Number.isInteger(h.points) && h.points >= 0 && h.points <= 20)) e[`fam.h.${h.id}.points`] = 'Entre 0 y 20';
+    // shared chores (#53): two people take turns, one may grab
+    if (h.kind && (h.memberIds?.length ?? 0) < (h.kind === 'turns' ? 2 : 1)) e[`fam.h.${h.id}.memberIds`] = h.kind === 'turns' ? 'Elige al menos dos personas.' : 'Elige al menos una persona.';
   });
   fam?.rewards.forEach((w) => {
     if (!w.title.trim()) e[`fam.w.${w.id}.title`] = 'Obligatorio';

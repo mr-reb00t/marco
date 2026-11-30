@@ -1685,6 +1685,13 @@ export interface FamilyChore {
   /** stars, 0..20 */
   points: number;
   enabled: boolean;
+  /**
+   * Shared chores (#53), absent for a routine of one person: 'turns' the people of memberIds in turn (memberId starts),
+   * 'grabs' any of them, the first to do it gets the stars.
+   */
+  kind?: 'turns' | 'grabs';
+  /** turn order, or who may grab it */
+  memberIds?: string[];
 }
 
 export interface FamilyReward {
@@ -1790,6 +1797,8 @@ export interface FamilyAdminState {
   /** newest first */
   redemptions: FamilyRedemption[];
   adjustments: FamilyAdjustment[];
+  /** today's turn of each chore taken in turns (#53), only when there are some */
+  turns?: Record<string, { turn: string; done: boolean; next: string }>;
   link: { exists: boolean; path: string | null; createdAt: string | null };
   lanAddresses?: string[];
   publicUrl?: string | null;
@@ -1924,6 +1933,21 @@ export interface FamilyChoreView {
   slot: ChoreSlot;
   points: number;
   done: boolean;
+  /** a turn (#53): memberId is whose turn it is (who did it, once done), `next` whose turn comes after */
+  kind?: 'turns';
+  next?: string;
+}
+
+/** An up for grabs chore (#53): optional, the first of `memberIds` to do it gets the stars. */
+export interface FamilyGrabView {
+  id: string;
+  title: string;
+  emoji: string;
+  slot: ChoreSlot;
+  points: number;
+  memberIds: string[];
+  done: boolean;
+  doneBy: string | null;
 }
 
 /** GET /api/display/family */
@@ -1938,6 +1962,8 @@ export interface FamilyDisplayState {
   qrUrl?: string | null;
   members: FamilyMemberView[];
   chores: FamilyChoreView[];
+  /** only when there are some */
+  grabs?: FamilyGrabView[];
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */
   meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[] } | null;
   nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number }>;
@@ -1954,6 +1980,8 @@ export interface FamilyPhoneState {
   allowRedeem: boolean;
   members: FamilyMemberView[];
   chores: FamilyChoreView[];
+  /** only when there are some */
+  grabs?: FamilyGrabView[];
   rewards: { id: string; title: string; emoji: string; cost: number }[];
   meals: { slots: MealSlot[]; today: Partial<Record<MealSlot, string>> } | null;
 }

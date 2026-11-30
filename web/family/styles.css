@@ -298,6 +298,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .f-chore-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .f-chore-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .f-chore-pts { font-size: 13px; font-weight: 600; color: var(--k-star); }
+.f-chore-note { font-size: 13px; font-weight: 600; color: var(--k-ink-2); }
 .f-check {
   display: grid;
   place-items: center;

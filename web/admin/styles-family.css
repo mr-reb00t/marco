@@ -639,3 +639,23 @@
   cursor: pointer;
 }
 .fa-chip.is-on { box-shadow: 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+
+/* shared chores (#53): who starts the turns, today's line of each chore */
+.fam-shared__start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fam-shared__start .select {
+  min-width: 130px;
+}
+.fam-shared__today {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.fam-shared__name {
+  font-weight: 600;
+  font-size: 13px;
+}

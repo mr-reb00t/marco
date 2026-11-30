@@ -252,7 +252,15 @@ days* is not used (cards already stack up in each day).
   (location, date, device).
 - **Routines:** what each person does and when (morning, afternoon, evening or any time), on which days and for how
   many stars (0 to 20). *Add example routines* fills in a few to start with. The copy button on a routine gives other
-  people their own copy, with the same time of day, days and stars; each copy is changed and ticked on its own. Today's routines can be ticked here too.
+  people their own copy, with the same time of day, days and stars; each copy is changed and ticked on its own.
+  Today's routines can be ticked here too.
+- **Shared chores** (under the routines, with two people or more): chores the kids share, in two kinds.
+  - *Take turns*: the people in order and who starts. Whoever's turn it is sees it in their list and gets the stars;
+    once it is done, the turn goes to the next person. The turn follows who did it, not the calendar: if nobody empties
+    the dishwasher on Monday, it is still the same kid's turn on Tuesday. If someone else did it this time, tick it for
+    them in *Today* and the turn goes on from them.
+  - *Up for grabs*: optional chores and who may do them. The first kid to do one gets the stars, and it is gone for
+    the others that day. It never counts toward anyone's routines.
 - **Rewards:** what the stars buy ("Pick Friday's film 🎬, 10 stars"), whether stars are shown at all and whether
   rewards can be redeemed from a phone. Each kid's balance, +1 / -1 or a custom adjustment with a note, and the
   history with *Undo*. Rewards are never redeemed on the TV.
@@ -267,9 +275,10 @@ weeks you do not plan: *Copy last week*, *Save as template* and *Clear this week
 In *Layout*, the **Kids** style card shows three layouts:
 
 - **Routines:** a card per person with today's routines grouped by time of day (the current one open and
-  highlighted), a progress bar and the stars. "All done!" when everything is ticked.
-- **Family:** a greeting, today's and tomorrow's events, everyone's routines, today's meals, the to-do list and how
-  far each kid is from the next reward.
+  highlighted), a progress bar and the stars. "All done!" when everything is ticked. A turn that is done says whose
+  turn is next, and the chores up for grabs have a card of their own.
+- **Family:** a greeting, today's and tomorrow's events, everyone's routines (and the chores up for grabs still
+  open), today's meals, the to-do list and how far each kid is from the next reward.
 - **Meals of the week:** seven days of meals with today highlighted, the time and what is next today.
 
 The kids layouts need the Modern style (with Classic the screen shows the big calendar) and turn off the photo
@@ -281,8 +290,12 @@ link only gives access to the family page, never to calendars or settings; repla
 at once. The QR code only shows on screens that open their private link, are paired, or are on the local network, so
 it never reaches a screen opened through `PUBLIC_URL` in open mode.
 
-**On a touch screen:** with *Allow ticking by touching this screen* on, kids tap a routine on the TV. It is off while
-the screen is in privacy mode, and inside the admin's preview.
+**On a touch screen:** with *Allow ticking by touching this screen* on, kids tap a routine on the TV. A chore up for
+grabs asks "Who did it?" and shows the people of that screen. It is off while the screen is in privacy mode, and inside
+the admin's preview.
+
+On the family page, each person's routines include their turns, and the chores up for grabs they may do are at the
+end: tap one to do it.
 
 What was done (routines ticked, rewards redeemed, adjustments) is kept in `data/family.json` for 90 days; older entries
 are folded into each kid's balance, so stars never change. *Export* includes it, and importing the *Family* section

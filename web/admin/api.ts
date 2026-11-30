@@ -342,7 +342,7 @@ export const api = {
 
   // ---- Familia: what was done, stars, the family link (server/routes/family.js) ----
   family: () => request<FamilyAdminState>('GET', '/api/admin/family'),
-  familyToggle: (body: { choreId: string; done: boolean; date?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/toggle', body),
+  familyToggle: (body: { choreId: string; done: boolean; date?: string; memberId?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/toggle', body),
   familyAdjust: (body: { memberId: string; delta: number; note?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/adjust', body),
   familyRedeem: (body: { rewardId: string; memberId: string; force?: boolean }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/redeem', body),
   familyUndo: (kind: 'redemption' | 'adjustment', id: string) =>

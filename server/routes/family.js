@@ -2,7 +2,8 @@
 // must be JSON (415 otherwise), so a page on another site cannot post a plain form here without a CORS preflight.
 //   familyAdminRouter() mounted at /api/admin (session required):
 //     GET    /family                         → FamilyAdminState
-//     POST   /family/toggle    { choreId, date?, done } → { ok, state }  (today or up to 7 days back)
+//     POST   /family/toggle    { choreId, date?, done, memberId? } → { ok, state }  (today or up to 7 days back;
+//            memberId: who did a shared chore)
 //     POST   /family/adjust    { memberId, delta, note? } → { ok, state }
 //     POST   /family/redeem    { rewardId, memberId, force? } → { ok, state }
 //     DELETE /family/redemptions/:id, /family/adjustments/:id → { ok, state }
@@ -12,11 +13,12 @@
 //                               config's family.members[].photo then names it; familyPhotos.js)
 //   familyPublicRouter() mounted at /api (the family page, header X-Family-Key):
 //     GET    /family/state     → FamilyPhoneState
-//     POST   /family/toggle    { choreId, done } → { ok, state }  (today)
+//     POST   /family/toggle    { choreId, done, memberId? } → { ok, state }  (today)
 //     POST   /family/redeem    { rewardId, memberId } → { ok, state }  (only when parents allow it)
 //   familyDisplayRouter() mounted at /api (after displayAuth):
 //     GET    /display/family   → FamilyDisplayState of the request's screen
-//     POST   /display/family/toggle { choreId, done } → { ok, state }  (only screens with touch on, not private)
+//     POST   /display/family/toggle { choreId, done, memberId? } → { ok, state }  (only screens with touch on, not private;
+//            memberId: who did a shared chore, one of the people the screen shows)
 //   familyPhotoMedia: GET /media/avatars/<id> (app.js, before the /media guard), a member's profile photo for
 //     - the family page: X-Family-Key (the photo of a current member)
 //     - an admin session: any stored photo (also one uploaded and not saved yet, for the preview)
@@ -42,7 +44,7 @@ import {
 /** HTTP status of each familyCore / family.js error code. */
 const STATUS = {
   unknown_chore: 404, unknown_reward: 404, unknown_member: 404, not_found: 404,
-  not_today: 409, not_enough: 409, not_kid: 400, bad_delta: 400, bad_date: 400,
+  not_today: 409, not_enough: 409, taken: 409, not_kid: 400, bad_delta: 400, bad_date: 400,
 };
 const fail = (res, code) => res.status(STATUS[code] || 400).json({ error: code, code });
 
@@ -65,7 +67,7 @@ export function familyAdminRouter() {
 
   r.post('/family/toggle', (req, res) => {
     const b = body(req);
-    const out = toggleChore({ choreId: b.choreId, date: b.date || undefined, done: b.done === true, by: 'admin', req });
+    const out = toggleChore({ choreId: b.choreId, date: b.date || undefined, done: b.done === true, by: 'admin', req, memberId: b.memberId });
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: adminFamilyState() });
   });
@@ -125,7 +127,7 @@ export function familyPublicRouter() {
       return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
     }
     // the family page only changes today
-    const out = toggleChore({ choreId: b.choreId, date: b.date || undefined, done: b.done === true, by: 'phone', req });
+    const out = toggleChore({ choreId: b.choreId, date: b.date || undefined, done: b.done === true, by: 'phone', req, memberId: b.memberId });
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: phoneFamilyState() });
   });
@@ -173,12 +175,13 @@ export function familyDisplayRouter() {
     const b = body(req);
     const chore = cfg.family.chores.find((c) => c.id === b.choreId);
     if (!cfg.family.enabled || empty || !sf?.touch || !trusted || screenPrivacy(cfg, screen).active
-      || !chore || (sf.memberIds && !sf.memberIds.includes(chore.memberId))) return res.status(403).json(TOUCH_OFF);
+      || !chore || (sf.memberIds && !(chore.memberIds ?? [chore.memberId]).some((m) => sf.memberIds.includes(m)))) return res.status(403).json(TOUCH_OFF);
     if (!allowDisplayToggle(screen.id)) {
       res.set('retry-after', '60');
       return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
     }
-    const out = toggleChore({ choreId: chore.id, done: b.done === true, by: 'display', screen, req });
+    const out = toggleChore({ choreId: chore.id, done: b.done === true, by: 'display', screen, req, memberId: b.memberId, onlyMembers: sf.memberIds });
+    if (out.error === 'touch_off') return res.status(403).json(TOUCH_OFF);
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: displayState(cfg, req) });
   });

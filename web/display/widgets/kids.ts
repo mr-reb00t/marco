@@ -5,7 +5,7 @@
 // Plain HTML strings + setHTML like views.ts, and one fitting pass that drops whole rows (never cuts one in half).
 // Taps on routines (only when the screen allows touch) go to `onToggle`; main.ts flips them at once and puts them
 // back when the server says no.
-import type { ChoreSlot, DisplayConfig, FamilyChoreView, FamilyDisplayState, FamilyMemberView, MealSlot, WeatherResponse } from '../../shared/types';
+import type { ChoreSlot, DisplayConfig, FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, MealSlot, WeatherResponse } from '../../shared/types';
 import { addDays, formatDateLine, formatTime, relativeDayLabel, weekdayName } from '../../shared/i18n';
 import { qrSvg } from '../../shared/qr';
 import { chipColors } from '../color';
@@ -107,7 +107,18 @@ export const visible = (root: ParentNode, sel: string) =>
  * The same state with one routine ticked or unticked (the tap shows at once; the server's answer replaces it).
  * Done counts and stars move with it.
  */
-export function withToggle(f: FamilyDisplayState, choreId: string, done: boolean): FamilyDisplayState {
+export function withToggle(f: FamilyDisplayState, choreId: string, done: boolean, memberId?: string): FamilyDisplayState {
+  const g = f.grabs?.find((x) => x.id === choreId);
+  if (g) {
+    // up for grabs (#53): who did it gets the stars; never part of anyone's progress
+    const who = done ? memberId : g.doneBy;
+    if (g.done === done || !who) return f;
+    return {
+      ...f,
+      grabs: f.grabs!.map((x) => (x.id === choreId ? { ...x, done, doneBy: done ? who : null } : x)),
+      members: f.members.map((m) => (m.id !== who || m.points === null ? m : { ...m, points: Math.max(0, m.points + (done ? 1 : -1) * g.points) })),
+    };
+  }
   const c = f.chores.find((x) => x.id === choreId);
   if (!c || c.done === done) return f;
   const d = done ? 1 : -1;
@@ -130,8 +141,8 @@ export class ChoreTaps {
   private on = false;
   private locks = new Map<string, number>();
 
-  /** `onToggle(choreId, done)`: a tap on a routine. */
-  constructor(private root: HTMLElement, private onToggle: (choreId: string, done: boolean) => void) {}
+  /** `onToggle(choreId, done, memberId)`: a tap on a routine, or the name picked for an up for grabs chore. */
+  constructor(private root: HTMLElement, private onToggle: (choreId: string, done: boolean, memberId?: string) => void) {}
 
   get active(): boolean {
     return this.on;
@@ -143,18 +154,83 @@ export class ChoreTaps {
     if (on) this.root.addEventListener('pointerup', this.onTap);
     else this.root.removeEventListener('pointerup', this.onTap);
     this.root.classList.toggle('k-touch', on);
+    if (!on) this.closePicker();
   }
 
   private onTap = (e: PointerEvent): void => {
-    const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-chore]');
+    if (!this.on || !isTap(e)) return;
+    const t = e.target as HTMLElement | null;
+    // the name picker of an up for grabs chore: a name ticks it for them, anything else closes it
+    if (this.picker) {
+      const pick = t?.closest<HTMLElement>('[data-pick]');
+      const id = this.picker.dataset.for || '';
+      this.closePicker();
+      if (pick && id) this.onToggle(id, true, pick.dataset.pick);
+      return;
+    }
+    const btn = t?.closest<HTMLElement>('[data-chore]');
     // a stroke that starts on the routine (a swipe of the carousel) is not a tap
-    if (!btn || !this.on || !this.root.contains(btn) || !isTap(e)) return;
+    if (!btn || !this.root.contains(btn)) return;
     const id = btn.dataset.chore || '';
     const now = Date.now();
     if (!id || now - (this.locks.get(id) ?? 0) < 700) return;
     this.locks.set(id, now);
+    if (btn.dataset.grab === '1') {
+      // done: untick it for whoever did it; not done yet: who did it?
+      if (btn.dataset.done === '1') this.onToggle(id, false, btn.dataset.by || undefined);
+      else this.openPicker(id, btn.dataset.who || '');
+      return;
+    }
     this.onToggle(id, btn.dataset.done !== '1');
   };
+
+  // ------------------------------------------------------------------------------------------------ name picker
+  private picker: HTMLElement | null = null;
+  /** What the picker offers: the people the screen shows (set by the layout that draws the grabs). */
+  people: FamilyMemberView[] = [];
+
+  private openPicker(choreId: string, who: string): void {
+    const ids = who.split(',').filter(Boolean);
+    const people = this.people.filter((m) => ids.includes(m.id));
+    if (!people.length) return;
+    // one person may do it: no question to ask
+    if (people.length === 1) return this.onToggle(choreId, true, people[0].id);
+    const el = document.createElement('div');
+    el.className = 'k-picker';
+    el.dataset.for = choreId;
+    el.innerHTML = `<div class="k-picker-box" role="dialog" aria-label="${esc(ctx.t('kidsWhoDidIt'))}"><b>${esc(ctx.t('kidsWhoDidIt'))}</b><div class="k-picker-list">${people
+      .map((m) => `<button type="button" class="k-pick" data-pick="${esc(m.id)}" style="${memberStyle(m.color)}">${avatar(m)}<span>${esc(m.name)}</span></button>`).join('')}</div></div>`;
+    this.root.appendChild(el);
+    this.picker = el;
+    // left open, it goes by itself
+    setTimeout(() => {
+      if (this.picker === el) this.closePicker();
+    }, 20_000);
+  }
+
+  closePicker(): void {
+    this.picker?.remove();
+    this.picker = null;
+  }
+}
+
+/** An up for grabs chore (#53): who did it once done, a button that asks who when taps are on. */
+export function grabHtml(g: FamilyGrabView, f: FamilyDisplayState, o: { touch: boolean; pop: string; pill?: boolean }): string {
+  const by = g.doneBy ? f.members.find((m) => m.id === g.doneBy) : null;
+  const attrs = o.touch ? ` type="button" data-chore="${esc(g.id)}" data-grab="1" data-done="${g.done ? 1 : 0}" data-by="${esc(g.doneBy ?? '')}" data-who="${esc(g.memberIds.join(','))}"` : '';
+  const tag = o.touch ? 'button' : 'div';
+  const pts = f.showPoints && g.points > 0 && !o.pill ? `<span class="k-pts">+${g.points}⭐</span>` : '';
+  const doneBy = g.done ? `<span class="k-by">${esc(by ? ctx.t('kidsDoneBy', { name: by.name }) : '')}</span>` : '';
+  return `<${tag} class="k-chore k-grab${o.pill ? ' k-pill' : ''}${g.done ? ' is-done' : ''}${g.id === o.pop ? ' k-pop' : ''}"${attrs}><span class="k-em">${esc(g.emoji || '⭐')}</span><span class="k-tt">${esc(g.title)}</span>${doneBy}${pts}<span class="k-check">${g.done ? CHECK : ''}</span></${tag}>`;
+}
+
+/** The up for grabs card of the Rutinas layout: the chores of the day anyone (of this screen) may do. */
+export function grabsCardHtml(f: FamilyDisplayState, o: { touch: boolean; pop: string }): string {
+  const list = (f.grabs ?? []).filter((g) => g.memberIds.length || g.done);
+  if (!list.length) return '';
+  return `<section class="k-card k-grabs-card" style="${memberStyle('#ffc46b')}">
+      <div class="k-meta"><span class="k-av"><i>🙋</i></span><div class="k-who"><span class="k-name">${esc(ctx.t('kidsGrabs'))}</span></div></div>
+      <div class="k-main"><div class="k-slots"><div class="k-slot is-any"><div class="k-list">${list.map((g) => grabHtml(g, f, o)).join('')}<span class="k-more"></span></div></div></div></div></section>`;
 }
 
 export function starsHtml(f: FamilyDisplayState, m: FamilyMemberView): string {
@@ -173,8 +249,11 @@ export function choreHtml(c: FamilyChoreView, f: FamilyDisplayState, o: { touch:
   const tag = o.touch ? 'button' : 'div';
   const attrs = o.touch ? ` type="button" data-chore="${esc(c.id)}" data-done="${c.done ? 1 : 0}"` : '';
   const pts = f.showPoints && c.points > 0 && !pill ? `<span class="k-pts">+${c.points}⭐</span>` : '';
-  const cls = `k-chore${pill ? ' k-pill' : ''}${c.done ? ' is-done' : ''}${c.id === o.pop ? ' k-pop' : ''}`;
-  return `<${tag} class="${cls}"${attrs}><span class="k-em">${esc(c.emoji || '⭐')}</span><span class="k-tt">${esc(c.title)}</span>${o.by ? `<span class="k-by">${esc(o.by)}</span>` : ''}${pts}<span class="k-check">${c.done ? CHECK : ''}</span></${tag}>`;
+  // a turn (#53) that is done says whose turn comes next (when that person is on this screen)
+  const next = c.kind === 'turns' && c.done && c.next && c.next !== c.memberId ? f.members.find((m) => m.id === c.next) : null;
+  const by = o.by ?? (next ? ctx.t('kidsTurnNext', { name: next.name }) : '');
+  const cls = `k-chore${pill ? ' k-pill' : ''}${c.kind === 'turns' ? ' k-turn' : ''}${c.done ? ' is-done' : ''}${c.id === o.pop ? ' k-pop' : ''}`;
+  return `<${tag} class="${cls}"${attrs}><span class="k-em">${esc(c.emoji || '⭐')}</span><span class="k-tt">${esc(c.title)}</span>${by ? `<span class="k-by">${esc(by)}</span>` : ''}${pts}<span class="k-check">${c.done ? CHECK : ''}</span></${tag}>`;
 }
 
 /** Nothing to show: private (family.privacy 'hide'), nobody in the family, or nothing for today. */
@@ -383,8 +462,8 @@ export class Kids {
   private qrCache = { url: '', svg: '' };
   private last: { d: KidsData; tick: Tick } | null = null;
 
-  /** `onToggle(choreId, done)`: a tap on a routine. */
-  constructor(private root: HTMLElement, onToggle: (choreId: string, done: boolean) => void) {
+  /** `onToggle(choreId, done, memberId)`: a tap on a routine (memberId: who did an up for grabs chore). */
+  constructor(private root: HTMLElement, onToggle: (choreId: string, done: boolean, memberId?: string) => void) {
     watchAvatarErrors(root);
     this.taps = new ChoreTaps(root, onToggle);
   }
@@ -452,14 +531,18 @@ export class Kids {
       <div class="k-side">${this.weather(d.weather)}${this.qrTile(f)}</div>`);
     const body = this.root.querySelector<HTMLElement>('.kr-cards')!;
     const people = f && !f.hidden ? f.members.filter((m) => m.total > 0) : [];
-    body.style.setProperty('--kr-n', String(Math.max(1, people.length)));
-    body.classList.toggle('kr-many', people.length >= 5);
-    if (!people.length) {
+    // up for grabs (#53): a card of its own after the people
+    const grabs = f && !f.hidden ? grabsCardHtml(f, { touch: this.taps.active, pop: this.popId }) : '';
+    this.taps.people = f?.members ?? [];
+    const n = people.length + (grabs ? 1 : 0);
+    body.style.setProperty('--kr-n', String(Math.max(1, n)));
+    body.classList.toggle('kr-many', n >= 5);
+    if (!n) {
       setHTML(body, emptyStateHtml(f));
       return;
     }
     const cards = routineCardsHtml(f!, people, tick, { touch: this.taps.active, pop: this.popId });
-    setHTML(body, cards.join(''));
+    setHTML(body, cards.join('') + grabs);
   }
 
   // ------------------------------------------------------------------------------------------------ Familia
@@ -503,6 +586,10 @@ export class Kids {
     if (f?.hidden || !people.length) routines = card('kf-routines', '⭐', t('kidsRoutines'), emptyStateHtml(f, 'is-small'));
     else {
       const rows = people.map((m) => personRowHtml(f!, m, tick, { touch: this.taps.active, pop: this.popId }));
+      // up for grabs (#53): the ones still open, as pills after the people
+      const open = (f!.grabs ?? []).filter((g) => !g.done && g.memberIds.length);
+      this.taps.people = f!.members;
+      if (open.length) rows.push(`<div class="kf-grabs"><span class="kf-grabs-h">🙋 ${esc(t('kidsGrabs'))}</span>${open.map((g) => grabHtml(g, f!, { touch: this.taps.active, pop: this.popId, pill: true })).join('')}</div>`);
       // five or six people: two people a row (landscape), so nobody is left out
       routines = card(`kf-routines${people.length > 4 ? ' is-many' : ''}`, '⭐', t('kidsRoutines'), `<div class="kf-list">${rows.join('')}</div><div class="kf-more"></div>`);
     }

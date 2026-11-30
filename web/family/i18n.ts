@@ -2,6 +2,7 @@ import type { Lang } from '../shared/types';
 import {
   DA_FAMILY, DA_SINGULAR_FAMILY, DE_FAMILY, DE_SINGULAR_FAMILY, NL_FAMILY, NL_SINGULAR_FAMILY, PL_FAMILY, PL_FEW_FAMILY, PL_SINGULAR_FAMILY, ROWS_FAMILY, SINGULAR_FAMILY,
 } from '../admin/i18n-dict-family';
+import { DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } from '../admin/i18n-dict-chores';
 
 /**
  * The family page's texts: only the Familia rows (keeps the page small). Same rules as the admin's t():
@@ -10,15 +11,15 @@ import {
  */
 const EN: Record<string, string> = {};
 const PT: Record<string, string> = {};
-for (const [es, en, pt] of ROWS_FAMILY) {
+for (const [es, en, pt] of [...ROWS_FAMILY, ...ROWS_CHORES]) {
   if (!(es in EN)) EN[es] = en;
   if (!(es in PT)) PT[es] = pt;
 }
 const MORE: Partial<Record<Lang, [Record<string, string>, Record<string, string>, Record<string, string>?]>> = {
-  nl: [NL_FAMILY, NL_SINGULAR_FAMILY],
-  da: [DA_FAMILY, DA_SINGULAR_FAMILY],
-  pl: [PL_FAMILY, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
-  de: [DE_FAMILY, DE_SINGULAR_FAMILY],
+  nl: [{ ...NL_FAMILY, ...NL_CHORES }, NL_SINGULAR_FAMILY],
+  da: [{ ...DA_FAMILY, ...DA_CHORES }, DA_SINGULAR_FAMILY],
+  pl: [{ ...PL_FAMILY, ...PL_CHORES }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
+  de: [{ ...DE_FAMILY, ...DE_CHORES }, DE_SINGULAR_FAMILY],
 };
 
 const FAMILY_LANGS: Lang[] = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de'];

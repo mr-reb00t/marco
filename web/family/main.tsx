@@ -68,7 +68,8 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
 
 const api = {
   state: () => call<FamilyPhoneState>('GET', '/api/family/state'),
-  toggle: (choreId: string, done: boolean) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/toggle', { choreId, done }),
+  toggle: (choreId: string, done: boolean, memberId?: string) =>
+    call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/toggle', memberId ? { choreId, done, memberId } : { choreId, done }),
   redeem: (rewardId: string, memberId: string) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/redeem', { rewardId, memberId }),
 };
 
@@ -296,7 +297,7 @@ function Notice({ emoji, title, text, page = false }: { emoji: string; title: st
   );
 }
 
-function ChoreRow({ c, m, showStars, disabled, onToggle }: { c: FamilyChoreView; m: FamilyMemberView; showStars: boolean; disabled: boolean; onToggle: (c: FamilyChoreView) => void }) {
+function ChoreRow({ c, m, showStars, disabled, onToggle, note }: { c: FamilyChoreView; m: FamilyMemberView; showStars: boolean; disabled: boolean; onToggle: (c: FamilyChoreView) => void; note?: string }) {
   return (
     <li>
       <button
@@ -311,6 +312,7 @@ function ChoreRow({ c, m, showStars, disabled, onToggle }: { c: FamilyChoreView;
         </span>
         <span class="f-chore-text">
           <span class="f-chore-title">{c.title}</span>
+          {note ? <span class="f-chore-note">{note}</span> : null}
           {showStars && m.kid && c.points > 0 ? <span class="f-chore-pts">+{c.points} ⭐</span> : null}
         </span>
         <span class="f-check" aria-hidden="true">
@@ -322,7 +324,7 @@ function ChoreRow({ c, m, showStars, disabled, onToggle }: { c: FamilyChoreView;
 }
 
 function Member({
-  data, m, tab, offline, onToggle, onRedeem,
+  data, m, tab, offline, onToggle, onRedeem, busy, onGrab,
 }: {
   data: FamilyPhoneState;
   m: FamilyMemberView;
@@ -330,6 +332,8 @@ function Member({
   offline: boolean;
   onToggle: (c: FamilyChoreView) => void;
   onRedeem: (rewardId: string) => void;
+  busy: Set<string>;
+  onGrab: (id: string, done: boolean) => void;
 }) {
   const chores = data.chores.filter((c) => c.memberId === m.id);
   const done = chores.filter((c) => c.done).length;
@@ -363,7 +367,7 @@ function Member({
         </div>
       ) : null}
       {showTab === 'routines' ? (
-        <Routines data={data} m={m} chores={chores} offline={offline} onToggle={onToggle} />
+        <Routines data={data} m={m} chores={chores} offline={offline} onToggle={onToggle} busy={busy} onGrab={onGrab} />
       ) : (
         <Rewards data={data} m={m} offline={offline} onRedeem={onRedeem} />
       )}
@@ -371,8 +375,54 @@ function Member({
   );
 }
 
-function Routines({ data, m, chores, offline, onToggle }: { data: FamilyPhoneState; m: FamilyMemberView; chores: FamilyChoreView[]; offline: boolean; onToggle: (c: FamilyChoreView) => void }) {
-  if (!chores.length) return <Notice emoji="🌈" title={t('Hoy no tienes rutinas')} text={t('¡Día libre!')} />;
+/** A done turn (#53): whose turn comes next. */
+function turnNote(data: FamilyPhoneState, c: FamilyChoreView): string | undefined {
+  const next = c.kind === 'turns' && c.done && c.next && c.next !== c.memberId ? data.members.find((x) => x.id === c.next) : null;
+  return next ? t('Ahora le toca a {name}', { name: next.name }) : undefined;
+}
+
+/**
+ * Up for grabs (#53) this person may do: open ones tick for them, theirs untick, someone else's only say who did it.
+ * Optional: never part of the progress.
+ */
+function Grabs({ data, m, offline, busy, onGrab }: { data: FamilyPhoneState; m: FamilyMemberView; offline: boolean; busy: Set<string>; onGrab: (id: string, done: boolean) => void }) {
+  const list = (data.grabs ?? []).filter((g) => g.memberIds.includes(m.id) || g.doneBy === m.id);
+  if (!list.length) return null;
+  return (
+    <section class="f-slot f-grabs" aria-label={t('Para quien quiera')}>
+      <h2 class="f-slot-head">
+        <span aria-hidden="true">🙋</span> {t('Para quien quiera')}
+      </h2>
+      <ul class="f-chores">
+        {list.map((g) => {
+          const mine = g.doneBy === m.id;
+          const other = g.done && !mine ? data.members.find((x) => x.id === g.doneBy) : null;
+          return (
+            <ChoreRow
+              c={{ id: g.id, memberId: m.id, title: g.title, emoji: g.emoji, slot: g.slot, points: g.points, done: g.done }}
+              m={m}
+              showStars={data.showPoints}
+              disabled={offline || busy.has(g.id) || (g.done && !mine)}
+              note={other ? t('Hecha por {name}', { name: other.name }) : undefined}
+              onToggle={() => onGrab(g.id, !g.done)}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Routines({ data, m, chores, offline, onToggle, busy, onGrab }: { data: FamilyPhoneState; m: FamilyMemberView; chores: FamilyChoreView[]; offline: boolean; onToggle: (c: FamilyChoreView) => void; busy: Set<string>; onGrab: (id: string, done: boolean) => void }) {
+  const grabs = <Grabs data={data} m={m} offline={offline} busy={busy} onGrab={onGrab} />;
+  if (!chores.length) {
+    return (
+      <div class="f-routines">
+        <Notice emoji="🌈" title={t('Hoy no tienes rutinas')} text={t('¡Día libre!')} />
+        {grabs}
+      </div>
+    );
+  }
   const allDone = chores.every((c) => c.done);
   return (
     <div class="f-routines">
@@ -396,12 +446,13 @@ function Routines({ data, m, chores, offline, onToggle }: { data: FamilyPhoneSta
             </h2>
             <ul class="f-chores">
               {list.map((c) => (
-                <ChoreRow c={c} m={m} showStars={data.showPoints} disabled={offline} onToggle={onToggle} />
+                <ChoreRow c={c} m={m} showStars={data.showPoints} disabled={offline} onToggle={onToggle} note={turnNote(data, c)} />
               ))}
             </ul>
           </section>
         );
       })}
+      {grabs}
     </div>
   );
 }
@@ -482,6 +533,7 @@ function actionError(e: unknown): string {
     case 'redeem_off': return t('Los premios se canjean con papá o mamá.');
     case 'unknown_reward': return t('Este premio ya no está.');
     case 'unknown_chore': case 'not_today': return t('Esta rutina ya no está en la lista de hoy.');
+    case 'taken': return t('Ya la ha hecho otra persona.');
     default: return t('No se ha podido guardar. Inténtalo otra vez.');
   }
 }
@@ -618,6 +670,31 @@ function App() {
     }
   };
 
+  // up for grabs (#53): for the person whose page this is; no guess shown, the server's answer is (a second kid can
+  // have been first)
+  const [grabBusy, setGrabBusy] = useState<Set<string>>(() => new Set());
+  const onGrab = async (id: string, done: boolean, memberId: string) => {
+    if (grabBusy.has(id) || offline) return;
+    setGrabBusy((b) => new Set(b).add(id));
+    inflight.current++;
+    try {
+      const r = await api.toggle(id, done, memberId);
+      take(r.state);
+    } catch (e) {
+      if (!fatal(e)) {
+        show(actionError(e));
+        if (!(e instanceof ApiError)) setOffline(true);
+        else void refresh();
+      }
+    } finally {
+      setGrabBusy((b) => {
+        const n = new Set(b);
+        n.delete(id);
+        return n;
+      });
+    }
+  };
+
   const doRedeem = async () => {
     if (!confirm) return;
     setBusy(true);
@@ -669,6 +746,8 @@ function App() {
           offline={offline}
           onToggle={onToggle}
           onRedeem={(rewardId) => setConfirm({ rewardId, memberId: member.id })}
+          busy={grabBusy}
+          onGrab={(id, done) => void onGrab(id, done, member.id)}
         />
       ) : (
         <Home data={view} />

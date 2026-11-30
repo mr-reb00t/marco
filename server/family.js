@@ -274,15 +274,17 @@ const actorOf = (by, screen) => (by === 'phone' ? { actor: 'family-link' } : by 
  * TVs only change today.
  * @returns {{ ok: true, changed: boolean } | { error: string }}
  */
-export function toggleChore({ choreId, date, done, by = 'admin', screen = null, req = null }) {
+export function toggleChore({ choreId, date, done, by = 'admin', screen = null, req = null, memberId = null, onlyMembers = null }) {
   load();
   const cfg = getConfig();
   const c = familyClock(cfg);
   const day = date ?? c.today;
   if (!isDateStr(day) || day > c.today || day < addDays(c.today, by === 'admin' ? -ADMIN_DAYS_BACK : 0)) return { error: 'bad_date' };
   if (typeof choreId !== 'string') return { error: 'unknown_chore' };
-  const r = applyToggle(cfg.family, state, { choreId, date: day, done: Boolean(done), by, at: c.at });
+  const r = applyToggle(cfg.family, state, { choreId, date: day, done: Boolean(done), by, at: c.at, memberId: typeof memberId === 'string' ? memberId : null });
   if (r.error) return r;
+  // a TV only ticks for the people it shows (a turn or a grab of someone else is not its to change)
+  if (onlyMembers && r.member && !onlyMembers.includes(r.member.id)) return { error: 'touch_off' };
   if (r.changed) {
     commit(r.state);
     logActivity('family.chore', {

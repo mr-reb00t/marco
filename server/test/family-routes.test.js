@@ -671,3 +671,46 @@ test('profile photos: many unsaved crops never lock the uploads, the photos in u
     assert.ok(files.includes(`${last.json.photo}.png`));
   });
 });
+
+test('shared chores (#53): a TV ticks a turn and a grab only for the people it shows; the phone says who; one kid gets it', async () => {
+  const shared = (c) => {
+    c.family.chores.push(
+      { id: 'h_dish', kind: 'turns', memberIds: ['m_lucia', 'm_mateo'], memberId: 'm_mateo', title: 'Lavavajillas', emoji: '🍽️', points: 2 },
+      { id: 'h_plants', kind: 'grabs', memberIds: ['m_lucia', 'm_mateo'], title: 'Regar', emoji: '🪴', points: 3 },
+    );
+    c.screens[0].family = { memberIds: ['m_lucia'], touch: true, showQr: true };
+  };
+  await withServer(async ({ call, login, makeLink, phone }) => {
+    const cookie = await login();
+    const tv = (body) => call('POST', '/api/display/family/toggle?screen=living-room', { body });
+    // the TV shows Lucía: today is Mateo's turn, not hers to tick; the grab is offered to her only
+    const st = await call('GET', '/api/display/family?screen=living-room');
+    assert.equal(st.json.chores.some((c) => c.id === 'h_dish'), false);
+    assert.deepEqual(st.json.grabs.map((g) => [g.id, g.memberIds]), [['h_plants', ['m_lucia']]]);
+    assert.equal((await tv({ choreId: 'h_dish', done: true })).status, 403, 'Mateo\'s turn');
+    assert.equal((await tv({ choreId: 'h_plants', done: true, memberId: 'm_mateo' })).status, 403, 'Mateo is not on this screen');
+    assert.equal((await tv({ choreId: 'h_plants', done: true })).status, 404, 'a grab needs who did it');
+    const got = await tv({ choreId: 'h_plants', done: true, memberId: 'm_lucia' });
+    assert.equal(got.status, 200, got.text);
+    assert.deepEqual(got.json.state.grabs[0], { id: 'h_plants', title: 'Regar', emoji: '🪴', slot: 'any', points: 3, memberIds: ['m_lucia'], done: true, doneBy: 'm_lucia' });
+    // the phone: Mateo is too late for the plants, does his turn
+    const key = await makeLink(cookie);
+    const late = await call('POST', '/api/family/toggle', { headers: phone(key), body: { choreId: 'h_plants', done: true, memberId: 'm_mateo' } });
+    assert.equal(late.status, 409);
+    assert.equal(late.json.code, 'taken');
+    const turn = await call('POST', '/api/family/toggle', { headers: phone(key), body: { choreId: 'h_dish', done: true } });
+    assert.equal(turn.status, 200, turn.text);
+    assert.deepEqual(turn.json.state.chores.find((c) => c.id === 'h_dish'), {
+      id: 'h_dish', memberId: 'm_mateo', title: 'Lavavajillas', emoji: '🍽️', slot: 'any', points: 2, done: true, kind: 'turns', next: 'm_lucia',
+    });
+    assert.equal(familyState().completions[familyClock(store.getConfig()).today].h_dish.memberId, 'm_mateo');
+    // the admin sees whose turn it is, and gives today's to Lucía (the stars move with it)
+    const adm = await call('GET', '/api/admin/family', { cookie });
+    assert.deepEqual(adm.json.turns.h_dish, { turn: 'm_mateo', done: true, next: 'm_lucia' });
+    const moved = await call('POST', '/api/admin/family/toggle', { cookie, body: { choreId: 'h_dish', done: true, memberId: 'm_lucia' } });
+    assert.equal(moved.status, 200, moved.text);
+    assert.deepEqual(moved.json.state.turns.h_dish, { turn: 'm_lucia', done: true, next: 'm_mateo' });
+    assert.equal(moved.json.state.points.m_lucia, 5);
+    assert.equal(moved.json.state.points.m_mateo, 0);
+  }, { mut: shared });
+});
