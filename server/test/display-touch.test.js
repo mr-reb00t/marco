@@ -398,9 +398,14 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
     const p = await browser.page(`${web.url}/?demo=1&carousel=1&touch=1&stepSec=10&lite=1&fade=0&rotate=0&compact=0`);
     const PRESET = `(document.getElementById('app').className.match(/preset-(\\w+)/)?.[1] ?? '')`;
     try {
-      assert.ok(await until(p, `${PRESET} === 'bigCalendar' && document.querySelectorAll('#calendar .wk .ev[data-eid]').length > 0`, 45000));
-      await tap(p, '#calendar .wk .ev[data-eid]');
-      assert.ok(await p.eval(SHEET));
+      // (a tap as the carousel turns lands on no event: wait for the calendar again and tap once more)
+      let open = false;
+      for (let i = 0; i < 4 && !open; i++) {
+        assert.ok(await until(p, `${PRESET} === 'bigCalendar' && document.querySelectorAll('#calendar .wk .ev[data-eid]').length > 0`, 45000));
+        await tap(p, '#calendar .wk .ev[data-eid]');
+        open = !!(await p.eval(SHEET));
+      }
+      assert.ok(open);
       await wait(12000);
       assert.equal(await p.eval(PRESET), 'bigCalendar', 'held while the sheet is open');
       await tap(p, '#cal-sheet .cs-close');
