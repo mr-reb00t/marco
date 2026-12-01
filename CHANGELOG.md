@@ -3,6 +3,30 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.54.0] - 2026-12-01
+
+### Added
+- Kids screens on a touch screen (#53, after Skylight's Routines): buttons on top show or hide each time of day
+  (*Morning*, *Afternoon*, *Evening*, *Any time*) and the *Chores* on every card at once, each with what is left
+  (red when a chore is late). When the whole day does not fit, the times of day that are not now hide by themselves.
+  What a tap chose stays until nobody has touched the screen for a while.
+- Nothing is cut off with "+1 more" on a touch screen any more: a list that is still too long scrolls with a finger,
+  faded at the end that has more, and goes back to the top after a while. The same goes for the Custom screen's
+  *Today's chores* card.
+- The progress of the day as a ring around each kid's face.
+- *Family* > *Routines*: typing a name picks an emoji for a routine or chore that still has the default ⭐ (🪥 for
+  teeth, 🛏️ for the bed, 🐕 for the dog, in the seven languages), and *Pick an emoji from the name* does it for the
+  ones that already exist.
+
+### Changed
+- The Custom screen's *Up for grabs* card looks like the one on the *Routines* layout: 🙋 and its name on top, no
+  face on each row.
+- On a screen without touch, the rows of a busy card move closer together before any of them is dropped.
+
+### Fixed
+- A chore up for grabs done by a kid showed an empty label beside it on that kid's card.
+- The names on the Custom screen's *Today's chores* card were hard to read on the dark theme.
+
 ## [0.53.0] - 2026-11-30
 
 ### Added

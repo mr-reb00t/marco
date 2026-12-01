@@ -264,6 +264,10 @@ days* is not used (cards already stack up in each day).
     the others. It never counts toward anyone's progress. On a Custom screen they have a card of their own, *Up for
     grabs* (in *Family and home*), and *Today's chores* then leaves them out.
 
+  On a touch screen the *Routines* layout has buttons on top for each time of day and the chores: a tap shows or
+  hides that group on every card. When the whole day does not fit, the groups that are not for now hide by
+  themselves, and a list that is still too long scrolls. After a while without a touch it all goes back.
+
   And how each one comes back (*Repeats*):
   - *On its days*: once on each of its days, with an optional time it is due by. One nobody did stays on the list,
     marked late, until its next day.

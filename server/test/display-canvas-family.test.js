@@ -102,12 +102,12 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     }
   }
 
-  // the words of a card: its text nodes one by one (no emoji or punctuation)
+  // the words of a card: its text nodes one by one (no emoji or punctuation; not the buttons of the times of day)
   const CARDS = `(() => {
     const words = (el) => {
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const out = [];
-      while (w.nextNode()) if (w.currentNode.parentElement.closest('.fit-hide') === null) out.push(w.currentNode.textContent);
+      while (w.nextNode()) if (w.currentNode.parentElement.closest('.fit-hide, .k-tabs') === null) out.push(w.currentNode.textContent);
       return out.join(' ').replace(/[^\\p{L}\\p{N}()]+/gu, ' ').trim();
     };
     return [...document.querySelectorAll('.cv-item:not([hidden])')].map((e) => {

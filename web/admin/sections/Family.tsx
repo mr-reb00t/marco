@@ -15,6 +15,7 @@ import { CopyField, Qr } from '../components/share';
 import { Button, Callout, Card, ColorPicker, EmojiPicker, Empty, Field, Modal, NumberInput, PageHeader, ReorderButtons, Segmented, Select, TextInput, Toggle, ToggleRow, WeekdayPicker } from '../components/ui';
 import { fmtDateTime, fmtTime, todayIn, weekdayNames } from '../dates';
 import { relTime, t } from '../i18n';
+import { emojiForTitle, guessEmoji } from '../choreEmoji';
 import { setPreviewFamilyQr } from '../livePreview';
 import { allSourceOptions, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
@@ -374,6 +375,7 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
         </div>
       )}
       {atMax && <Callout kind="warn">{t('Has llegado al máximo de 80 rutinas.')}</Callout>}
+      <StarEmojis chores={f.chores} setFull={setFull} />
       {shown.map((m) => {
         const mine = f.chores.filter((h) => !h.kind && h.memberId === m.id);
         const stars = f.showPoints && m.kid;
@@ -418,7 +420,7 @@ function RoutinesTab({ full, setFull, saved, errors, fam }: SectionProps & { fam
                           placeholder={t('Ej.: Lavarse los dientes')}
                           error={!!titleErr}
                           aria-label={t('Rutina')}
-                          onValue={(v) => upd(h.id, (x) => void (x.title = v))}
+                          onValue={(v) => upd(h.id, (x) => void ((x.emoji = emojiForTitle(x.emoji, x.title, v)), (x.title = v)))}
                         />
                         <div class="fam-chore__slot">
                           <Select value={h.slot} options={SLOTS.map((s) => ({ value: s.id, label: `${s.emoji} ${t(s.label)}` }))} onChange={(v) => upd(h.id, (x) => void (x.slot = v))} />
@@ -611,7 +613,7 @@ function SharedChores({ full, setFull, saved, errors, fam, move, copy }: Pick<Se
                     placeholder={h.kind === 'grabs' ? t('Ej.: Regar las plantas') : t('Ej.: Vaciar el lavavajillas')}
                     error={!!errors[`fam.h.${h.id}.title`]}
                     aria-label={t('Tarea')}
-                    onValue={(v) => upd(h.id, (x) => void (x.title = v))}
+                    onValue={(v) => upd(h.id, (x) => void ((x.emoji = emojiForTitle(x.emoji, x.title, v)), (x.title = v)))}
                   />
                   {f.showPoints && (
                     <div class="fam-chore__pts" title={t('Estrellas')}>
@@ -1428,5 +1430,24 @@ export function FamilyScreenOptions({ cfg, set, compact }: { cfg: AppConfig; set
         </Field>
       )}
     </>
+  );
+}
+
+/**
+ * Routines and chores still with the ⭐ they started with whose name suggests an emoji (#53): one button gives each
+ * its own, so the wall shows 🪥 or 🛏️ and not a column of stars. Saved with the rest.
+ */
+function StarEmojis({ chores, setFull }: { chores: FamilyChore[]; setFull: (fn: (d: StoredConfig) => void) => void }) {
+  const n = chores.filter((h) => h.emoji === '⭐' && guessEmoji(h.title)).length;
+  if (!n) return null;
+  return (
+    <div class="fam-empty-row">
+      <span class="muted small">{n === 1 ? t('Una rutina o tarea tiene la ⭐ de siempre.') : t('{n} rutinas o tareas tienen la ⭐ de siempre.', { n })}</span>
+      <Button size="sm" variant="ghost" icon="wand" onClick={() => setFull((d) => {
+        for (const h of d.family.chores) if (h.emoji === '⭐') h.emoji = guessEmoji(h.title) ?? '⭐';
+      })}>
+        {t('Poner un emoji según el nombre')}
+      </Button>
+    </div>
   );
 }

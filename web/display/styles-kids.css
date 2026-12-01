@@ -468,3 +468,55 @@
 .style-modern #app.is-kids .k-pick .k-av { width: 8rem; height: 8rem; background: var(--k-raise); }
 .style-modern #app.is-kids .k-pick .k-av i { font-size: 4.6rem; }
 .style-modern #app.is-kids #kids { position: relative; }
+
+
+/* ------------------------------------------------------------------------------------------- Rutinas on a touch screen (#53) */
+/* the progress of the day around the face (after Skylight's columns) */
+.style-modern #app.is-kids .k-card .k-meta .k-ring {
+  grid-row: 1; flex: none; display: grid; place-items: center; padding: 0.55rem; border-radius: 50%;
+  background: conic-gradient(var(--kc) var(--k-pct, 0%), color-mix(in srgb, var(--kc) 20%, transparent) 0);
+}
+.style-modern #app.is-kids .k-card .k-meta .k-ring > .k-av { box-shadow: none; background: var(--k-raise); }
+/* buttons on top: each time of day and the chores, shown or hidden on every card (kids.ts routineTabsHtml) */
+.style-modern #app.is-kids .k-hide-morning .k-card .k-slot[data-slot='morning'],
+.style-modern #app.is-kids .k-hide-afternoon .k-card .k-slot[data-slot='afternoon'],
+.style-modern #app.is-kids .k-hide-evening .k-card .k-slot[data-slot='evening'],
+.style-modern #app.is-kids .k-hide-any .k-card .k-slot[data-slot='any'],
+.style-modern #app.is-kids .k-hide-chores .k-card .k-slot[data-slot='chores'] { display: none; }
+.style-modern #app.is-kids .k-tabs { flex: 0 1 auto; min-width: 0; display: flex; gap: 1rem; margin-inline: auto; padding: 0.8rem; border-radius: 99rem; background: var(--k-fill); }
+.style-modern #app.is-kids .k-tab {
+  flex: none; display: flex; align-items: center; gap: 1rem; min-height: 7.2rem; margin: 0; padding: 0 2rem 0 1.6rem;
+  border: 0; border-radius: 99rem; background: var(--k-card); box-shadow: var(--k-shadow); color: var(--k-ink);
+  font: inherit; font-size: 2.2rem; font-weight: 700; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 160ms var(--ease), opacity 160ms var(--ease);
+}
+.style-modern #app.is-kids .k-tab[aria-pressed='false'] { background: transparent; box-shadow: none; color: var(--k-ink-2); opacity: 0.55; }
+.style-modern #app.is-kids .k-tab .k-tab-em { position: relative; font-family: var(--font-emoji); font-size: 1.5em; line-height: 1; }
+/* the time of day it is now: a dot under its emoji */
+.style-modern #app.is-kids .k-tab.is-now .k-tab-em::after { content: ''; position: absolute; left: 50%; bottom: -0.35em; width: 0.3em; height: 0.3em; margin-left: -0.15em; border-radius: 50%; background: var(--accent); }
+.style-modern #app.is-kids .k-tab .k-tab-n {
+  min-width: 1.5em; padding: 0.05em 0.45em; border-radius: 99rem; background: var(--k-fill); color: var(--k-ink);
+  font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: center;
+}
+.style-modern #app.is-kids .k-tab[aria-pressed='true'] .k-tab-n { background: var(--k-ink); color: var(--k-card); }
+.style-modern #app.is-kids .k-tab .k-tab-n.is-late { background: #e5484d; color: #fff; }
+.style-modern #app.is-kids .k-tab .k-tab-ok { display: grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--k-fill); color: var(--k-ink-2); }
+.style-modern #app.is-kids .k-tab .k-tab-ok svg { width: 72%; height: 72%; }
+.style-modern #app.is-kids.portrait .k-tabs { order: 3; width: 100%; justify-content: center; margin: 0; }
+.style-modern #app.is-kids.portrait .k-tab { padding: 0 1.6rem 0 1.2rem; }
+/* a list that does not fit scrolls with a finger, faded at the end that has more */
+.style-modern #app.is-kids .k-touch .k-card .k-slots,
+.style-modern #app.is-kids.portrait .k-touch .kr-cards { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.style-modern #app.is-kids .k-touch .k-slots::-webkit-scrollbar,
+.style-modern #app.is-kids .k-touch .kr-cards::-webkit-scrollbar { display: none; }
+.style-modern #app.is-kids .k-touch .k-more-down { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 6rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 6rem), transparent); }
+.style-modern #app.is-kids .k-touch .k-more-up { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 6rem), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 6rem), transparent); }
+.style-modern #app.is-kids .k-touch .k-more-up.k-more-down {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6rem, #000 calc(100% - 6rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 6rem, #000 calc(100% - 6rem), transparent);
+}
+/* a screen without touch, before anything is dropped: the rows closer together (kids.ts fitRoutineCards) */
+.style-modern #app.is-kids .k-dense .k-slots { gap: 1rem; }
+.style-modern #app.is-kids .k-dense .k-list { gap: 0.6rem; }
+.style-modern #app.is-kids .k-dense .k-chore { min-height: 6rem; padding-block: 0.6rem; }
+.style-modern #app.is-kids .k-dense .k-em { width: 4.6rem; height: 4.6rem; font-size: 2.6rem; }

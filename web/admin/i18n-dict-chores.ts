@@ -75,6 +75,9 @@ const ROWS: [string, string, string, string, string, string, string][] = [
   ['Antes de las {time}', 'By {time}', 'Até às {time}', 'Voor {time}', 'Inden kl. {time}', 'Do {time}', 'Bis {time}'],
   ['Vuelve a las {time}', 'Back at {time}', 'Volta às {time}', 'Weer om {time}', 'Igen kl. {time}', 'Znowu o {time}', 'Wieder um {time}'],
   ['Por hoy ya está hecha bastantes veces.', 'It has been done enough times today.', 'Hoje já foi feita vezes suficientes.', 'Vandaag is het al vaak genoeg gedaan.', 'Den er gjort nok gange i dag.', 'Na dziś zrobione już wystarczająco wiele razy.', 'Für heute wurde es oft genug erledigt.'],
+  ['Una rutina o tarea tiene la ⭐ de siempre.', 'One routine or chore still has the default ⭐.', 'Uma rotina ou tarefa ainda tem a ⭐ de sempre.', 'Eén routine of taak heeft nog de standaard-⭐.', 'Én rutine eller opgave har stadig standard-⭐.', 'Jedna rutyna lub obowiązek ma jeszcze domyślną ⭐.', 'Eine Routine oder Aufgabe hat noch den Standard-⭐.'],
+  ['{n} rutinas o tareas tienen la ⭐ de siempre.', '{n} routines or chores still have the default ⭐.', '{n} rotinas ou tarefas ainda têm a ⭐ de sempre.', '{n} routines of taken hebben nog de standaard-⭐.', '{n} rutiner eller opgaver har stadig standard-⭐.', '{n} rutyn lub obowiązków ma jeszcze domyślną ⭐.', '{n} Routinen oder Aufgaben haben noch den Standard-⭐.'],
+  ['Poner un emoji según el nombre', 'Pick an emoji from the name', 'Escolher um emoji pelo nome', 'Emoji kiezen op naam', 'Vælg en emoji ud fra navnet', 'Dobierz emoji do nazwy', 'Emoji nach dem Namen wählen'],
 ];
 
 export const ROWS_CHORES: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

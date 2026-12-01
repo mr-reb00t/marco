@@ -20,8 +20,13 @@ const CHECK = `(() => [...document.querySelectorAll('.cv-item:not([hidden])')].m
       const r = t.getBoundingClientRect();
       const out = r.bottom > br.bottom + 1 || r.top < br.top - 1 || r.right > br.right + 1 || r.left < br.left - 1;
       const seen = r.right > br.left + 1 && r.left < br.right - 1 && r.bottom > br.top + 1 && r.top < br.bottom - 1;
-      // inside a line that ends in … or a title that scrolls: shortened on purpose
-      for (let n = t; n && n !== b; n = n.parentElement) if (getComputedStyle(n).textOverflow === 'ellipsis' || /\\bmq/.test(n.className)) return false;
+      // inside a line that ends in … or a title that scrolls: shortened on purpose; a list that scrolls with a finger
+      // (a touch screen, #53): its edge cuts the row it ends on
+      for (let n = t; n && n !== b; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.textOverflow === 'ellipsis' || /\\bmq/.test(n.className)) return false;
+        if (cs.overflowY === 'auto' && n.scrollHeight > n.clientHeight + 1) return false;
+      }
       return out && seen;
     })
     .map((t) => (t.className || t.tagName) + ' "' + t.textContent.trim().slice(0, 20) + '"');

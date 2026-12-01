@@ -744,7 +744,7 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-fam.is-narrow .cvf-chore .k-em { display: none; }
 #app.preset-canvas .cv-fam.is-narrow .cvf-chore { gap: 0.5rem; }
 /* whose chore it is, by name after its title (Tareas with several people), in the person's colour */
-#app.preset-canvas .cv-fam .k-chore .k-by { flex: none; margin-left: 0.2em; padding: 0.15em 0.6em; border-radius: 1em; font-size: 1.5rem; font-weight: 650; white-space: nowrap; color: var(--kc-shade, var(--fg-2)); background: color-mix(in srgb, var(--kc, currentColor) 16%, transparent); }
+#app.preset-canvas .cv-fam .k-chore .k-by { flex: none; margin-left: 0.2em; padding: 0.15em 0.6em; border-radius: 1em; font-size: 1.5rem; font-weight: 650; white-space: nowrap; color: var(--k-ink); background: color-mix(in srgb, var(--kc, currentColor) 32%, transparent); }
 #app.preset-canvas .cv-fam .k-chore.is-late .k-by { color: #fff; background: #e5484d; }
 /* a faces card with the stars on the same screen: the person's Rutinas card keeps the name and the progress only */
 #app.preset-canvas .cv-fam.cvf-no-stars .k-meta .k-stars { display: none; }
@@ -947,3 +947,46 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 }
 #nav-toast.show { opacity: 1; transform: translate(-50%, 0); }
 /* the swipe between screens of a carousel: sideways strokes are ours, not the browser's (main.ts) */
+
+/* Rutinas on a touch screen (#53, widgets/kids.ts routineTabsHtml): the progress around the face, buttons on top that
+   show or hide each time of day on every card, and lists that scroll instead of dropping rows */
+#app.preset-canvas .cvf-cards .k-meta .k-ring {
+  grid-row: 1 / span 2; flex: none; display: grid; place-items: center; padding: 0.4rem; border-radius: 50%;
+  background: conic-gradient(var(--kc) var(--k-pct, 0%), color-mix(in srgb, var(--kc) 20%, transparent) 0);
+}
+#app.preset-canvas .cvf-cards .k-meta .k-ring > .k-av { box-shadow: none; background: var(--k-raise); }
+#app.preset-canvas .k-hide-morning .k-card .k-slot[data-slot='morning'],
+#app.preset-canvas .k-hide-afternoon .k-card .k-slot[data-slot='afternoon'],
+#app.preset-canvas .k-hide-evening .k-card .k-slot[data-slot='evening'],
+#app.preset-canvas .k-hide-any .k-card .k-slot[data-slot='any'],
+#app.preset-canvas .k-hide-chores .k-card .k-slot[data-slot='chores'] { display: none; }
+#app.preset-canvas .cv-fam .k-tabs { flex: none; display: flex; gap: 0.6rem; margin-bottom: 1rem; padding: 0.5rem; border-radius: 99rem; background: var(--k-fill); overflow-x: auto; scrollbar-width: none; }
+#app.preset-canvas .cv-fam .k-tab {
+  flex: none; display: flex; align-items: center; gap: 0.7rem; min-height: 5.6rem; margin: 0; padding: 0 1.4rem 0 1rem;
+  border: 0; border-radius: 99rem; background: var(--k-card, var(--k-raise)); box-shadow: var(--k-shadow, none); color: var(--k-ink);
+  font: inherit; font-size: 1.6rem; font-weight: 700; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+#app.preset-canvas .cv-fam .k-tab[aria-pressed='false'] { background: transparent; box-shadow: none; color: var(--k-ink-2); opacity: 0.55; }
+#app.preset-canvas .cv-fam .k-tab .k-tab-em { position: relative; font-family: var(--font-emoji); font-size: 1.5em; line-height: 1; }
+#app.preset-canvas .cv-fam .k-tab.is-now .k-tab-em::after { content: ''; position: absolute; left: 50%; bottom: -0.35em; width: 0.3em; height: 0.3em; margin-left: -0.15em; border-radius: 50%; background: var(--accent); }
+#app.preset-canvas .cv-fam .k-tab .k-tab-n { min-width: 1.5em; padding: 0.05em 0.45em; border-radius: 99rem; background: var(--k-fill); color: var(--k-ink); font-family: var(--font-num); text-align: center; }
+#app.preset-canvas .cv-fam .k-tab[aria-pressed='true'] .k-tab-n { background: var(--k-ink); color: var(--k-raise); }
+#app.preset-canvas .cv-fam .k-tab .k-tab-n.is-late { background: #e5484d; color: #fff; }
+#app.preset-canvas .cv-fam .k-tab .k-tab-ok { display: grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--k-fill); color: var(--k-ink-2); }
+#app.preset-canvas .cv-fam .k-tab .k-tab-ok svg { width: 72%; height: 72%; }
+#app.preset-canvas .cv-fam.k-touch .cvf-cards .k-slots,
+#app.preset-canvas .cv-fam .kf-list.k-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+#app.preset-canvas .cv-fam.k-touch .k-slots::-webkit-scrollbar,
+#app.preset-canvas .cv-fam .kf-list.k-scroll::-webkit-scrollbar { display: none; }
+#app.preset-canvas .cv-fam .k-more-down { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent); }
+#app.preset-canvas .cv-fam .k-more-up { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 5rem), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 5rem), transparent); }
+#app.preset-canvas .cv-fam .k-more-up.k-more-down {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+}
+#app.preset-canvas .cvf-cards .k-dense .k-slots { gap: 0.7rem; }
+#app.preset-canvas .cvf-cards .k-dense .k-list { gap: 0.4rem; }
+#app.preset-canvas .cvf-cards .k-dense .k-chore { padding-block: 0.4rem; min-height: 4.4rem; }
+/* the up for grabs card has no progress: its name in the middle of the face's height */
+#app.preset-canvas .cvf-cards .k-grabs-card .k-meta { grid-template-rows: auto; }
+#app.preset-canvas .cvf-cards .k-grabs-card .k-meta .k-av { grid-row: 1; }

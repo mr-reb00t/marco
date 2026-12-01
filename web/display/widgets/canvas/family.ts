@@ -17,8 +17,8 @@ import { ctx } from '../../ctx';
 import { esc, setHTML } from '../../dom';
 import { Highlights, isBirthday } from '../highlights';
 import {
-  avatar, barHtml, ChoreTaps, choreHtml, grabHtml, hhmmOf, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
-  personRowHtml, rewardRowsHtml, routineCardsHtml, starsHtml, visible, watchAvatarErrors,
+  avatar, barHtml, ChoreTaps, choreHtml, grabHtml, grabsCardHtml, hhmmOf, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
+  personRowHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
 } from '../kids';
 import type { AdapterBox, AdapterEnv, CanvasAdapter, CanvasTopic } from './types';
 
@@ -263,12 +263,15 @@ const routines = familyCard({
     const cards = people.length === 1 || (!!box && box.w / rem >= people.length * 26 && box.h / rem >= 26);
     if (cards) {
       const html = routineCardsHtml(f, people, tick, { touch: o.touch, pop: o.pop, showDone: p.showDone !== false });
-      return `<div class="kr-cards cvf-cards${people.length === 1 ? ' is-one' : ''}" style="--kr-n:${people.length}">${html.join('')}</div>`;
+      // a touch screen: the times of day as buttons on top (#53)
+      const tabs = o.touch ? routineTabsHtml(f, people, tick, { showDone: p.showDone !== false }) : '';
+      return `${tabs}<div class="kr-cards cvf-cards${people.length === 1 ? ' is-one' : ''}" style="--kr-n:${people.length}">${html.join('')}</div>`;
     }
     const rows = people.map((m) => personRowHtml(f, m, tick, { touch: o.touch, pop: o.pop }));
     return `<div class="kf-list cvf-rows">${rows.join('')}</div><div class="kf-more"></div>`;
   },
   fit(root, env) {
+    root.dataset.tabScope = `cv:${env.item().id}`;
     root.classList.toggle('cvf-no-stars', onSameScreen(env, 'family.members', (it) => (it.props as Props).showPoints !== false));
     const cards = root.querySelector<HTMLElement>('.cvf-cards');
     if (cards) return fitRoutineCards(cards);
@@ -361,6 +364,8 @@ const choresCard = (only: boolean) => familyCard({
     const grabs = !only && onSameScreen(env, 'family.grabs') ? []
       : (f.grabs ?? []).filter((g) => (g.done ? p.showDone !== false && byId.has(g.doneBy ?? '') : g.memberIds.some((id) => byId.has(id))));
     if (!mine.length && !grabs.length) return only ? note('🙋', ctx.t('cvNoGrabs')) : emptyStateHtml(f, 'is-small');
+    // the card of the Rutinas layout: 🙋 and its name on top, the open ones, then the done ones and who did them
+    if (only) return `<div class="kr-cards cvf-cards is-one">${grabsCardHtml({ ...f, grabs }, { touch: o.touch, pop: o.pop })}</div>`;
     const hhmm = hhmmOf(env.now());
     const sorted = [...mine.filter((c) => !c.done), ...mine.filter((c) => c.done)];
     // several people's chores: whose each one is, by name beside it (the face alone does not say it to everyone)
@@ -387,7 +392,20 @@ const choresCard = (only: boolean) => familyCard({
       if (root.scrollHeight > root.clientHeight + 1) e.classList.add('is-bare');
       return;
     }
-    fitList(root, root.querySelector<HTMLElement>('.kf-list'), '.cvf-chore');
+    const cards = root.querySelector<HTMLElement>('.cvf-cards');
+    if (cards) return fitRoutineCards(cards);
+    const list = root.querySelector<HTMLElement>('.kf-list');
+    // a touch screen (#53): the whole list, scrolled with a finger, in a box of its full look with room for two rows
+    // or more (a smaller one drops rows as before)
+    list?.classList.remove('k-scroll', 'k-more-up', 'k-more-down');
+    const row = list?.querySelector<HTMLElement>('.cvf-chore');
+    if (list && row && root.classList.contains('k-touch') && root.dataset.mini === undefined) {
+      for (const r of Array.from(list.querySelectorAll('.fit-hide'))) r.classList.remove('fit-hide');
+      const more = root.querySelector('.kf-more');
+      if (more) more.textContent = '';
+      if (list.clientHeight >= row.offsetHeight * 1.8) return touchScroll(list);
+    }
+    fitList(root, list, '.cvf-chore');
   },
   // a box wider than the named sizes: the list in two or three columns (about 40rem each)
   shape(root, b) {

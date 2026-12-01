@@ -1452,4 +1452,5 @@ export const PL_SINGULAR_FAMILY: Record<string, string> = {
 export const PL_FEW_FAMILY: Record<string, string> = {
   '{n} rutinas': '{n} rutyny',
   '{n} estrellas': '{n} gwiazdki',
+  '{n} rutinas o tareas tienen la ⭐ de siempre.': '{n} rutyny lub obowiązki mają jeszcze domyślną ⭐.',
 };

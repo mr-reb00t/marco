@@ -13,6 +13,7 @@ import { todoHeadOf, todoItemsOf, todoMetaHtml } from './extras';
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
 import { isTap } from '../taps';
+import { calTouchJoin, changed as touchChanged } from '../calTouch';
 import { isPreview, mediaUrl, withScreen } from '../identity';
 import type { NEvent } from '../eventModel';
 import { weatherIcon } from '../icons';
@@ -168,6 +169,12 @@ export class ChoreTaps {
       if (pick && id) this.onToggle(id, true, pick.dataset.pick);
       return;
     }
+    // a time of day of the Rutinas cards (or their chores): shown or hidden on every card
+    const tab = t?.closest<HTMLElement>('[data-tab-to]');
+    if (tab && this.root.contains(tab)) {
+      toggleTab(tab.closest<HTMLElement>('[data-tab-scope]'), tab.dataset.tabTo || '');
+      return;
+    }
     const btn = t?.closest<HTMLElement>('[data-chore]');
     // a stroke that starts on the routine (a swipe of the carousel) is not a tap
     if (!btn || !this.root.contains(btn)) return;
@@ -222,7 +229,7 @@ export function grabHtml(g: FamilyGrabView, f: FamilyDisplayState, o: { touch: b
   const pts = f.showPoints && g.points > 0 && !o.pill ? `<span class="k-pts">+${g.points}⭐</span>` : '';
   // in the card of who did it, the name goes without saying; when it comes back, the time
   const note = g.done && g.readyAt ? ctx.t('kidsBackAt', { time: hm(Date.parse(g.readyAt)) }) : g.done && by && !o.own ? ctx.t('kidsDoneBy', { name: by.name }) : '';
-  const doneBy = g.done ? `<span class="k-by">${esc(note)}</span>` : '';
+  const doneBy = g.done && note ? `<span class="k-by">${esc(note)}</span>` : '';
   return `<${tag} class="k-chore k-grab${o.pill ? ' k-pill' : ''}${g.done ? ' is-done' : ''}${g.id === o.pop ? ' k-pop' : ''}"${attrs}><span class="k-em">${esc(g.emoji || '⭐')}</span><span class="k-tt">${esc(g.title)}</span>${doneBy}${pts}<span class="k-check">${g.done ? CHECK : ''}</span></${tag}>`;
 }
 
@@ -320,7 +327,7 @@ export function routineCardsHtml(f: FamilyDisplayState, people: FamilyMemberView
       const state = slot === 'any' ? 'is-any' : idx === nowIdx ? 'is-now' : idx < nowIdx ? 'is-past' : 'is-later';
       // earlier and all done: one short line with a check
       if (state === 'is-past' && done === list.length) {
-        return `<div class="k-slot ${state} k-collapsed"><div class="k-slot-h">${label}<span class="k-slot-ok">${CHECK}</span></div></div>`;
+        return `<div class="k-slot ${state} k-collapsed"${o.touch ? ` data-slot="${slot}"` : ''}><div class="k-slot-h">${label}<span class="k-slot-ok">${CHECK}</span></div></div>`;
       }
       // later today: open while there is room, folded to one line ("🌙 Noche 2") when there is not (fitRoutineCards);
       // the other groups fold the same way, but only when nothing else is left to drop
@@ -331,8 +338,8 @@ export function routineCardsHtml(f: FamilyDisplayState, people: FamilyMemberView
           <div class="k-list">${list.map((c) => choreHtml(c, f, { touch: o.touch, pop: o.pop })).join('')}<span class="k-more"></span></div></div>`;
     }).join('') + choresHtml;
     const allDone = m.total > 0 && m.done >= m.total;
-    return `<section class="k-card${allDone ? ' is-all-done' : ''}" style="${memberStyle(m.color)}">
-        <div class="k-meta">${avatar(m)}<div class="k-who"><span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>${barHtml(m)}</div>
+    return `<section class="k-card${allDone ? ' is-all-done' : ''}" data-member="${esc(m.id)}" style="${memberStyle(m.color)}">
+        <div class="k-meta"><span class="k-ring" style="--k-pct:${m.total ? Math.round((m.done / m.total) * 100) : 0}%">${avatar(m)}</span><div class="k-who"><span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>${barHtml(m)}</div>
         <div class="k-main">${allDone ? `<div class="k-banner">🎉 ${esc(ctx.t('kidsAllDone'))}</div>` : ''}<div class="k-slots">${slotsHtml}</div>${allDone ? '' : `<div class="k-all">${esc(ctx.t('kidsLeft', { n: m.total - m.done }))}</div>`}</div></section>`;
   });
 }
@@ -414,15 +421,187 @@ export function mealsGridHtml(meals: NonNullable<FamilyDisplayState['meals']>, t
   return `<div class="km-grid is-rows" style="--km-cols:${slots.length}"><div class="km-row km-labels"><div class="km-day"></div>${slots.map(slotHead).join('')}</div>${list.join('')}</div>`;
 }
 
+// ------------------------------------------------------------------------------------------------ times of day (touch)
+// After Skylight's Routines (#53): on a touch screen, buttons on top show or hide each time of day and the chores on
+// every card at once. While the whole day fits, all of it shows; when it does not, the groups of other times of day
+// hide. What a tap chose stays until the idle time (calTouch), then it is back to that, from the top.
+export const TAB_GROUPS = [...SLOTS, 'chores'] as const;
+/** The groups a tap left on, by scope (the Rutinas layout, a Personalizado card). */
+const tabPicks = new Map<string, Set<string>>();
+/** How far each card's list was scrolled (scope|member), until the idle time. */
+const scrolled = new Map<string, number>();
+/** The containers fitted on a touch screen, for the idle time. */
+const touchBodies = new Set<HTMLElement>();
+let idleJoined = false;
+
+/**
+ * The buttons of the times of day of `people` (and their chores), icons like Skylight's: the emoji and what is left
+ * (red with a late chore), the name as the button's label. ''
+ * with fewer than two groups. Drawn inside the element with data-tab-scope that holds the cards.
+ */
+export function routineTabsHtml(f: FamilyDisplayState, people: FamilyMemberView[], tick: Tick, o: { showDone?: boolean } = {}): string {
+  const hhmm = hhmmOf(tick);
+  const ids = new Set(people.map((m) => m.id));
+  const mine = f.chores.filter((c) => ids.has(c.memberId) && (o.showDone !== false || !c.done));
+  const groups = TAB_GROUPS.map((g) => {
+    const list = mine.filter((c) => (g === 'chores' ? !!c.kind : !c.kind && c.slot === g));
+    const grabbed = g === 'chores' && o.showDone !== false && (f.grabs ?? []).some((x) => x.done && ids.has(x.doneBy ?? ''));
+    return { g, list, any: list.length > 0 || grabbed };
+  }).filter((x) => x.any);
+  if (groups.length < 2) return '';
+  const now = slotOf(tick);
+  return `<div class="k-tabs" role="group">${groups.map(({ g, list }) => {
+    const left = list.filter((c) => !c.done).length;
+    const late = list.some((c) => isLate(c, hhmm));
+    const em = g === 'chores' ? '🧹' : SLOT_EMOJI[g];
+    const label = ctx.t(g === 'chores' ? 'kidsChores' : SLOT_KEY[g]);
+    const n = left ? `<span class="k-tab-n${late ? ' is-late' : ''}">${left}</span>` : `<span class="k-tab-ok">${CHECK}</span>`;
+    return `<button type="button" class="k-tab${g === now ? ' is-now' : ''}" data-tab-to="${g}" aria-label="${esc(label)}" title="${esc(label)}"><span class="k-tab-em">${em}</span>${n}</button>`;
+  }).join('')}</div>`;
+}
+
+const groupsOf = (scope: HTMLElement) => Array.from(scope.querySelectorAll<HTMLElement>('.k-tab[data-tab-to]')).map((b) => b.dataset.tabTo!);
+
+function showGroups(scope: HTMLElement, on: Set<string>): void {
+  for (const g of TAB_GROUPS) scope.classList.toggle(`k-hide-${g}`, !on.has(g));
+  for (const b of Array.from(scope.querySelectorAll<HTMLElement>('.k-tab[data-tab-to]'))) b.setAttribute('aria-pressed', String(on.has(b.dataset.tabTo!)));
+}
+
+/** What shows when the whole day does not fit: this time of day, all day and the chores, or what is left later. */
+function autoGroups(scope: HTMLElement, groups: string[]): Set<string> {
+  const left = (g: string) => !!scope.querySelector(`.k-slot[data-slot="${g}"] .k-chore:not(.is-done)`);
+  const now = scope.querySelector<HTMLElement>('.k-tab.is-now')?.dataset.tabTo;
+  const on = new Set(groups.filter((g) => g === now || g === 'any' || g === 'chores'));
+  if (![...on].some(left)) {
+    const later = groups.slice(now ? groups.indexOf(now) + 1 : 0).find((g) => g !== 'chores' && left(g));
+    if (later) on.add(later);
+  }
+  return on.size ? on : new Set(groups);
+}
+
+/** A tap on a button: its group shows or hides on every card (one always stays). */
+function toggleTab(scope: HTMLElement | null, g: string): void {
+  const key = scope?.dataset.tabScope;
+  if (!scope || !key || !g) return;
+  const groups = groupsOf(scope);
+  const on = new Set(groups.filter((x) => !scope.classList.contains(`k-hide-${x}`)));
+  if (on.has(g)) {
+    if (on.size === 1) return;
+    on.delete(g);
+  }
+  else on.add(g);
+  tabPicks.set(key, on);
+  showGroups(scope, on);
+  for (const box of Array.from(scope.querySelectorAll<HTMLElement>('.k-slots, .kr-cards'))) {
+    box.scrollTop = 0;
+    markEnds(box);
+  }
+  for (const k of Array.from(scrolled.keys())) if (k.startsWith(`${key}|`)) scrolled.delete(k);
+  touchChanged();
+}
+
+/** The fade at an end of a list that scrolls: there is more that way. */
+function markEnds(box: HTMLElement): void {
+  box.classList.toggle('k-more-up', box.scrollTop > 2);
+  box.classList.toggle('k-more-down', box.scrollTop + box.clientHeight < box.scrollHeight - 2);
+}
+
+const scrollKey = (box: HTMLElement) => {
+  const scope = box.closest<HTMLElement>('[data-tab-scope]')?.dataset.tabScope ?? '';
+  return `${scope}|${box.closest<HTMLElement>('[data-member]')?.dataset.member ?? 'all'}`;
+};
+
+/**
+ * A list of a family card on a touch screen (#53): it scrolls instead of dropping rows, faded at the end that has
+ * more, and goes back to the top after the idle time.
+ */
+export function touchScroll(list: HTMLElement): void {
+  list.classList.add('k-scroll');
+  for (const b of Array.from(touchBodies)) if (!b.isConnected) touchBodies.delete(b);
+  if (!touchBodies.has(list)) {
+    touchBodies.add(list);
+    list.addEventListener('scroll', () => {
+      scrolled.set(`list|${Array.from(touchBodies).indexOf(list)}`, list.scrollTop);
+      markEnds(list);
+      touchChanged();
+    });
+  }
+  joinIdle();
+  markEnds(list);
+}
+
+function joinIdle(): void {
+  if (idleJoined) return;
+  idleJoined = true;
+  calTouchJoin({
+    away: () => tabPicks.size > 0 || Array.from(scrolled.values()).some((v) => v > 2),
+    home: () => {
+      tabPicks.clear();
+      scrolled.clear();
+      for (const b of Array.from(touchBodies)) {
+        if (!b.isConnected) {
+          touchBodies.delete(b);
+          continue;
+        }
+        for (const box of [b, ...Array.from(b.querySelectorAll<HTMLElement>('.k-slots'))]) box.scrollTop = 0;
+        if (b.classList.contains('k-scroll')) markEnds(b);
+        else fitRoutineCards(b);
+      }
+    },
+  });
+}
+
+function fitTouch(body: HTMLElement, cards: HTMLElement[], over: (box: HTMLElement) => boolean): void {
+  if (!touchBodies.has(body)) {
+    touchBodies.add(body);
+    // (scroll does not bubble: caught on the way down)
+    body.addEventListener('scroll', (e) => {
+      const box = e.target as HTMLElement;
+      if (!box.classList?.contains('k-slots') && box !== body) return;
+      scrolled.set(scrollKey(box), box.scrollTop);
+      markEnds(box);
+      touchChanged();
+    }, true);
+  }
+  joinIdle();
+  const scope = body.closest<HTMLElement>('[data-tab-scope]');
+  const boxes = () => cards.map((c) => c.querySelector<HTMLElement>('.k-slots')).filter((b): b is HTMLElement => !!b);
+  if (scope) {
+    const groups = groupsOf(scope);
+    const picked = tabPicks.get(scope.dataset.tabScope ?? '');
+    const on = picked ? new Set(groups.filter((g) => picked.has(g))) : null;
+    if (!groups.length) showGroups(scope, new Set(TAB_GROUPS));
+    else if (on?.size) showGroups(scope, on);
+    else {
+      // the whole day while it fits (landscape: each card has its height; portrait: the cards share the list's)
+      showGroups(scope, new Set(groups));
+      if (groups.length && (over(body) || boxes().some(over))) showGroups(scope, autoGroups(scope, groups));
+    }
+  }
+  for (const box of [body, ...boxes()]) {
+    const top = scrolled.get(scrollKey(box));
+    if (top !== undefined && Math.abs(box.scrollTop - top) > 1) box.scrollTop = top;
+    markEnds(box);
+  }
+}
+
 /**
  * Fit Rutinas cards (`.k-card` in `body`) to their room: whole routines go, then groups fold, never half a row.
  */
 export function fitRoutineCards(body: HTMLElement): void {
   const cards = Array.from(body.querySelectorAll<HTMLElement>('.k-card'));
   for (const r of Array.from(body.querySelectorAll<HTMLElement>('.fit-hide'))) r.classList.remove('fit-hide');
-  for (const r of Array.from(body.querySelectorAll<HTMLElement>('.k-fold, .k-squeeze'))) r.classList.remove('k-fold', 'k-squeeze');
+  for (const r of Array.from(body.querySelectorAll<HTMLElement>('.k-fold, .k-squeeze, .k-dense'))) r.classList.remove('k-fold', 'k-squeeze', 'k-dense');
   for (const m of Array.from(body.querySelectorAll<HTMLElement>('.k-more'))) m.textContent = '';
   const over = (box: HTMLElement) => box.scrollHeight > box.clientHeight + 1;
+  const scope = body.closest<HTMLElement>('[data-tab-scope]');
+  if (!body.closest('.k-touch') && scope) showGroups(scope, new Set(TAB_GROUPS));
+  // a touch screen (#53): nothing is dropped; when the day does not fit, the times of day not on now hide (the
+  // buttons on top show them again) and what is still too long scrolls
+  if (body.closest('.k-touch')) {
+    fitTouch(body, cards, over);
+    return;
+  }
   // "+N más" under a group counts its routines still to do that were dropped
   const more = (list: Element) => {
     const k = list.querySelectorAll('.k-chore.fit-hide:not(.is-done)').length;
@@ -439,11 +618,13 @@ export function fitRoutineCards(body: HTMLElement): void {
   };
   const FOLD_ORDER = ['is-past', 'is-any', 'is-now'];
   // One change on a card, least useful first. Folded lines are never dropped: they say what is hidden.
-  //   routines already done (a group left with none folds), earlier groups that are all done, later groups folded
+  //   the rows closer together, routines already done (a group left with none folds), earlier groups that are all done, later groups folded
   //   (the evening first), the last routine of the longest group ("+N más"), the other groups folded (earlier,
   //   all day, now), and as a last resort the whole list as one line ("3 por hacer").
   const step = (c: HTMLElement, log: Change[]): boolean => {
     if (c.classList.contains('k-squeeze')) return false;
+    // first the rows closer together, before anything goes
+    if (!c.classList.contains('k-dense')) return apply(log, c, 'k-dense');
     const done = visible(c, '.k-slot:not(.k-fold) .k-chore.is-done').pop();
     if (done) {
       const list = done.closest('.k-list')!;
@@ -509,6 +690,7 @@ export class Kids {
   constructor(private root: HTMLElement, onToggle: (choreId: string, done: boolean, memberId?: string) => void) {
     watchAvatarErrors(root);
     this.taps = new ChoreTaps(root, onToggle);
+    root.dataset.tabScope = 'kids';
   }
 
   /** Build the skeleton of a kids layout (empty for every other layout). */
@@ -570,11 +752,12 @@ export class Kids {
   private routines(d: KidsData, tick: Tick): void {
     const f = d.family;
     const head = this.root.querySelector<HTMLElement>('.k-head')!;
-    setHTML(head, `<div class="k-when"><span class="k-date">${esc(this.dateLine(tick.dayKey))}</span><span class="k-time">${esc(hm(tick.now.getTime()))}</span></div>
-      <div class="k-side">${this.weather(d.weather)}${this.qrTile(f)}</div>`);
-    const body = this.root.querySelector<HTMLElement>('.kr-cards')!;
     // people with something today (an up for grabs chore they did counts)
     const people = f && !f.hidden ? f.members.filter((m) => m.total > 0 || f.grabs?.some((g) => g.done && g.doneBy === m.id)) : [];
+    const tabs = this.taps.active && f ? routineTabsHtml(f, people, tick) : '';
+    setHTML(head, `<div class="k-when"><span class="k-date">${esc(this.dateLine(tick.dayKey))}</span><span class="k-time">${esc(hm(tick.now.getTime()))}</span></div>
+      ${tabs}<div class="k-side">${this.weather(d.weather)}${this.qrTile(f)}</div>`);
+    const body = this.root.querySelector<HTMLElement>('.kr-cards')!;
     // up for grabs (#53): a card of its own, first, with what is still open
     const grabs = f && !f.hidden ? grabsCardHtml(f, { touch: this.taps.active, pop: this.popId, cards: new Set(people.map((m) => m.id)) }) : '';
     this.taps.people = f?.members ?? [];
