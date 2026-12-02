@@ -2211,7 +2211,8 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .todo li .td-star, .bd-task .td-star, .kf-task .td-star { flex: none; color: #ffc94d; font-size: 0.8em; }
 .todo li .td-due + .td-star { margin-left: 0.4em; }
 .todo li > .td-star:not(.td-due + .td-star), .bd-task > .td-star:not(.td-due + .td-star), .kf-task > .td-star:not(.td-due + .td-star) { margin-left: auto; }
-.todo li.tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.todo li.tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s ease-out; }
+.todo li.tap.is-pressed { transform: scale(0.98); opacity: 0.8; }
 .todo li.tap-fail .td-err { flex: none; font-size: 0.65em; font-style: normal; color: #ff8a7a; }
 
 /* ---- commute widget (widgets/commute.ts) ---- */
@@ -2519,6 +2520,18 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cs-nb { display: grid; place-items: center; width: max(52px, 7rem); height: max(52px, 7rem); padding: 0; border: 0; border-radius: 50%; background: var(--cs-fill); color: inherit; cursor: pointer; touch-action: manipulation; }
 .cs-nb svg { width: 50%; height: 50%; }
 .cs-nb.is-pressed { background: color-mix(in srgb, currentColor 20%, transparent); }
+/* the filter of the routines (#53) */
+.cs-kf { display: flex; flex-direction: column; gap: 1.4rem; }
+.cs-kf-h { margin-top: 0.6rem; font-size: max(13px, 1.8rem); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
+.cs-kf-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.cs-kf-opt {
+  display: flex; align-items: center; gap: 1rem; min-height: max(48px, 6.6rem); padding: 0 2.2rem 0 1.6rem; border: 0; border-radius: 99rem;
+  background: var(--cs-fill); color: inherit; font: inherit; font-size: max(17px, 2.4rem); font-weight: 600; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s ease-out, background 0.15s;
+}
+.cs-kf-opt[aria-pressed='true'] { background: var(--kc, var(--accent)); color: var(--kc-on, #fff); }
+.cs-kf-opt.is-pressed { transform: scale(0.96); }
+.cs-kf-em { font-family: var(--font-emoji); font-size: 1.4em; line-height: 1; }
 
 /* a photo opened whole (photoTouch.ts): as large as the screen allows, its day and place under it */
 [data-photo-tap] { cursor: pointer; }

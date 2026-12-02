@@ -656,7 +656,9 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-fam .k-chore.is-done .k-tt { color: var(--k-ink-2); }
 #app.preset-canvas .cv-fam .k-chore.is-done .k-em { background: var(--k-fill); }
 #app.preset-canvas .cv-fam .k-chore.is-done .k-check { background: var(--kc, var(--accent)); box-shadow: none; color: var(--kc-on, #fff); }
-#app.preset-canvas .cv-fam.k-touch .k-chore:active { transform: scale(0.98); }
+#app.preset-canvas .cv-fam.k-touch .k-chore:active,
+#app.preset-canvas .cv-fam.k-touch .k-chore.is-pressed { transform: scale(0.98); filter: brightness(1.08); }
+#app.preset-canvas .cv-fam .k-tab.is-pressed { transform: scale(0.95); }
 :root:not(.lite) #app.preset-canvas .cv-fam .k-pop .k-check { animation: cv-k-pop 220ms var(--ease); }
 @keyframes cv-k-pop { from { transform: scale(0.85); } to { transform: scale(1); } }
 .lite #app.preset-canvas .cv-fam .k-bar i { transition: none; }
@@ -970,10 +972,16 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 #app.preset-canvas .cv-fam .k-tab .k-tab-em { position: relative; font-family: var(--font-emoji); font-size: 1.5em; line-height: 1; }
 #app.preset-canvas .cv-fam .k-tab.is-now .k-tab-em::after { content: ''; position: absolute; left: 50%; bottom: -0.35em; width: 0.3em; height: 0.3em; margin-left: -0.15em; border-radius: 50%; background: var(--accent); }
 #app.preset-canvas .cv-fam .k-tab .k-tab-n { min-width: 1.5em; padding: 0.05em 0.45em; border-radius: 99rem; background: var(--k-fill); color: var(--k-ink); font-family: var(--font-num); text-align: center; }
-#app.preset-canvas .cv-fam .k-tab[aria-pressed='true'] .k-tab-n { background: var(--k-ink); color: var(--k-raise); }
+#app.preset-canvas .cv-fam .k-tab[aria-pressed='true'] .k-tab-n { background: var(--k-ink); color: var(--k-mix); }
 #app.preset-canvas .cv-fam .k-tab .k-tab-n.is-late { background: #e5484d; color: #fff; }
 #app.preset-canvas .cv-fam .k-tab .k-tab-ok { display: grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--k-fill); color: var(--k-ink-2); }
 #app.preset-canvas .cv-fam .k-tab .k-tab-ok svg { width: 72%; height: 72%; }
+#app.preset-canvas .cv-fam .k-tab.k-filter { margin-left: auto; color: var(--k-ink-2); }
+#app.preset-canvas .cv-fam .k-tab.k-filter svg { display: block; width: 1em; height: 1em; }
+#app.preset-canvas .cv-fam .k-tab.k-filter.is-on { background: var(--k-ink); color: var(--k-mix); }
+#app.preset-canvas .cv-fam .k-chore.is-skip { opacity: 0.5; box-shadow: none; background: transparent; outline: 0.2rem dashed var(--k-fill); outline-offset: -0.2rem; }
+#app.preset-canvas .cv-fam .k-chore.is-skip .k-tt { text-decoration: line-through; }
+#app.preset-canvas .cv-fam .k-chore.is-skip .k-check { background: transparent; box-shadow: none; font-family: var(--font-emoji); }
 #app.preset-canvas .cv-fam.k-touch .cvf-cards .k-slots,
 #app.preset-canvas .cv-fam .kf-list.k-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
 #app.preset-canvas .cv-fam.k-touch .k-slots::-webkit-scrollbar,

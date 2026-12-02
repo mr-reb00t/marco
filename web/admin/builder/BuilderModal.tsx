@@ -103,7 +103,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const ownFor = (o: ScreenOrientation, c: CanvasConfig): CanvasConfig => (o === 'portrait' && c.portraitAuto ? editPortrait(c) : c);
   const initial = useMemo<BState>(() => {
     const o = orientationOf(cfg.screen.orientation);
-    return { cv: ownFor(o, structuredClone(cfg.canvas ?? defaultCanvas())), theme: null, glass: normalizeGlass(cfg.screen.glass), orientation: o };
+    return { cv: ownFor(o, structuredClone(cfg.canvas ?? { ...defaultCanvas(), touch: cfg.screen.touch === true })), theme: null, glass: normalizeGlass(cfg.screen.glass), orientation: o };
   }, []);
   const [hist, setHist] = useState<History<BState>>(() => startHistory(initial));
   const st = hist.present;

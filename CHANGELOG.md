@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.56.0] - 2026-12-02
+
+### Added
+- Touch screens, part 5 (#51): turning *Touch screen* on or off in the screen's settings now turns on or off every
+  touch feature of that screen with it: ticking routines, chores and to-dos, and the buttons and Home Assistant
+  controls of a Custom screen. Each can still be turned off in its own section, and screens set up before stay as
+  they are until the switch is changed.
+- *Back by itself after* (1, 2, 5 or 10 minutes) under *Touch screen*: how long without a touch before what is open
+  closes and the calendars and lists go back. 2 minutes, as before, unless changed.
+- A filter on the kids screens (#53): with touch on, a button next to the times of day on the *Routines* layout and
+  on the Custom *Routines* card shows or hides the done ones, shows what a grown-up skipped today, and picks whose
+  cards show. It goes back to everything after a while without a touch.
+
+### Changed
+- What looks pressed under a finger is the same everywhere: routines, chores, to-dos, the time of day buttons, the
+  Custom screen's buttons and controls, events, days and the sheets' buttons.
+
 ## [0.55.0] - 2026-12-02
 
 ### Added

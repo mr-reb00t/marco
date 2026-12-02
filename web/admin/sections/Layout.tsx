@@ -954,7 +954,8 @@ export function LayoutSection(props: SectionProps) {
         // the first time, an untouched glass becomes the lighter one of Personalizado
         startCanvasGlass(d);
         d.layout.preset = 'canvas';
-        d.canvas ??= defaultCanvas();
+        // a touch screen (#51): its new Custom screen takes taps too
+        d.canvas ??= { ...defaultCanvas(), touch: d.screen.touch === true };
       });
       // an empty grid starts with the templates
       if (choice !== 'canvas' || empty) void openBuilder(empty);

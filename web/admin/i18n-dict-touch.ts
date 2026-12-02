@@ -12,6 +12,25 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Dotknij wydarzeń i dni, zmieniaj miesiące. Powrót do dziś po 2 minutach bez dotyku.',
     'Tippe auf Termine und Tage, wechsle den Monat. Zurück zu heute nach 2 Minuten ohne Berührung.',
   ],
+  [
+    'Todo lo de esta pantalla responde al tocarlo: eventos y listas, el tiempo, las noticias y las fotos, marcar rutinas y tareas, y los botones y controles de una pantalla Personalizada. Marcar y los controles se pueden apagar luego en su sección.',
+    'Everything on this screen responds to touch: events and lists, the weather, the news and the photos, ticking routines and to-dos, and the buttons and controls of a Custom screen. Ticking and the controls can then be turned off in their own sections.',
+    'Tudo neste ecrã responde ao toque: eventos e listas, o tempo, as notícias e as fotos, marcar rotinas e tarefas, e os botões e controlos de um ecrã Personalizado. Marcar e os controlos podem depois ser desligados na sua secção.',
+    'Alles op dit scherm reageert op aanraking: afspraken en lijsten, het weer, het nieuws en de foto\'s, routines en taken afvinken, en de knoppen en bediening van een Aangepast scherm. Afvinken en de bediening kunnen daarna in hun eigen onderdeel uit.',
+    'Alt på denne skærm reagerer på berøring: begivenheder og lister, vejret, nyhederne og billederne, afkrydsning af rutiner og opgaver, og knapperne og betjeningen på en Tilpasset skærm. Afkrydsning og betjening kan derefter slås fra i deres eget afsnit.',
+    'Wszystko na tym ekranie reaguje na dotyk: wydarzenia i listy, pogoda, wiadomości i zdjęcia, odhaczanie rutyn i zadań oraz przyciski i sterowanie ekranu Własnego. Odhaczanie i sterowanie można potem wyłączyć w ich sekcjach.',
+    'Alles auf diesem Bildschirm reagiert auf Berührung: Termine und Listen, das Wetter, die Nachrichten und die Fotos, Routinen und Aufgaben abhaken und die Knöpfe und Steuerungen eines eigenen Bildschirms. Abhaken und Steuerungen lassen sich danach in ihrem eigenen Bereich ausschalten.',
+  ],
+  ['Volver solo tras', 'Back by itself after', 'Voltar sozinho após', 'Vanzelf terug na', 'Tilbage af sig selv efter', 'Powrót samoczynnie po', 'Von selbst zurück nach'],
+  [
+    'Sin tocar durante ese tiempo, se cierra lo abierto y todo vuelve a hoy y al principio de las listas.',
+    'With no touch for that long, what is open closes and everything goes back to today and to the top of the lists.',
+    'Sem toques durante esse tempo, o que estiver aberto fecha e tudo volta a hoje e ao início das listas.',
+    'Zonder aanraking gedurende die tijd sluit wat open is en gaat alles terug naar vandaag en naar het begin van de lijsten.',
+    'Uden berøring i så lang tid lukkes det, der er åbent, og alt går tilbage til i dag og til toppen af listerne.',
+    'Bez dotyku przez ten czas to, co otwarte, się zamyka, a wszystko wraca do dziś i na początek list.',
+    'Ohne Berührung in dieser Zeit schließt sich, was offen ist, und alles geht zurück zu heute und an den Anfang der Listen.',
+  ],
 ];
 
 export const ROWS_TOUCH: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

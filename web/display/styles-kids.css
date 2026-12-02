@@ -143,7 +143,9 @@
 .style-modern #app.is-kids .k-chore.is-done .k-em { background: var(--k-fill); }
 .style-modern #app.is-kids .k-chore.is-done .k-check,
 .style-modern #app.is-kids .kf-task.is-done .k-check { background: var(--kc, var(--accent)); box-shadow: none; color: var(--kc-on, #fff); }
-.style-modern #app.is-kids .k-touch .k-chore:active { transform: scale(0.98); }
+.style-modern #app.is-kids .k-touch .k-chore:active,
+.style-modern #app.is-kids .k-touch .k-chore.is-pressed { transform: scale(0.98); filter: brightness(1.08); }
+.style-modern #app.is-kids .k-tab.is-pressed { transform: scale(0.95); }
 :root:not(.lite).style-modern #app.is-kids .k-pop .k-check { animation: k-pop 220ms var(--ease); }
 @keyframes k-pop { from { transform: scale(0.85); } to { transform: scale(1); } }
 
@@ -464,7 +466,8 @@
   border: 0; border-radius: 2rem; background: var(--kc-soft); color: var(--k-ink); font: inherit; font-size: 2.6rem; font-weight: 650;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-.style-modern #app.is-kids .k-pick:active { transform: scale(0.97); }
+.style-modern #app.is-kids .k-pick:active,
+.style-modern #app.is-kids .k-pick.is-pressed { transform: scale(0.97); }
 .style-modern #app.is-kids .k-pick .k-av { width: 8rem; height: 8rem; background: var(--k-raise); }
 .style-modern #app.is-kids .k-pick .k-av i { font-size: 4.6rem; }
 .style-modern #app.is-kids #kids { position: relative; }
@@ -502,6 +505,12 @@
 .style-modern #app.is-kids .k-tab .k-tab-n.is-late { background: #e5484d; color: #fff; }
 .style-modern #app.is-kids .k-tab .k-tab-ok { display: grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--k-fill); color: var(--k-ink-2); }
 .style-modern #app.is-kids .k-tab .k-tab-ok svg { width: 72%; height: 72%; }
+.style-modern #app.is-kids .k-tab.k-filter { padding: 0 1.6rem; color: var(--k-ink-2); }
+.style-modern #app.is-kids .k-tab.k-filter svg { display: block; width: 1em; height: 1em; }
+.style-modern #app.is-kids .k-tab.k-filter.is-on { background: var(--k-ink); color: var(--k-card); }
+.style-modern #app.is-kids .k-chore.is-skip { opacity: 0.5; box-shadow: none; background: transparent; outline: 0.2rem dashed var(--k-fill); outline-offset: -0.2rem; }
+.style-modern #app.is-kids .k-chore.is-skip .k-tt { text-decoration: line-through; }
+.style-modern #app.is-kids .k-chore.is-skip .k-check { background: transparent; box-shadow: none; font-family: var(--font-emoji); }
 .style-modern #app.is-kids.portrait .k-tabs { order: 3; width: 100%; justify-content: center; margin: 0; }
 .style-modern #app.is-kids.portrait .k-tab { padding: 0 1.6rem 0 1.2rem; }
 /* a list that does not fit scrolls with a finger, faded at the end that has more */

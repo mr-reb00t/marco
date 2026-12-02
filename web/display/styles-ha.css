@@ -187,7 +187,8 @@
 }
 #app.preset-canvas .cv-ctl svg { width: 2.4rem; height: 2.4rem; }
 #app.preset-canvas .cv-ctl.is-ro { min-height: 0; min-width: 0; padding: 0.4rem 1rem; }
-#app.preset-canvas button.cv-ctl:active, #app.preset-canvas .is-tap:active { transform: scale(0.95); }
+#app.preset-canvas button.cv-ctl:active, #app.preset-canvas .is-tap:active,
+#app.preset-canvas button.cv-ctl.is-pressed, #app.preset-canvas .is-tap.is-pressed { transform: scale(0.95); }
 #app.preset-canvas .cv-ctl.is-on { background: var(--ha-on); color: #1c1c1e; }
 #app.preset-canvas .cv-ctl.is-armed, #app.preset-canvas .is-tap.is-armed { box-shadow: 0 0 0 0.3rem var(--ha-warn); }
 /* held down on an item that needs two taps: the ring fills in while the 0.7 s pass (touch.ts) */

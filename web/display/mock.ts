@@ -361,7 +361,10 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     .sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
   // ?chores=1 (#53): chores apart from the routines (a turn done, a late one, one by a time) and up for grabs
   const grabs: FamilyGrabView[] = [];
+  // and a bath a parent skipped today (the Skipped filter of a touch screen)
+  const skipped: FamilyChoreView[] = [];
   if (q.get('chores') === '1' && !EMPTY) {
+    skipped.push({ id: 'h_demo_bath', memberId: 'm_mateo', title: F('Baño'), emoji: '🛁', slot: 'evening', points: 0, done: false, skip: true });
     const pts = (n: number) => (showPoints ? n : 0);
     chores.push(
       { id: 'h_demo_dish', memberId: 'm_lucia', title: F('Vaciar el lavavajillas'), emoji: '🍽️', slot: 'any', points: pts(2), done: true, kind: 'turns', next: 'm_mateo' },
@@ -407,6 +410,7 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     members: hidden ? [] : views,
     chores: hidden ? [] : chores,
     ...(grabs.length && !hidden ? { grabs } : {}),
+    ...(skipped.length && !hidden ? { skipped } : {}),
     meals: fam?.mealsEnabled === false ? null : { slots, days },
     ...(showPoints && !hidden ? { nextReward } : {}),
     generatedAt: now.toISOString(),

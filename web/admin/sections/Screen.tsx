@@ -56,13 +56,34 @@ export function ScreenSection({ cfg, set, errors, screenId, saved, go }: Section
         {/* #51: stored only when on (configs without it stay as they are) */}
         <ToggleRow
           label={t('Pantalla táctil')}
-          hint={t('Toca eventos y días, cambia de mes. Vuelve a hoy tras 2 minutos sin tocar.')}
+          hint={t('Todo lo de esta pantalla responde al tocarlo: eventos y listas, el tiempo, las noticias y las fotos, marcar rutinas y tareas, y los botones y controles de una pantalla Personalizada. Marcar y los controles se pueden apagar luego en su sección.')}
           checked={s.touch === true}
           onChange={(v) => set((d) => {
+            // one switch (#51): it turns the screen's other touch switches on or off with it (marking routines,
+            // chores and to-dos; the Custom screen's controls); each can still be changed in its own section
             if (v) d.screen.touch = true;
-            else delete d.screen.touch;
+            else {
+              delete d.screen.touch;
+              delete d.screen.touchBack;
+            }
+            d.family.touch = v;
+            if (d.canvas) d.canvas.touch = v;
           })}
         />
+        {s.touch === true && (
+          <Field label={t('Volver solo tras')} hint={t('Sin tocar durante ese tiempo, se cierra lo abierto y todo vuelve a hoy y al principio de las listas.')}>
+            <Segmented
+              full
+              value={String(s.touchBack ?? 2)}
+              options={['1', '2', '5', '10'].map((m) => ({ value: m, label: `${m} min` }))}
+              onChange={(v) => set((d) => {
+                const m = Number(v);
+                if (m === 1 || m === 5 || m === 10) d.screen.touchBack = m;
+                else delete d.screen.touchBack;
+              })}
+            />
+          </Field>
+        )}
       </Card>
       <PrivateLinkCard screenId={screenId} saved={saved} mode={saved.security?.displayAccess ?? 'open'} go={go} />
       <Card id="scr-night" scope="screen" title={t('Modo noche')} icon="moon" desc={t('Atenúa la pantalla, muestra la vista de mesilla o la deja en negro durante la noche.')}>

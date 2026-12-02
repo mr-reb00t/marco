@@ -939,6 +939,19 @@ function dayRows(fam, state, clock, ids, showPoints, member) {
 }
 
 /**
+ * The routines and chores skipped today (#53), for the screens' "Skipped" filter: as dayRows lists them, with
+ * `skip: true`, not done and no stars.
+ */
+function skippedRows(fam, state, clock, ids, member) {
+  const day = state.completions[clock.today] || {};
+  return [
+    ...choresForDay(fam, clock.today, ids).filter((c) => skipped(day, c)).map((c) => ({ ...routineRow(c, day, member(c.memberId), false), done: false, skip: true })),
+    ...choresOn(fam, state, clock, ids).filter((x) => x.place.entry?.skip)
+      .map((x) => ({ ...choreRow(x, member(x.place.turn), false, clock.today), done: false, skip: true })),
+  ];
+}
+
+/**
  * The up for grabs rows of the day: who may do it (of the people in `memberIds`, null = everyone), and who did it.
  * Stars are those of a kid; `showPoints` false hides them.
  */
@@ -986,6 +999,9 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
   // always got
   const grabs = hidden || sf.grabs === false ? [] : grabRows(fam, state, clock, ids, showPoints);
   const refreshAt = refreshOf([...chores, ...grabs]);
+  // skipped today (#53): only when there are some, for the screen's filter
+  const skippedToday = hidden ? [] : skippedRows(fam, state, clock, ids, (id) => byId.get(id))
+    .filter((r) => byId.has(r.memberId)).sort((a, b) => order.get(a.memberId) - order.get(b.memberId));
   const members = hidden ? [] : shown.map((m) => ({
     id: m.id, name: priv ? initials(m.name) : m.name, initials: initials(m.name), color: m.color, avatar: m.avatar, kid: m.kid,
     // a photo says more than a name: in privacy mode the emoji stays and the photo goes (the photo address answers
@@ -1011,6 +1027,7 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     members,
     chores,
     ...(grabs.length ? { grabs } : {}),
+    ...(skippedToday.length ? { skipped: skippedToday } : {}),
     // when a chore comes back: the screen asks for its data again then
     ...(refreshAt ? { refreshAt } : {}),
     meals: fam.meals.enabled

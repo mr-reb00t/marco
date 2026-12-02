@@ -83,8 +83,12 @@ export interface ScreenConfig {
    *  clock of the usual designs ('' or absent = off). Not used by Personalizado (it has its own card). */
   nowPlaying?: string;
   /** "Pantalla táctil" (#51): taps on the calendar open events and days, and its arrows change the month or week. Stored
-   *  only when on (absent = off, so TVs and configs saved before it stay as they are). */
+   *  only when on (absent = off, so TVs and configs saved before it stay as they are). Since 0.56 it turns on every
+   *  touch feature of the screen (server/core/touchCore.js). */
   touch?: boolean;
+  /** "Volver solo tras" (#51): minutes without a touch before what is open closes and lists and calendars go back
+   *  (1, 2, 5 or 10). Stored only when not 2. Since 0.56. */
+  touchBack?: 1 | 5 | 10;
 }
 
 /** When the HTML overlay shows: always, or every year from one day to another (MM-DD, may run over New Year). */
@@ -1978,6 +1982,8 @@ export interface FamilyChoreView {
   readyAt?: string;
   /** done, and back when a parent says so */
   waiting?: boolean;
+  /** skipped today by a parent (#53): only in FamilyDisplayState.skipped */
+  skip?: boolean;
 }
 
 /** An up for grabs chore (#53): optional, the first of `memberIds` to do it gets the stars. */
@@ -2008,6 +2014,8 @@ export interface FamilyDisplayState {
   chores: FamilyChoreView[];
   /** only when there are some */
   grabs?: FamilyGrabView[];
+  /** the routines and chores a parent skipped today (#53), for the screen's "Skipped" filter; absent when none */
+  skipped?: FamilyChoreView[];
   /** the first time a chore comes back (ISO): the screen asks for its data again then */
   refreshAt?: string;
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */

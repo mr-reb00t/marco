@@ -18,7 +18,7 @@ import { esc, setHTML } from '../../dom';
 import { Highlights, isBirthday } from '../highlights';
 import {
   avatar, barHtml, ChoreTaps, choreHtml, grabHtml, grabsCardHtml, hhmmOf, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
-  personRowHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
+  applyFilter, onFilterRedraw, personRowHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
 } from '../kids';
 import type { AdapterBox, AdapterEnv, CanvasAdapter, CanvasTopic } from './types';
 
@@ -136,6 +136,7 @@ function familyCard(spec: Spec): () => CanvasAdapter {
       const touch = !!spec.taps && env.family().touch;
       taps?.set(touch);
       if (taps) taps.people = env.family().state?.members ?? [];
+      if (spec.taps) onFilterRedraw(`cv:${env.item().id}`, render);
       const html = spec.html(env, box, { touch, pop });
       pop = '';
       empty = html === null;
@@ -256,18 +257,22 @@ const routines = familyCard({
     const f = env.family().state!;
     const p = env.item().props as Props;
     const one = typeof p.memberId === 'string' ? p.memberId : null;
-    const people = f.hidden ? [] : f.members.filter((m) => m.total > 0 && (!one || m.id === one));
-    if (!people.length) return emptyStateHtml(f, 'is-small');
+    const all = f.hidden ? [] : f.members.filter((m) => m.total > 0 && (!one || m.id === one));
+    if (!all.length) return emptyStateHtml(f, 'is-small');
+    // the filter (#53, touch): whose cards, the done and the skipped ones
+    const flt = o.touch ? applyFilter(f, all, `cv:${env.item().id}`) : { f, people: all, showDone: true };
+    const people = flt.people;
+    const showDone = p.showDone !== false && flt.showDone;
     const tick = env.now();
     const rem = box?.rem || 10;
     const cards = people.length === 1 || (!!box && box.w / rem >= people.length * 26 && box.h / rem >= 26);
     if (cards) {
-      const html = routineCardsHtml(f, people, tick, { touch: o.touch, pop: o.pop, showDone: p.showDone !== false });
+      const html = routineCardsHtml(flt.f, people, tick, { touch: o.touch, pop: o.pop, showDone });
       // a touch screen: the times of day as buttons on top (#53)
-      const tabs = o.touch ? routineTabsHtml(f, people, tick, { showDone: p.showDone !== false }) : '';
+      const tabs = o.touch ? routineTabsHtml(flt.f, people, tick, { showDone, scope: `cv:${env.item().id}` }) : '';
       return `${tabs}<div class="kr-cards cvf-cards${people.length === 1 ? ' is-one' : ''}" style="--kr-n:${people.length}">${html.join('')}</div>`;
     }
-    const rows = people.map((m) => personRowHtml(f, m, tick, { touch: o.touch, pop: o.pop }));
+    const rows = people.map((m) => personRowHtml(flt.f, m, tick, { touch: o.touch, pop: o.pop }));
     return `<div class="kf-list cvf-rows">${rows.join('')}</div><div class="kf-more"></div>`;
   },
   fit(root, env) {

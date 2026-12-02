@@ -33,6 +33,10 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** "Volver solo tras" of a touch screen (#51): the minutes it may take, and the 2 it has when absent. */
+export const TOUCH_BACK_MIN = [1, 2, 5, 10];
+export const TOUCH_BACK_DEFAULT = 2;
+
 /** Screen layouts (docs/ARCHITECTURE.md); the display, the admin and server/setup.js use the same ids. */
 export const LAYOUT_PRESETS = [
   'bigCalendar', 'leftRight', 'topBottom', 'bigTime', 'agenda', 'today', 'people', 'photoFrame', 'twoWeeks', 'board', 'bedside', 'planner',
@@ -330,6 +334,11 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   if (np) screen.nowPlaying = np;
   // "Pantalla táctil" (#51): taps on the calendar, stored only when on so configs that never had it stay as they were
   if (bool(ctx, `${p}.screen.touch`, sc.touch, false)) screen.touch = true;
+  // "Volver solo tras" (#51): minutes without a touch before what is open closes; stored only when not the 2 minutes
+  if (sc.touchBack !== undefined) {
+    const back = oneOf(ctx, `${p}.screen.touchBack`, sc.touchBack, TOUCH_BACK_DEFAULT, TOUCH_BACK_MIN);
+    if (back !== TOUCH_BACK_DEFAULT) screen.touchBack = back;
+  }
 
   const ly = obj(ctx, `${p}.layout`, x.layout);
   const layout = {

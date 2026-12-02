@@ -54,7 +54,8 @@ describe('kids screens on a touch screen, in a browser', { skip: !chrome && 'no 
     const scope = document.querySelector('[data-tab-scope="kids"]');
     const shown = (g) => [...document.querySelectorAll('.k-card .k-slot[data-slot="' + g + '"]')].some((e) => e.offsetParent !== null);
     return {
-      tabs: [...document.querySelectorAll('.k-tab')].map((b) => b.dataset.tabTo + ':' + b.getAttribute('aria-pressed')),
+      filter: !!document.querySelector('.k-tab.k-filter[data-kfilter]'),
+      tabs: [...document.querySelectorAll('.k-tab[data-tab-to]')].map((b) => b.dataset.tabTo + ':' + b.getAttribute('aria-pressed')),
       hidden: [...scope.classList].filter((c) => c.startsWith('k-hide-')).sort(),
       more: [...document.querySelectorAll('.k-more')].map((e) => e.textContent).filter(Boolean),
       cut: [...document.querySelectorAll('.k-chore.fit-hide, .k-slot.k-fold, .k-card.k-squeeze')].length,
@@ -72,6 +73,8 @@ describe('kids screens on a touch screen, in a browser', { skip: !chrome && 'no 
       const { value, errors } = await open('preset=kidsRoutines&touch=1&now=2026-03-04T18:46', STATE, size);
       assert.deepEqual(errors, []);
       assert.deepEqual(value.tabs, ['morning:false', 'afternoon:false', 'evening:true', 'any:true', 'chores:true']);
+      // and the filter at the end (#53)
+      assert.equal(value.filter, true);
       assert.deepEqual(value.hidden, ['k-hide-afternoon', 'k-hide-morning']);
       assert.deepEqual(value.more, []);
       assert.equal(value.cut, 0);

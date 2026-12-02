@@ -35,7 +35,7 @@ test('the family cards reuse the kids renderers and data path: no request, no ta
   assert.match(fam, /env\.toggleChore\(id, done, memberId\)/);
   const kids = read('web/display/widgets/kids.ts');
   // the kids layouts draw with the same exported pieces
-  assert.match(kids, /routineCardsHtml\(f!, people, tick, \{ touch: this\.taps\.active, pop: this\.popId \}\)/);
+  assert.match(kids, /routineCardsHtml\(flt\?\.f \?\? f!, shown, tick, \{ touch: this\.taps\.active, pop: this\.popId,/);
   assert.match(kids, /personRowHtml\(f!, m, tick,/);
   assert.match(kids, /rewardRowsHtml\(f\)/);
   assert.match(kids, /mealsGridHtml\(meals, today,/);

@@ -137,8 +137,10 @@ transparency, blur and a light edge:
 ### Touch screens
 
 On a tablet or a touch screen, turn on *Touch screen* in the screen's settings (*Screen settings* > *General*). It is
-off by default, so a TV with no touch never changes. With it on, the month, two weeks and week calendars (also the
-calendar cards of a Custom screen), the agenda and the other lists of events respond to touch:
+off by default, so a TV with no touch never changes. Turning it on also turns on ticking routines, chores and to-dos,
+and the buttons and Home Assistant controls of a Custom screen; each of those can then be turned off in its own
+section. The month, two weeks and week calendars (also the calendar cards of a Custom screen), the agenda and
+the other lists of events work like this:
 
 - **Tap an event** to see it in large type: the title, the day or days and the time, its calendar and colour, and the
   place and notes when the event has them. Notes come with Marco's own events; other calendars do not send them to
@@ -167,13 +169,13 @@ calendar cards of a Custom screen), the agenda and the other lists of events res
 - **Photos:** on the *Photo frame* layout or a Custom *Photo* card, tap the photo to see all of it (not cropped to the
   screen), with its day and place when the gallery or Immich has them.
 - **Back by itself:** after 2 minutes without a touch, the open event closes, the calendar is on today again and the
-  lists are back at the top. A carousel holds the screen while an event is open, the calendar shows another month or
+  lists are back at the top. *Back by itself after*, under *Touch screen*, changes the 2 minutes to 1, 5 or 10. A carousel holds the screen while an event is open, the calendar shows another month or
   a list is scrolled.
 
 A swipe still moves a carousel and never opens an event. The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not
-there to open. The other touch features (*Navigation* cards, Home Assistant controls, ticking to-dos and routines)
-keep their own settings.
+there to open. The switches of the *Family* section, the to-do list and a Custom screen also work on their own, for
+a screen that should take some taps and not others.
 
 ## The admin panel
 
@@ -276,7 +278,9 @@ days* is not used (cards already stack up in each day).
 
   On a touch screen the *Routines* layout has buttons on top for each time of day and the chores: a tap shows or
   hides that group on every card. When the whole day does not fit, the groups that are not for now hide by
-  themselves, and a list that is still too long scrolls. After a while without a touch it all goes back.
+  themselves, and a list that is still too long scrolls. The last button is a filter: hide the done ones, show what
+  a grown-up skipped today (greyed, it cannot be ticked), or show only some people's cards. The Custom *Routines*
+  card has the same filter. After a while without a touch it all goes back.
 
   And how each one comes back (*Repeats*):
   - *On its days*: once on each of its days, with an optional time it is due by. One nobody did stays on the list,

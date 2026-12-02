@@ -60,7 +60,10 @@ export function calTouchJoin(m: CalTouchMember): () => void {
 /** ?touchIdle=<ms> (tests) shortens the idle time. */
 function idleMs(): number {
   const v = Number(ctx.params.get('touchIdle'));
-  return Number.isFinite(v) && v >= 200 ? v : TOUCH_IDLE_MS;
+  if (Number.isFinite(v) && v >= 200) return v;
+  // "Volver solo tras" (screen.touchBack, minutes; absent: 2)
+  const m = ctx.cfg?.screen?.touchBack;
+  return m === 1 || m === 5 || m === 10 ? m * 60_000 : TOUCH_IDLE_MS;
 }
 
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -361,8 +364,12 @@ function onZoneUp(e: PointerEvent): void {
 }
 
 // ------------------------------------------------------------------------------------------------ pressed look
-/** What shows it was touched: event chips, days, rows of the tap zones, the header buttons and the sheet's buttons. */
-const PRESSABLE = '.wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
+/**
+ * What shows it was touched (one look everywhere, #51): event chips, days, rows of the tap zones, the header buttons,
+ * the sheet's buttons, forecast days, the news, photos, routines and their buttons, to-dos, the Custom screen's
+ * navigation buttons and Home Assistant controls.
+ */
+const PRESSABLE = '.k-touch .k-chore, .k-tab, .k-pick, .todo li.tap, .cv-nav-btn, button.cv-ctl, .is-tap, .wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
 let pressed: HTMLElement | null = null;
 let pressedAt = 0;
 
