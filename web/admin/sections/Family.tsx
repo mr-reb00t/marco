@@ -1373,8 +1373,9 @@ export function FamilyScreenOptions({ cfg, set, compact }: { cfg: AppConfig; set
     <>
       <ToggleRow
         label={t('Permitir marcar tocando esta pantalla')}
-        hint={t('Necesita una pantalla táctil. No funciona mientras la pantalla está en modo privado.')}
-        checked={f.touch}
+        hint={t(cfg.screen.touch === true ? 'Activado con «Pantalla táctil» en los ajustes de la pantalla.' : 'Necesita una pantalla táctil. No funciona mientras la pantalla está en modo privado.')}
+        checked={f.touch || cfg.screen.touch === true}
+        disabled={cfg.screen.touch === true}
         onChange={(v) => set((d) => void (d.family.touch = v))}
       />
       <ToggleRow

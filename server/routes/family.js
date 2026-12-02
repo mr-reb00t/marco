@@ -183,8 +183,8 @@ export function familyDisplayRouter() {
     const sf = screen.family;
     const b = body(req);
     const chore = cfg.family.chores.find((c) => c.id === b.choreId);
-    if (!cfg.family.enabled || empty || !sf?.touch || !trusted || screenPrivacy(cfg, screen).active
-      || !chore || (sf.memberIds && !(chore.memberIds ?? [chore.memberId]).some((m) => sf.memberIds.includes(m)))) return res.status(403).json(TOUCH_OFF);
+    if (!cfg.family.enabled || empty || !(sf?.touch || screen.screen?.touch === true) || !trusted || screenPrivacy(cfg, screen).active
+      || !chore || (sf?.memberIds && !(chore.memberIds ?? [chore.memberId]).some((m) => sf.memberIds.includes(m)))) return res.status(403).json(TOUCH_OFF);
     if (!allowDisplayToggle(screen.id)) {
       res.set('retry-after', '60');
       return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });

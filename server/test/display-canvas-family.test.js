@@ -54,7 +54,7 @@ test('the family cards reuse the kids renderers and data path: no request, no ta
   // the server's tap route is the kids one (touch on, not private, a known display, the screen's members)
   const route = read('server/routes/family.js');
   assert.match(route, /r\.post\('\/display\/family\/toggle'/);
-  assert.match(route, /!sf\?\.touch \|\| !trusted \|\| screenPrivacy\(cfg, screen\)\.active/);
+  assert.match(route, /!\(sf\?\.touch \|\| screen\.screen\?\.touch === true\) \|\| !trusted \|\| screenPrivacy\(cfg, screen\)\.active/);
 });
 
 test('countdowns and news cards read the data the other layouts have; birthdays widen the events range', () => {

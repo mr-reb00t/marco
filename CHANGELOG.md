@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.56.1] - 2026-12-02
+
+### Fixed
+- To-dos could not be ticked on a screen that had *Touch screen* on from before 0.56 (#51): ticking routines, chores
+  and to-dos now follows *Touch screen* by itself, with no need to turn it off and on. The Home Assistant controls
+  and buttons of a Custom screen still keep their own switch, so they never start working by surprise.
+- Marco's own to-dos (typed in the admin or added from a phone) can be ticked on a touch screen too, not only
+  Microsoft To Do and Google Tasks.
+
 ## [0.56.0] - 2026-12-02
 
 ### Added

@@ -56,7 +56,7 @@ export function ScreenSection({ cfg, set, errors, screenId, saved, go }: Section
         {/* #51: stored only when on (configs without it stay as they are) */}
         <ToggleRow
           label={t('Pantalla táctil')}
-          hint={t('Todo lo de esta pantalla responde al tocarlo: eventos y listas, el tiempo, las noticias y las fotos, marcar rutinas y tareas, y los botones y controles de una pantalla Personalizada. Marcar y los controles se pueden apagar luego en su sección.')}
+          hint={t('Todo lo de esta pantalla responde al tocarlo: eventos y listas, el tiempo, las noticias y las fotos, marcar rutinas y tareas, y los botones y controles de una pantalla Personalizada. Los controles se pueden apagar luego en su sección.')}
           checked={s.touch === true}
           onChange={(v) => set((d) => {
             // one switch (#51): it turns the screen's other touch switches on or off with it (marking routines,

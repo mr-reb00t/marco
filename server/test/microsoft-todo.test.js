@@ -341,6 +341,44 @@ test('tap on a task: only with touch on, on a screen with the list, then done at
   });
 });
 
+test('Touch screen alone lets the screen tick, Marco\'s own to-dos too (#51): saved in the config, logged once', async () => {
+  await withServer(async ({ call }) => {
+    await refreshTodo();
+    const cfgOf = async (slug) => (await call('GET', `/api/display/config?screen=${slug}`)).json;
+    const typed = () => store.getConfig().todo.items.find((i) => i.id === 't_typed');
+    // off: nothing to tick, a tap is refused
+    const before = await cfgOf('living-room');
+    assert.equal(before.todo.items.find((i) => i.id === 't_typed').tick, true);
+    assert.equal(before.todo.touch, false);
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: true } })).json.code, 'touch_off');
+    // the screen's Touch screen switch on, the family one off
+    setConfig((c) => {
+      c.screens[0].screen.touch = true;
+      c.screens[0].family = { ...c.screens[0].family, touch: false };
+    });
+    const on = await cfgOf('living-room');
+    assert.equal(on.todo.touch, true);
+    assert.equal(on.todo.items.find((i) => i.id === 't_typed').tick, true);
+    const rev = store.getConfig().revision;
+    const ok = await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: true } });
+    assert.equal(ok.status, 200, ok.text);
+    assert.equal(typed().done, true);
+    assert.equal(store.getConfig().revision, rev + 1);
+    assert.equal((await cfgOf('living-room')).todo.items.find((i) => i.id === 't_typed').done, true);
+    const log = listActivity({}).items;
+    assert.deepEqual(log.filter((e) => e.type === 'todo.task')[0].data, { task: 'Typed here', list: '', done: true, screen: 'living-room' });
+    assert.equal(log.filter((e) => e.type === 'config.saved' && e.data?.revision === rev + 1).length, 0, 'not logged as an admin save');
+    // the same again changes nothing; back to not done
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: true } })).status, 200);
+    assert.equal(store.getConfig().revision, rev + 1);
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: false } })).status, 200);
+    assert.equal(typed().done, false);
+    // the Microsoft tasks follow the same switch
+    const milk = on.todo.items.find((i) => i.text === 'Milk');
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: milk.id, done: true } })).status, 200);
+  });
+});
+
 test('in private access mode a tap needs the screen credential', async () => {
   await withServer(async ({ call }) => {
     await refreshTodo();

@@ -88,7 +88,8 @@ export function displayFamilyBlock(cfg, screen, priv, familyQr = null) {
     enabled: on,
     mealsEnabled: Boolean(on && fam.meals?.enabled),
     showPoints: Boolean(on && fam.showPoints && !priv),
-    touch: Boolean(on && sf.touch && !priv),
+    // ticking follows the screen's Touch screen switch too (#51)
+    touch: Boolean(on && (sf.touch || screen?.screen?.touch === true) && !priv),
     qrUrl: on && sf.showQr !== false && !priv && familyQr && showsFamilyQr(screen) ? familyQr : null,
     privacy: fam?.privacy === 'hide' ? 'hide' : 'initials',
   };
@@ -101,12 +102,12 @@ export function showsTodo(screen) {
 }
 
 /**
- * To-do tasks may be ticked on this screen: it shows the to-do list and its touch setting is on (screen.family.touch,
- * "check off by touching this screen"), it is not private, and the display may tap (`trusted` false: open mode from
- * outside the local network).
+ * To-do tasks may be ticked on this screen: it shows the to-do list and touch is on (its *Touch screen* switch, or
+ * screen.family.touch "check off by touching this screen"), it is not private, and the display may tap (`trusted`
+ * false: open mode from outside the local network).
  */
 export function todoTouch(screen, isPrivate, trusted) {
-  return Boolean(showsTodo(screen) && screen?.family?.touch && !isPrivate && trusted !== false);
+  return Boolean(showsTodo(screen) && (screen?.family?.touch || screen?.screen?.touch === true) && !isPrivate && trusted !== false);
 }
 
 /** Short, stable hash of a string (FNV-1a, 32 bits, hex). Plain JS: the admin bundles this file (livePreview.ts). */
@@ -200,6 +201,9 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
   const background = priv.active && screen.privacy?.hidePhotos && bg.source !== 'stock' ? { ...bg, source: 'stock' } : bg;
   const { sources, sourceIds, ...cal } = f.calendar;
   const { haWeatherEntity, haIndoorTempEntity, haIndoorHumidityEntity, ...weather } = f.weather;
+  const todoTaps = todoTouch(screen, priv.active, trusted);
+  // Marco's own to-dos can always be ticked (`tick`); `todo.touch` says whether this screen may (#51)
+  const todoItems = [...f.todo.items.map((i) => ({ ...i, list: LOCAL_TODO_LIST, tick: true })), ...todoTasks];
   return {
     revision: cfg.revision,
     screenId: screen.id,
@@ -211,13 +215,14 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
     datetime: f.datetime,
     weather,
     news: { enabled: f.news.enabled, rotateSec: f.news.rotateSec },
-    // touch: Microsoft To Do tasks with `tick` may be marked done by touching this screen (its touch setting, the one
-    // routines use; never while private or on a display that may not tap). Each item says its list (core/todoCore.js);
-    // listIds, title, icon and filter are the screen's own to-do settings, listNames the names its headings use.
+    // touch: tasks with `tick` may be marked done by touching this screen (todoTouch; never while private or on a
+    // display that may not tap): Marco's own to-dos (#51) and Microsoft To Do / Google Tasks tasks of an account
+    // that may write. Each item says its list (core/todoCore.js); listIds, title, icon and filter are the screen's own
+    // to-do settings, listNames the names its headings use.
     todo: {
       enabled: f.todo.enabled,
-      items: [...f.todo.items.map((i) => ({ ...i, list: LOCAL_TODO_LIST })), ...todoTasks],
-      touch: todoTouch(screen, priv.active, trusted) && todoTasks.some((x) => x.tick),
+      items: todoItems,
+      touch: todoTaps && todoItems.some((x) => x.tick),
       listIds: f.todo.listIds ?? null, title: f.todo.title ?? '', icon: f.todo.icon ?? '', filter: f.todo.filter ?? 'all',
       listNames: todoListNames(cfg, todoViews(screen, screen.layout?.preset === 'canvas' ? canvasCards(screen.canvas?.items) : [])),
     },

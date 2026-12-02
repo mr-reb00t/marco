@@ -137,9 +137,9 @@ transparency, blur and a light edge:
 ### Touch screens
 
 On a tablet or a touch screen, turn on *Touch screen* in the screen's settings (*Screen settings* > *General*). It is
-off by default, so a TV with no touch never changes. Turning it on also turns on ticking routines, chores and to-dos,
-and the buttons and Home Assistant controls of a Custom screen; each of those can then be turned off in its own
-section. The month, two weeks and week calendars (also the calendar cards of a Custom screen), the agenda and
+off by default, so a TV with no touch never changes. With it on, routines, chores and to-dos (Marco's own, Microsoft
+To Do and Google Tasks) can be ticked on the screen. Turning it on also turns on the buttons and Home Assistant
+controls of a Custom screen, which can then be turned off in the screen's Custom settings. The month, two weeks and week calendars (also the calendar cards of a Custom screen), the agenda and
 the other lists of events work like this:
 
 - **Tap an event** to see it in large type: the title, the day or days and the time, its calendar and colour, and the
@@ -174,8 +174,8 @@ the other lists of events work like this:
 
 A swipe still moves a carousel and never opens an event. The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not
-there to open. The switches of the *Family* section, the to-do list and a Custom screen also work on their own, for
-a screen that should take some taps and not others.
+there to open. Without *Touch screen*, the switches of the *Family* section, the to-do list and a Custom screen
+still turn on only their own part, for a screen that should take some taps and not others.
 
 ## The admin panel
 

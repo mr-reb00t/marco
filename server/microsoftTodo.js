@@ -13,7 +13,7 @@
 // scope). It stays on screen,
 // struck through, until its list is read again (a second tap before that puts it back).
 import crypto from 'node:crypto';
-import { getConfig } from './store.js';
+import { getConfig, updateConfig } from './store.js';
 import * as microsoft from './microsoft.js';
 import * as google from './google.js';
 import { publish } from './pollHub.js';
@@ -146,6 +146,22 @@ export function refreshTodo() {
  * @returns {Promise<{ ok: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
  */
 export async function toggleTask(cfg, id, done, { screen = null, req = null } = {}) {
+  // one of Marco's own to-dos (#51): ticked in the config, like a phone adding one (no revision guard, no backup)
+  const own = typeof id === 'string' ? cfg.todo.items.find((i) => i.id === id) : null;
+  if (own) {
+    if (own.done !== done) {
+      const r = updateConfig((c) => {
+        const it = c.todo.items.find((i) => i.id === id);
+        if (it) it.done = done;
+      }, { reason: 'display', req, backup: false });
+      if (!r.ok) return { error: 'unavailable', provider: 'local' };
+    }
+    logActivity('todo.task', {
+      req, actor: `display:${screen?.slug || ''}`,
+      data: { task: own.text, list: '', done, ...(screen ? { screen: screen.slug } : {}) },
+    });
+    return { ok: true };
+  }
   const found = typeof id === 'string' ? shownTasks(cfg).find(({ it }) => it.id === id) : null;
   if (!found) return { error: 'not_found' };
   const { it, list } = found;

@@ -365,8 +365,9 @@ function TaskListsCard({ cfg, set, dirty, save, provider: p, touchHint }: Sectio
       {touchHint && (
         <ToggleRow
           label={<>{t('Permitir marcar tocando esta pantalla')} <ScopeBadge scope="screen" /></>}
-          hint={t(touchHint)}
-          checked={!!cfg.family.touch}
+          hint={t(cfg.screen.touch === true ? 'Activado con «Pantalla táctil» en los ajustes de la pantalla.' : touchHint)}
+          checked={!!cfg.family.touch || cfg.screen.touch === true}
+          disabled={cfg.screen.touch === true}
           onChange={(v) => set((d) => void (d.family.touch = v))}
         />
       )}

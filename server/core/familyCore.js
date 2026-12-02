@@ -1022,7 +1022,8 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     private: Boolean(priv),
     hidden,
     showPoints,
-    touch: Boolean(sf.touch && !priv),
+    // ticking follows the screen's Touch screen switch too (#51)
+    touch: Boolean((sf.touch || screen?.screen?.touch === true) && !priv),
     qrUrl: fam.enabled && sf.showQr !== false && !priv && showsFamilyQr(screen) ? qrUrl : null,
     members,
     chores,

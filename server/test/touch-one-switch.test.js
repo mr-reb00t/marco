@@ -11,13 +11,13 @@ import { validateConfig } from '../core/validate.js';
 import { applyChore, displayFamily, emptyState, sanitizeFamily } from '../core/familyCore.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
-test('one switch: Touch screen turns the screen\'s other touch switches on and off with it; the server keeps each one', () => {
+test('one switch: Touch screen turns ticking on (the server follows it) and the Custom controls with it in the admin', () => {
   const read = (f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
   const screen = read('web/admin/sections/Screen.tsx');
   assert.match(screen, /d\.family\.touch = v;\n\s+if \(d\.canvas\) d\.canvas\.touch = v;/);
   // a Custom screen made later on a touch screen takes taps too
   assert.match(read('web/admin/sections/Layout.tsx'), /d\.canvas \?\?= \{ \.\.\.defaultCanvas\(\), touch: d\.screen\.touch === true \}/);
-  // the server still asks each switch: Touch screen alone (a screen saved before 0.56) ticks nothing
+  // ticking follows Touch screen on the server too (since 0.56.1), so a screen saved before 0.56 ticks at once
   const c = defaultConfig();
   c.family = { ...c.family, enabled: true };
   const s = c.screens[0];
@@ -26,7 +26,9 @@ test('one switch: Touch screen turns the screen\'s other touch switches on and o
   const v = validateConfig(c);
   assert.equal(v.ok, true, JSON.stringify(v.errors));
   const block = displayFamilyBlock(v.value, v.value.screens[0], false);
-  assert.equal(block.touch, false);
+  assert.equal(block.touch, true);
+  v.value.screens[0].screen.touch = false;
+  assert.equal(displayFamilyBlock(v.value, v.value.screens[0], false).touch, false);
   v.value.screens[0].family.touch = true;
   assert.equal(displayFamilyBlock(v.value, v.value.screens[0], false).touch, true);
 });

@@ -95,7 +95,7 @@ export const api = {
     request<{ ok: boolean; state: FamilyDisplayState }>(withScreen('/api/display/family/toggle', screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(memberId ? { choreId, done, memberId } : { choreId, done }),
     }, 8000),
-  /** A tap on a Microsoft To Do task (`id`: the opaque id of the display config; only screens with touch on). */
+  /** A tap on a to-do: Marco's own, Microsoft To Do or Google Tasks (`id`: the opaque id of the display config; only screens with touch on). */
   todoToggle: (id: string, done: boolean, screen?: string) =>
     request<{ ok: boolean }>(withScreen('/api/display/todo/toggle', screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, done }),
