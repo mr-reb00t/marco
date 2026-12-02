@@ -90,7 +90,10 @@ import { HaTouch } from './widgets/canvas/touch';
 import { CANVAS_KINDS, canvasCards, SIDEBAR_SHARE } from '../../server/core/canvasCore.js';
 import { eventsWindow, nightViewOf } from '../../server/core/bootstrap.js';
 import { rotatorPins } from './widgets/canvas/rotator';
-import { calTouchReset, calTouchSync, setCalTouchHost } from './calTouch';
+import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calTouch';
+import { touchScroll } from './touchScroll';
+import { showPhoto } from './photoTouch';
+import { isTap } from './taps';
 
 const params = ctx.params;
 if (isWidgetOnly) document.documentElement.classList.add('widget-only');
@@ -147,6 +150,12 @@ const doorbell = new DoorbellOverlay($('#doorbell'), doorbellFrames, (on) => {
   if (!on) carousel?.tick();
 });
 const views = new Views($('#view'));
+// touch (#51): a tap on the photo of the Photo frame layout (not on its clock or events) opens it whole
+$('#view').addEventListener('pointerup', (e) => {
+  if (e.target !== e.currentTarget || !app.classList.contains('preset-photoFrame') || !calTouchOn() || !isTap(e) || (e.pointerType === 'mouse' && e.button > 0)) return;
+  const s = photos.onScreen;
+  if (s) showPhoto(s.src, s.p);
+});
 const kids = new Kids($('#kids'), (id, done, memberId) => toggleChore(id, done, memberId));
 const custom = new CustomWidgets();
 // the owner's HTML overlays and the seasonal decorations over the whole screen (#24, widgets/decor.ts)
@@ -941,6 +950,8 @@ function renderAll(): void {
  * hourly strip → countdown chips one by one (keeps the nearest) → extra pills / done to-dos → whole mid area.
  */
 const FIT_STEPS = ['fit-1', 'fit-2', 'fit-3'];
+/** The side panel's middle scrolls (touch on, more than fits): nothing of it is dropped. */
+let midScrolls = false;
 function fitSide(): void {
   fitSideContent();
   custom.relayout(); // side widgets take the room the rest leaves; the photo frame card may have moved
@@ -959,12 +970,19 @@ function fitSideContent(): void {
     const midHasContent = Array.from(mid.children).some((c) => (c as HTMLElement).style.display !== 'none' && (c as HTMLElement).offsetHeight > 0);
     // bigTime fades its mid column out with a mask: overflowing there is by design (agenda simply fades out)
     const midMasked = app.classList.contains('preset-bigTime');
-    return sideEl.scrollHeight > sideEl.clientHeight + 2 + slack || (!midMasked && midHasContent && mid.scrollHeight > mid.clientHeight + 2);
+    return sideEl.scrollHeight > sideEl.clientHeight + 2 + slack || (!midMasked && !midScrolls && midHasContent && mid.scrollHeight > mid.clientHeight + 2);
   };
   app.classList.remove(...FIT_STEPS);
   for (const c of cdChips) c.classList.remove('fit-hide');
   fitStrip();
   fitPlannerBar();
+  // a touch screen (#51): the message, the to-dos and the side agenda scroll instead of going
+  midScrolls = false;
+  if (mid && calTouchOn() && !app.classList.contains('portrait')) {
+    touchScroll(mid, true);
+    midScrolls = mid.scrollHeight > mid.clientHeight + 2;
+  }
+  if (mid && !midScrolls) touchScroll(mid, false);
   if (!overflowing()) return;
   // Today: the forecast for the next hours matters more than the countdowns
   if (app.classList.contains('preset-today')) {
@@ -990,7 +1008,7 @@ function fitMidRows(): void {
   for (const r of rows) r.classList.remove('fit-hide');
   const agendaEl = document.getElementById('side-agenda');
   agendaEl?.classList.remove('fit-hide');
-  if (!document.documentElement.classList.contains('style-modern') || !app.classList.contains('preset-bigTime') || app.classList.contains('portrait') || !mid) return;
+  if (!document.documentElement.classList.contains('style-modern') || !app.classList.contains('preset-bigTime') || app.classList.contains('portrait') || !mid || midScrolls) return;
   const over = () => mid.scrollHeight > mid.clientHeight + 1;
   if (!over()) return;
   const days = Array.from(document.querySelectorAll<HTMLElement>('#side-agenda .ag-day')).reverse();

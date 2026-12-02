@@ -6,6 +6,7 @@
 import type { CountdownItem, CountdownsResponse, DisplayConfig, NightView, PublicCalendarSource, WeatherResponse } from '../../shared/types';
 import { addDays, diffDays, formatCountdown, formatDateLine, formatTime, keyToUTC, monthName, relativeDayLabel } from '../../shared/i18n';
 import { calTouchOn, cdKey, eidAttr, tapZone, tdayAttr } from '../calTouch';
+import { touchScroll } from '../touchScroll';
 import { chipColors } from '../color';
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
@@ -306,10 +307,12 @@ export function renderPeopleView(root: HTMLElement, d: ViewData, tick: Tick, cfg
 
 /** Per person view: drop whole rows that do not fit their column. */
 export function fitPeopleView(root: HTMLElement): void {
-  for (const col of Array.from(root.querySelectorAll<HTMLElement>('.pp-col'))) {
+  for (const [ci, col] of Array.from(root.querySelectorAll<HTMLElement>('.pp-col')).entries()) {
     const rows = Array.from(col.querySelectorAll<HTMLElement>('.pp-ev'));
     for (const r of rows) r.classList.remove('fit-hide');
     for (const m of Array.from(col.querySelectorAll<HTMLElement>('.pp-more'))) m.textContent = '';
+    // a touch screen (#51): every row, the column scrolls
+    if (touchScroll(col, calTouchOn(), `pp|${ci}`)) continue;
     const visible = (sel: string) => Array.from(col.querySelectorAll<HTMLElement>(sel)).filter((r) => !r.classList.contains('fit-hide'));
     // what is over first (oldest first), then tomorrow from the end, then today from the end
     fitRows(
@@ -651,6 +654,7 @@ export class Views {
       const rows = Array.from(col.querySelectorAll<HTMLElement>('.bd-row, .bd-day, .bd-none'));
       for (const r of rows) r.classList.remove('fit-hide');
       for (const m of Array.from(col.querySelectorAll<HTMLElement>('.bd-more'))) m.textContent = '';
+      if (touchScroll(col, calTouchOn(), `bd|${Array.from(col.parentElement?.children ?? []).indexOf(col)}`)) continue;
       // drop the last row of the card that has the most rows left
       const pick = () => {
         let best: HTMLElement | null = null, bestN = 1;

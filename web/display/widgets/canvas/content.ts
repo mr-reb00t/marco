@@ -9,6 +9,10 @@ import { mediaUrl } from '../../identity';
 import { reducedMotion } from '../../dom';
 import { state } from '../../store';
 import { renderMessage, renderTodo } from '../extras';
+import { calTouchOn } from '../../calTouch';
+import { markEnds, touchScroll } from '../../touchScroll';
+import { showPhoto } from '../../photoTouch';
+import { isTap } from '../../taps';
 import { News } from '../news';
 import { refreshMarquee } from '../../marquee';
 import { ago, fmtNum } from '../ha/haui';
@@ -79,6 +83,8 @@ function todo(): CanvasAdapter {
   const render = () => {
     const p = env.item().props as Props;
     renderTodo(box, env.cfg(), { max: Math.min(12, Math.max(1, Number(p.maxRows) || 6)), showDone: p.showDone !== false });
+    // a touch screen (#51): every row, the list scrolls
+    touchScroll(box, calTouchOn(env.cfg()));
   };
   return {
     mount(r, e) {
@@ -99,11 +105,13 @@ function todo(): CanvasAdapter {
       root.classList.remove('no-head');
       if (root.dataset.mini === undefined) {
         root.style.removeProperty('--mfs');
+        markEnds(box);
         return;
       }
       const h = innerH(root, b);
       root.style.setProperty('--mfs', `${Math.min(1.9, Math.max(1.4, h / 6)).toFixed(2)}rem`);
       root.classList.toggle('no-head', h < 11);
+      if (box.classList.contains('t-scroll')) return markEnds(box);
       for (let i = rows.length - 1; i > 0 && root.scrollHeight > root.clientHeight + 1; i--) rows[i].hidden = true;
     },
     data(topic) {
@@ -173,6 +181,8 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   // its own is on its way
   let ownResp: PhotosResponse | null = null;
   let fx: CardWeather | null = null;
+  /** the photo on screen, for a tap to open it whole (touch, #51) */
+  let shownPh: { src: string; p: Photo } | null = null;
   // spread items over the list, so two photo cards do not show the same one
   const offset = [...item0.id].reduce((n, c) => n + c.charCodeAt(0), 0);
   const ownBlock = (): DisplayPhotoSource | null => {
@@ -251,6 +261,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
           setTimeout(() => old.remove(), 1250);
         }
       }
+      shownPh = { src: img.src, p };
       const cap = root.querySelector<HTMLElement>('.cv-ph-cap')!;
       const day = env.cfg().background.showDate ? takenDay(p.takenAt, ctx.lang) : '';
       cap.textContent = props.caption ? [p.title, p.place, day, p.author].filter(Boolean).join(' · ') : '';
@@ -302,6 +313,11 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       root = r;
       env = e;
       root.classList.add('cv-photo');
+      root.addEventListener('pointerup', (ev) => {
+        if (!shownPh || !calTouchOn(env.cfg()) || !isTap(ev) || (ev.pointerType === 'mouse' && ev.button > 0)) return;
+        showPhoto(shownPh.src, shownPh.p);
+      });
+      root.toggleAttribute('data-photo-tap', calTouchOn(env.cfg()));
       shade();
       const cap = document.createElement('div');
       cap.className = 'cv-ph-cap';
@@ -314,6 +330,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       show();
     },
     update() {
+      root.toggleAttribute('data-photo-tap', calTouchOn(env.cfg()));
       shade();
       syncOwn();
       syncFx();

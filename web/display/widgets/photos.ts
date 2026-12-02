@@ -132,6 +132,9 @@ export class Photos {
     this.meta = metaEl;
   }
 
+  /** The photo on screen and the address it was loaded from (a tap opens it whole, touch #51). */
+  onScreen: { src: string; p: Photo } | null = null;
+
   /** Gallery file on screen right now ('' for stock photos). */
   get currentFile(): string {
     return this.shownFile;
@@ -492,6 +495,7 @@ export class Photos {
     const { img, src, composed } = l;
     const b = ctx.cfg.background;
     this.shown = true;
+    this.onScreen = { src: img.src, p };
     this.shownFile = p.file || '';
     if (p.file || p.id) this.lastShown = p.file || p.id || '';
     // a composed frame is already framed: no focal point

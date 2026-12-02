@@ -545,11 +545,26 @@ export function localizeWeather(base, { lang, locationName = '', forecastDays = 
     locationName,
     current,
     today,
-    daily: days.slice(0, forecastDays).map(({ sunrise, sunset, ...rest }) => rest),
+    daily: days.slice(0, forecastDays).map(({ sunrise, sunset, ...rest }) => withHours(rest, base.hourly, nowMs)),
     hourly,
     indoor: null,
     source: weatherSource(base.provider, base.model),
   };
+}
+
+/**
+ * A day of the forecast with its hours every 3 hours (00:00, 03:00 ... 21:00, local time; today's from the current
+ * one), which a touch screen opens when the day is tapped (#51). A day the source has no hours for is left as it was
+ * (MET Norway and Pirate Weather give hours for the first two or three days only).
+ */
+function withHours(day, all, nowMs) {
+  const hours = [];
+  for (const h of all || []) {
+    if (typeof h?.time !== 'string' || h.time.slice(0, 10) !== day.date) continue;
+    if (Number(h.time.slice(11, 13)) % 3 || Date.parse(h.time) + 3 * 3600_000 <= nowMs) continue;
+    hours.push({ time: h.time, temp: h.temp ?? null, code: h.code ?? null, precipChance: h.precipChance ?? null, isDay: h.isDay !== false });
+  }
+  return hours.length ? { ...day, hours } : day;
 }
 
 /** Open-Meteo answer → WeatherResponse in one step (kept for callers of the 0.4 API). */

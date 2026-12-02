@@ -781,7 +781,7 @@ export function mockPlaceWeather(now: Date, place: { name: string; lat: number; 
   w.placeKey = key;
   w.current = { ...w.current, temp: add(w.current.temp), feelsLike: w.current.feelsLike === null ? null : add(w.current.feelsLike), code, description: sky[code], humidity: 40 + (seed % 45) };
   w.today = { ...w.today, min: add(w.today.min), max: add(w.today.max) };
-  w.daily = w.daily.map((d, i) => ({ ...d, min: add(d.min), max: add(d.max), code: i === 0 ? code : skies[(seed + i) % skies.length] }));
+  w.daily = w.daily.map((d, i) => ({ ...d, min: add(d.min), max: add(d.max), code: i === 0 ? code : skies[(seed + i) % skies.length], hours: d.hours?.map((h) => ({ ...h, temp: add(h.temp) })) }));
   w.hourly = w.hourly.map((h) => ({ ...h, temp: add(h.temp) }));
   w.indoor = null;
   return w;
@@ -808,7 +808,19 @@ function baseWeather(now: Date): WeatherResponse {
     { date: addDays(T, 4), code: 0, min: 13, max: 23, precipChance: 0, windKmh: 8 },
     { date: addDays(T, 5), code: 3, min: 14, max: 20, precipChance: 20, windKmh: 12 },
     { date: addDays(T, 6), code: 95, min: 13, max: 18, precipChance: 80, windKmh: 30 },
-  ];
+  ].map((d, di): WeatherResponse['daily'][number] => {
+    // every 3 hours (today's from now on), as the server sends them for a touch screen to open a day
+    const hours = [];
+    for (let h = 0; h < 24; h += 3) {
+      if (di === 0 && h + 3 <= p.hour) continue;
+      const rain = d.precipChance >= 50 && h >= 9 && h <= 18;
+      hours.push({
+        time: isoAt(d.date, h, 0), temp: Math.round((d.min + (d.max - d.min) * Math.max(0, Math.sin(((h - 6) / 24) * 2 * Math.PI))) * 10) / 10,
+        code: rain ? d.code : h < 6 || h > 20 ? 1 : d.code === 95 ? 3 : d.code, precipChance: rain ? d.precipChance : Math.min(d.precipChance, 10), isDay: h >= 8 && h <= 18,
+      });
+    }
+    return { ...d, hours };
+  });
   return {
     updatedAt: now.toISOString(),
     // ?place= another place name (screenshots for a demo elsewhere)

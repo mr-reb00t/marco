@@ -157,8 +157,18 @@ calendar cards of a Custom screen), the agenda and the other lists of events res
   person*, *Next event*, *Today’s highlights* and *Upcoming birthdays*.
 - **Countdowns:** tap a countdown (next to the calendar, on the *Board* or in the *Countdowns* card) to see its day and
   the days left; a birthday also shows the age it turns, when the year of birth is known.
-- **Back by itself:** after 2 minutes without a touch, the open event closes and the calendar is on today again. A
-  carousel holds the screen while an event is open or the calendar shows another month.
+- **Long lists scroll:** what does not fit is not dropped any more. The middle of the side panel (the message, the
+  to-dos, the countdowns and the small agenda), the *Per person* and *Board* columns, and the Custom *Agenda* and
+  *To-do* cards scroll up and down with a finger, faded at the end that has more.
+- **Weather:** tap a day of the forecast (next to the clock or the Custom *Forecast* card) to see it in large type
+  with its hours, every 3 hours. MET Norway and Pirate Weather only give hours for the next two or three days, so the
+  days after that do not open.
+- **News:** tap the headline to read it whole with its summary, and use the arrows for the others.
+- **Photos:** on the *Photo frame* layout or a Custom *Photo* card, tap the photo to see all of it (not cropped to the
+  screen), with its day and place when the gallery or Immich has them.
+- **Back by itself:** after 2 minutes without a touch, the open event closes, the calendar is on today again and the
+  lists are back at the top. A carousel holds the screen while an event is open, the calendar shows another month or
+  a list is scrolled.
 
 A swipe still moves a carousel and never opens an event. The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not

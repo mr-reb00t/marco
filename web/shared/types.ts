@@ -2091,6 +2091,8 @@ export interface WeatherDaily {
   max: number;
   precipChance: number | null;
   windKmh: number | null;
+  /** its hours every 3 hours (local time; today's from the current one), when the source has them; since 0.55 */
+  hours?: WeatherHourly[];
 }
 
 export interface WeatherHourly {

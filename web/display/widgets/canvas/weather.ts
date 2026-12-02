@@ -5,6 +5,8 @@ import type { DisplayCanvasItem, WeatherResponse } from '../../../shared/types';
 import { diffDays, formatTime, weekdayName, zonedParts } from '../../../shared/i18n';
 import { ctx } from '../../ctx';
 import { ICON, weatherIcon } from '../../icons';
+import { calTouchOn } from '../../calTouch';
+import { weatherZone } from '../../weatherTouch';
 import { placeLabel } from '../../../../server/core/weatherPlaces.js';
 import { placeWeather } from '../../weatherPlaces';
 import { sourceCredit } from '../weather';
@@ -353,9 +355,12 @@ function drawForecast(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): v
   const lo = Math.min(...all), hi = Math.max(...all);
   const span = Math.max(1, hi - lo);
   placeCaption(root, p);
+  // touch (#51): a day opens its hours
+  const tap = weatherZone(root, calTouchOn(env.cfg()), { w, cfg: env.cfg, today });
   const list = el('div', 'cv-wx-days');
   for (const d of days) {
     const cell = el('div', `d${diffDays(today, d.date) === 0 ? ' today' : ''}`);
+    if (tap && d.hours?.length) cell.dataset.wday = d.date;
     cell.append(el('span', 'dn', diffDays(today, d.date) === 0 ? ctx.t('today') : weekdayName(ctx.lang, d.date, 'short')), icon('di', weatherIcon(d.code, true)));
     if (has(d.precipChance) && d.precipChance >= 30) cell.append(el('span', 'p', `${r(d.precipChance)}%`));
     const bar = el('span', 'rng');

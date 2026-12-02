@@ -4,6 +4,7 @@
 import type { DisplayCanvasItem } from '../../../shared/types';
 import { formatCountdown, formatTime, relativeDayLabel } from '../../../shared/i18n';
 import { calTouchOn, tapZone } from '../../calTouch';
+import { markEnds, touchScroll } from '../../touchScroll';
 import { chipColors } from '../../color';
 import { ctx } from '../../ctx';
 import type { NEvent } from '../../eventModel';
@@ -155,6 +156,7 @@ function grid(): CanvasAdapter {
 export function fitAgenda(box: HTMLElement): void {
   for (const el of Array.from(box.querySelectorAll<HTMLElement>('.cv-fit-hide'))) el.classList.remove('cv-fit-hide');
   for (const el of Array.from(box.querySelectorAll<HTMLElement>('.cv-more'))) el.remove();
+  if (box.classList.contains('t-scroll')) return markEnds(box);
   if (!box.offsetWidth || !box.offsetHeight) return;
   // layout positions (offsets), not getBoundingClientRect: the agenda's FLIP and fade-in animations move the rows
   // with transforms for a moment, and that must not decide what fits
@@ -231,6 +233,8 @@ function agenda(): CanvasAdapter {
   const render = () => {
     const t = env.now();
     ag.render(eventsOf(env, t), t);
+    // a touch screen (#51): every day, the list scrolls
+    touchScroll(box, calTouchOn(env.cfg()));
     fitAgenda(box);
     refreshMarquee();
   };

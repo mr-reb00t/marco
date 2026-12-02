@@ -3,6 +3,34 @@ import type { DisplayConfig, NewsItem, NewsResponse } from '../../shared/types';
 import { ctx } from '../ctx';
 import { el, esc, reducedMotion } from '../dom';
 import { refreshMarquee } from '../marquee';
+import { calTouchOn, calTouchWakes, repaintPanel, showPanel } from '../calTouch';
+import { formatTime, relativeDayLabel, dateKeyInTz } from '../../shared/i18n';
+import { isTap } from '../taps';
+
+const STEP = (d: 1 | -1) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+
+/** The sheet of a headline (touch, #51): its source and time, the whole title and summary, the one before and after. */
+export function newsSheetHtml(items: NewsItem[], i: number, cfg: DisplayConfig): string {
+  const it = items[i];
+  if (!it) return '';
+  const { t, tz, lang } = ctx;
+  const ms = Date.parse(it.date);
+  let when = '';
+  if (Number.isFinite(ms)) {
+    const d = new Date(ms);
+    const today = dateKeyInTz(new Date(), tz);
+    when = `${relativeDayLabel(lang, dateKeyInTz(d, tz), today)} ${formatTime(d, tz, cfg.datetime.format24, cfg.datetime.showAmPm)}`;
+  }
+  const head = [it.source || t('news'), when].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('');
+  const nav = items.length > 1
+    ? `<div class="cs-news-nav"><button type="button" class="cs-nb" data-news-step="-1" aria-label="${esc(t('touchPrev'))}">${STEP(-1)}</button>`
+      + `<span class="cs-news-n">${i + 1} / ${items.length}</span>`
+      + `<button type="button" class="cs-nb" data-news-step="1" aria-label="${esc(t('touchNext'))}">${STEP(1)}</button></div>`
+    : '';
+  return `<div class="cs-news"><div class="cs-news-src">${head}</div><h2 class="cs-title">${esc(it.title)}</h2>`
+    + (it.summary ? `<div class="cs-news-sum">${esc(it.summary)}</div>` : '')
+    + `${nav}</div>`;
+}
 
 export class News {
   private items: NewsItem[] = [];
@@ -23,11 +51,34 @@ export class News {
     root.innerHTML = `<div class="news-stage"></div><div class="news-bar"><i></i></div>`;
     this.stage = root.querySelector('.news-stage')!;
     this.bar = root.querySelector('.news-bar i')!;
+    root.addEventListener('pointerup', (e) => this.onUp(e));
+  }
+
+  /** Touch (#51): a tap on the headline opens it whole, with the ones before and after. */
+  private onUp(e: PointerEvent): void {
+    if (!calTouchOn(this.cfg()) || !isTap(e) || (e.pointerType === 'mouse' && e.button > 0)) return;
+    const items = this.items.slice();
+    if (!items.length || this.idx < 0) return;
+    // the first tap on a dimmed screen only wakes it
+    if (calTouchWakes()) return;
+    let i = Math.min(this.idx, items.length - 1);
+    showPanel({
+      cls: 'cs-news-card',
+      html: () => newsSheetHtml(items, i, this.cfg()),
+      tap: (t) => {
+        const b = t.closest<HTMLElement>('[data-news-step]');
+        if (!b) return false;
+        i = (i + Number(b.dataset.newsStep) + items.length) % items.length;
+        repaintPanel();
+        return true;
+      },
+    });
   }
 
   setData(n: NewsResponse | null): void {
     const enabled = this.cfg().news.enabled && !!n && n.items?.length > 0;
     this.root.style.display = enabled ? '' : 'none';
+    this.root.classList.toggle('news-tap', enabled && calTouchOn(this.cfg()));
     if (!enabled) {
       this.stop();
       return;

@@ -2465,3 +2465,67 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cs-rt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .cs-rm { flex: none; color: var(--cs-fg-2); font-size: 0.85em; font-variant-numeric: tabular-nums; }
 .cs-none { margin: 0; font-size: max(17px, 2.6rem); color: var(--cs-fg-2); }
+
+/* ============================================= lists that scroll on a touch screen (#51, touchScroll.ts) ====== */
+#app .t-scroll { overflow-y: auto !important; overflow-x: hidden !important; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; min-height: 0; }
+#app .t-scroll::-webkit-scrollbar { display: none; }
+#app .t-scroll.t-more-down { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), transparent); }
+#app .t-scroll.t-more-up { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 5rem), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 5rem), transparent); }
+#app .t-scroll.t-more-up.t-more-down {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+}
+/* the side panel's middle starts at its top once it scrolls (centred, its start would be out of reach) */
+#app .side-mid.t-scroll { justify-content: flex-start; }
+/* a card body's list takes the room left and scrolls in it (the to-do card of a Custom screen) */
+#app.preset-canvas .cv-body > .t-scroll { flex: 0 1 auto; }
+
+/* a forecast day that opens its hours (weatherTouch.ts) */
+.wx-tap [data-wday] { cursor: pointer; touch-action: manipulation; border-radius: 1.2rem; transition: background-color 0.12s; }
+.wx-tap [data-wday].is-pressed { background: color-mix(in srgb, currentColor 14%, transparent); }
+/* the sheet of a forecast day */
+.cs-wx .cs-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.4rem; }
+.cs-wx-date { font-size: 0.6em; font-weight: 500; color: var(--cs-fg-2); }
+.cs-wx-sum { display: flex; align-items: center; gap: 2.4rem; }
+.cs-wx-icon { flex: none; width: max(72px, 11rem); height: max(72px, 11rem); }
+.cs-wx-icon svg { width: 100%; height: 100%; }
+.cs-wx-txt { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.cs-wx-cond { font-size: max(20px, 3.2rem); font-weight: 600; line-height: 1.2; }
+.cs-wx-hl { display: flex; gap: 2rem; font-size: max(18px, 2.7rem); color: var(--cs-fg-2); font-variant-numeric: tabular-nums; }
+.cs-wx-hl b { color: var(--cs-fg); font-weight: 650; }
+.cs-wx-meta { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; font-size: max(16px, 2.3rem); color: var(--cs-fg-2); }
+.cs-wx-meta span { display: inline-flex; align-items: center; gap: 0.6rem; }
+.cs-wx-meta svg { width: 1.1em; height: 1.1em; }
+.cs-wx-meta b { color: var(--cs-fg); font-weight: 600; }
+.cs-wx-hours { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0.8rem; margin-top: 2.6rem; padding-top: 2.4rem; border-top: 1px solid var(--cs-line); }
+.cs-wx-hours .h { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 1.2rem 0.4rem; border-radius: 1.6rem; background: var(--cs-fill); font-variant-numeric: tabular-nums; }
+.cs-wx-hours .hl { font-size: max(14px, 2rem); color: var(--cs-fg-2); }
+.cs-wx-hours svg { width: max(32px, 4.8rem); height: max(32px, 4.8rem); }
+.cs-wx-hours b { font-size: max(18px, 2.7rem); font-weight: 650; }
+.cs-wx-hours .p { min-height: 1.2em; font-size: max(13px, 1.8rem); font-weight: 600; color: #4aa3ff; }
+.theme-light .cs-wx-hours .p { color: #0a62b0; }
+@media (max-width: 760px) { .cs-wx-hours { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cs-wx-src { margin-top: 2rem; font-size: max(13px, 1.8rem); color: var(--cs-fg-2); }
+
+/* a headline that opens whole (widgets/news.ts) */
+.news-tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.news-tap .news-item.is-pressed { opacity: 0.7; }
+.cs-news-src { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin: 0 max(56px, 7rem) 1.4rem 0; font-size: max(15px, 2.2rem); font-weight: 600; color: #e5484d; }
+.cs-news-src span + span { font-weight: 500; color: var(--cs-fg-2); }
+.cs-news .cs-title { margin-right: 0; }
+.cs-news-sum { font-size: max(17px, 2.7rem); line-height: 1.5; color: var(--cs-fg-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-news-nav { display: flex; align-items: center; justify-content: center; gap: 2.4rem; margin-top: 2.8rem; padding-top: 2.2rem; border-top: 1px solid var(--cs-line); }
+.cs-news-n { min-width: 8rem; text-align: center; font-size: max(15px, 2.2rem); color: var(--cs-fg-2); font-variant-numeric: tabular-nums; }
+.cs-nb { display: grid; place-items: center; width: max(52px, 7rem); height: max(52px, 7rem); padding: 0; border: 0; border-radius: 50%; background: var(--cs-fill); color: inherit; cursor: pointer; touch-action: manipulation; }
+.cs-nb svg { width: 50%; height: 50%; }
+.cs-nb.is-pressed { background: color-mix(in srgb, currentColor 20%, transparent); }
+
+/* a photo opened whole (photoTouch.ts): as large as the screen allows, its day and place under it */
+[data-photo-tap] { cursor: pointer; }
+#cal-sheet .cs-card.cs-photo-card { width: 96vw; height: 94vh; max-height: none; background: #000; border-color: rgb(255 255 255 / 0.1); }
+.cs-photo-card .cs-body { flex: 1; min-height: 0; display: flex; padding: 0; overflow: hidden; }
+.cs-photo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cs-photo img { display: block; flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.cs-photo-cap { padding: 1.6rem 2.4rem 2rem; color: rgb(255 255 255 / 0.72); font-size: max(14px, 2rem); line-height: 1.4; }
+.cs-photo-cap .cs-photo-l1 { color: #fff; font-size: max(16px, 2.4rem); font-weight: 600; }
+.cs-photo-card .cs-top button { background: rgb(0 0 0 / 0.45); color: #fff; }

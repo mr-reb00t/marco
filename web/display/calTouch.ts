@@ -142,7 +142,18 @@ let shown:
   | { kind: 'event'; e: NEvent; day: { key: string; list: NEvent[] } | null }
   | { kind: 'day'; key: string; list: NEvent[] }
   | { kind: 'cd'; item: CountdownItem; days: number; color: string }
+  | { kind: 'panel'; panel: SheetPanel }
   | null = null;
+
+/**
+ * A sheet of another card (a forecast day, a headline, a photo): `html()` draws it (escaped by the caller), `tap()`
+ * gets the taps inside it that are not the close button (true: it handled it), `cls` marks the card for its look.
+ */
+export interface SheetPanel {
+  html(): string;
+  tap?(target: Element): boolean;
+  cls?: string;
+}
 
 export function sheetOpen(): boolean {
   return !!sheet?.classList.contains('show');
@@ -194,10 +205,15 @@ function paint(today: string): void {
   } else if (shown.kind === 'day') {
     body.innerHTML = daySheetHtml(shown.key, shown.list, (e) => chipColors(e.color).base, o);
     back.hidden = true;
-  } else {
+  } else if (shown.kind === 'cd') {
     body.innerHTML = countdownSheetHtml(shown.item, shown.days, chipColors(shown.color).base, o);
     back.hidden = true;
+  } else {
+    body.innerHTML = shown.panel.html();
+    back.hidden = true;
   }
+  const card = el.querySelector('.cs-card') as HTMLElement;
+  card.className = `cs-card${shown.kind === 'panel' && shown.panel.cls ? ` ${shown.panel.cls}` : ''}`;
   body.scrollTop = 0;
   el.classList.add('show');
 }
@@ -228,6 +244,19 @@ export function showCountdown(item: CountdownItem, days: number, color: string, 
   changed();
 }
 
+/** Open the sheet of another card (SheetPanel). */
+export function showPanel(panel: SheetPanel): void {
+  shown = { kind: 'panel', panel };
+  paint(sheetToday || '');
+  changed();
+}
+
+/** Draw the open panel again (it moved to another headline). */
+export function repaintPanel(): void {
+  if (shown?.kind !== 'panel' || !sheet) return;
+  (sheet.querySelector('.cs-body') as HTMLElement).innerHTML = shown.panel.html();
+}
+
 export function closeSheet(notify = true): void {
   shown = null;
   if (sheet?.classList.contains('show')) {
@@ -247,6 +276,10 @@ function onSheetUp(e: PointerEvent): void {
   }
   if (t.closest('.cs-back') && shown?.kind === 'event' && shown.day) {
     showDay(shown.day.key, shown.day.list, sheetToday);
+    return;
+  }
+  if (shown?.kind === 'panel') {
+    shown.panel.tap?.(t);
     return;
   }
   const row = t.closest<HTMLElement>('.cs-row');
@@ -329,7 +362,7 @@ function onZoneUp(e: PointerEvent): void {
 
 // ------------------------------------------------------------------------------------------------ pressed look
 /** What shows it was touched: event chips, days, rows of the tap zones, the header buttons and the sheet's buttons. */
-const PRESSABLE = '.cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
+const PRESSABLE = '.wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
 let pressed: HTMLElement | null = null;
 let pressedAt = 0;
 

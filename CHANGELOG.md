@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.55.0] - 2026-12-02
+
+### Added
+- Touch screens, part 4 (#51), with *Touch screen* on:
+  - Long lists scroll instead of being cut: the middle of the side panel (message, to-dos, countdowns, the small
+    agenda), the *Per person* and *Board* columns, and the Custom *Agenda* and *To-do* cards. They are faded at the
+    end that has more, and go back to the top after 2 minutes without a touch.
+  - Tap a day of the forecast to see it in large type with its hours, every 3 hours.
+  - Tap the news headline to read it whole with its summary; arrows go to the other headlines.
+  - Tap the photo of the *Photo frame* layout or a Custom *Photo* card to see all of it, with its day and place.
+- The weather sent to the screens has each forecast day's hours (every 3 hours), for the days the source gives hours.
+
 ## [0.54.0] - 2026-12-01
 
 ### Added

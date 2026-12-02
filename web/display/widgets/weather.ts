@@ -4,6 +4,8 @@ import { diffDays, formatTime, LOCALES, weekdayName, zonedParts } from '../../sh
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
 import { ICON, weatherIcon, windArrow } from '../icons';
+import { calTouchOn } from '../calTouch';
+import { wdayAttr, weatherZone } from '../weatherTouch';
 
 const r = (n: number | null | undefined) => (n === null || n === undefined || Number.isNaN(n) ? '–' : String(Math.round(n)));
 const has = (n: number | null | undefined): n is number => n !== null && n !== undefined && !Number.isNaN(n);
@@ -43,6 +45,9 @@ export class Weather {
     }
   }
 
+  /** Touch is on: the days open their hours (weatherTouch.ts). */
+  private tap = false;
+
   /** What render() drew last, to draw it again at a new width. */
   private last: [WeatherResponse | null, string] | null = null;
 
@@ -67,7 +72,12 @@ export class Weather {
     const { lang, tz, t } = ctx;
     const wc = cfg.weather;
     this.root.style.display = wc.enabled && w ? '' : 'none';
-    if (!wc.enabled || !w || !w.current) return;
+    if (!wc.enabled || !w || !w.current) {
+      weatherZone(this.root, false, null);
+      return;
+    }
+    // touch (#51): a day opens its hours
+    this.tap = weatherZone(this.root, calTouchOn(cfg), { w, cfg: this.cfg, today: todayKey });
     const c = w.current;
     const f24 = cfg.datetime.format24;
     const speedUnit = wc.units === 'imperial' ? 'mph' : lang === 'da' ? 'km/t' : 'km/h'; // Danish: km/t (kilometer i timen)
@@ -131,7 +141,7 @@ export class Weather {
         const name = isToday ? t('today') : weekdayName(lang, d.date, 'short');
         const a = ((d.min - lo) / span) * 100, b = ((d.max - lo) / span) * 100;
         const pc = wc.showPrecipChance && has(d.precipChance) && d.precipChance >= 20 ? `<span class="p">${ICON.drop}${r(d.precipChance)}%</span>` : '';
-        return `<div class="dp${isToday ? ' today' : ''}"><span class="dn">${esc(name)}</span>${weatherIcon(d.code, true)}
+        return `<div class="dp${isToday ? ' today' : ''}"${wdayAttr(d, this.tap)}><span class="dn">${esc(name)}</span>${weatherIcon(d.code, true)}
           <span class="dmx">${r(d.max)}°</span><span class="rng"><i style="left:${a.toFixed(0)}%;right:${(100 - b).toFixed(0)}%"></i></span><span class="dmn">${r(d.min)}°</span>${pc}</div>`;
       });
       html += `<div class="wx-days">${pills.join('')}</div>`;
@@ -172,7 +182,7 @@ export class Weather {
       const days = w.daily.filter((d) => d.date > todayKey).slice(0, Math.max(1, wc.forecastDays - 1));
       const cols = days.map((d) => {
         const pc = wc.showPrecipChance && has(d.precipChance) && d.precipChance >= 30 ? `<span class="p">${r(d.precipChance)}%</span>` : '';
-        return `<div class="wxm-day"><span class="dn">${esc(weekdayName(lang, d.date, 'short'))}</span>${weatherIcon(d.code, true)}${pc}<span class="dmx">${r(d.max)}°</span><span class="dmn">${r(d.min)}°</span></div>`;
+        return `<div class="wxm-day"${wdayAttr(d, this.tap)}><span class="dn">${esc(weekdayName(lang, d.date, 'short'))}</span>${weatherIcon(d.code, true)}${pc}<span class="dmx">${r(d.max)}°</span><span class="dmn">${r(d.min)}°</span></div>`;
       });
       if (cols.length) html += `<div class="wx-days wxm-days">${cols.join('')}</div>`;
     }
