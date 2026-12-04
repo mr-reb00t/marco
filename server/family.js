@@ -324,13 +324,16 @@ export function choreAction({ choreId, action, date, memberId = null, req = null
 }
 
 /** Redeem a reward for a kid (family page or admin; `force` = admin going below zero). */
-export function redeemReward({ rewardId, memberId, by = 'admin', force = false, req = null }) {
+export function redeemReward({ rewardId, memberId, by = 'admin', force = false, screen = null, req = null }) {
   load();
   const cfg = getConfig();
   const r = applyRedeem(cfg.family, state, { rewardId, memberId, by, at: familyClock(cfg).at, force: by === 'admin' && force === true });
   if (r.error) return r;
   commit(r.state);
-  logActivity('family.redeemed', { req, ...actorOf(by), data: { member: r.member.name, reward: r.entry.title, cost: r.entry.cost, via: by } });
+  logActivity('family.redeemed', {
+    req, ...actorOf(by, screen),
+    data: { member: r.member.name, reward: r.entry.title, cost: r.entry.cost, via: by, ...(by === 'display' && screen ? { screen: screen.slug } : {}) },
+  });
   return { ok: true, entry: r.entry };
 }
 

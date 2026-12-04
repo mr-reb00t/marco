@@ -12,13 +12,15 @@
 import { canvasCards } from '../../../../server/core/canvasCore.js';
 import type { FamilyDisplayState, FamilyMemberView } from '../../../shared/types';
 import { diffDays, monthName, keyToUTC, weekdayName } from '../../../shared/i18n';
-import { calTouchOn, tapZone } from '../../calTouch';
+import { calTouchOn, calTouchWakes, tapZone } from '../../calTouch';
+import { openRedeem } from '../../rewardRedeem';
+import { isTap } from '../../taps';
 import { ctx } from '../../ctx';
 import { esc, setHTML } from '../../dom';
 import { Highlights, isBirthday } from '../highlights';
 import {
   avatar, barHtml, ChoreTaps, choreHtml, grabHtml, grabsCardHtml, hhmmOf, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
-  applyFilter, onFilterRedraw, personRowHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
+  applyFilter, onFilterRedraw, personRowHtml, rewardCatalogHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
 } from '../kids';
 import type { AdapterBox, AdapterEnv, CanvasAdapter, CanvasTopic } from './types';
 
@@ -115,6 +117,8 @@ interface Spec {
   minute?: boolean;
   /** routines may be ticked off by touch */
   taps?: boolean;
+  /** a tap (pointerup) on the card, for cards with taps of their own (a reward to redeem) */
+  onUp?(e: PointerEvent, root: HTMLElement, env: AdapterEnv): void;
 }
 
 /** The card's width and height on screen in rem (the box handed to layout is in its own pixels: smaller when it grows, larger at a text size under 100 %). */
@@ -149,6 +153,7 @@ function familyCard(spec: Spec): () => CanvasAdapter {
         env = e;
         root.classList.add('cv-fam', ...spec.cls.split(' '));
         watchAvatarErrors(root);
+        if (spec.onUp) root.addEventListener('pointerup', (ev) => spec.onUp!(ev, root, env));
         if (spec.taps) {
           // memberId: who did an up for grabs chore (the name picker)
           taps = new ChoreTaps(root, (id, done, memberId) => {
@@ -320,6 +325,32 @@ const points = familyCard({
 });
 
 // ------------------------------------------------------------------------------------------------ rewards
+/**
+ * The Rewards card's "All rewards" in its box: as large as it can be with every reward in (up to 1.8 times, a big
+ * box Grant's 15×15 asked for, #53); when they do not fit at the normal size, a touch screen scrolls the list and
+ * another drops the rewards at the end, with "+N more".
+ */
+function fitCatalog(root: HTMLElement, cat: HTMLElement, touch: boolean): void {
+  cat.classList.remove('k-scroll', 'k-more-up', 'k-more-down');
+  const rows = Array.from(cat.querySelectorAll<HTMLElement>('.kf-cat-row'));
+  for (const r of rows) r.classList.remove('fit-hide');
+  const more = root.querySelector<HTMLElement>('.kf-more');
+  if (more) more.textContent = '';
+  const over = () => cat.scrollHeight > cat.clientHeight + 1;
+  let z = 18;
+  for (; z > 10; z--) {
+    cat.style.setProperty('--z', String(z / 10));
+    if (!over()) return;
+  }
+  cat.style.setProperty('--z', '1');
+  if (!over()) return;
+  if (touch && rows[0] && cat.clientHeight >= rows[0].offsetHeight * 1.8) return touchScroll(cat);
+  for (let i = rows.length - 1; i > 0 && over(); i--) {
+    rows[i].classList.add('fit-hide');
+    if (more) more.textContent = ctx.t('more', { n: rows.length - i });
+  }
+}
+
 const rewards = familyCard({
   cls: 'cvf-rewards',
   topics: [],
@@ -329,18 +360,38 @@ const rewards = familyCard({
     const f = env.family().state!;
     if (f.hidden || f.private) return privateNote();
     if (!f.showPoints) return note('⭐', ctx.t('cvPointsOff'));
-    const max = Math.min(6, Math.max(1, Number((env.item().props as Props).max) || 3));
+    const props = env.item().props as Props;
+    // every reward with a bar per kid (#53); a reward is a button when a kid may redeem it here
+    if (props.show === 'all') {
+      if (!f.rewards?.length) return note('🎁', ctx.t('cvNoRewards'));
+      const redeem = !!f.redeem && env.family().touch;
+      return `<div class="kf-cat${redeem ? ' is-redeem' : ''}">${rewardCatalogHtml(f, { redeem })}</div><div class="kf-more"></div>`;
+    }
+    const max = Math.min(6, Math.max(1, Number(props.max) || 3));
     const rows = rewardRowsHtml(f, max);
     if (!rows.length) return note('🎁', ctx.t('cvNoRewards'));
     return `<div class="kf-list" style="--cvf-n:${rows.length}">${rows.join('')}</div>`;
   },
-  fit(root) {
+  fit(root, env) {
+    const cat = root.querySelector<HTMLElement>('.kf-cat');
+    // the list of every reward scrolls on a touch screen, and is cut at what fits on one without touch
+    if (cat) return fitCatalog(root, cat, calTouchOn() || env.family().touch);
     fitRowsOf(root, root.querySelector<HTMLElement>('.kf-list'), '.kf-reward');
+  },
+  onUp(e, root, env) {
+    if (!isTap(e) || (e.pointerType === 'mouse' && e.button > 0)) return;
+    const b = (e.target as Element | null)?.closest<HTMLElement>('[data-reward]');
+    const f = env.family().state;
+    if (!b || !root.contains(b) || !f?.redeem || !env.family().touch) return;
+    // the first tap on a dimmed screen only wakes it
+    if (calTouchWakes()) return;
+    openRedeem(f, b.dataset.reward || '', (rewardId, memberId) => env.redeem(rewardId, memberId));
   },
   // a box taller than any named size and wide enough: a tile per reward side by side (a big face, the reward over
   // two lines, a thick bar)
   shape(root, b, env) {
     const f = env.family().state;
+    if ((env.item().props as Props).show === 'all') return void root.classList.remove('is-tiles');
     const n = f?.nextReward ? Math.min(Math.min(6, Math.max(1, Number((env.item().props as Props).max) || 3)), Object.keys(f.nextReward).length) : 0;
     const [w, h] = onScreen(root, b);
     root.classList.toggle('is-tiles', n > 0 && h >= 44 && w >= n * 24);

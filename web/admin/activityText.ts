@@ -193,7 +193,7 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
     case 'family.redeemed':
       return {
         icon: 'star',
-        text: t('Premio canjeado: {reward} ({member}, {cost} ⭐)', { reward: q(d.reward), member: str(d.member), cost: str(d.cost) }) + (d.via === 'phone' ? ` · ${t('desde el móvil')}` : ''),
+        text: t('Premio canjeado: {reward} ({member}, {cost} ⭐)', { reward: q(d.reward), member: str(d.member), cost: str(d.cost) }) + (d.via === 'phone' ? ` · ${t('desde el móvil')}` : d.via === 'display' ? ` · ${t('tocando la pantalla {screen}', { screen: str(d.screen) })}` : ''),
       };
     case 'family.points': {
       const delta = Number(d.delta) > 0 ? `+${str(d.delta)}` : str(d.delta);

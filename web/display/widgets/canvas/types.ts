@@ -75,6 +75,8 @@ export interface AdapterEnv {
   family(): FamilyView;
   /** a tap on a routine: the same path as the kids layouts (shown at once, sent, put back when the server says no) */
   toggleChore(choreId: string, done: boolean, memberId?: string): void;
+  /** a kid redeems a reward on this screen (#53): resolves true when the server took it */
+  redeem(rewardId: string, memberId: string): Promise<boolean>;
   /** the newest announcement on screen now, or null */
   announcement(): Announcement | null;
   /** Home Assistant states by alias, chart points and cover art (haFeed.ts) */

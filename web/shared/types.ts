@@ -1749,6 +1749,8 @@ export interface FamilyConfig {
   rewards: FamilyReward[];
   showPoints: boolean;
   allowRedeemFromPhone: boolean;
+  /** a kid may redeem a reward on a touch screen, with a confirmation (#53). Stored only when on. Since 0.57 */
+  allowRedeemOnScreen?: boolean;
   /** what privacy mode does on the TV */
   privacy: 'initials' | 'hide';
   meals: MealsConfig;
@@ -2021,6 +2023,10 @@ export interface FamilyDisplayState {
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */
   meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[] } | null;
   nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number }>;
+  /** every reward (#53): only with stars shown and some rewards */
+  rewards?: { id: string; title: string; emoji: string; cost: number }[];
+  /** a kid may redeem a reward here (family.allowRedeemOnScreen, touch on, not private) */
+  redeem?: boolean;
   generatedAt: string | null;
 }
 

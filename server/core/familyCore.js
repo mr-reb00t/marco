@@ -285,6 +285,8 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
     members, chores, rewards,
     showPoints: bool(err, 'family.showPoints', x.showPoints, D.showPoints),
     allowRedeemFromPhone: bool(err, 'family.allowRedeemFromPhone', x.allowRedeemFromPhone, D.allowRedeemFromPhone),
+    // a kid may redeem a reward on a touch screen (#53), with a confirmation; stored only when on
+    ...(bool(err, 'family.allowRedeemOnScreen', x.allowRedeemOnScreen, false) ? { allowRedeemOnScreen: true } : {}),
     privacy: oneOf(err, 'family.privacy', x.privacy, D.privacy, ['initials', 'hide']),
     meals,
   };
@@ -640,7 +642,7 @@ export function sanitizeState(raw) {
     && ID.test(r.memberId) && smallInt(r.cost, 0, MAX_DELTA) !== null && isoAt(r.at), MAX_REDEMPTIONS, (r) => -r.cost)
     .map((r) => ({
       id: r.id, rewardId: typeof r.rewardId === 'string' ? r.rewardId.slice(0, 64) : '', memberId: r.memberId,
-      title: str(r.title, 60), emoji: str(r.emoji, 16), cost: r.cost, by: r.by === 'phone' ? 'phone' : 'admin', at: r.at,
+      title: str(r.title, 60), emoji: str(r.emoji, 16), cost: r.cost, by: r.by === 'phone' || r.by === 'display' ? r.by : 'admin', at: r.at,
     }));
   out.adjustments = entries(raw.adjustments, (a) => isObj(a) && typeof a.id === 'string' && ID.test(a.id) && typeof a.memberId === 'string'
     && ID.test(a.memberId) && smallInt(a.delta, -MAX_DELTA, MAX_DELTA) && isoAt(a.at), MAX_ADJUSTMENTS, (a) => a.delta)
@@ -845,7 +847,7 @@ export function applyRedeem(family, state, { rewardId, memberId, by = 'admin', a
   if (!member) return { error: 'unknown_member' };
   if (!member.kid) return { error: 'not_kid' };
   if (!force && (pointsOf(family, state)[member.id] || 0) < reward.cost) return { error: 'not_enough' };
-  const entry = { id, rewardId: reward.id, memberId: member.id, title: reward.title, emoji: reward.emoji, cost: reward.cost, by: by === 'phone' ? 'phone' : 'admin', at };
+  const entry = { id, rewardId: reward.id, memberId: member.id, title: reward.title, emoji: reward.emoji, cost: reward.cost, by: by === 'phone' || by === 'display' ? by : 'admin', at };
   const base = { ...state.base };
   const redemptions = capped([...state.redemptions, entry], MAX_REDEMPTIONS, base, (r) => -r.cost);
   return { state: { ...state, rev: state.rev + 1, base, redemptions }, entry, member };
@@ -1035,6 +1037,10 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
       ? { slots: [...fam.meals.slots], days: mealsWeekView(fam.meals, weekStartOf(today, weekStart), mealOverlay, priv && screen.privacy?.hidePhotos ? null : mealPhotoUrl) }
       : null,
     ...(Object.keys(rewards).length ? { nextReward: rewards } : {}),
+    // every reward (#53, the Rewards card's "All rewards"), and whether a kid may redeem one here: only with stars
+    // shown, touch on and the parents' setting on
+    ...(showPoints && !hidden && fam.rewards.length ? { rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })) } : {}),
+    ...(showPoints && !hidden && fam.allowRedeemOnScreen === true && (sf.touch || screen?.screen?.touch === true) && fam.rewards.length ? { redeem: true } : {}),
     generatedAt,
   };
 }

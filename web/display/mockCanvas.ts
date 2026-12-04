@@ -785,6 +785,15 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'nowplaying', pos: M(12, 0, 's') },
     ],
   },
+  // the Rewards card (#53): every reward with a bar per kid in a big box, each one's next beside it
+  rewards: {
+    canvas: { background: 'ambient' },
+    items: [
+      { kind: 'family.rewards', pos: B(0, 0, 14, 12), props: { show: 'all' } },
+      { kind: 'family.rewards', pos: B(14, 0, 10, 6) },
+      { kind: 'family.rewards', pos: B(14, 6, 10, 6), props: { show: 'all' } },
+    ],
+  },
   // Familia y hogar: everyone's routines, one person's, the faces, the leaderboard, rewards, chores and today's meals
   family: {
     canvas: { background: 'ambient' },

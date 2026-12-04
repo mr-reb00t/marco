@@ -326,9 +326,11 @@ const MOCK_MEALS: Record<MealSlot, string>[] = [
   { breakfast: 'Fruta y tostadas', lunch: 'Cocido madrileño', snack: 'Bizcocho', dinner: 'Ensalada y croquetas' },
 ];
 const MOCK_REWARDS = [
-  { title: 'Elegir la peli del viernes', emoji: '🎬', cost: 10 },
-  { title: 'Helado', emoji: '🍦', cost: 15 },
-  { title: '30 min más de tablet', emoji: '📱', cost: 20 },
+  { id: 'rw_peli', title: 'Elegir la peli del viernes', emoji: '🎬', cost: 10 },
+  { id: 'rw_helado', title: 'Helado', emoji: '🍦', cost: 15 },
+  { id: 'rw_tablet', title: '30 min más de tablet', emoji: '📱', cost: 20 },
+  { id: 'rw_parque', title: 'Tarde en el parque de bolas', emoji: '🎈', cost: 40 },
+  { id: 'rw_lego', title: 'Un set de construcción', emoji: '🧱', cost: 80 },
 ];
 
 /** What GET /api/display/family answers for the demo screen. */
@@ -392,7 +394,7 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     if (m.points === null) continue;
     const pts = m.points;
     const w = MOCK_REWARDS.find((r) => r.cost > pts) ?? MOCK_REWARDS[MOCK_REWARDS.length - 1];
-    nextReward[m.id] = { ...w, title: F(w.title), missing: Math.max(0, w.cost - pts) };
+    nextReward[m.id] = { title: F(w.title), emoji: w.emoji, cost: w.cost, missing: Math.max(0, w.cost - pts) };
   }
   const start = startOfWeek(today, cfg.calendar.weekStart ?? 1);
   const slots: MealSlot[] = q.get('snack') === '1' ? ['breakfast', 'lunch', 'snack', 'dinner'] : ['breakfast', 'lunch', 'dinner'];
@@ -412,7 +414,9 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     ...(grabs.length && !hidden ? { grabs } : {}),
     ...(skipped.length && !hidden ? { skipped } : {}),
     meals: fam?.mealsEnabled === false ? null : { slots, days },
-    ...(showPoints && !hidden ? { nextReward } : {}),
+    ...(showPoints && !hidden ? { nextReward, rewards: MOCK_REWARDS.map((r) => ({ ...r, title: F(r.title) })) } : {}),
+    // ?redeem=1: a kid may redeem a reward on the screen (#53)
+    ...(showPoints && !hidden && !priv && fam?.touch && q.get('redeem') === '1' ? { redeem: true } : {}),
     generatedAt: now.toISOString(),
   };
 }

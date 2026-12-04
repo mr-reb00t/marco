@@ -387,6 +387,28 @@ export function rewardRowsHtml(f: FamilyDisplayState, max = Infinity): string[] 
 }
 
 /**
+ * Every reward once (#53, the Rewards card's "All rewards"), cheapest first: its emoji, name and cost, and a thin bar
+ * per kid in that kid's colour with how many stars they have toward it (a check once they have enough). `redeem`:
+ * a kid may redeem here, so each reward is a button (data-reward) that opens the redeem sheet.
+ */
+export function rewardCatalogHtml(f: FamilyDisplayState, o: { redeem: boolean }): string {
+  const kids = f.members.filter((m) => m.points !== null);
+  const list = [...(f.rewards ?? [])].sort((a, b) => a.cost - b.cost);
+  return list.map((r) => {
+    const bars = kids.map((m) => {
+      const have = Math.max(0, m.points ?? 0);
+      const ready = have >= r.cost;
+      const pct = Math.round(Math.min(1, have / r.cost) * 100);
+      const n = ready ? CHECK : `<b>${have}</b>`;
+      return `<div class="kf-cat-kid${ready ? ' is-ready' : ''}" style="${memberStyle(m.color)}" title="${esc(m.name)}"><span class="kf-cat-who">${esc(m.avatar || m.initials || m.name.slice(0, 1))}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="kf-cat-n">${n}</span></div>`;
+    }).join('');
+    const tag = o.redeem ? 'button' : 'div';
+    const attrs = o.redeem ? ` type="button" data-reward="${esc(r.id)}"` : '';
+    return `<${tag} class="kf-cat-row${o.redeem ? ' is-tap' : ''}"${attrs}><span class="kf-cat-h"><span class="kf-cat-em">${esc(r.emoji || '🎁')}</span><span class="kf-cat-t">${esc(r.title)}</span><span class="kf-cat-cost">${r.cost} ⭐</span></span><span class="kf-cat-bars">${bars}</span></${tag}>`;
+  }).join('');
+}
+
+/**
  * The dinner's photo address for this display (a Mealie recipe, /media/mealie/<id>?v=…), or ''. Only same-origin
  * /media/ paths: they get this display's screen and credential.
  */

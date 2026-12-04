@@ -294,8 +294,14 @@ days* is not used (cards already stack up in each day).
   someone, *Skip this turn* (no stars, it does not count, and the turn moves on), give the turn to someone else, and
   *It can be done again* for one that waits for a grown-up. The routines of *Today* can be skipped for the day too.
 - **Rewards:** what the stars buy ("Pick Friday's film 🎬, 10 stars"), whether stars are shown at all and whether
-  rewards can be redeemed from a phone. Each kid's balance, +1 / -1 or a custom adjustment with a note, and the
-  history with *Undo*. Rewards are never redeemed on the TV.
+  rewards can be redeemed from a phone or on a touch screen. Each kid's balance, +1 / -1 or a custom adjustment with
+  a note, and the history with *Undo*.
+
+  The Custom *Rewards* card (in *Family and home*) shows each kid's next reward, or with *Show: All rewards* every
+  reward once with a thin bar per kid, and a check when a kid has enough. With *Allow redeeming rewards on the
+  screen* on and *Touch screen* on, a tap on a reward of that card asks who it is for (kids without enough stars are
+  greyed out) and asks again before taking the stars. Anyone in front of the screen can do it, so it is off unless
+  you turn it on; the history shows which screen it was, and *Undo* gives the stars back.
 - **Access:** the family link (`/f/<key>`) with its QR code, to create, copy, replace or remove. For the screen chosen
   in the admin: allow ticking by touching it, show the QR code, who appears on it, and what privacy mode does
   (initials only, or hide the routines).

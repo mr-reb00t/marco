@@ -234,6 +234,7 @@ const canvasView = new Canvas($('#canvas'), $('#canvas-side'), {
   // the family cards get what the kids layouts get, with the same rules (familyShown, toggleChore)
   family: () => familyShown(current()),
   toggleChore: (id, done, memberId) => toggleChore(id, done, memberId),
+  redeem: (rewardId, memberId) => redeemReward(rewardId, memberId),
   announcement: () => announcements.newest(),
   morePhotos: (after) => morePhotos(after),
   ownPhotos: {
@@ -1527,6 +1528,29 @@ function syncFamily(c: DisplayConfig): void {
  * A tap on a routine: shown at once, sent to the server, put back if it says no. `memberId`: who did an up for grabs
  * chore (#53).
  */
+/** A kid redeems a reward on this screen (#53): sent, and the screen takes the family state the server answers with. */
+async function redeemReward(rewardId: string, memberId: string): Promise<boolean> {
+  const fam = state.family;
+  if (!fam?.redeem || !kidsTouch()) return false;
+  if (state.demo) {
+    const cost = fam.rewards?.find((r) => r.id === rewardId)?.cost ?? 0;
+    set('family', { ...fam, members: fam.members.map((m) => (m.id === memberId && m.points !== null ? { ...m, points: Math.max(0, m.points - cost) } : m)) });
+    return true;
+  }
+  const sid = familyScreen;
+  const seq = ++familySeq;
+  try {
+    const r = await api.familyRedeem(rewardId, memberId);
+    takeFamily(sid, seq, r.state);
+    return true;
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403) && e.code !== 'redeem_off' && deniedBy(e)) return false;
+    console.warn('[family] redeem', (e as Error).message);
+    void fetchFamily();
+    return false;
+  }
+}
+
 function toggleChore(choreId: string, done: boolean, memberId?: string): void {
   const fam = state.family;
   if (!fam || !kidsTouch()) return;

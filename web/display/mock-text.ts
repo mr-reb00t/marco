@@ -192,6 +192,8 @@ export const DEMO_MORE: Record<string, [string, string, string]> = {
   'Ensalada y croquetas': ['Salade en kroketten', 'Salat og fiskefrikadeller', 'Sałatka i krokiety'],
   'Elegir la peli del viernes': ['De film van vrijdag kiezen', 'Vælge fredagsfilmen', 'Wybór piątkowego filmu'],
   '30 min más de tablet': ['30 min langer op de tablet', '30 min mere med tablet', '30 minut więcej na tablecie'],
+  'Tarde en el parque de bolas': ['Middag in de ballenbak', 'Eftermiddag i boldbadet', 'Popołudnie w sali zabaw'],
+  'Un set de construcción': ['Een bouwset', 'Et byggesæt', 'Zestaw klocków'],
 };
 
 /** The family demo in English, only on the showcase screens (&shot=show.*, mockCanvas.ts); elsewhere English keeps the
@@ -215,6 +217,7 @@ export const DEMO_FAMILY_EN: Record<string, string> = {
   'Churros con chocolate': 'Waffles', 'Paella': 'Paella', 'Helado': 'Ice cream', 'Huevos rotos con jamón': 'Fish and chips',
   'Fruta y tostadas': 'Fruit and toast', 'Cocido madrileño': 'Sunday roast', 'Bizcocho': 'Banana bread', 'Ensalada y croquetas': 'Soup and sandwiches',
   'Elegir la peli del viernes': 'Pick the Friday film', '30 min más de tablet': '30 min more tablet time',
+  'Tarde en el parque de bolas': 'An afternoon at the play centre', 'Un set de construcción': 'A building set',
 };
 
 /** Demo headlines per language: [title, summary]. */
@@ -446,6 +449,8 @@ export const DEMO_DE: Record<string, string> = {
   'Ensalada y croquetas': 'Salat und Fischfrikadellen',
   'Elegir la peli del viernes': 'Den Freitagsfilm aussuchen',
   '30 min más de tablet': '30 Min. mehr Tablet',
+  'Tarde en el parque de bolas': 'Nachmittag im Bällebad',
+  'Un set de construcción': 'Ein Bauset',
 };
 
 /** German first names for the demo family and friends (?lang=de); every other language keeps the Spanish ones. */

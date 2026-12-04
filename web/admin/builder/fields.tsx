@@ -450,7 +450,7 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
           if (s.show && !s.show(p, env.widgets)) return null;
           return (
             <Field label={t(s.label)} hint={s.hint ? t(s.hint) : undefined}>
-              <Segmented full value={p[s.k]} options={s.opts.map((o) => ({ value: o.v, label: t(o.l) }))} onChange={(v) => put(s.k, v)} />
+              <Segmented full value={p[s.k] ?? s.opts[0].v} options={s.opts.map((o) => ({ value: o.v, label: t(o.l) }))} onChange={(v) => put(s.k, v)} />
             </Field>
           );
         }

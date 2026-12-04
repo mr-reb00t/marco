@@ -754,3 +754,57 @@ test('a parent\'s change (#53): skip, a turn to someone, ready again; admin only
     assert.equal((await call('POST', '/api/family/chore', { headers: phone(key), body: { choreId: 'h_dish', action: 'skip' } })).status, 404);
   }, { mut: chores });
 });
+
+test('redeeming on the TV (#53): only with the parents\' setting, touch on, not private, the screen\'s kids, with the stars', async () => {
+  await withServer(async ({ call, login }) => {
+    const cookie = await login();
+    const redeem = (body, slug = 'living-room') => call('POST', `/api/display/redeem?screen=${slug}`, { body });
+    setConfig((c) => { c.screens[0].screen.touch = true; });
+    // the setting is off: no rewards to redeem, the route says no
+    let st = (await call('GET', '/api/display/family?screen=living-room')).json;
+    assert.deepEqual(st.rewards.map((w) => w.id), ['w_ice', 'w_movie']);
+    assert.equal('redeem' in st, false);
+    const off = await redeem({ rewardId: 'w_ice', memberId: 'm_lucia' });
+    assert.equal(off.status, 403);
+    assert.equal(off.json.code, 'redeem_off');
+
+    // the admin turns it on (stored only when on)
+    const cfg = (await call('GET', '/api/admin/config', { cookie })).json;
+    cfg.family.allowRedeemOnScreen = true;
+    const put = await call('PUT', '/api/admin/config', { cookie, body: cfg });
+    assert.equal(put.status, 200, put.text);
+    st = (await call('GET', '/api/display/family?screen=living-room')).json;
+    assert.equal(st.redeem, true);
+    assert.equal((await call('GET', '/api/display/family?screen=kitchen')).json.redeem, undefined, 'the kitchen has touch off');
+    assert.equal((await redeem({ rewardId: 'w_ice', memberId: 'm_lucia' }, 'kitchen')).status, 403);
+
+    // not enough stars yet; then Lucía does her routines and gets the ice cream
+    assert.equal((await redeem({ rewardId: 'w_ice', memberId: 'm_lucia' })).status, 409);
+    await call('POST', '/api/display/family/toggle?screen=living-room', { body: { choreId: 'h_bed', done: true } });
+    await call('POST', '/api/display/family/toggle?screen=living-room', { body: { choreId: 'h_teeth', done: true } });
+    const ok = await redeem({ rewardId: 'w_ice', memberId: 'm_lucia' });
+    assert.equal(ok.status, 200, ok.text);
+    assert.equal(ok.json.state.members.find((m) => m.id === 'm_lucia').points, 0);
+    const entry = listActivity({ type: 'family.redeemed' }).items[0];
+    assert.deepEqual(entry.data, { member: 'Lucía', reward: 'Helado', cost: 3, via: 'display', screen: 'living-room' });
+    assert.equal(entry.actor, 'display:living-room');
+    assert.equal(familyState().redemptions[0].by, 'display');
+    // a grown-up, a reward that is not there, nothing at all
+    assert.equal((await redeem({ rewardId: 'w_ice', memberId: 'm_mama' })).status, 400);
+    assert.equal((await redeem({ rewardId: 'w_nope', memberId: 'm_lucia' })).status, 404);
+    assert.equal((await redeem({})).status, 404);
+
+    // a screen that shows only Lucía cannot spend Mateo's stars
+    setConfig((c) => { c.screens[0].family = { memberIds: ['m_lucia'], touch: true, showQr: true }; });
+    assert.equal((await redeem({ rewardId: 'w_ice', memberId: 'm_mateo' })).json.code, 'redeem_off');
+    // stars hidden: nothing to redeem
+    setConfig((c) => { c.family.showPoints = false; });
+    assert.equal((await call('GET', '/api/display/family?screen=living-room')).json.redeem, undefined);
+    assert.equal((await redeem({ rewardId: 'w_ice', memberId: 'm_lucia' })).status, 403);
+    setConfig((c) => { c.family.showPoints = true; });
+    // private
+    await call('POST', '/api/admin/privacy', { cookie, body: { mode: 'on', screens: ['living-room'] } });
+    assert.equal((await call('GET', '/api/display/family?screen=living-room')).json.redeem, undefined);
+    assert.equal((await redeem({ rewardId: 'w_ice', memberId: 'm_lucia' })).status, 403);
+  });
+});

@@ -46,6 +46,7 @@ export interface CanvasDeps {
   /** the family data and whether taps check routines off (the kids layouts' rules, main.ts) */
   family(): FamilyView;
   toggleChore(choreId: string, done: boolean, memberId?: string): void;
+  redeem(rewardId: string, memberId: string): Promise<boolean>;
   /** the newest announcement on screen, or null */
   announcement(): Announcement | null;
   /** Home Assistant states of this screen's aliases (haFeed.ts) */
@@ -726,6 +727,7 @@ export class Canvas {
       },
       family: () => this.deps.family(),
       toggleChore: (id, done, memberId) => this.deps.toggleChore(id, done, memberId),
+      redeem: (rewardId, memberId) => this.deps.redeem(rewardId, memberId),
       announcement: () => this.deps.announcement(),
       morePhotos: (after) => this.deps.morePhotos(after),
       wantPhotos: (block) => this.deps.ownPhotos.want(e.id, block),

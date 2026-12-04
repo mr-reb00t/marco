@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.57.0] - 2026-12-04
+
+### Added
+- *All rewards* on the Custom *Rewards* card (#53): every reward once, with a thin bar per kid showing how close
+  each one is and a check when they have enough. It grows with its box, scrolls on a touch screen, and on other
+  screens shows what fits with "+N more". Pick it under *Show* in the card's settings.
+- Redeeming rewards on a touch screen (#53), off unless turned on in *Family → Rewards*: tap a reward on the
+  *All rewards* card, pick who it is for and confirm. Only kids with enough stars can be picked, nothing is spent
+  before the confirmation, and the history says which screen it was.
+
 ## [0.56.1] - 2026-12-02
 
 ### Fixed

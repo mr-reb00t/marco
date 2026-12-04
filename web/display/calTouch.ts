@@ -254,6 +254,11 @@ export function showPanel(panel: SheetPanel): void {
   changed();
 }
 
+/** `panel` is the one open now. */
+export function panelShown(panel: SheetPanel): boolean {
+  return shown?.kind === 'panel' && shown.panel === panel && !!sheet?.classList.contains('show');
+}
+
 /** Draw the open panel again (it moved to another headline). */
 export function repaintPanel(): void {
   if (shown?.kind !== 'panel' || !sheet) return;

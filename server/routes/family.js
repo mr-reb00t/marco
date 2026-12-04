@@ -21,6 +21,8 @@
 //     GET    /display/family   → FamilyDisplayState of the request's screen
 //     POST   /display/family/toggle { choreId, done, memberId? } → { ok, state }  (only screens with touch on, not private;
 //            memberId: who did a shared chore, one of the people the screen shows)
+//     POST   /display/redeem   { rewardId, memberId } → { ok, state }  (#53: only with family.allowRedeemOnScreen, touch
+//            on, not private, a kid the screen shows)
 //   familyPhotoMedia: GET /media/avatars/<id> (app.js, before the /media guard), a member's profile photo for
 //     - the family page: X-Family-Key (the photo of a current member)
 //     - an admin session: any stored photo (also one uploaded and not saved yet, for the preview)
@@ -175,7 +177,7 @@ export function familyDisplayRouter() {
 
   // A tap on the TV. Only screens whose touch setting is on and that are not private, only routines of the members
   // that screen shows, and only from a display that is known (link key, paired device, admin session) or, in the
-  // open mode, on the local network. Redeeming from a TV does not exist.
+  // open mode, on the local network. Redeeming on a TV has its own route below (off unless the parents turn it on).
   r.post('/display/family/toggle', (req, res) => {
     const cfg = getConfig();
     const { screen, empty } = requestScreen(cfg, req);
@@ -189,8 +191,30 @@ export function familyDisplayRouter() {
       res.set('retry-after', '60');
       return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
     }
-    const out = toggleChore({ choreId: chore.id, done: b.done === true, by: 'display', screen, req, memberId: b.memberId, onlyMembers: sf.memberIds });
+    const out = toggleChore({ choreId: chore.id, done: b.done === true, by: 'display', screen, req, memberId: b.memberId, onlyMembers: sf?.memberIds });
     if (out.error === 'touch_off') return res.status(403).json(TOUCH_OFF);
+    if (out.error) return fail(res, out.error);
+    res.json({ ok: true, state: displayState(cfg, req) });
+  });
+
+  // A kid redeems a reward on the TV (#53): only when the parents allow it (family.allowRedeemOnScreen), on a screen
+  // whose touch is on and that is not private, from a trusted display, for a kid that screen shows, with the stars.
+  // The screen asks for a confirmation first. Same per screen limit as the routines.
+  // (its own path, /api/display/redeem: Marco Cloud's display host lets one-segment display routes through)
+  r.post('/display/redeem', noStore, jsonOnly, (req, res) => {
+    const cfg = getConfig();
+    const { screen, empty } = requestScreen(cfg, req);
+    const sf = screen.family;
+    const b = body(req);
+    const memberId = typeof b.memberId === 'string' ? b.memberId : '';
+    if (!cfg.family.enabled || empty || cfg.family.allowRedeemOnScreen !== true || !cfg.family.showPoints
+      || !(sf?.touch || screen.screen?.touch === true) || !trustedDisplay(req) || screenPrivacy(cfg, screen).active
+      || (sf?.memberIds && !sf.memberIds.includes(memberId))) return res.status(403).json({ error: 'redeeming is off on this screen', code: 'redeem_off' });
+    if (!allowDisplayToggle(screen.id)) {
+      res.set('retry-after', '60');
+      return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
+    }
+    const out = redeemReward({ rewardId: b.rewardId, memberId, by: 'display', screen, req });
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: displayState(cfg, req) });
   });

@@ -293,7 +293,10 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
   'family.members': [{ k: 'memberIds', type: 'members', label: 'Personas' }, { k: 'showPoints', type: 'bool', label: 'Estrellas' }],
   'family.routines': [{ k: 'memberId', type: 'member', label: 'De quién' }, { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' }],
   'family.points': [{ k: 'memberIds', type: 'members', label: 'Personas' }],
-  'family.rewards': [{ k: 'max', type: 'num', label: 'Cuántos como mucho', min: 1, max: 6, unit: 'n' }],
+  'family.rewards': [
+    { k: 'show', type: 'seg', label: 'Mostrar', opts: [{ v: 'next', l: 'El próximo de cada uno' }, { v: 'all', l: 'Todos los premios' }] },
+    { k: 'max', type: 'num', label: 'Cuántos como mucho', min: 1, max: 6, unit: 'n' },
+  ],
   'family.chores': [{ k: 'memberIds', type: 'members', label: 'Personas' }, { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' }],
   'family.grabs': [{ k: 'memberIds', type: 'members', label: 'Personas' }, { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' }],
   'meals.week': [{ k: 'days', type: 'num', label: 'Días', min: 3, max: 7, unit: 'days' }],

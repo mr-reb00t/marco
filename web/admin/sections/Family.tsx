@@ -959,9 +959,19 @@ function RewardsTab({ full, setFull, saved, errors, fam }: SectionProps & { fam:
         <ToggleRow label={t('Mostrar estrellas')} hint={t('En las pantallas y en el móvil. Sin estrellas, las rutinas siguen funcionando.')} checked={f.showPoints} onChange={(v) => setFull((d) => void (d.family.showPoints = v))} />
         <ToggleRow
           label={t('Permitir canjear premios desde el móvil')}
-          hint={t('Si está apagado, los premios se canjean aquí, en el panel. En la pantalla nunca se canjean.')}
+          hint={t('Si está apagado, los premios se canjean aquí, en el panel.')}
           checked={f.allowRedeemFromPhone}
           onChange={(v) => setFull((d) => void (d.family.allowRedeemFromPhone = v))}
+        />
+        {/* #53: stored only when on */}
+        <ToggleRow
+          label={t('Permitir canjear premios en la pantalla')}
+          hint={t('En una pantalla táctil con la tarjeta Premios en «Todos los premios»: se toca un premio, se elige quién y se confirma. Cualquiera que esté delante de la pantalla puede hacerlo.')}
+          checked={f.allowRedeemOnScreen === true}
+          onChange={(v) => setFull((d) => {
+            if (v) d.family.allowRedeemOnScreen = true;
+            else delete d.family.allowRedeemOnScreen;
+          })}
         />
       </Card>
       <Card

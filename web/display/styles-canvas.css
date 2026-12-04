@@ -998,3 +998,35 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 /* the up for grabs card has no progress: its name in the middle of the face's height */
 #app.preset-canvas .cvf-cards .k-grabs-card .k-meta { grid-template-rows: auto; }
 #app.preset-canvas .cvf-cards .k-grabs-card .k-meta .k-av { grid-row: 1; }
+
+/* the Rewards card's "All rewards" (#53): every reward once, a thin bar per kid in that kid's colour, a check once a
+   kid has enough; a wide card puts the rewards side by side. On a touch screen that allows it a reward is a button
+   that opens the redeem sheet (rewardRedeem.ts). */
+#app.preset-canvas .cv-fam .kf-cat {
+  flex: 1; overflow: hidden; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(30rem * var(--z, 1))), 1fr)); align-content: start; gap: calc(0.8rem * var(--z, 1)); min-height: 0;
+}
+#app.preset-canvas .cv-fam .kf-cat.k-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+#app.preset-canvas .cv-fam .kf-cat.k-scroll::-webkit-scrollbar { display: none; }
+#app.preset-canvas .cv-fam .kf-cat-row {
+  display: flex; flex-direction: column; gap: calc(0.7rem * var(--z, 1)); min-width: 0; padding: calc(1rem * var(--z, 1)) calc(1.2rem * var(--z, 1)); border: 0; border-radius: calc(1.6rem * var(--z, 1));
+  background: var(--k-fill); color: inherit; font: inherit; text-align: left;
+}
+#app.preset-canvas .cv-fam .kf-cat-row.is-tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s ease-out; }
+#app.preset-canvas .cv-fam .kf-cat-row.is-pressed { transform: scale(0.97); }
+#app.preset-canvas .cv-fam .kf-cat-h { display: flex; align-items: center; gap: calc(0.8rem * var(--z, 1)); min-width: 0; }
+#app.preset-canvas .cv-fam .kf-cat-em { flex: none; font-family: var(--font-emoji); font-size: calc(2.4rem * var(--z, 1)); line-height: 1; }
+#app.preset-canvas .cv-fam .kf-cat-t { flex: 1; min-width: 0; font-size: calc(1.9rem * var(--z, 1)); font-weight: 650; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+#app.preset-canvas .cv-fam .kf-cat-cost {
+  flex: none; padding: calc(0.15rem * var(--z, 1)) calc(0.8rem * var(--z, 1)); border-radius: calc(99rem * var(--z, 1)); background: var(--k-star-bg); color: var(--k-star);
+  font-family: var(--font-num); font-size: calc(1.5rem * var(--z, 1)); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums;
+}
+#app.preset-canvas .cv-fam .kf-cat-bars { display: flex; flex-direction: column; gap: calc(0.45rem * var(--z, 1)); }
+#app.preset-canvas .cv-fam .kf-cat-kid { display: flex; align-items: center; gap: calc(0.7rem * var(--z, 1)); min-width: 0; }
+#app.preset-canvas .cv-fam .kf-cat-who { flex: none; width: calc(2.2rem * var(--z, 1)); text-align: center; font-family: var(--font-emoji); font-size: calc(1.6rem * var(--z, 1)); line-height: 1; }
+#app.preset-canvas .cv-fam .kf-cat-kid .k-bar { height: calc(0.6rem * var(--z, 1)); }
+#app.preset-canvas .cv-fam .kf-cat-n {
+  flex: none; min-width: calc(3.6rem * var(--z, 1)); display: inline-flex; justify-content: flex-end; color: var(--k-ink-2);
+  font-family: var(--font-num); font-size: calc(1.4rem * var(--z, 1)); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+#app.preset-canvas .cv-fam .kf-cat-n b { font-weight: 600; }
+#app.preset-canvas .cv-fam .kf-cat-n svg { width: calc(1.6rem * var(--z, 1)); height: calc(1.6rem * var(--z, 1)); color: var(--kc); }

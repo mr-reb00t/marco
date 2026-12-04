@@ -866,7 +866,11 @@ export const CANVAS_KINDS = {
   'family.rewards': {
     cat: 'family', sizes: ['s', 'm', 'w'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
     defaults: () => ({ max: 3 }),
-    props: (c, p, x) => ({ max: P.num(c, `${p}.max`, x.max, 3, 1, 6) }),
+    // show 'all' (#53): every reward once, with a bar per kid; stored only then ('next': each kid's next one)
+    props: (c, p, x) => ({
+      max: P.num(c, `${p}.max`, x.max, 3, 1, 6),
+      ...(P.oneOf(c, `${p}.show`, x.show, 'next', ['next', 'all']) === 'all' ? { show: 'all' } : {}),
+    }),
   },
   'family.chores': {
     cat: 'family', sizes: ['s', 't', 'm', 'l'], def: 't', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
