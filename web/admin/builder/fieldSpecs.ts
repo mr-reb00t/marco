@@ -75,7 +75,9 @@ export type Spec =
   /** Trayectos: the household's Google Maps key and the card's routes (sections/CommuteWidget.tsx, shared with the
    * commute widget) */
   | { type: 'commuteKey' }
-  | { type: 'commuteRoutes' };
+  | { type: 'commuteRoutes' }
+  /** a Vídeo card's videos, order, fit and sound ("Sonido" with the volume; sections/Videos.tsx VideoSettingsFields) */
+  | { type: 'video' };
 
 /** A weather card's place: the screen's ("Igual que la pantalla") or one of its own (#11). */
 const PLACE: Spec = { k: 'place', type: 'place', label: 'Lugar' };
@@ -268,6 +270,7 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
     { type: 'note', text: 'Las tareas se escriben en la sección Tareas.', go: { label: 'Ir a Tareas', route: 'todo' } },
   ],
   news: [{ k: 'rotateSec', type: 'num', label: 'Cambiar de titular cada', min: 5, max: 60, unit: 'sec' }],
+  video: [{ type: 'video' }],
   photo: [
     { type: 'note', text: 'La foto va siempre detrás de las otras tarjetas, así que puedes poner tarjetas encima. En la barra lateral llena toda la barra.', top: true },
     { type: 'photoSource' },

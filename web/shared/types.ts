@@ -11,7 +11,9 @@ export type LayoutPreset =
   // kids layouts (Modern style only; with Classic the display shows bigCalendar)
   | 'kidsRoutines' | 'kidsFamily' | 'kidsMeals'
   // Personalizado: widgets placed on a grid (screen.canvas, server/core/canvasCore.js); Modern style only
-  | 'canvas';
+  | 'canvas'
+  // Vídeos: videos on the whole screen (screen.video, server/core/videoCore.js); self-hosted only
+  | 'video';
 /** Corner of the clock card in the 'photoFrame' layout: top-left, top-right, bottom-left, bottom-right. */
 export type FrameCorner = 'tl' | 'tr' | 'bl' | 'br';
 export type SourceKind = 'generic' | 'airbnb' | 'birthdays' | 'holidays';
@@ -1139,6 +1141,62 @@ export interface AppConfig {
   widgets?: WidgetPlacement[];
   /** this screen's Personalizado layout (older servers: absent) */
   canvas?: CanvasConfig;
+  /** the Vídeos layout's settings (only while it is the layout) */
+  video?: VideoSettings;
+}
+
+// ---- Vídeos (self-hosted only, server/core/videoCore.js, server/videos.js) ----
+
+/** What a Vídeos screen (with `clock`) or a Vídeo card plays, and how. */
+export interface VideoSettings {
+  source: 'local' | 'immich';
+  /** local videos by name; [] = every video of the library */
+  files: string[];
+  immichAlbumIds: string[];
+  order: 'name' | 'newest' | 'random';
+  /** play with sound (muted when false, or when the browser refuses sound) */
+  sound: boolean;
+  /** 0..100 */
+  volume: number;
+  fit: 'contain' | 'cover';
+  /** a small clock in a corner (the Vídeos screen only) */
+  clock?: boolean;
+}
+
+/** GET /api/admin/videos: one video of the library. */
+export interface AdminVideo {
+  name: string;
+  url: string;
+  size: number;
+  mtime: string;
+  uploadedAt: string;
+  /** seconds */
+  duration?: number;
+  width?: number;
+  height?: number;
+  /** URL of the poster frame */
+  poster?: string;
+}
+
+/** POST /api/admin/videos */
+export interface VideoUploadResult extends Partial<AdminVideo> {
+  status: 'created' | 'renamed' | 'replaced' | 'skipped';
+  name: string;
+}
+
+/** One video of a playlist (GET /api/display/videos). */
+export interface VideoItem {
+  src: string;
+  poster?: string;
+  name: string;
+  duration?: number;
+}
+
+/** GET /api/display/videos[?item=]: `hidden` while the screen is private with "hide photos". */
+export interface VideoPlaylist {
+  items: VideoItem[];
+  hash: string;
+  hidden?: boolean;
 }
 
 // ---- Personalizado (layout 'canvas', server/core/canvasCore.js; docs/CANVAS.md) ----
@@ -1171,6 +1229,8 @@ export type CanvasKind =
   // Trayectos: live travel times of the card's own routes (server/commute.js, CommuteCardProps), self-hosted only
   | 'commute'
   | 'html'
+  // Vídeo: videos inside a card (VideoSettings), self-hosted only
+  | 'video'
   // reserved for a later version (a declarative card), refused today
   | 'card';
 
@@ -1656,6 +1716,8 @@ export interface DisplayConfig {
   widgets?: DisplayWidget[];
   /** the Personalizado layout's widgets (null on other layouts; older servers: absent) */
   canvas?: DisplayCanvas | null;
+  /** the Vídeos layout's settings (only on that layout) */
+  video?: VideoSettings;
 }
 
 // ---- Familia (server/core/familyCore.js, server/family.js) ----
@@ -2312,6 +2374,9 @@ export interface Features {
   /** Marco Cloud: Google Tasks lists on the To-do page for this account (a second Google consent with the tasks scope,
    *  GET /api/admin/google/task-lists). Self-hosted servers leave it out: they offer the lists with googleCalendar. */
   googleTasks?: boolean;
+  /** Videos: the library (/api/admin/videos, /media/videos/<name>), Immich videos, the Vídeos layout and the Vídeo card
+   *  of Personalizado (GET /api/display/videos). Self-hosted only; absent = off. */
+  videos: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -2933,6 +2998,8 @@ export interface ScreenProfile {
   widgets?: WidgetPlacement[];
   /** the Personalizado layout (older servers: absent) */
   canvas?: CanvasConfig;
+  /** the Vídeos layout's settings (only while it is the layout) */
+  video?: VideoSettings;
 }
 
 export type RepeatFreq = 'none' | 'weekly' | 'monthly' | 'yearly';

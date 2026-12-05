@@ -553,6 +553,22 @@ letters) and impossible to guess. Brute-force math, what is logged (nothing secr
 - Uploading a file with an existing name asks whether to replace it, keep both or skip it. Photos copied by hand
   into `data/photos/` can be optimised later with *Optimize and frame existing photos*.
 
+## Videos
+
+Self-hosted only. Upload videos in **Admin → Vídeos** by dragging them in (MP4, MOV or WebM, up to 2 GB each).
+Right after an upload your browser takes a frame at about one second as the thumbnail. **MP4 (H.264) plays on every
+TV**; WebM and MOV work in many browsers, but not in all of them. A very big file over a slow link may take longer
+than the server waits for one request (30 minutes).
+
+- The **Vídeos** layout (*Diseño*) plays the screen's videos one after another on the whole screen, on black, with an
+  optional small clock in a corner. A single video loops.
+- The **Vídeo** card of a Custom screen does the same inside the card.
+- Each picks **all videos** or some of them (or Immich albums: only their videos play), the **order** (by name,
+  newest first, random), the **fit** (whole video, or fill the space) and **Sound**: off by default, with the volume
+  when on. Some TVs block sound until someone touches the screen; until then the video plays muted.
+- A video that fails or stops for 20 seconds is skipped. If none can play, the screen says so and tries again later.
+- Deleting a video takes it out of every screen. A screen that is private with *hide photos* shows no videos.
+
 ## Screens and connected devices
 
 Create several **screens** in *System → Screens* ("Living room", "Kitchen", "Hallway"). Each has its own layout,

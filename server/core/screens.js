@@ -9,6 +9,7 @@ import { canvasCards, canvasWidgetIds, projectCanvas, sidebarOwnBlock } from './
 import { LOCAL_TODO_LIST, todoListNames, todoViews } from './todoCore.js';
 import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles } from './photoSource.js';
 import { displayCommuteOptions } from './commuteCore.js';
+import { videoBlockPlaysFile } from './videoCore.js';
 
 /** Default screen profile (cfg.defaultScreen, falling back to the first one). */
 export function defaultScreen(cfg) {
@@ -244,7 +245,35 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
       ? { id: carousel.id, kind: 'carousel', slug: carousel.slug, name: carousel.name }
       : { id: screen.id, kind: 'screen', slug: screen.slug, name: screen.name },
     carousel: carousel ? carouselBlock(cfg, carousel) : null,
+    // the Vídeos layout's settings (its playlist comes from GET /api/display/videos)
+    ...(screen.layout?.preset === 'video' && screen.video ? { video: { ...screen.video } } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Videos (self-hosted only, core/videoCore.js)
+
+/**
+ * The video settings a screen plays: [{ key, block }], the Vídeos layout's (key '') and each Vídeo card shown on a
+ * Personalizado screen (key = card id). Media access and GET /api/display/videos read this list.
+ */
+export function screenVideoBlocks(screen) {
+  const out = [];
+  if (screen?.layout?.preset === 'video' && screen.video) out.push({ key: '', block: screen.video });
+  if (screen?.layout?.preset === 'canvas') {
+    for (const it of canvasCards(screen.canvas?.items)) if (it.kind === 'video' && !it.hidden && it.props) out.push({ key: it.id, block: it.props });
+  }
+  return out;
+}
+
+/** True when one of `screens` (displayAccess.js mediaScreens; null = no limit) plays the local video `file`. */
+export const screensPlayVideoFile = (screens, file) => screens === null || screens.some((s) => screenVideoBlocks(s).some((x) => videoBlockPlaysFile(x.block, file)));
+
+/** The Immich albums the video settings of `screens` play. */
+export function screensVideoAlbums(screens) {
+  const out = new Set();
+  for (const s of screens) for (const x of screenVideoBlocks(s)) if (x.block.source === 'immich') for (const a of x.block.immichAlbumIds ?? []) out.add(a);
+  return [...out];
 }
 
 // ---------------------------------------------------------------------------------------------------------------

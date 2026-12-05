@@ -59,6 +59,8 @@ export async function launchChrome(bin = findChrome()) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-chrome-'));
   const proc = spawn(bin, [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+    // videos may start with sound (still silent, --mute-audio): the tests of the video player see what the settings ask
+    '--autoplay-policy=no-user-gesture-required',
     '--hide-scrollbars', '--force-device-scale-factor=1', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
     // only this machine: nothing reaches the internet (pages see the offline photo below instead of picsum.photos)
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost', 'about:blank',

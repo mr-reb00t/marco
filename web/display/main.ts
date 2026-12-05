@@ -75,6 +75,8 @@ import { armBootShell, hideBootShell } from './bootShell';
 import { isKidsPreset, Kids, withToggle } from './widgets/kids';
 import { refreshMarquee } from './marquee';
 import { CustomWidgets } from './widgets/custom';
+import { VideoLayout } from './widgets/videoLayout';
+import { videoEnv } from './videoPlayer';
 import { ScreenDecor } from './widgets/decor';
 import { Canvas, sidebarSide } from './widgets/canvas';
 import { HaFeed } from './haFeed';
@@ -158,6 +160,8 @@ $('#view').addEventListener('pointerup', (e) => {
 });
 const kids = new Kids($('#kids'), (id, done, memberId) => toggleChore(id, done, memberId));
 const custom = new CustomWidgets();
+// the Vídeos layout (self-hosted only): the player on the whole screen
+const videoLayout = new VideoLayout(app);
 // the owner's HTML overlays and the seasonal decorations over the whole screen (#24, widgets/decor.ts)
 const decor = new ScreenDecor();
 function renderDecor(dayKey = current().dayKey): void {
@@ -409,6 +413,8 @@ const PRESETS = [
   'bigCalendar', 'leftRight', 'topBottom', 'bigTime', 'agenda', 'today', 'people', 'photoFrame', 'twoWeeks', 'board', 'bedside', 'planner',
   // one widget fills the screen (widgets/custom.ts)
   'widget',
+  // Vídeos (widgets/videoLayout.ts): videos on the whole screen
+  'video',
   // kids layouts (widgets/kids.ts): Modern style only
   'kidsRoutines', 'kidsFamily', 'kidsMeals',
   // Personalizado (widgets/canvas.ts): Modern style only
@@ -452,6 +458,8 @@ function dayPreset(cfg: DisplayConfig): string {
   // Personalizado is a Modern design; a server that sends no canvas (older, or ?preset=canvas on another screen) has
   // nothing to lay out
   if (p === 'canvas' && (cfg.screen.style !== 'modern' || !cfg.canvas)) return 'bigCalendar';
+  // Vídeos: a server that sends no video settings (older, Marco Cloud, ?preset=video on another screen) has nothing to play
+  if (p === 'video' && !cfg.video) return 'bigCalendar';
   return p;
 }
 
@@ -682,6 +690,11 @@ function applyConfig(raw: DisplayConfig): void {
     cfg.background.enabled = false;
     cfg.background.ambient = 'none';
   }
+  // Vídeos: black behind the videos, nothing moving
+  if (effectivePreset(cfg) === 'video') {
+    cfg.background.enabled = false;
+    cfg.background.ambient = 'none';
+  }
   // Small landscape screens (e.g. 1280×720 on the Pi): one week fewer so text can be bigger.
   if (window.innerWidth > window.innerHeight && window.innerHeight <= 820 && effectivePreset(cfg) !== 'twoWeeks') capWeeks(4);
   calendar.maxAutoWeeks = autoMax;
@@ -754,6 +767,7 @@ function applyConfig(raw: DisplayConfig): void {
   renderAll();
   // after the layout and the side content: a side widget goes to its corner when there is no side column
   custom.render(cfg, preset);
+  videoLayout.render(cfg, preset);
   renderDecor();
   revealApp(cfg);
 }
@@ -2555,6 +2569,7 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------------------------------------
 function enterDemo(): void {
   state.demo = true;
+  videoEnv.demo = true;
   haFeed.demo = true;
   // the photo cards' own lists, for the tests (display-canvas-photo-source.test.js)
   (window as unknown as { __ownPhotos: OwnPhotos }).__ownPhotos = ownPhotos;
@@ -2807,6 +2822,8 @@ const liveHandlers: StreamHandlers = {
   },
   // a routine ticked (here, on a phone or in the admin), stars, a new family link
   family: () => void fetchFamily(),
+  // a video added, replaced or removed in the admin: the players ask for their lists again (videoPlayer.ts)
+  videos: () => void window.dispatchEvent(new Event('marco:videos')),
   // the tasks of the Microsoft To Do lists changed (they come in the config's to-do items)
   todo: () => {
     carousel?.invalidate(null, ['config']);

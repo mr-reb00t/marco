@@ -1,3 +1,4 @@
+import { VIDEO_DEFAULTS, VideoSettingsFields } from './Videos';
 import type { ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CALENDAR_BLUR_DEFAULT, CALENDAR_OPACITY_DEFAULT, GLASS_DEFAULTS, glassVars, normalizeGlass, SCREEN_PHOTO_PRESETS, type PhotoStats } from '../../shared/glass';
@@ -28,6 +29,8 @@ export const PRESETS: { id: LayoutPreset; name: string; desc: string; wizard?: b
   { id: 'bedside', name: 'Mesilla', desc: 'Reloj enorme, el próximo evento y la temperatura con muy poco brillo, para el dormitorio. Se atenúa más por la noche.' },
   { id: 'planner', name: 'Planificador', desc: 'Para familias con muchas citas: el mes con tarjetas que llenan cada día, y el reloj, la fecha y el tiempo arriba. En pantallas horizontales también pueden ir al lado o abajo.' },
   { id: 'widget', name: 'Widget', desc: 'Un widget ocupa toda la pantalla. Útil en carruseles.' },
+  // self-hosted only (features.videos)
+  { id: 'video', name: 'Vídeos', desc: 'Tus vídeos uno tras otro a pantalla completa, con sonido o sin él.' },
   // kids layouts (Familia): Modern style only, the display shows the big calendar with Classic
   { id: 'kidsRoutines', name: 'Rutinas', desc: 'Una columna por niño con sus rutinas de mañana, tarde y noche, su progreso y sus estrellas.', group: 'kids' },
   { id: 'kidsFamily', name: 'Familia', desc: 'El día de toda la familia: agenda de hoy, rutinas, comidas y tareas, con un saludo arriba.', group: 'kids' },
@@ -228,6 +231,14 @@ export function Schematic({ id, side, plannerBar = 'side' }: { id: LayoutPreset;
         </g>
       )}
       {id === 'planner' && <PlannerSchematic bar={plannerBar} side={side} />}
+      {id === 'video' && (
+        <g>
+          <rect width="160" height="90" rx="6" fill="#050505" />
+          <rect x="14" y="12" width="132" height="66" rx="4" fill={block} opacity=".55" />
+          <path d="M70 32 L94 45 L70 58 Z" fill={accent} />
+          <rect x="122" y="70" width="20" height="7" rx="2" fill="var(--schem-line)" opacity=".7" />
+        </g>
+      )}
       {id === 'widget' && (
         <g>
           <rect x="12" y="9" width="136" height="72" rx="7" fill={block} opacity=".92" />
@@ -793,6 +804,13 @@ function PresetOptions({ cfg, set, full, go }: SectionProps) {
       </Card>
     );
   }
+  if (l.preset === 'video') {
+    return (
+      <Card id="layout-options" scope="screen" title={t('Vídeos en esta pantalla')} icon="play" desc={t('Qué vídeos se ponen y cómo. Los vídeos se suben en Vídeos.')}>
+        <VideoSettingsFields clock value={cfg.video} onChange={(v) => set((d) => void (d.video = v))} />
+      </Card>
+    );
+  }
   if (l.preset === 'widget') {
     const defs = full.widgets ?? [];
     return (
@@ -1070,7 +1088,7 @@ export function LayoutSection(props: SectionProps) {
         </Callout>
       )}
       <div class="preset-grid" id="layout-presets">
-        {PRESETS.filter((p) => kids === (p.group === 'kids') && (p.id !== 'widget' || has('widgets') || l.preset === 'widget') && (p.id !== 'canvas' || l.preset === 'canvas')).map((p) => (
+        {PRESETS.filter((p) => kids === (p.group === 'kids') && (p.id !== 'widget' || has('widgets') || l.preset === 'widget') && (p.id !== 'video' || has('videos') || l.preset === 'video') && (p.id !== 'canvas' || l.preset === 'canvas')).map((p) => (
           <button
             type="button"
             class={`preset ${l.preset === p.id ? 'is-active' : ''}`}
@@ -1087,6 +1105,8 @@ export function LayoutSection(props: SectionProps) {
                   const was = props.saved.screens.find((s) => s.id === props.screenId);
                   if (was && was.layout.preset !== 'planner') undoPlannerPick(d.calendar, was.calendar);
                 }
+                // the Vídeos layout starts with every video of the library, muted
+                if (p.id === 'video') d.video ??= { ...VIDEO_DEFAULTS, clock: false };
                 d.layout.preset = p.id;
               })
             }

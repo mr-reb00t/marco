@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Videos (self-hosted only): a *Vídeos* section next to the gallery to upload MP4, MOV or WebM files (up to 2 GB
+  each, by dragging them in), a new *Vídeos* layout that plays them one after another on the whole screen, and a
+  *Vídeo* card for Custom screens. Videos can also come from Immich albums. Each screen or card picks its videos,
+  the order and the fit, and whether they play with sound (off by default) and how loud. Some TVs only allow sound
+  after someone touches the screen; until then the video plays muted. MP4 (H.264) plays on every TV.
+
 ## [0.57.0] - 2026-12-04
 
 ### Added

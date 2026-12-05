@@ -1,4 +1,6 @@
 // Inspector, Contenido tab: draws the options of each kind (fieldSpecs.ts) as one small form.
+import type { VideoSettings } from '../../shared/types';
+import { VideoSettingsFields } from '../sections/Videos';
 import { useState } from 'preact/hooks';
 import { LoneGroupCards, RotatorCards } from './RotatorFields';
 import type { CanvasItem, CommuteRoute, FamilyMember, HaState, HookValueInfo, TileFeature, TodoList, WidgetDef } from '../../shared/types';
@@ -431,6 +433,15 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
           );
         if (s.type === 'group') return <h4 class="bld-h">{t(s.label)}</h4>;
         if (s.type === 'rotatorCards') return isLoneGroup(item) ? <LoneGroupCards item={item} env={env} put={put} /> : <RotatorCards item={item} env={env} put={put} />;
+        if (s.type === 'video')
+          return (
+            <VideoSettingsFields
+              value={p as unknown as VideoSettings}
+              onChange={(v) => {
+                for (const k of ['source', 'files', 'immichAlbumIds', 'order', 'sound', 'volume', 'fit'] as const) if (JSON.stringify(v[k]) !== JSON.stringify(p[k])) put(k, v[k]);
+              }}
+            />
+          );
         if (s.type === 'photoSource') return env.photos ? <PhotoSourceFields card value={p.photoSource} env={env.photos} put={(v) => put('photoSource', v)} every={Number(p.intervalSec) || 60} /> : null;
         if (s.type === 'todoView') return <TodoViewFields value={p} lists={env.todoLists ?? []} onChange={(k, v, merge) => put(k, v, merge ? `${item.id}.${k}` : undefined)} />;
         if (s.type === 'note' && s.top && nested) return null;

@@ -91,8 +91,9 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  that answer GET /api/photos?for=); commute: the commute widget (servers with GET /api/display/commute);
  *  kioskPower: the Salir del kiosko and Apagar cards (servers with /api/display/power); mealie: the meal plan from
  *  Mealie (self-hosted servers with /api/admin/mealie/*); googleTasks: Google Tasks lists on Marco Cloud (per account;
- *  self-hosted servers leave it out and offer them with googleCalendar, see offersGoogleTasks). */
-const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks'];
+ *  self-hosted servers leave it out and offer them with googleCalendar, see offersGoogleTasks); videos: the video library,
+ *  the Vídeos layout and the Vídeo card (self-hosted servers with /api/admin/videos). */
+const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos'];
 
 export function hasFeature(caps: Caps, feature: FeatureName): boolean {
   if (!caps.features) return !OPT_IN.includes(feature);

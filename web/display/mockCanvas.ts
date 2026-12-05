@@ -727,6 +727,17 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
   // a photo card with photos of its own (#41, photoSource 'own': topic1 and a light weather effect) next to one with
   // the screen's photos; &wx=rain for the effect. photoOwnOff: the same with the effect off; photoOwnSide: the
   // sidebar's photo with photos of its own; photoOwnSideCard: that and a card on the screen's photos (the Fondo's)
+  // a Vídeo card (self-hosted only) with the demo clip, beside a clock and the agenda (display-video.test.js)
+  video: {
+    canvas: { background: 'ambient' },
+    orientation: 'landscape',
+    items: [
+      { kind: 'video', pos: B(0, 0, 16, 10), props: { fit: 'cover' } },
+      { kind: 'clock.digital', pos: B(16, 0, 8, 4) },
+      { kind: 'calendar.agenda', pos: B(16, 4, 8, 12) },
+      { kind: 'message', pos: B(0, 10, 16, 6) },
+    ],
+  },
   photoOwn: {
     canvas: { background: 'ambient' },
     orientation: 'landscape',

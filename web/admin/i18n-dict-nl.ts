@@ -18,6 +18,7 @@ import { NL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_TOUCH } from './i18n-dict-touch';
+import { NL_VIDEO } from './i18n-dict-video';
 import { NL_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
@@ -38,6 +39,7 @@ export const NL: Record<string, string> = {
   ...NL_VCARD,
   ...NL_MEALIE,
   ...NL_TOUCH,
+  ...NL_VIDEO,
   ...NL_CHORES,
   '(ninguno)': '(geen)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Je gebruikt het startwachtwoord. Wijzig het: tot dan wordt het alleen vanuit je lokale netwerk geaccepteerd.',

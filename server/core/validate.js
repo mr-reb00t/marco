@@ -22,6 +22,7 @@ import {
 import { sanitizeFamily, sanitizeScreenFamily, KIDS_PRESETS } from './familyCore.js';
 import { CANVAS_KINDS, currencyProps, EVENT_FILLS, GRID_LINES, nowPlayingAccountOf, PAST_EVENTS, sanitizeCanvas } from './canvasCore.js';
 import { sanitizePhotoPick } from './photoSource.js';
+import { sanitizeVideoSettings } from './videoCore.js';
 import { migrateOverlay, overlaysBytes, sanitizeDecoration, sanitizeOverlays } from './decorCore.js';
 import { sanitizeTodoView, todoListIds } from './todoCore.js';
 import {
@@ -46,6 +47,8 @@ export const LAYOUT_PRESETS = [
   ...KIDS_PRESETS,
   // Personalizado: widgets placed on a grid (screen.canvas, core/canvasCore.js); Modern style only
   'canvas',
+  // Vídeos: videos one after another on the whole screen (screen.video, core/videoCore.js); self-hosted only
+  'video',
 ];
 /** calendar.eventStyle: 'lines' (one-line chips, the original look) or 'cards' (time on top, title below). */
 export const EVENT_STYLES = ['lines', 'cards'];
@@ -498,12 +501,31 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   }, opts);
   // the Personalizado layout is a Modern design (there is no Classic one)
   if (layout.preset === 'canvas') screen.style = 'modern';
+  // Vídeos (self-hosted only): an edition without videos (Marco Cloud, whose canvas kinds have no 'video') refuses the
+  // layout. Its settings are kept only while it is the layout, so screens of other layouts stay as they were.
+  if (layout.preset === 'video' && !videosAllowed(opts)) {
+    ctx.err(`${p}.layout.preset`, 'not available on this server');
+    layout.preset = D.layout.preset;
+  }
+  const video = layout.preset === 'video'
+    ? sanitizeVideoSettings(x.video, { err: (path, m) => ctx.err(path, m), path: `${p}.video`, immichAvailable: opts.immichAvailable !== false, clock: true })
+    : undefined;
 
   return {
     // "v_" belongs to carousels (isCarouselId); a screen id with it gets a new one
     id: id(ctx, `${p}.id`, typeof x.id === 'string' && x.id.startsWith(CAROUSEL_PREFIX) ? undefined : x.id, 's_', seenIds), slug, name,
     screen, layout, background, calendar, datetime, weather, news, todo, message, countdowns, alerts, privacy, family, widgets, canvas,
+    ...(video ? { video } : {}),
   };
+}
+
+/**
+ * Videos may be played (the Vídeos layout, the Vídeo card): `opts.videos` when given, else when the canvas kinds this
+ * server allows include 'video' (Marco Cloud passes CLOUD_CANVAS_KINDS, which has none of the self-hosted kinds).
+ */
+export function videosAllowed(opts = {}) {
+  if (typeof opts.videos === 'boolean') return opts.videos;
+  return !Array.isArray(opts.canvasKinds) || opts.canvasKinds.includes('video');
 }
 
 /** Characters a widget URL may not carry, even where the URL parser would quietly drop or encode them. */
@@ -945,6 +967,7 @@ export function migrateConfig(raw) {
  * Personalizado screens (core/canvasCore.js sanitizeCanvas): `opts.canvasKinds` (default every kind but the reserved
  * ones) refuses other kinds with 'not available on this server', `opts.haControls` false turns every touch control off
  * and `opts.cameraLive` false turns live cameras into snapshots. Marco Cloud passes CLOUD_CANVAS_KINDS, false, false.
+ * Videos (the 'video' layout): `opts.videos` false refuses it; left out, it follows `opts.canvasKinds` (videosAllowed).
  * `opts.htmlOverlay` false refuses a screen's HTML overlays, `opts.htmlOverlayBytes` caps them (UTF-8 bytes, all
  * of a screen's together).
  * `warnings` lists what was fixed on the way without refusing the save (a widget moved to a free spot).

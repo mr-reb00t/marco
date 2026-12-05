@@ -9,6 +9,7 @@ import { cleanPlace, CITIES_MAX } from './weatherPlaces.js';
 import { defaultTodoView, sanitizeTodoView } from './todoCore.js';
 import { displayPhotoSource, sanitizePhotoSource } from './photoSource.js';
 import { COMMUTE_LOOKS, commuteSig, displayCommuteOptions, sanitizeCommuteOptions } from './commuteCore.js';
+import { VIDEO_DEFAULTS, sanitizeVideoSettings } from './videoCore.js';
 
 // ---- grid and sizes ----------------------------------------------------------------------------------------------
 
@@ -750,6 +751,13 @@ export const CANVAS_KINDS = {
       if (ps) out.photoSource = ps;
       return out;
     },
+  },
+  // "Vídeo" (self-hosted only): the videos of the library or of Immich albums, one after another, inside the card
+  // (core/videoCore.js; GET /api/display/videos?item=). Muted unless `sound`.
+  video: {
+    cat: 'content', sizes: ['s', 'm', 'w', 't', 'l', 'xl', 'full'], def: 'l', cells: [2, 2, 12, 8], side: true, edition: 'local', feature: 'videos', perScreen: 4,
+    defaults: () => structuredClone({ ...VIDEO_DEFAULTS, files: [], immichAlbumIds: [] }),
+    props: (c, p, x, _refs, opts) => sanitizeVideoSettings(x, { err: (q, m) => c.err(q, m), path: p, immichAvailable: opts?.immichAvailable !== false }),
   },
   widget: {
     cat: 'content', sizes: ['s', 'm', 't', 'l', 'xl', 'full'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all',
@@ -1675,6 +1683,7 @@ const FINE_MIN = {
   'news': [6, 1],
   'photo': [2, 2],
   'widget': [5, 3],
+  'video': [2, 2],
   'value': [3, 1],
   'heading': [2, 1],
   'spacer': [1, 1],

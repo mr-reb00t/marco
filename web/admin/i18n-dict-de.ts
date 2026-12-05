@@ -18,6 +18,7 @@ import { DE_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DE_SINGULAR_VCARD, DE_VCARD } from './i18n-dict-vcard';
 import { DE_MEALIE } from './i18n-dict-mealie';
 import { DE_TOUCH } from './i18n-dict-touch';
+import { DE_VIDEO } from './i18n-dict-video';
 import { DE_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
@@ -38,6 +39,7 @@ export const DE: Record<string, string> = {
   ...DE_VCARD,
   ...DE_MEALIE,
   ...DE_TOUCH,
+  ...DE_VIDEO,
   ...DE_CHORES,
   '(ninguno)': '(keine)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Du verwendest noch das Startpasswort. Ändere es: bis dahin wird es nur im lokalen Netzwerk akzeptiert.',

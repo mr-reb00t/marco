@@ -67,9 +67,9 @@ export function mapAlbum(a) {
 }
 
 /** Assets that can be shown: images only, not trashed, not offline, not hidden or locked. Archived ones stay. */
-export function showableAsset(a, { favoritesOnly = false } = {}) {
+export function showableAsset(a, { favoritesOnly = false, type = 'IMAGE' } = {}) {
   if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !IMMICH_ID_RE.test(a.id)) return false;
-  if (a.type !== 'IMAGE') return false;
+  if (a.type !== type) return false;
   if (a.isTrashed === true || a.isOffline === true) return false;
   if (a.visibility === 'hidden' || a.visibility === 'locked') return false;
   if (favoritesOnly && a.isFavorite !== true) return false;
@@ -97,6 +97,17 @@ export function compactAsset(a) {
     v: Number.isFinite(ms) ? Math.round(ms / 1000).toString(36) : '0',
   };
 }
+
+/** Seconds of an Immich duration ("0:01:05.123456"), or 0 when it is not one. */
+export function durationSeconds(v) {
+  const m = /^(\d{1,4}):([0-5]?\d):([0-5]?\d(?:\.\d+)?)$/.exec(typeof v === 'string' ? v.trim() : '');
+  if (!m) return 0;
+  const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return Number.isFinite(s) ? Math.round(s * 10) / 10 : 0;
+}
+
+/** A video asset as kept in memory and on disk: compactAsset plus `d`, its length in seconds (0 = unknown). */
+export const compactVideo = (a) => ({ ...compactAsset(a), d: durationSeconds(a.duration) });
 
 /** Place line for the caption: "Valencia, Spain" (either part may be missing). */
 export const placeOf = (it) => [it.city, it.country].filter(Boolean).join(', ');

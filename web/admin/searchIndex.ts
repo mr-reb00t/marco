@@ -87,6 +87,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Sonido y volumen de los avisos', route: 'alerts', anchor: 'al-screen', keywords: 'sound chime volumen volume' },
   // Integraciones
   { label: 'Galería de fotos', route: 'photos', keywords: 'photos upload subir galería' },
+  { label: 'Vídeos', route: 'videos', keywords: 'videos vídeos clips mp4 webm subir upload sonido sound', feature: 'videos' },
   { label: 'Conexión con Home Assistant', route: 'homeassistant', anchor: 'ha-conn', keywords: 'home assistant token url' },
   { label: 'Conexión con Immich', route: 'immich', anchor: 'immich-conn', keywords: 'immich fotos photos álbumes albums api key clave chave url', feature: 'immich' },
   { label: 'Tu app de Spotify', route: 'spotify', anchor: 'spotify-app', keywords: 'spotify client id secret redirect uri developer app clave', feature: 'spotify' },

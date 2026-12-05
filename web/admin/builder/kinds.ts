@@ -53,6 +53,7 @@ export const KIND_META: Partial<Record<CanvasKind, KindMeta>> = {
   message: { name: 'Mensaje', help: 'El mensaje de esta pantalla.', icon: 'message', tags: 'mensaje texto nota message text note mensagem bericht tekst besked komunikat tekst notatka nachricht text notiz' },
   todo: { name: 'Lista de tareas', help: 'Las tareas de la lista de esta pantalla.', icon: 'checklist', tags: 'tareas pendientes lista compra todo tasks list shopping tarefas taken lijst opgaver liste zadania lista zakupy aufgaben liste einkaufsliste' },
   news: { name: 'Noticias', help: 'Los titulares de tus fuentes de noticias.', icon: 'news', tags: 'noticias titulares rss news headlines notícias nieuws nyheder wiadomości nagłówki nachrichten schlagzeilen' },
+  video: { name: 'Vídeo', help: 'Tus vídeos uno tras otro dentro de una tarjeta, con sonido o sin él.', icon: 'play', tags: 'vídeo video vídeos videos película clip film filme filmy wideo sonido sound som geluid lyd dźwięk ton' },
   photo: { name: 'Fotos', help: 'Un pase de fotos dentro de una tarjeta.', icon: 'photos', tags: 'fotos imágenes galería photos pictures gallery imagens foto’s billeder zdjęcia obrazy galeria fotos bilder galerie' },
   value: { name: 'Valor', help: 'Un número o un texto que envías desde Home Assistant u otro programa.', icon: 'activity', words: 'webhook api clave sensor', tags: 'valor webhook api número sensor value number waarde værdi home assistant ha hass domótica smart home wartość liczba czujnik wert zahl sensor smarthome' },
   nowplaying: { name: 'Sonando ahora', help: 'Lo que suena en una cuenta de Spotify: la canción, el artista y la portada. Si no suena nada, no se ve.', icon: 'music', words: 'spotify música canción', tags: 'spotify música music canción song canção nummer sang podcast sonando playing a tocar speelt afspilles muzyka piosenka utwór teraz gra odtwarzane musik lied läuft gerade' },
@@ -129,7 +130,7 @@ export const AWAY_NOTE = 'Solo en la versión instalada en casa';
 export const outOfEdition = (k: CanvasKind, env: { cloud: boolean }): boolean => env.cloud && CANVAS_KINDS[k]?.edition === 'local';
 
 /** Why a kind cannot be added here (null: it can). Spanish t() keys. */
-export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean }): string | null {
+export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean; videos?: boolean }): string | null {
   const d = CANVAS_KINDS[k];
   if (!d) return 'No disponible en este servidor';
   if (env.cloud && d.edition === 'local') return 'Solo en Marco instalado en casa';
@@ -142,6 +143,8 @@ export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly s
   if (k === 'commute' && env.commute === false) return 'No disponible en este servidor';
   // Salir del kiosko and Apagar act on the computer that runs the server (feature kioskPower)
   if ((k === 'nav.kiosk' || k === 'nav.poweroff') && env.kioskPower === false) return 'No disponible en este servidor';
+  // Vídeo plays the server's own video library (feature videos, self-hosted only)
+  if (k === 'video' && env.videos === false) return 'No disponible en este servidor';
   if (KIND_META[k]?.soon) return 'Llega en una próxima versión';
   // a photo card over the page's photo makes no sense (photoBg: the page's Fondo is Foto)
   if (k === 'photo' && env.photoBg) return 'Con el Fondo en Foto no se puede añadir. Cambia el Fondo de la pantalla a Animado o Color.';

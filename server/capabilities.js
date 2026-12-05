@@ -14,7 +14,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie',
+  'kioskPower', 'mealie', 'videos',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -41,7 +41,8 @@ export const FEATURE_KEYS = Object.freeze([
  *  `commute`: the commute widget, live travel times from Google with the owner's own Maps key (server/commute.js).
  *  `kioskPower`: the "Salir del kiosko" and "Apagar" cards of Personalizado, for a screen on the computer that runs the
  *  server (routes/power.js; whether this install can do them is GET /api/display/power's answer).
- *  `mealie`: the week's meals from a Mealie server on the same network (server/mealie.js), like Immich. */
+ *  `mealie`: the week's meals from a Mealie server on the same network (server/mealie.js), like Immich.
+ *  `videos`: the video library, the Vídeos layout and the Vídeo card (server/videos.js; Marco Cloud has none). */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

@@ -42,6 +42,7 @@ export const NAV_ITEMS: NavMeta[] = [
   { id: 'message', label: 'Mensaje', icon: 'message', group: 'Contenido', enabled: (c) => c.message.enabled, perScreen: true },
   { id: 'alerts', label: 'Avisos', icon: 'megaphone', group: 'Avisos', feature: ['announcements', 'schedules'], keywords: 'announce anuncios mensajes programados' },
   { id: 'photos', label: 'Galería', icon: 'photos', group: 'Integraciones', feature: 'gallery' },
+  { id: 'videos', label: 'Vídeos', icon: 'play', group: 'Integraciones', feature: 'videos', keywords: 'videos vídeos películas clips mp4 webm subir upload' },
   { id: 'homeassistant', label: 'Home Assistant', icon: 'home', group: 'Integraciones', feature: 'homeassistant', enabled: (c) => c.homeassistant.enabled },
   { id: 'immich', label: 'Immich', icon: 'image', group: 'Integraciones', feature: 'immich', enabled: (c) => c.immich?.enabled === true, keywords: 'immich fotos photos álbumes albums biblioteca library' },
   { id: 'spotify', label: 'Spotify', icon: 'music', group: 'Integraciones', feature: 'spotify', keywords: 'spotify música music música muziek musik sonando ahora now playing a tocar canción song canção nummer sang podcast' },

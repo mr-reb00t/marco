@@ -14,6 +14,9 @@ export const albumId = (n) => uuid('bbbbbbbb', n);
 /** A tiny JPEG (only the magic bytes matter to Marco). */
 export const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]), Buffer.from('JFIF\0fake-image-bytes')]);
 
+/** The bytes the fake answers for any video (ISO BMFF magic, then a counting pattern so ranges can be checked). */
+export const VIDEO = Buffer.concat([Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]), Buffer.from(Array.from({ length: 4084 }, (_, i) => i % 251))]);
+
 /** Asset in the shape Immich answers; `over` replaces fields. */
 export function asset(n, over = {}) {
   const day = String((n % 28) + 1).padStart(2, '0');
@@ -100,6 +103,26 @@ export async function fakeImmich(opts = {}) {
       const slice = items.slice((page - 1) * size, page * size);
       const more = page * size < items.length;
       return json(res, 200, { albums: { items: [], total: 0, count: 0, nextPage: null }, assets: { items: slice, total: slice.length, count: slice.length, nextPage: more ? String(page + 1) : null } });
+    }
+    m = /^\/api\/assets\/([^/]+)\/video\/playback$/.exec(p);
+    if (m) {
+      if (!can('asset.view')) return deny('asset.view');
+      stats.videos = (stats.videos || 0) + 1;
+      stats.lastRange = req.headers.range ?? null;
+      const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (!r) {
+        res.writeHead(200, { 'content-type': 'video/mp4', 'content-length': VIDEO.length, 'accept-ranges': 'bytes' });
+        return res.end(VIDEO);
+      }
+      let a = r[1] === '' ? VIDEO.length - Number(r[2]) : Number(r[1]);
+      let b = r[1] === '' || r[2] === '' ? VIDEO.length - 1 : Math.min(Number(r[2]), VIDEO.length - 1);
+      if (a >= VIDEO.length || a > b) {
+        res.writeHead(416, { 'content-range': `bytes */${VIDEO.length}` });
+        return res.end();
+      }
+      a = Math.max(0, a);
+      res.writeHead(206, { 'content-type': 'video/mp4', 'content-length': b - a + 1, 'content-range': `bytes ${a}-${b}/${VIDEO.length}`, 'accept-ranges': 'bytes' });
+      return res.end(VIDEO.subarray(a, b + 1));
     }
     m = /^\/api\/assets\/([^/]+)\/thumbnail$/.exec(p);
     if (m) {

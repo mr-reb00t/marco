@@ -6163,3 +6163,15 @@ button.immich-album:hover {
 
 /* calendar.gridLines + gridColor (Calendarios): the strength and the colour on one line */
 .row-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ---- Vídeos (sections/Videos.tsx) ---- */
+.video-list, .video-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.video-pick { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.video-row, .video-pick__item { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.video-pick__item { width: 100%; padding: 6px 10px 6px 6px; border: 1px solid var(--border, rgba(127, 127, 127, 0.25)); border-radius: 10px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.video-pick__item.is-active { border-color: var(--accent, #4f7cff); box-shadow: 0 0 0 1px var(--accent, #4f7cff) inset; }
+.video-row__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.video-row__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-thumb { width: 72px; height: 44px; flex: none; border-radius: 6px; object-fit: cover; background: #000; }
+.video-thumb--empty { display: inline-flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); }
+.video-settings { display: flex; flex-direction: column; gap: 12px; }

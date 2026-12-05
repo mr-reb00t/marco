@@ -214,6 +214,16 @@ export function mockConfig(show?: string): DisplayConfig {
     cfg.widgets = [...(cfg.widgets ?? []), ...cw];
     if (cw.some((w) => w.place === 'full')) cfg.layout.preset = 'widget';
   }
+  // ?preset=video: the Vídeos screen with the demo clip (videoPlayer.ts demoPlaylist; &videos=0|1|2 how many), &vsound=1,
+  // &vvol=0..100, &vfit=cover, &vclock=1
+  if (q.get('preset') === 'video') {
+    cfg.layout.preset = 'video';
+    const vol = Number(q.get('vvol') ?? 60);
+    cfg.video = {
+      source: 'local', files: [], immichAlbumIds: [], order: 'name', sound: q.get('vsound') === '1', volume: Number.isFinite(vol) ? Math.min(100, Math.max(0, vol)) : 60,
+      fit: q.get('vfit') === 'cover' ? 'cover' : 'contain', clock: q.get('vclock') === '1',
+    };
+  }
   // ?preset=canvas: a Personalizado screen (&shot=<fixture>, web/display/mockCanvas.ts), with the message and the to-do
   // list on so their cards have something to show
   if (q.get('preset') === 'canvas') {
