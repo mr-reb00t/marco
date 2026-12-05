@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- *Vídeos*: the blocks of the section have their space between them, as in the gallery, and a video that starts
+  dark (a fade-in, a loading screen) gets a thumbnail from later in the video instead of a black one.
+
 ## [0.58.0] - 2026-12-05
 
 ### Added

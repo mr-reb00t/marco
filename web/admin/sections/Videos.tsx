@@ -37,9 +37,31 @@ interface Grab {
   height?: number;
 }
 
+/** Below this mean brightness (0 to 255) a frame counts as almost black. */
+const DARK = 24;
+
+/** Mean brightness of a canvas, from a 16 × 16 copy (0 when it cannot be read). */
+function lightness(src: HTMLCanvasElement): number {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 16;
+  const g = c.getContext('2d');
+  if (!g) return 0;
+  try {
+    g.drawImage(src, 0, 0, 16, 16);
+    const px = g.getImageData(0, 0, 16, 16).data;
+    let sum = 0;
+    for (let i = 0; i < px.length; i += 4) sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    return sum / 256;
+  } catch {
+    return 0;
+  }
+}
+
 /**
- * A frame of the video (at 1 second, or at 10 % of a shorter one) as a JPEG of at most 640 px, with its length and
- * size, read by this browser. A video this browser cannot decode gives what it could read (maybe nothing).
+ * A frame of the video as a JPEG of at most 640 px, with its length and size, read by this browser. The frame: at 1
+ * second (10 % of a shorter video), else at 25 % or 50 % when that one is almost black (a fade-in, a loading screen);
+ * the brightest of them when all are dark. A video this browser cannot decode gives what it could read (maybe nothing).
  */
 export function grabPoster(file: Blob, timeoutMs = 15000): Promise<Grab> {
   return new Promise((resolve) => {
@@ -67,12 +89,25 @@ export function grabPoster(file: Blob, timeoutMs = 15000): Promise<Grab> {
         out.width = v.videoWidth;
         out.height = v.videoHeight;
       }
-      const at = out.duration ? Math.min(1, out.duration * 0.1) : 0;
+      const d = out.duration ?? 0;
+      times = d ? [Math.min(1, d * 0.1), d * 0.25, d * 0.5] : [0];
+      seek();
+    };
+    let times: number[] = [];
+    let best: { c: HTMLCanvasElement; light: number } | null = null;
+    const seek = () => {
       try {
-        v.currentTime = at;
+        v.currentTime = times.shift() ?? 0;
       } catch {
-        finish();
+        save();
       }
+    };
+    const save = () => {
+      if (!best) return finish();
+      best.c.toBlob((b) => {
+        out.poster = b && b.size <= 2 * 1024 * 1024 ? b : null;
+        finish();
+      }, 'image/jpeg', 0.82);
     };
     v.onseeked = () => {
       if (!v.videoWidth || !v.videoHeight) return finish();
@@ -82,13 +117,14 @@ export function grabPoster(file: Blob, timeoutMs = 15000): Promise<Grab> {
       c.height = Math.max(1, Math.round(v.videoHeight * scale));
       try {
         c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height);
-        c.toBlob((b) => {
-          out.poster = b && b.size <= 2 * 1024 * 1024 ? b : null;
-          finish();
-        }, 'image/jpeg', 0.82);
       } catch {
-        finish();
+        return save();
       }
+      const light = lightness(c);
+      if (!best || light > best.light) best = { c, light };
+      // a frame that is not almost black is the poster; otherwise try the next time
+      if (light >= DARK || !times.length) return save();
+      seek();
     };
     v.src = url;
   });
@@ -178,7 +214,7 @@ export function VideosSection(_: SectionProps) {
   }
 
   return (
-    <div class="page">
+    <>
       <PageHeader title={t('Vídeos')} desc={t('Tus vídeos, para una pantalla de Vídeos o una tarjeta Vídeo de una pantalla Personalizada.')} scope="global" />
       <Callout kind="info">{t('MP4 (H.264) se reproduce en todas las teles. WebM y MOV funcionan en muchos navegadores, pero no en todos.')}</Callout>
       <div
@@ -292,7 +328,7 @@ export function VideosSection(_: SectionProps) {
           </ul>
         </Card>
       )}
-    </div>
+    </>
   );
 }
 
