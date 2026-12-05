@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.58.0] - 2026-12-05
 
 ### Added
 - Catalan (Català) in the admin, the screens, the family and member pages. A Catalan text that is still missing

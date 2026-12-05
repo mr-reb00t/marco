@@ -2520,7 +2520,7 @@
       "method": "GET",
       "path": "/api/admin/videos",
       "query": [],
-      "feature": null,
+      "feature": "videos",
       "callers": [
         "videos"
       ],
@@ -2545,7 +2545,7 @@
       "query": [
         "onConflict"
       ],
-      "feature": null,
+      "feature": "videos",
       "callers": [
         "uploadVideo"
       ],
@@ -2561,7 +2561,7 @@
       "method": "DELETE",
       "path": "/api/admin/videos/:name",
       "query": [],
-      "feature": null,
+      "feature": "videos",
       "callers": [
         "deleteVideo"
       ],
@@ -2574,7 +2574,7 @@
       "method": "POST",
       "path": "/api/admin/videos/:name/poster",
       "query": [],
-      "feature": null,
+      "feature": "videos",
       "callers": [
         "uploadVideoPoster"
       ],

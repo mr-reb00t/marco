@@ -13,7 +13,8 @@ const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf
 
 // kinds with no text to size: the spacer, the analog dial (it fills its box) and the declarative card (reserved,
 // refused by this version, drawn as "comes later")
-const NO_TEXT = new Set(['spacer', 'clock.analog', 'card']);
+// (a video card shows only its video)
+const NO_TEXT = new Set(['spacer', 'clock.analog', 'card', 'video']);
 
 // the demo layout that shows a kind with text (default: copies of it at a size with room, &shot=size:<kind>:<size>)
 const SHOT = {
