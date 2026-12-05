@@ -1,7 +1,7 @@
 // Default icon rules, shared by the server (server/core/defaults.js), the admin and the display
-// (web/shared/emoji.ts): keywords in English, Spanish, Portuguese, Dutch, Danish, Polish and German, matched against
-// event titles and descriptions. More specific categories come first. A plain module (not JSON) so it imports the same
-// way on Node, Vite and Workers.
+// (web/shared/emoji.ts): keywords in English, Spanish, Portuguese, Dutch, Danish, Polish, German and Catalan, matched
+// against event titles and descriptions. More specific categories come first. A plain module (not JSON) so it imports
+// the same way on Node, Vite and Workers.
 export default [
   {
     id: 'r_birthday', emoji: '🎂',
@@ -9,6 +9,7 @@ export default [
       'cumple', 'cumpleaños', 'birthday', 'bday', 'b-day', 'aniversário', 'aniversario', 'faz anos', 'verjaardag',
       'is jarig', 'jarige', 'fødselsdag', 'fødselar', 'fylder år', 'urodzin', 'imienin', 'osiemnastka',
       'geburtstag', 'namenstag',
+      'aniversari', 'fa anys',
     ],
   },
   {
@@ -17,6 +18,7 @@ export default [
       'check-out', 'checkout', 'check out', 'departure', 'salida huésped', 'saída', 'uitchecken', 'vertrek gast',
       'udtjekning', 'tjek ud', 'afrejse', 'wymeldowanie', 'wyjazd gości',
       'abreise', 'auschecken',
+      'sortida hoste', 'sortida dels hostes',
     ],
   },
   {
@@ -26,6 +28,7 @@ export default [
       'hóspede', 'huésped', 'vakantieverhuur', 'verhuurd', 'indtjekning', 'tjek ind', 'gæst', 'rezerwacja',
       'zameldowanie', 'wynajem',
       'anreise', 'einchecken', 'buchung', 'ferienwohnung', 'gast', 'gäste',
+      'hoste', 'pis turístic',
     ],
   },
   {
@@ -35,6 +38,7 @@ export default [
       'vlucht van', 'heenvlucht', 'terugvlucht', 'vliegveld', 'luchthaven', 'vliegen naar', 'schiphol', 'zaventem',
       'fly', 'flyet', 'flyrejse', 'flyver til', 'lufthavn', 'lotnisk', 'samolot', 'odlot', 'przylot', 'wylot',
       'flug', 'flughafen', 'abflug', 'hinflug', 'rückflug',
+      'aeroport', 'vol cap a', 'vol de tornada', "vol d'anada", 'el prat',
     ],
   },
   {
@@ -43,6 +47,7 @@ export default [
       'train', 'tren', 'comboio', 'railway', 'estación de tren', 'trein', 'intercity', 'tog', 'togrejse', 'banegård',
       'dsb', 'pociąg', 'dworzec', 'pkp',
       'zug', 'bahnhof', 'bahnfahrt', 'deutsche bahn',
+      'rodalies', 'estació de tren', 'fgc', 'renfe',
     ],
   },
   {
@@ -60,6 +65,7 @@ export default [
       'arzt', 'arzttermin', 'zahnarzt', 'zahnreinigung', 'kinderarzt', 'hausarzt', 'augenarzt', 'frauenarzt',
       'hautarzt', 'praxis', 'krankenhaus', 'physiotherap', 'ergotherap', 'logopäd', 'kieferorthop', 'impfung',
       'vorsorge', 'untersuchung', 'hebamme',
+      'metge', 'pediatre', 'psicòleg', 'infermer',
     ],
   },
   {
@@ -69,6 +75,7 @@ export default [
       'medicação', 'apotheek', 'medicijnen', 'medicatie', 'apotek', 'medicin', 'apteka', 'apteki', 'recepta', 'recepty',
       'leki', 'lekarstw',
       'apotheke', 'rezept', 'medikament',
+      'medicació',
     ],
   },
   {
@@ -81,6 +88,7 @@ export default [
       'żłobek', 'żłobka', 'wywiadówka', 'zebranie z rodzicami', 'wycieczka szkolna', 'świetlica',
       'schule', 'schulausflug', 'kita', 'krippe', 'hort', 'tagesmutter', 'elternabend', 'elterngespräch',
       'elternsprechtag', 'klassenfahrt', 'einschulung', 'wandertag',
+      'col·legi', "llar d'infants", 'institut', 'reunió de pares', 'colònies', 'excursió',
     ],
   },
   {
@@ -90,6 +98,7 @@ export default [
       'proefwerk', 'tentamen', 'overhoring', 'huiswerk', 'spreekbeurt', 'werkstuk', 'eksamen', 'lektie',
       'terminsprøve', 'egzamin', 'sprawdzian', 'kartkówka', 'klasówka', 'matura', 'zadanie domowe',
       'prüfung', 'klassenarbeit', 'klausur', 'hausaufgabe', 'referat', 'abitur',
+      'deures', 'selectivitat',
     ],
   },
   {
@@ -98,6 +107,7 @@ export default [
       'swim', 'swimming', 'natación', 'natação', 'piscina', 'pool', 'zwemmen', 'zwemles', 'zwembad', 'zwemdiploma',
       'svømning', 'svømme', 'badeland', 'basen', 'pływani', 'pływalni',
       'schwimm', 'hallenbad', 'freibad', 'seepferdchen',
+      'natació', 'nedar',
     ],
   },
   {
@@ -114,6 +124,7 @@ export default [
       'w-f',
       'fußball', 'turnier', 'joggen', 'tanzen', 'tanzkurs', 'reitstunde', 'radtour', 'wandern', 'turnhalle',
       'leichtathletik', 'volleyball',
+      'bàsquet', 'entrenament', 'partit de', 'gimnàs', 'córrer', 'handbol', 'ioga',
     ],
   },
   {
@@ -122,6 +133,7 @@ export default [
       'haircut', 'hairdresser', 'barber', 'salon', 'peluquería', 'peluqueria', 'cabeleireiro', 'barbería',
       'barbearia', 'kapper', 'kapsalon', 'barbier', 'haar knippen', 'frisør', 'hårklip', 'fryzjer', 'strzyżenie',
       'friseur', 'frisör', 'haare schneiden',
+      'perruqueria', 'cabells',
     ],
   },
   {
@@ -130,6 +142,7 @@ export default [
       'coffee', 'café', 'brunch', 'breakfast', 'desayuno', 'pequeno-almoço', 'merienda', 'lanche', 'koffie',
       'ontbijt', 'high tea', 'kaffe', 'morgenmad', 'kawa', 'kawę', 'kawiarni', 'śniadanie',
       'frühstück', 'kaffee',
+      'esmorzar', 'berenar',
     ],
   },
   {
@@ -139,6 +152,7 @@ export default [
       'bbq', 'barbecue', 'barbacoa', 'churrasco', 'diner', 'etentje', 'uit eten', 'eten', 'avondeten', 'aftensmad',
       'frokost', 'fællesspisning', 'middagsselskab', 'spise ude', 'grill', 'kolacj', 'obiad', 'restauracj',
       'abendessen', 'mittagessen', 'essen gehen', 'zum essen',
+      'sopar', 'anar a dinar', 'dinar familiar', 'calçotada',
     ],
   },
   {
@@ -147,6 +161,7 @@ export default [
       'drinks', 'beers', 'pub', 'bar', 'cañas', 'copas', 'happy hour', 'borrel', 'biertje', 'drankje', 'kroeg', 'øl',
       'fredagsbar', 'vinsmagning', 'ølsmagning', 'piwo', 'na piwo', 'drinki',
       'bier', 'kneipe', 'biergarten', 'weinprobe', 'stammtisch',
+      'cervesa', 'copes', 'vermut',
     ],
   },
   {
@@ -159,6 +174,7 @@ export default [
       'konfirmation', 'legeaftale', 'fastelavn', 'imprez', 'przyjęcie', 'chrzest', 'chrzciny', 'komunia', 'nocowanie',
       'weihnachtsfeier', 'abschiedsfeier', 'taufe', 'kommunion', 'firmung', 'jugendweihe', 'jubiläum', 'einweihung',
       'klassentreffen', 'abiball',
+      'celebració', 'bateig', 'comunió', 'revetlla',
     ],
   },
   {
@@ -172,6 +188,7 @@ export default [
       'prezentacj', 'konferencj', 'narada',
       'besprechung', 'telefonat', 'vorstellungsgespräch', 'konferenz', 'präsentation', 'sitzung',
       'mitarbeitergespräch', 'videocall',
+      'reunió', 'trucada', 'presentació',
     ],
   },
   {
@@ -183,6 +200,7 @@ export default [
       'dyżur',
       'zur arbeit', 'auf arbeit', 'arbeitstag', 'homeoffice', 'home office', 'büro', 'frühschicht', 'spätschicht',
       'nachtschicht', 'frühdienst', 'spätdienst', 'bereitschaft',
+      'feina', 'torn de nit', 'torn de matí', 'torn de tarda',
     ],
   },
   {
@@ -191,6 +209,7 @@ export default [
       'festivo', 'feriado', 'public holiday', 'bank holiday', 'national holiday', 'feestdag', 'helligdag', 'święto',
       'dzień wolny',
       'feiertag', 'brückentag',
+      'festiu',
     ],
   },
   {
@@ -202,6 +221,7 @@ export default [
       'sommerhus', 'weekendtur', 'stranden', 'strandtur', 'wakacje', 'urlop', 'wyjazd', 'wycieczk', 'plaża', 'plaży',
       'nad morze', 'kemping', 'biwak',
       'urlaub', 'reise nach', 'ausflug', 'strand', 'zelten',
+      'vacances', 'viatge', 'platja',
     ],
   },
   {
@@ -210,6 +230,7 @@ export default [
       'boda', 'wedding', 'casamento', 'engagement', 'pedida', 'noivado', 'bruiloft', 'trouwerij', 'trouwdag',
       'huwelijk', 'verloving', 'bryllup', 'forlovelse', 'polterabend', 'ślub', 'ślubu', 'wesel', 'zaręczyny',
       'hochzeit', 'verlobung', 'standesamt', 'junggesellenabschied',
+      'casament', 'noces',
     ],
   },
   {
@@ -219,6 +240,7 @@ export default [
       'boodschappen', 'winkelen', 'supermarkt', 'weekmarkt', 'indkøb', 'handle ind', 'supermarked', 'loppemarked',
       'julemarked', 'zakupy', 'zakupów', 'sklep', 'targ',
       'einkauf', 'markt', 'shoppen',
+      'compres', 'mercat',
     ],
   },
   {
@@ -228,6 +250,7 @@ export default [
       'pakket', 'pakken', 'pakkeshop', 'pakkeboks', 'hent pakke', 'hente pakke', 'hjemlevering', 'leveres', 'paczk',
       'paczkomat', 'kurier', 'dostawa',
       'paket', 'lieferung', 'packstation',
+      'paquet', 'lliurament', 'missatger',
     ],
   },
   {
@@ -240,6 +263,7 @@ export default [
       'mechanik', 'warsztat', 'przegląd auta', 'wymiana opon', 'opony', 'myjnia',
       'auto', 'werkstatt', 'tüv', 'reifenwechsel', 'winterreifen', 'sommerreifen', 'ölwechsel', 'inspektion',
       'waschanlage', 'autowäsche',
+      'cotxe', 'mecànic', 'pneumàtics',
     ],
   },
   {
@@ -251,6 +275,7 @@ export default [
       'cv-ketel', 'vvs', 'elektriker', 'reparation', 'håndværker', 'tekniker', 'montør', 'vedligehold', 'hydraulik',
       'elektryk', 'napraw', 'serwis', 'instalator', 'fachowiec',
       'handwerker', 'klempner', 'reparatur', 'techniker', 'wartung', 'heizung', 'schornsteinfeger',
+      'lampista', 'reparació', 'manteniment', 'tècnic', 'caldera',
     ],
   },
   {
@@ -260,6 +285,7 @@ export default [
       'schoonmaak', 'schoonmaken', 'poetshulp', 'strijken', 'glazenwasser', 'rengøring', 'vasketøj', 'tøjvask',
       'støvsug', 'sprząt', 'pranie', 'odkurzani', 'mycie okien',
       'putzen', 'putzfrau', 'putzhilfe', 'hausputz', 'frühjahrsputz', 'reinigung', 'wäsche', 'bügeln', 'staubsaugen',
+      'neteja', 'rentadora', 'bugada', 'planxar',
     ],
   },
   {
@@ -270,6 +296,7 @@ export default [
       'odpady', 'wywóz', 'segregacj', 'makulatur',
       'müll', 'müllabfuhr', 'restmüll', 'sperrmüll', 'gelber sack', 'tonne', 'abfall', 'altpapier', 'altglas',
       'wertstoffhof',
+      'escombraries', 'reciclatge', 'deixalleria', 'contenidor',
     ],
   },
   {
@@ -280,6 +307,7 @@ export default [
       'kolonihave', 'græsslåning', 'slå græs', 'hækklipning', 'planter', 'ogród', 'ogrodu', 'ogrodzie', 'działk',
       'koszenie', 'trawnik', 'kwiaty', 'podlać',
       'garten', 'rasen mähen', 'rasenmähen', 'hecke schneiden', 'pflanzen',
+      'jardí', "l'hort", 'plantes', 'gespa', 'regar',
     ],
   },
   {
@@ -291,6 +319,7 @@ export default [
       'betal', 'husleje', 'faktura', 'forsikring', 'årsopgørelse', 'rachun', 'płatność', 'zapłacić', 'czynsz', 'kredyt',
       'raty', 'podatek', 'ubezpieczeni', 'opłata', 'przelew',
       'rechnung', 'zahlung', 'miete', 'überweisung', 'steuer', 'versicherung', 'kredit', 'nebenkosten', 'lastschrift',
+      'pagament', 'lloguer', 'assegurança', 'rebut',
     ],
   },
   {
@@ -300,6 +329,7 @@ export default [
       'renovação', 'verloopt', 'vervalt', 'vervaldatum', 'verlengen', 'inleveren', 'uiterste datum', 'frist',
       'udløber', 'forny', 'termin płatności', 'ostateczny termin', 'wygasa', 'ostatni dzień', 'odnowienie',
       'fällig', 'abgabe', 'läuft ab', 'verlängern', 'kündigen',
+      'termini', 'venciment', 'renovació', 'data límit',
     ],
   },
   {
@@ -309,6 +339,7 @@ export default [
       'puppy', 'cachorro', 'dierenarts', 'hond', 'kat', 'poes', 'trimmen', 'dyrlæge', 'dyreklinik', 'hund', 'hunden',
       'hvalp', 'weteryn', 'z psem', 'kota', 'kotem',
       'tierarzt', 'katze', 'gassi', 'welpe',
+      'veterinari', 'gos', 'gat', 'gossos', 'cadell',
     ],
   },
   {
@@ -321,6 +352,7 @@ export default [
       'lekcja muzyki', 'chór', 'chóru',
       'klavier', 'geige', 'musikunterricht', 'chorprobe', 'bandprobe', 'schlagzeug', 'gesangsunterricht', 'orchester',
       'flöte',
+      'violí', 'classe de música', 'assaig', 'coral',
     ],
   },
   {
@@ -330,6 +362,7 @@ export default [
       'espectáculo', 'espetáculo', 'bioscoop', 'toneel', 'voorstelling', 'musical', 'schouwburg', 'biograf', 'bio',
       'teater', 'teatret', 'forestilling', 'kino', 'kinie', 'teatr', 'spektakl', 'przedstawienie', 'seans',
       'vorstellung', 'aufführung', 'schauspiel', 'kinoabend', 'filmabend',
+      'pel·lícula', 'teatre', 'espectacle',
     ],
   },
   {
@@ -337,6 +370,7 @@ export default [
     match: [
       'concierto', 'concert', 'concerto', 'festival', 'gig', 'live music', 'optreden', 'koncert', 'festiwal',
       'konzert', 'auftritt',
+      'actuació',
     ],
   },
   {
@@ -345,6 +379,7 @@ export default [
       'babysitter', 'babysitting', 'nanny', 'niñera', 'canguro', 'ama', 'baby-sitter', 'oppas', 'barnepige',
       'babysitning', 'niania', 'opiekunka', 'opieka nad dziećmi',
       'kinderbetreuung', 'babysitten',
+      'cangur', 'mainadera',
     ],
   },
 ];

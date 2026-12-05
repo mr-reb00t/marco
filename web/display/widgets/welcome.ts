@@ -76,6 +76,16 @@ const TEXT: Record<Lang, Record<string, string>> = {
     local: 'Ersetze auf einem anderen Gerät „localhost“ durch die Adresse dieses Computers.',
     scan: 'Zum Einrichten scannen',
   },
+  ca: {
+    hello: 'Benvinguda',
+    ready: "Aquesta pantalla ja està a punt. Acaba la configuració des del mòbil o l'ordinador:",
+    s1: "Escaneja el codi o obre l'adreça",
+    s2: 'Crea la contrasenya del panell i tria els teus calendaris',
+    s3: 'Aquesta pantalla s\'actualitza sola',
+    code: "Et demana un codi de configuració? És al registre del servidor.",
+    local: "En un altre dispositiu, canvia «localhost» per l'adreça d'aquest ordinador.",
+    scan: 'Escaneja per configurar',
+  },
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);

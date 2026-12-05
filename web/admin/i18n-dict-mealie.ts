@@ -1,8 +1,8 @@
 // Mealie (#50): the Mealie card in Menús, its errors and its search entry. Admin text keyed by the Spanish string t()
-// takes. Each row is [es, en, pt, nl, da, pl, de]. ROWS_MEALIE feeds EN and PT (i18n-dict.ts); NL_MEALIE, DA_MEALIE,
-// PL_MEALIE and DE_MEALIE are spread into NL, DA, PL and DE. "Mealie" and "iCal" stay as they are.
-const ROWS: [string, string, string, string, string, string, string][] = [
-  ['Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie'],
+// takes. Each row is [es, en, pt, nl, da, pl, de, ca]. ROWS_MEALIE feeds EN and PT (i18n-dict.ts); NL_MEALIE, DA_MEALIE,
+// PL_MEALIE, DE_MEALIE and CA_MEALIE are spread into NL, DA, PL, DE and CA. "Mealie" and "iCal" stay as they are.
+const ROWS: [string, string, string, string, string, string, string, string][] = [
+  ['Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie', 'Mealie'],
   [
     'Usa el plan de comidas de Mealie. Cada comida que tenga Mealie sustituye a la de Marco; el plan de Marco rellena el resto.',
     "Use the meal plan from Mealie. Each meal Mealie has replaces Marco's, and Marco's own plan fills the rest.",
@@ -11,8 +11,9 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Brug madplanen fra Mealie. Hvert måltid, Mealie har, erstatter Marcos, og Marcos egen plan udfylder resten.',
     'Używaj planu posiłków z Mealie. Każdy posiłek z Mealie zastępuje ten z Marco, a własny plan Marco uzupełnia resztę.',
     'Nutze den Essensplan aus Mealie. Jede Mahlzeit aus Mealie ersetzt die von Marco, Marcos eigener Plan füllt den Rest.',
+    "Fes servir el pla d'àpats de Mealie. Cada àpat que tingui Mealie substitueix el de Marco; el pla de Marco omple la resta.",
   ],
-  ['Dirección de Mealie', 'Mealie address', 'Endereço do Mealie', 'Adres van Mealie', 'Mealie-adresse', 'Adres Mealie', 'Mealie-Adresse'],
+  ['Dirección de Mealie', 'Mealie address', 'Endereço do Mealie', 'Adres van Mealie', 'Mealie-adresse', 'Adres Mealie', 'Mealie-Adresse', 'Adreça de Mealie'],
   [
     'Dirección local, p. ej. http://mealie.local:9925',
     'Local address, e.g. http://mealie.local:9925',
@@ -21,8 +22,9 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Lokal adresse, f.eks. http://mealie.local:9925',
     'Adres lokalny, np. http://mealie.local:9925',
     'Lokale Adresse, z. B. http://mealie.local:9925',
+    'Adreça local, p. ex. http://mealie.local:9925',
   ],
-  ['Token de API', 'API token', 'Token de API', 'API-token', 'API-token', 'Token API', 'API-Token'],
+  ['Token de API', 'API token', 'Token de API', 'API-token', 'API-token', 'Token API', 'API-Token', "Token d'API"],
   [
     'Crea un token en Mealie: tu perfil > Tokens de API.',
     'Create a token in Mealie: your profile > API Tokens.',
@@ -31,10 +33,11 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Opret et token i Mealie: din profil > API-tokens.',
     'Utwórz token w Mealie: twój profil > Tokeny API.',
     'Erstelle ein Token in Mealie: dein Profil > API-Tokens.',
+    "Crea un token a Mealie: el teu perfil > Tokens d'API.",
   ],
-  ['Pega aquí tu token', 'Paste your token here', 'Cola aqui o teu token', 'Plak hier je token', 'Indsæt dit token her', 'Wklej tutaj swój token', 'Füge dein Token hier ein'],
-  ['Token quitado', 'Token removed', 'Token removido', 'Token verwijderd', 'Token fjernet', 'Token usunięty', 'Token entfernt'],
-  ['No se pudo guardar el token.', 'Could not save the token.', 'Não foi possível guardar o token.', 'Het token kon niet worden opgeslagen.', 'Tokenet kunne ikke gemmes.', 'Nie udało się zapisać tokenu.', 'Das Token konnte nicht gespeichert werden.'],
+  ['Pega aquí tu token', 'Paste your token here', 'Cola aqui o teu token', 'Plak hier je token', 'Indsæt dit token her', 'Wklej tutaj swój token', 'Füge dein Token hier ein', 'Enganxa aquí el teu token'],
+  ['Token quitado', 'Token removed', 'Token removido', 'Token verwijderd', 'Token fjernet', 'Token usunięty', 'Token entfernt', 'Token tret'],
+  ['No se pudo guardar el token.', 'Could not save the token.', 'Não foi possível guardar o token.', 'Het token kon niet worden opgeslagen.', 'Tokenet kunne ikke gemmes.', 'Nie udało się zapisać tokenu.', 'Das Token konnte nicht gespeichert werden.', "No s'ha pogut desar el token."],
   [
     'El token se guardó para otra dirección. Guárdalo otra vez para esta.',
     'The token was saved for another address. Save it again for this one.',
@@ -43,6 +46,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Tokenet blev gemt til en anden adresse. Gem det igen til denne.',
     'Token zapisano dla innego adresu. Zapisz go ponownie dla tego.',
     'Das Token wurde für eine andere Adresse gespeichert. Speichere es für diese noch einmal.',
+    "El token es va desar per a una altra adreça. Torna'l a desar per a aquesta.",
   ],
   [
     'Conectado a Mealie {v}. Comidas en las próximas dos semanas: {n}',
@@ -52,11 +56,12 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Forbundet til Mealie {v}. Måltider de næste to uger: {n}',
     'Połączono z Mealie {v}. Posiłki w najbliższych dwóch tygodniach: {n}',
     'Mit Mealie {v} verbunden. Mahlzeiten in den nächsten zwei Wochen: {n}',
+    'Connectat a Mealie {v}. Àpats a les properes dues setmanes: {n}',
   ],
-  ['Escribe primero la dirección de Mealie', 'Enter the Mealie address first', 'Escreve primeiro o endereço do Mealie', 'Vul eerst het adres van Mealie in', 'Skriv først Mealie-adressen', 'Najpierw wpisz adres Mealie', 'Gib zuerst die Mealie-Adresse ein'],
-  ['Falta el token de API', 'The API token is missing', 'Falta o token de API', 'Het API-token ontbreekt', 'API-tokenet mangler', 'Brakuje tokenu API', 'Das API-Token fehlt'],
-  ['Mealie no acepta el token', 'Mealie does not accept the token', 'O Mealie não aceita o token', 'Mealie accepteert het token niet', 'Mealie accepterer ikke tokenet', 'Mealie nie akceptuje tokenu', 'Mealie akzeptiert das Token nicht'],
-  ['Hace falta Mealie 2.0 o posterior', 'Needs Mealie 2.0 or newer', 'É preciso o Mealie 2.0 ou mais recente', 'Mealie 2.0 of nieuwer is nodig', 'Kræver Mealie 2.0 eller nyere', 'Wymaga Mealie 2.0 lub nowszego', 'Benötigt Mealie 2.0 oder neuer'],
+  ['Escribe primero la dirección de Mealie', 'Enter the Mealie address first', 'Escreve primeiro o endereço do Mealie', 'Vul eerst het adres van Mealie in', 'Skriv først Mealie-adressen', 'Najpierw wpisz adres Mealie', 'Gib zuerst die Mealie-Adresse ein', "Escriu primer l'adreça de Mealie"],
+  ['Falta el token de API', 'The API token is missing', 'Falta o token de API', 'Het API-token ontbreekt', 'API-tokenet mangler', 'Brakuje tokenu API', 'Das API-Token fehlt', "Falta el token d'API"],
+  ['Mealie no acepta el token', 'Mealie does not accept the token', 'O Mealie não aceita o token', 'Mealie accepteert het token niet', 'Mealie accepterer ikke tokenet', 'Mealie nie akceptuje tokenu', 'Mealie akzeptiert das Token nicht', 'Mealie no accepta el token'],
+  ['Hace falta Mealie 2.0 o posterior', 'Needs Mealie 2.0 or newer', 'É preciso o Mealie 2.0 ou mais recente', 'Mealie 2.0 of nieuwer is nodig', 'Kræver Mealie 2.0 eller nyere', 'Wymaga Mealie 2.0 lub nowszego', 'Benötigt Mealie 2.0 oder neuer', 'Cal Mealie 2.0 o posterior'],
   [
     'Mealie redirige a otra dirección: usa la dirección final (por ejemplo, con https://)',
     'Mealie redirects to another address: use the final address (for example with https://)',
@@ -65,6 +70,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Mealie omdirigerer til en anden adresse: brug den endelige adresse (for eksempel med https://)',
     'Mealie przekierowuje na inny adres: użyj adresu docelowego (na przykład z https://)',
     'Mealie leitet auf eine andere Adresse um: Verwende die endgültige Adresse (zum Beispiel mit https://)',
+    "Mealie redirigeix a una altra adreça: fes servir l'adreça final (per exemple, amb https://)",
   ],
   [
     'Mealie respondió algo inesperado. Revisa la dirección.',
@@ -74,10 +80,11 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Mealie svarede noget uventet. Tjek adressen.',
     'Mealie odpowiedziało czymś nieoczekiwanym. Sprawdź adres.',
     'Mealie hat etwas Unerwartetes geantwortet. Prüfe die Adresse.',
+    "Mealie ha respost una cosa inesperada. Revisa l'adreça.",
   ],
-  ['No se pudo conectar con Mealie', 'Could not connect to Mealie', 'Não foi possível ligar ao Mealie', 'Kan geen verbinding maken met Mealie', 'Kunne ikke forbinde til Mealie', 'Nie udało się połączyć z Mealie', 'Keine Verbindung zu Mealie möglich'],
-  ['Comidas de Mealie actualizadas', 'Meals from Mealie refreshed', 'Refeições do Mealie atualizadas', 'Maaltijden van Mealie bijgewerkt', 'Måltider fra Mealie opdateret', 'Posiłki z Mealie odświeżone', 'Mahlzeiten aus Mealie aktualisiert'],
-  ['Mostrar la foto de la cena', "Show the dinner's photo", 'Mostrar a foto do jantar', 'Foto van het avondeten tonen', 'Vis billedet af aftensmaden', 'Pokazuj zdjęcie kolacji', 'Foto des Abendessens zeigen'],
+  ['No se pudo conectar con Mealie', 'Could not connect to Mealie', 'Não foi possível ligar ao Mealie', 'Kan geen verbinding maken met Mealie', 'Kunne ikke forbinde til Mealie', 'Nie udało się połączyć z Mealie', 'Keine Verbindung zu Mealie möglich', "No s'ha pogut connectar amb Mealie"],
+  ['Comidas de Mealie actualizadas', 'Meals from Mealie refreshed', 'Refeições do Mealie atualizadas', 'Maaltijden van Mealie bijgewerkt', 'Måltider fra Mealie opdateret', 'Posiłki z Mealie odświeżone', 'Mahlzeiten aus Mealie aktualisiert', 'Àpats de Mealie actualitzats'],
+  ['Mostrar la foto de la cena', "Show the dinner's photo", 'Mostrar a foto do jantar', 'Foto van het avondeten tonen', 'Vis billedet af aftensmaden', 'Pokazuj zdjęcie kolacji', 'Foto des Abendessens zeigen', 'Mostra la foto del sopar'],
   [
     'Cuando la receta de la cena tiene foto, se ve junto a las comidas de hoy.',
     "When the dinner's recipe has a photo, it shows next to today's meals.",
@@ -86,6 +93,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Når opskriften til aftensmaden har et billede, vises det ved dagens måltider.',
     'Gdy przepis na kolację ma zdjęcie, widać je przy dzisiejszych posiłkach.',
     'Hat das Rezept des Abendessens ein Foto, erscheint es bei den heutigen Mahlzeiten.',
+    "Quan la recepta del sopar té foto, es veu al costat dels àpats d'avui.",
   ],
   [
     'La última lectura falló: {error}. Se siguen mostrando las comidas de antes.',
@@ -95,8 +103,9 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Den seneste hentning mislykkedes: {error}. De måltider, der blev hentet før, vises stadig.',
     'Ostatni odczyt się nie udał: {error}. Nadal widać wcześniej pobrane posiłki.',
     'Das letzte Abrufen ist fehlgeschlagen: {error}. Die vorher abgerufenen Mahlzeiten bleiben sichtbar.',
+    "L'última lectura ha fallat: {error}. Es continuen mostrant els àpats d'abans.",
   ],
-  ['Última lectura: {time}. Comidas: {n}', 'Last read: {time}. Meals: {n}', 'Última leitura: {time}. Refeições: {n}', 'Laatst opgehaald: {time}. Maaltijden: {n}', 'Senest hentet: {time}. Måltider: {n}', 'Ostatni odczyt: {time}. Posiłki: {n}', 'Zuletzt abgerufen: {time}. Mahlzeiten: {n}'],
+  ['Última lectura: {time}. Comidas: {n}', 'Last read: {time}. Meals: {n}', 'Última leitura: {time}. Refeições: {n}', 'Laatst opgehaald: {time}. Maaltijden: {n}', 'Senest hentet: {time}. Måltider: {n}', 'Ostatni odczyt: {time}. Posiłki: {n}', 'Zuletzt abgerufen: {time}. Mahlzeiten: {n}', 'Última lectura: {time}. Àpats: {n}'],
   [
     'Mealie también da el plan como calendario iCal: si prefieres verlo en el calendario, añádelo en Calendarios.',
     'Mealie also offers the meal plan as an iCal calendar: if you would rather see it in the calendar, add it in Calendars.',
@@ -105,6 +114,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Mealie tilbyder også planen som iCal-kalender: hvis du hellere vil se den i kalenderen, så tilføj den under Kalendere.',
     'Mealie udostępnia plan także jako kalendarz iCal: jeśli wolisz widzieć go w kalendarzu, dodaj go w Kalendarzach.',
     'Mealie bietet den Plan auch als iCal-Kalender: Wenn du ihn lieber im Kalender siehst, füge ihn unter Kalender hinzu.',
+    "Mealie també dona el pla com a calendari iCal: si prefereixes veure'l al calendari, afegeix-lo a Calendaris.",
   ],
 ];
 
@@ -113,3 +123,4 @@ export const NL_MEALIE: Record<string, string> = Object.fromEntries(ROWS.map((r)
 export const DA_MEALIE: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[4]]));
 export const PL_MEALIE: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[5]]));
 export const DE_MEALIE: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[6]]));
+export const CA_MEALIE: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[7]]));

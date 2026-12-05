@@ -12,7 +12,7 @@ Un *marco* de fotos que también enmarca el día de tu familia.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node.js ≥ 20](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md#docker)
-[![Languages](https://img.shields.io/badge/i18n-English%20%C2%B7%20Espa%C3%B1ol%20%C2%B7%20Portugu%C3%AAs%20%C2%B7%20Nederlands%20%C2%B7%20Dansk%20%C2%B7%20Polski%20%C2%B7%20Deutsch-orange)](#idiomas)
+[![Languages](https://img.shields.io/badge/i18n-English%20%C2%B7%20Espa%C3%B1ol%20%C2%B7%20Portugu%C3%AAs%20%C2%B7%20Nederlands%20%C2%B7%20Dansk%20%C2%B7%20Polski%20%C2%B7%20Deutsch%20%C2%B7%20Catal%C3%A0-orange)](#idiomas)
 
 [English](README.md) · **Español**
 
@@ -138,7 +138,7 @@ La documentación detallada está en inglés.
 
 ## Idiomas
 
-Marco habla español, inglés, portugués, neerlandés, danés, polaco y alemán. Si eres hablante nativo, tus correcciones
+Marco habla español, inglés, portugués, neerlandés, danés, polaco, alemán y catalán. Si eres hablante nativo, tus correcciones
 son bienvenidas: mira [Adding a language](CONTRIBUTING.md#adding-a-language).
 
 ## Contribuir

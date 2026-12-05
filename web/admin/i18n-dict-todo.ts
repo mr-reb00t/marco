@@ -1,8 +1,8 @@
 // Microsoft To Do and Google Tasks lists on the Tareas page (#15) and their activity entries. Admin text keyed by the Spanish string t()
-// takes. Each row is [es, en, pt, nl, da, de]. ROWS_TODO feeds EN and PT (i18n-dict.ts); NL_TODO and DA_TODO are spread
+// takes. Each row is [es, en, pt, nl, da, de, ca]. ROWS_TODO feeds EN and PT (i18n-dict.ts); NL_TODO and DA_TODO are spread
 // into NL and DA. Microsoft names the app "Microsoft To Do" in every language.
-const ROWS: [string, string, string, string, string, string][] = [
-  ['Listas de Microsoft To Do', 'Microsoft To Do lists', 'Listas do Microsoft To Do', 'Microsoft To Do-lijsten', 'Microsoft To Do-lister', 'Microsoft-To-Do-Listen'],
+const ROWS: [string, string, string, string, string, string, string][] = [
+  ['Listas de Microsoft To Do', 'Microsoft To Do lists', 'Listas do Microsoft To Do', 'Microsoft To Do-lijsten', 'Microsoft To Do-lister', 'Microsoft-To-Do-Listen', 'Llistes de Microsoft To Do'],
   [
     'Las tareas pendientes de las listas que elijas salen junto a las de aquí, con su fecha y una estrella si son importantes. Se actualizan cada 5 minutos.',
     'The open tasks of the lists you pick show next to the ones here, with their due date and a star when they are important. They update every 5 minutes.',
@@ -10,9 +10,10 @@ const ROWS: [string, string, string, string, string, string][] = [
     'De open taken van de lijsten die je kiest staan naast die van hier, met hun datum en een ster als ze belangrijk zijn. Ze worden elke 5 minuten bijgewerkt.',
     'De åbne opgaver fra de lister, du vælger, vises sammen med dem her, med deres dato og en stjerne, hvis de er vigtige. De opdateres hvert 5. minut.',
     'Die offenen Aufgaben der Listen, die du auswählst, erscheinen neben denen von hier, mit Fälligkeitsdatum und einem Stern, wenn sie wichtig sind. Sie werden alle 5 Minuten aktualisiert.',
+    "Les tasques pendents de les llistes que triïs surten al costat de les d'aquí, amb la data i una estrella si són importants. S'actualitzen cada 5 minuts.",
   ],
-  ['Ninguna cuenta de Microsoft vinculada', 'No Microsoft account linked', 'Nenhuma conta Microsoft associada', 'Geen Microsoft-account gekoppeld', 'Ingen Microsoft-konto tilknyttet', 'Kein Microsoft-Konto verknüpft'],
-  ['Vincula tu cuenta de Microsoft en', 'Link your Microsoft account in', 'Associa a tua conta Microsoft em', 'Koppel je Microsoft-account bij', 'Tilknyt din Microsoft-konto under', 'Verknüpfe dein Microsoft-Konto unter'],
+  ['Ninguna cuenta de Microsoft vinculada', 'No Microsoft account linked', 'Nenhuma conta Microsoft associada', 'Geen Microsoft-account gekoppeld', 'Ingen Microsoft-konto tilknyttet', 'Kein Microsoft-Konto verknüpft', 'Cap compte de Microsoft vinculat'],
+  ['Vincula tu cuenta de Microsoft en', 'Link your Microsoft account in', 'Associa a tua conta Microsoft em', 'Koppel je Microsoft-account bij', 'Tilknyt din Microsoft-konto under', 'Verknüpfe dein Microsoft-Konto unter', 'Vincula el teu compte de Microsoft a'],
   [
     'Vuelve a vincular la cuenta para ver tus listas de To Do.',
     'Reconnect to see your To Do lists.',
@@ -20,8 +21,9 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Koppel het account opnieuw om je To Do-lijsten te zien.',
     'Tilknyt kontoen igen for at se dine To Do-lister.',
     'Verknüpfe das Konto erneut, um deine To-Do-Listen zu sehen.',
+    'Torna a vincular el compte per veure les teves llistes de To Do.',
   ],
-  ['Volver a vincular', 'Reconnect', 'Voltar a associar', 'Opnieuw koppelen', 'Tilknyt igen', 'Erneut verknüpfen'],
+  ['Volver a vincular', 'Reconnect', 'Voltar a associar', 'Opnieuw koppelen', 'Tilknyt igen', 'Erneut verknüpfen', 'Torna a vincular'],
   [
     'No se pudieron leer las listas de To Do. Inténtalo más tarde.',
     'Could not read the To Do lists. Try again later.',
@@ -29,21 +31,22 @@ const ROWS: [string, string, string, string, string, string][] = [
     'De To Do-lijsten konden niet worden gelezen. Probeer het later opnieuw.',
     'To Do-listerne kunne ikke læses. Prøv igen senere.',
     'Die To-Do-Listen konnten nicht gelesen werden. Versuche es später noch einmal.',
+    "No s'han pogut llegir les llistes de To Do. Torna-ho a provar més tard.",
   ],
-  ['Esta cuenta no tiene listas de To Do.', 'This account has no To Do lists.', 'Esta conta não tem listas do To Do.', 'Dit account heeft geen To Do-lijsten.', 'Denne konto har ingen To Do-lister.', 'Dieses Konto hat keine To-Do-Listen.'],
-  ['Compartida', 'Shared', 'Partilhada', 'Gedeeld', 'Delt', 'Geteilt'],
+  ['Esta cuenta no tiene listas de To Do.', 'This account has no To Do lists.', 'Esta conta não tem listas do To Do.', 'Dit account heeft geen To Do-lijsten.', 'Denne konto har ingen To Do-lister.', 'Dieses Konto hat keine To-Do-Listen.', 'Aquest compte no té llistes de To Do.'],
+  ['Compartida', 'Shared', 'Partilhada', 'Gedeeld', 'Delt', 'Geteilt', 'Compartida'],
   // Google Tasks lists on the same page (self-hosted with a Google app)
-  ['Listas de Google Tasks', 'Google Tasks lists', 'Listas do Google Tasks', 'Google Tasks-lijsten', 'Google Tasks-lister', 'Google-Tasks-Listen'],
-  ['Las tareas pendientes de las listas que elijas salen junto a las de aquí, con su fecha. Se actualizan cada 5 minutos.', 'The open tasks of the lists you pick show next to the ones here, with their due date. They update every 5 minutes.', 'As tarefas pendentes das listas que escolheres aparecem junto às daqui, com a data. Atualizam-se a cada 5 minutos.', 'De open taken van de lijsten die je kiest staan naast die van hier, met hun datum. Ze worden elke 5 minuten bijgewerkt.', 'De åbne opgaver fra de lister, du vælger, vises sammen med dem her, med deres dato. De opdateres hvert 5. minut.', 'Die offenen Aufgaben der Listen, die du auswählst, erscheinen neben denen von hier, mit Fälligkeitsdatum. Sie werden alle 5 Minuten aktualisiert.'],
-  ['Ninguna cuenta de Google vinculada.', 'No Google account linked.', 'Nenhuma conta Google associada.', 'Geen Google-account gekoppeld.', 'Ingen Google-konto tilknyttet.', 'Kein Google-Konto verknüpft.'],
-  ['Da permiso a Marco para ver las listas de Google Tasks de esta cuenta.', 'Let Marco see the Google Tasks lists of this account.', 'Dá permissão ao Marco para ver as listas do Google Tasks desta conta.', 'Geef Marco toegang tot de Google Tasks-lijsten van dit account.', 'Giv Marco adgang til denne kontos Google Tasks-lister.', 'Erlaube Marco, die Google-Tasks-Listen dieses Kontos zu sehen.'],
-  ['No se pudieron leer las listas de Google Tasks. Inténtalo más tarde.', 'Could not read the Google Tasks lists. Try again later.', 'Não foi possível ler as listas do Google Tasks. Tenta mais tarde.', 'De Google Tasks-lijsten konden niet worden gelezen. Probeer het later opnieuw.', 'Google Tasks-listerne kunne ikke læses. Prøv igen senere.', 'Die Google-Tasks-Listen konnten nicht gelesen werden. Versuche es später noch einmal.'],
-  ['Esta cuenta no tiene listas de Google Tasks.', 'This account has no Google Tasks lists.', 'Esta conta não tem listas do Google Tasks.', 'Dit account heeft geen Google Tasks-lijsten.', 'Denne konto har ingen Google Tasks-lister.', 'Dieses Konto hat keine Google-Tasks-Listen.'],
-  ['La API de Google Tasks está desactivada en el proyecto de Google Cloud de este servidor. Actívala y vuelve a esta página:', 'The Google Tasks API is off in the Google Cloud project of this server. Turn it on and come back to this page:', 'A API do Google Tasks está desativada no projeto Google Cloud deste servidor. Ativa-a e volta a esta página:', 'De Google Tasks API staat uit in het Google Cloud-project van deze server. Zet hem aan en kom terug naar deze pagina:', 'Google Tasks API er slået fra i denne servers Google Cloud-projekt. Slå den til, og kom tilbage til denne side:', 'Die Google Tasks API ist im Google-Cloud-Projekt dieses Servers ausgeschaltet. Schalte sie ein und komm zurück auf diese Seite:'],
-  ['Vincular cuenta de Google', 'Link Google account', 'Associar conta Google', 'Google-account koppelen', 'Tilknyt Google-konto', 'Google-Konto verknüpfen'],
-  ['Vincular otra cuenta de Google', 'Link another Google account', 'Associar outra conta Google', 'Nog een Google-account koppelen', 'Tilknyt en anden Google-konto', 'Weiteres Google-Konto verknüpfen'],
-  ['Una tarea de Google Tasks tocada en la pantalla se marca como hecha también en Google. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.', 'A Google Tasks task tapped on the screen is marked done in Google too. It is the same setting as for the Family routines. It does not work in private mode.', 'Uma tarefa do Google Tasks tocada no ecrã fica feita também na Google. É a mesma definição das rotinas da Família. Não funciona no modo privado.', 'Een Google Tasks-taak die je op het scherm aantikt, wordt ook bij Google afgevinkt. Het is dezelfde instelling als voor de routines van Gezin. Werkt niet in privémodus.', 'En Google Tasks-opgave, du trykker på skærmen, markeres også som udført hos Google. Det er samme indstilling som for Familiens rutiner. Virker ikke i privat tilstand.', 'Eine Google-Tasks-Aufgabe, die am Bildschirm angetippt wird, wird auch in Google als erledigt markiert. Es ist dieselbe Einstellung wie bei den Routinen unter Familie. Funktioniert nicht im Privatmodus.'],
-  ['Una tarea de To Do o de Google Tasks tocada en la pantalla se marca como hecha también allí. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.', 'A To Do or Google Tasks task tapped on the screen is marked done there too. It is the same setting as for the Family routines. It does not work in private mode.', 'Uma tarefa do To Do ou do Google Tasks tocada no ecrã fica feita também lá. É a mesma definição das rotinas da Família. Não funciona no modo privado.', 'Een To Do- of Google Tasks-taak die je op het scherm aantikt, wordt daar ook afgevinkt. Het is dezelfde instelling als voor de routines van Gezin. Werkt niet in privémodus.', 'En To Do- eller Google Tasks-opgave, du trykker på skærmen, markeres også som udført dér. Det er samme indstilling som for Familiens rutiner. Virker ikke i privat tilstand.', 'Eine To-Do- oder Google-Tasks-Aufgabe, die am Bildschirm angetippt wird, wird auch dort als erledigt markiert. Es ist dieselbe Einstellung wie bei den Routinen unter Familie. Funktioniert nicht im Privatmodus.'],
+  ['Listas de Google Tasks', 'Google Tasks lists', 'Listas do Google Tasks', 'Google Tasks-lijsten', 'Google Tasks-lister', 'Google-Tasks-Listen', 'Llistes de Google Tasks'],
+  ['Las tareas pendientes de las listas que elijas salen junto a las de aquí, con su fecha. Se actualizan cada 5 minutos.', 'The open tasks of the lists you pick show next to the ones here, with their due date. They update every 5 minutes.', 'As tarefas pendentes das listas que escolheres aparecem junto às daqui, com a data. Atualizam-se a cada 5 minutos.', 'De open taken van de lijsten die je kiest staan naast die van hier, met hun datum. Ze worden elke 5 minuten bijgewerkt.', 'De åbne opgaver fra de lister, du vælger, vises sammen med dem her, med deres dato. De opdateres hvert 5. minut.', 'Die offenen Aufgaben der Listen, die du auswählst, erscheinen neben denen von hier, mit Fälligkeitsdatum. Sie werden alle 5 Minuten aktualisiert.', "Les tasques pendents de les llistes que triïs surten al costat de les d'aquí, amb la data. S'actualitzen cada 5 minuts."],
+  ['Ninguna cuenta de Google vinculada.', 'No Google account linked.', 'Nenhuma conta Google associada.', 'Geen Google-account gekoppeld.', 'Ingen Google-konto tilknyttet.', 'Kein Google-Konto verknüpft.', 'Cap compte de Google vinculat.'],
+  ['Da permiso a Marco para ver las listas de Google Tasks de esta cuenta.', 'Let Marco see the Google Tasks lists of this account.', 'Dá permissão ao Marco para ver as listas do Google Tasks desta conta.', 'Geef Marco toegang tot de Google Tasks-lijsten van dit account.', 'Giv Marco adgang til denne kontos Google Tasks-lister.', 'Erlaube Marco, die Google-Tasks-Listen dieses Kontos zu sehen.', "Dona permís a Marco per veure les llistes de Google Tasks d'aquest compte."],
+  ['No se pudieron leer las listas de Google Tasks. Inténtalo más tarde.', 'Could not read the Google Tasks lists. Try again later.', 'Não foi possível ler as listas do Google Tasks. Tenta mais tarde.', 'De Google Tasks-lijsten konden niet worden gelezen. Probeer het later opnieuw.', 'Google Tasks-listerne kunne ikke læses. Prøv igen senere.', 'Die Google-Tasks-Listen konnten nicht gelesen werden. Versuche es später noch einmal.', "No s'han pogut llegir les llistes de Google Tasks. Torna-ho a provar més tard."],
+  ['Esta cuenta no tiene listas de Google Tasks.', 'This account has no Google Tasks lists.', 'Esta conta não tem listas do Google Tasks.', 'Dit account heeft geen Google Tasks-lijsten.', 'Denne konto har ingen Google Tasks-lister.', 'Dieses Konto hat keine Google-Tasks-Listen.', 'Aquest compte no té llistes de Google Tasks.'],
+  ['La API de Google Tasks está desactivada en el proyecto de Google Cloud de este servidor. Actívala y vuelve a esta página:', 'The Google Tasks API is off in the Google Cloud project of this server. Turn it on and come back to this page:', 'A API do Google Tasks está desativada no projeto Google Cloud deste servidor. Ativa-a e volta a esta página:', 'De Google Tasks API staat uit in het Google Cloud-project van deze server. Zet hem aan en kom terug naar deze pagina:', 'Google Tasks API er slået fra i denne servers Google Cloud-projekt. Slå den til, og kom tilbage til denne side:', 'Die Google Tasks API ist im Google-Cloud-Projekt dieses Servers ausgeschaltet. Schalte sie ein und komm zurück auf diese Seite:', "L'API de Google Tasks està desactivada al projecte de Google Cloud d'aquest servidor. Activa-la i torna a aquesta pàgina:"],
+  ['Vincular cuenta de Google', 'Link Google account', 'Associar conta Google', 'Google-account koppelen', 'Tilknyt Google-konto', 'Google-Konto verknüpfen', 'Vincula un compte de Google'],
+  ['Vincular otra cuenta de Google', 'Link another Google account', 'Associar outra conta Google', 'Nog een Google-account koppelen', 'Tilknyt en anden Google-konto', 'Weiteres Google-Konto verknüpfen', 'Vincula un altre compte de Google'],
+  ['Una tarea de Google Tasks tocada en la pantalla se marca como hecha también en Google. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.', 'A Google Tasks task tapped on the screen is marked done in Google too. It is the same setting as for the Family routines. It does not work in private mode.', 'Uma tarefa do Google Tasks tocada no ecrã fica feita também na Google. É a mesma definição das rotinas da Família. Não funciona no modo privado.', 'Een Google Tasks-taak die je op het scherm aantikt, wordt ook bij Google afgevinkt. Het is dezelfde instelling als voor de routines van Gezin. Werkt niet in privémodus.', 'En Google Tasks-opgave, du trykker på skærmen, markeres også som udført hos Google. Det er samme indstilling som for Familiens rutiner. Virker ikke i privat tilstand.', 'Eine Google-Tasks-Aufgabe, die am Bildschirm angetippt wird, wird auch in Google als erledigt markiert. Es ist dieselbe Einstellung wie bei den Routinen unter Familie. Funktioniert nicht im Privatmodus.', 'Una tasca de Google Tasks tocada a la pantalla es marca com a feta també a Google. És el mateix ajust que el de les rutines de Família. No funciona en mode privat.'],
+  ['Una tarea de To Do o de Google Tasks tocada en la pantalla se marca como hecha también allí. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.', 'A To Do or Google Tasks task tapped on the screen is marked done there too. It is the same setting as for the Family routines. It does not work in private mode.', 'Uma tarefa do To Do ou do Google Tasks tocada no ecrã fica feita também lá. É a mesma definição das rotinas da Família. Não funciona no modo privado.', 'Een To Do- of Google Tasks-taak die je op het scherm aantikt, wordt daar ook afgevinkt. Het is dezelfde instelling als voor de routines van Gezin. Werkt niet in privémodus.', 'En To Do- eller Google Tasks-opgave, du trykker på skærmen, markeres også som udført dér. Det er samme indstilling som for Familiens rutiner. Virker ikke i privat tilstand.', 'Eine To-Do- oder Google-Tasks-Aufgabe, die am Bildschirm angetippt wird, wird auch dort als erledigt markiert. Es ist dieselbe Einstellung wie bei den Routinen unter Familie. Funktioniert nicht im Privatmodus.', 'Una tasca de To Do o de Google Tasks tocada a la pantalla es marca com a feta també allà. És el mateix ajust que el de les rutines de Família. No funciona en mode privat.'],
   [
     'Una tarea de To Do tocada en la pantalla se marca como hecha también en Microsoft. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.',
     'A To Do task tapped on the screen is marked done in Microsoft too. It is the same setting as for the Family routines. It does not work in private mode.',
@@ -51,6 +54,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Een To Do-taak die je op het scherm aantikt, wordt ook bij Microsoft afgevinkt. Het is dezelfde instelling als voor de routines van Gezin. Werkt niet in privémodus.',
     'En To Do-opgave, du trykker på skærmen, markeres også som udført hos Microsoft. Det er samme indstilling som for Familiens rutiner. Virker ikke i privat tilstand.',
     'Eine To-Do-Aufgabe, die am Bildschirm angetippt wird, wird auch in Microsoft als erledigt markiert. Es ist dieselbe Einstellung wie bei den Routinen unter Familie. Funktioniert nicht im Privatmodus.',
+    'Una tasca de To Do tocada a la pantalla es marca com a feta també a Microsoft. És el mateix ajust que el de les rutines de Família. No funciona en mode privat.',
   ],
   [
     'Estas listas solo se pueden leer: vuelve a vincular la cuenta para poder marcarlas desde la pantalla.',
@@ -59,8 +63,9 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Deze lijsten kunnen alleen worden gelezen: koppel het account opnieuw om ze op het scherm af te vinken.',
     'Disse lister kan kun læses: tilknyt kontoen igen for at markere dem fra skærmen.',
     'Diese Listen sind schreibgeschützt: Verknüpfe das Konto erneut, um sie am Bildschirm abzuhaken.',
+    'Aquestes llistes només es poden llegir: torna a vincular el compte per poder marcar-les des de la pantalla.',
   ],
-  ['Esa es otra cuenta. Entra como {email}.', 'That is a different account. Sign in as {email}.', 'Essa é outra conta. Entra como {email}.', 'Dat is een ander account. Log in als {email}.', 'Det er en anden konto. Log ind som {email}.', 'Das ist ein anderes Konto. Melde dich als {email} an.'],
+  ['Esa es otra cuenta. Entra como {email}.', 'That is a different account. Sign in as {email}.', 'Essa é outra conta. Entra como {email}.', 'Dat is een ander account. Log in als {email}.', 'Det er en anden konto. Log ind som {email}.', 'Das ist ein anderes Konto. Melde dich als {email} an.', 'Aquest és un altre compte. Entra com a {email}.'],
   [
     'Esa es otra cuenta. Entra con la cuenta que querías volver a vincular.',
     'That is a different account. Sign in with the account you wanted to reconnect.',
@@ -68,13 +73,14 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Dat is een ander account. Log in met het account dat je opnieuw wilde koppelen.',
     'Det er en anden konto. Log ind med den konto, du ville tilknytte igen.',
     'Das ist ein anderes Konto. Melde dich mit dem Konto an, das du erneut verknüpfen wolltest.',
+    'Aquest és un altre compte. Entra amb el compte que volies tornar a vincular.',
   ],
-  ['Tarea hecha: {task}', 'Task done: {task}', 'Tarefa feita: {task}', 'Taak gedaan: {task}', 'Opgave udført: {task}', 'Aufgabe erledigt: {task}'],
-  ['Tarea desmarcada: {task}', 'Task unticked: {task}', 'Tarefa desmarcada: {task}', 'Taak niet meer afgevinkt: {task}', 'Opgave ikke længere udført: {task}', 'Aufgabe nicht mehr erledigt: {task}'],
+  ['Tarea hecha: {task}', 'Task done: {task}', 'Tarefa feita: {task}', 'Taak gedaan: {task}', 'Opgave udført: {task}', 'Aufgabe erledigt: {task}', 'Tasca feta: {task}'],
+  ['Tarea desmarcada: {task}', 'Task unticked: {task}', 'Tarefa desmarcada: {task}', 'Taak niet meer afgevinkt: {task}', 'Opgave ikke længere udført: {task}', 'Aufgabe nicht mehr erledigt: {task}', 'Tasca desmarcada: {task}'],
   // what one to-do surface shows (components/TodoViewFields.tsx)
-  ['Listas', 'Lists', 'Listas', 'Lijsten', 'Lister', 'Listen'],
-  ['Tareas escritas en Marco', 'Tasks typed in Marco', 'Tarefas escritas no Marco', 'Taken getypt in Marco', 'Opgaver skrevet i Marco', 'In Marco geschriebene Aufgaben'],
-  ['Lista sin nombre', 'Unnamed list', 'Lista sem nome', 'Lijst zonder naam', 'Liste uden navn', 'Liste ohne Namen'],
+  ['Listas', 'Lists', 'Listas', 'Lijsten', 'Lister', 'Listen', 'Llistes'],
+  ['Tareas escritas en Marco', 'Tasks typed in Marco', 'Tarefas escritas no Marco', 'Taken getypt in Marco', 'Opgaver skrevet i Marco', 'In Marco geschriebene Aufgaben', 'Tasques escrites a Marco'],
+  ['Lista sin nombre', 'Unnamed list', 'Lista sem nome', 'Lijst zonder naam', 'Liste uden navn', 'Liste ohne Namen', 'Llista sense nom'],
   [
     'Las listas de Microsoft To Do se eligen en la sección Tareas.',
     'Microsoft To Do lists are picked on the To-do page.',
@@ -82,6 +88,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Microsoft To Do-lijsten kies je op de pagina Taken.',
     'Microsoft To Do-lister vælges på siden Opgaver.',
     'Microsoft-To-Do-Listen wählst du im Bereich Aufgaben aus.',
+    'Les llistes de Microsoft To Do es trien a la secció Tasques.',
   ],
   [
     'Vacío: «Tareas», o el nombre de la lista cuando eliges solo una.',
@@ -90,11 +97,12 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Leeg: "Taken", of de naam van de lijst als je er maar één kiest.',
     'Tom: "Opgaver", eller listens navn, når du kun vælger én.',
     'Leer: „Aufgaben“ oder der Name der Liste, wenn du nur eine auswählst.',
+    'Buit: «Tasques», o el nom de la llista quan en tries només una.',
   ],
-  ['Sin icono: ✅.', 'No icon: ✅.', 'Sem ícone: ✅.', 'Geen pictogram: ✅.', 'Intet ikon: ✅.', 'Ohne Symbol: ✅.'],
-  ['Qué tareas', 'Which tasks', 'Que tarefas', 'Welke taken', 'Hvilke opgaver', 'Welche Aufgaben'],
-  ['Importantes', 'Important', 'Importantes', 'Belangrijk', 'Vigtige', 'Wichtige'],
-  ['Para hoy', 'Due today', 'Para hoje', 'Voor vandaag', 'Til i dag', 'Heute fällig'],
+  ['Sin icono: ✅.', 'No icon: ✅.', 'Sem ícone: ✅.', 'Geen pictogram: ✅.', 'Intet ikon: ✅.', 'Ohne Symbol: ✅.', 'Sense icona: ✅.'],
+  ['Qué tareas', 'Which tasks', 'Que tarefas', 'Welke taken', 'Hvilke opgaver', 'Welche Aufgaben', 'Quines tasques'],
+  ['Importantes', 'Important', 'Importantes', 'Belangrijk', 'Vigtige', 'Wichtige', 'Importants'],
+  ['Para hoy', 'Due today', 'Para hoje', 'Voor vandaag', 'Til i dag', 'Heute fällig', 'Per avui'],
   [
     '«Para hoy»: las que vencen hoy o ya vencieron. Las tareas escritas en Marco no tienen estrella ni fecha, así que solo salen con «Todas».',
     '"Due today": the ones due today or overdue. Tasks typed in Marco have no star and no date, so they only show with "All".',
@@ -102,6 +110,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     '"Voor vandaag": de taken die vandaag of eerder moesten. Taken getypt in Marco hebben geen ster en geen datum, dus ze staan er alleen bij "Alle".',
     '"Til i dag": dem med frist i dag eller tidligere. Opgaver skrevet i Marco har ingen stjerne og ingen dato, så de vises kun med "Alle".',
     '„Heute fällig“: die heute oder schon früher fälligen. In Marco geschriebene Aufgaben haben weder Stern noch Datum, sie erscheinen also nur bei „Alle“.',
+    '«Per avui»: les que vencen avui o ja han vençut. Les tasques escrites a Marco no tenen estrella ni data, així que només surten amb «Totes».',
   ],
   [
     'Qué listas y qué tareas muestra la lista de tareas de esta pantalla, con su título.',
@@ -110,6 +119,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Welke lijsten en welke taken de takenlijst van dit scherm toont, en de titel.',
     'Hvilke lister og hvilke opgaver denne skærms opgaveliste viser, og dens titel.',
     'Welche Listen und welche Aufgaben die Aufgabenliste dieses Bildschirms zeigt, und ihr Titel.',
+    "Quines llistes i quines tasques mostra la llista de tasques d'aquesta pantalla, amb el seu títol.",
   ],
   [
     'En una pantalla Personalizado, cada tarjeta de tareas tiene estos ajustes en el editor. Puedes poner varias, por ejemplo «Compra» y «Casa».',
@@ -118,6 +128,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Op een Aangepast scherm heeft elke takenkaart deze instellingen in de editor. Je kunt er meerdere zetten, bijvoorbeeld "Boodschappen" en "Huishouden".',
     'På en Tilpasset skærm har hvert opgavekort disse indstillinger i editoren. Du kan sætte flere, for eksempel "Indkøb" og "Huset".',
     'Auf einem Bildschirm mit individuellem Layout hat jede Aufgabenkarte diese Einstellungen im Editor. Du kannst mehrere hinzufügen, zum Beispiel „Einkauf“ und „Haushalt“.',
+    "En una pantalla Personalitzat, cada targeta de tasques té aquestes opcions a l'editor. En pots posar diverses, per exemple «Compra» i «Casa».",
   ],
   // a Google Tasks connect (To-do page) that came back without the tasks scope (Marco Cloud: google_tasks_scope_denied)
   [
@@ -127,6 +138,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Er is geen toestemming gegeven om de Google Tasks-lijsten te zien.',
     'Der blev ikke givet tilladelse til at se Google Tasks-listerne.',
     'Die Berechtigung, die Google-Tasks-Listen zu sehen, wurde nicht erteilt.',
+    "No s'ha concedit permís per veure les llistes de Google Tasks.",
   ],
 ];
 
@@ -134,3 +146,4 @@ export const ROWS_TODO: [string, string, string][] = ROWS.map(([es, en, pt]) => 
 export const NL_TODO: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[3]]));
 export const DA_TODO: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[4]]));
 export const DE_TODO: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[5]]));
+export const CA_TODO: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[6]]));

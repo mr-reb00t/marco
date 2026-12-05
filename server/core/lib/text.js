@@ -5,8 +5,8 @@
 /** Lowercase + strip diacritics, for accent-insensitive matching. */
 export function fold(s) {
   // ł and ß have no combining mark to strip, so they are mapped by hand: "Łódź" and "lodz", "Fußball" and "fussball"
-  // match (umlauts fold like any accent: "Müll" is "mull")
-  return String(s ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/ł/g, 'l').replace(/ß/g, 'ss');
+  // match (umlauts fold like any accent: "Müll" is "mull"). The Catalan l·l loses its middle dot: "Col·legi" is "collegi".
+  return String(s ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/l[·‧]l/g, 'll');
 }
 
 const NAMED = {

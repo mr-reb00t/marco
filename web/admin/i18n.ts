@@ -6,26 +6,32 @@ import { NL, NL_SINGULAR } from './i18n-dict-nl';
 import { DA, DA_SINGULAR } from './i18n-dict-da';
 import { PL, PL_FEW, PL_SINGULAR } from './i18n-dict-pl';
 import { DE, DE_SINGULAR } from './i18n-dict-de';
+import { CA, CA_SINGULAR } from './i18n-dict-ca';
 import {
-  DA_FAMILY, DA_SINGULAR_FAMILY, DE_FAMILY, DE_SINGULAR_FAMILY, NL_FAMILY, NL_SINGULAR_FAMILY, PL_FAMILY, PL_FEW_FAMILY, PL_SINGULAR_FAMILY,
+  CA_FAMILY, CA_SINGULAR_FAMILY, DA_FAMILY, DA_SINGULAR_FAMILY, DE_FAMILY, DE_SINGULAR_FAMILY, NL_FAMILY, NL_SINGULAR_FAMILY, PL_FAMILY, PL_FEW_FAMILY, PL_SINGULAR_FAMILY,
 } from './i18n-dict-family';
 
 /**
  * Spanish is the source language: t() takes the Spanish string as key and returns the
- * English/Portuguese/Dutch/Danish/Polish/German translation when available. A Dutch, Danish, Polish or German key that is missing
- * falls back to English; English and Portuguese fall back to Spanish.
+ * English/Portuguese/Dutch/Danish/Polish/German/Catalan translation when available. A Dutch, Danish, Polish or German key
+ * that is missing falls back to English; a Catalan one to Spanish (the closer language); English and Portuguese fall back
+ * to Spanish.
  * `{name}` placeholders are interpolated from `vars`. Polish also has a "few" form for counts like 2-4 (pluralForm).
  */
 let current: Lang = 'es';
 
 const isLang = (v: unknown): v is Lang => LANGS.includes(v as Lang);
 
-/** Dutch, Danish, Polish and German rows (admin + family), their singular forms and (Polish) their "few" forms. */
-const MORE: Partial<Record<Lang, { rows: Record<string, string>[]; one: Record<string, string>[]; few?: Record<string, string>[] }>> = {
+/**
+ * Dutch, Danish, Polish, German and Catalan rows (admin + family), their singular forms and (Polish) their "few" forms.
+ * `es`: a missing key falls back to Spanish instead of English.
+ */
+const MORE: Partial<Record<Lang, { rows: Record<string, string>[]; one: Record<string, string>[]; few?: Record<string, string>[]; es?: true }>> = {
   nl: { rows: [NL, NL_FAMILY], one: [NL_SINGULAR, NL_SINGULAR_FAMILY] },
   da: { rows: [DA, DA_FAMILY], one: [DA_SINGULAR, DA_SINGULAR_FAMILY] },
   pl: { rows: [PL, PL_FAMILY], one: [PL_SINGULAR, PL_SINGULAR_FAMILY], few: [PL_FEW, PL_FEW_FAMILY] },
   de: { rows: [DE, DE_FAMILY], one: [DE_SINGULAR, DE_SINGULAR_FAMILY] },
+  ca: { rows: [CA, CA_FAMILY], one: [CA_SINGULAR, CA_SINGULAR_FAMILY], es: true },
 };
 
 let plRules: Intl.PluralRules | null = null;
@@ -87,10 +93,10 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   if (more) {
     const pick = (list: Record<string, string>[]) => list[0][key] ?? list[1][key];
     s =
-      (isOne ? pick(more.one) ?? (SINGULAR[key] ? SINGULAR[key][1] : undefined) : undefined) ??
+      (isOne ? pick(more.one) ?? (SINGULAR[key] ? SINGULAR[key][more.es ? 0 : 1] : undefined) : undefined) ??
       (form === 'few' && more.few ? pick(more.few) : undefined) ??
       pick(more.rows) ??
-      EN[key] ??
+      (more.es ? undefined : EN[key]) ??
       key;
   } else {
     const one = isOne ? SINGULAR[key] : undefined;

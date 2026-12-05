@@ -3,11 +3,12 @@ import { ROWS_ACCESS_ALL } from '../admin/i18n-dict-access';
 
 /**
  * The phone dashboard's texts: only the family access rows (keeps the page small). Same rules as the admin's t():
- * the Spanish string is the key and `{name}` placeholders come from `vars`. A missing key falls back to English.
+ * the Spanish string is the key and `{name}` placeholders come from `vars`. A missing key falls back to English (a
+ * Catalan one to Spanish, the closer language).
  */
 // Column of each language in ROWS_ACCESS_ALL. Every language of Lang must have one (tsc says so when a new one is
 // added); shared/i18n.ts is not imported for its LANGS, so the page does not load the screens' dictionary.
-const COLUMN: { [K in Exclude<Lang, 'es'>]: number } & Record<string, number> = { en: 1, pt: 2, nl: 3, da: 4, pl: 5, de: 6 };
+const COLUMN: { [K in Exclude<Lang, 'es'>]: number } & Record<string, number> = { en: 1, pt: 2, nl: 3, da: 4, pl: 5, de: 6, ca: 7 };
 const LANGS = ['es', ...Object.keys(COLUMN)] as Lang[];
 const DICTS: Partial<Record<Lang, Record<string, string>>> = {};
 for (const l of LANGS) {
@@ -64,10 +65,10 @@ export function setLang(l: Lang) {
 export const getLang = () => current;
 
 export function t(key: string, vars?: Record<string, string | number>): string {
-  let s = current === 'es' ? key : DICTS[current]?.[key] ?? DICTS.en?.[key] ?? key;
+  let s = current === 'es' ? key : DICTS[current]?.[key] ?? (current === 'ca' ? undefined : DICTS.en?.[key]) ?? key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
   return s;
 }
 
-const LOCALE: Record<string, string> = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE' };
+const LOCALE: Record<string, string> = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES' };
 export const locale = () => LOCALE[current] ?? 'en-GB';

@@ -1,13 +1,14 @@
 import type { Lang } from '../shared/types';
 import {
-  DA_FAMILY, DA_SINGULAR_FAMILY, DE_FAMILY, DE_SINGULAR_FAMILY, NL_FAMILY, NL_SINGULAR_FAMILY, PL_FAMILY, PL_FEW_FAMILY, PL_SINGULAR_FAMILY, ROWS_FAMILY, SINGULAR_FAMILY,
+  CA_FAMILY, CA_SINGULAR_FAMILY, DA_FAMILY, DA_SINGULAR_FAMILY, DE_FAMILY, DE_SINGULAR_FAMILY, NL_FAMILY, NL_SINGULAR_FAMILY, PL_FAMILY, PL_FEW_FAMILY, PL_SINGULAR_FAMILY, ROWS_FAMILY, SINGULAR_FAMILY,
 } from '../admin/i18n-dict-family';
-import { DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } from '../admin/i18n-dict-chores';
+import { CA_CHORES, DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } from '../admin/i18n-dict-chores';
 
 /**
  * The family page's texts: only the Familia rows (keeps the page small). Same rules as the admin's t():
  * the Spanish string is the key, `{name}` placeholders come from `vars`, and vars.n === 1 picks the singular form
- * (Polish also has a "few" form for 2-4, 22-24…). A Dutch, Danish, Polish or German key that is missing falls back to English.
+ * (Polish also has a "few" form for 2-4, 22-24…). A Dutch, Danish, Polish or German key that is missing falls back to English,
+ * a Catalan one to Spanish (as in the admin).
  */
 const EN: Record<string, string> = {};
 const PT: Record<string, string> = {};
@@ -20,9 +21,12 @@ const MORE: Partial<Record<Lang, [Record<string, string>, Record<string, string>
   da: [{ ...DA_FAMILY, ...DA_CHORES }, DA_SINGULAR_FAMILY],
   pl: [{ ...PL_FAMILY, ...PL_CHORES }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
   de: [{ ...DE_FAMILY, ...DE_CHORES }, DE_SINGULAR_FAMILY],
+  ca: [{ ...CA_FAMILY, ...CA_CHORES }, CA_SINGULAR_FAMILY],
 };
+/** Languages whose missing keys fall back to Spanish instead of English. */
+const ES_FALLBACK: Partial<Record<Lang, true>> = { ca: true };
 
-const FAMILY_LANGS: Lang[] = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de'];
+const FAMILY_LANGS: Lang[] = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'];
 let plRules: Intl.PluralRules | null = null;
 /** Polish "few" counts: 2-4, 22-24, 32-34… (not 12-14). */
 const isFew = (n: number) => current === 'pl' && Number.isFinite(n) && (plRules ??= new Intl.PluralRules('pl-PL')).select(n) === 'few';
@@ -69,7 +73,8 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   const more = MORE[current];
   if (more) {
     const few = vars && more[2] && isFew(Number(vars.n)) ? more[2][key] : undefined;
-    s = (isOne ? more[1][key] ?? SINGULAR_FAMILY[key]?.[1] : undefined) ?? few ?? more[0][key] ?? EN[key] ?? key;
+    const es = ES_FALLBACK[current];
+    s = (isOne ? more[1][key] ?? SINGULAR_FAMILY[key]?.[es ? 0 : 1] : undefined) ?? few ?? more[0][key] ?? (es ? undefined : EN[key]) ?? key;
   } else {
     const one = isOne ? SINGULAR_FAMILY[key] : undefined;
     if (one) s = one[current === 'en' ? 1 : current === 'pt' ? 2 : 0];
@@ -80,5 +85,5 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
-const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE' };
+const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES' };
 export const locale = () => LOCALE[current];

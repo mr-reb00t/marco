@@ -1,6 +1,6 @@
-// Dutch (nl), Danish (da), Polish (pl) and German (de): every text the admin, the family page, the display and the
-// server can show has a value in each, with the same {placeholders} as the source, and a missing key falls back to English. Polish also
-// has a "few" form for counts like 2-4. The web modules load through Node's TypeScript type stripping (skipped before
+// Dutch (nl), Danish (da), Polish (pl), German (de) and Catalan (ca): every text the admin, the family page, the display
+// and the server can show has a value in each, with the same {placeholders} as the source, and a missing key falls back
+// to English (Catalan admin, family and phone pages: to Spanish). Polish also has a "few" form for counts like 2-4. The web modules load through Node's TypeScript type stripping (skipped before
 // Node 22.18).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,10 +37,11 @@ const nlMod = await load('../../web/admin/i18n-dict-nl.ts');
 const daMod = await load('../../web/admin/i18n-dict-da.ts');
 const plMod = await load('../../web/admin/i18n-dict-pl.ts');
 const deMod = await load('../../web/admin/i18n-dict-de.ts');
+const caMod = await load('../../web/admin/i18n-dict-ca.ts');
 const shared = await load('../../web/shared/i18n.ts');
 const access = await load('../../web/admin/i18n-dict-access.ts');
 const binary = await load('../../web/display/widgets/ha/binaryWords.ts');
-const ts = { skip: dict && plural && family && nlMod && daMod && plMod && deMod && shared && access && binary ? false : 'TypeScript imports need Node >= 22.18' };
+const ts = { skip: dict && plural && family && nlMod && daMod && plMod && deMod && caMod && shared && access && binary ? false : 'TypeScript imports need Node >= 22.18' };
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
@@ -49,10 +50,11 @@ const MORE = () => ({
   da: { rows: { ...daMod.DA, ...family.DA_FAMILY }, one: { ...daMod.DA_SINGULAR, ...family.DA_SINGULAR_FAMILY } },
   pl: { rows: { ...plMod.PL, ...family.PL_FAMILY }, one: { ...plMod.PL_SINGULAR, ...family.PL_SINGULAR_FAMILY } },
   de: { rows: { ...deMod.DE, ...family.DE_FAMILY }, one: { ...deMod.DE_SINGULAR, ...family.DE_SINGULAR_FAMILY } },
+  ca: { rows: { ...caMod.CA, ...family.CA_FAMILY }, one: { ...caMod.CA_SINGULAR, ...family.CA_SINGULAR_FAMILY } },
 });
 
-test('languages: es, en, pt, nl, da, pl and de on the server and the screens', ts, () => {
-  assert.deepEqual(LANGS, ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de']);
+test('languages: es, en, pt, nl, da, pl, de and ca on the server and the screens', ts, () => {
+  assert.deepEqual(LANGS, ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca']);
   assert.deepEqual(shared.LANGS, LANGS);
   assert.equal(shared.LOCALES.nl, 'nl-NL');
   assert.equal(shared.LOCALES.da, 'da-DK');
@@ -60,6 +62,11 @@ test('languages: es, en, pt, nl, da, pl and de on the server and the screens', t
   assert.equal(shared.LANG_NAMES.pl, 'Polski');
   assert.equal(shared.LOCALES.de, 'de-DE');
   assert.equal(shared.LANG_NAMES.de, 'Deutsch');
+  assert.equal(shared.LOCALES.ca, 'ca-ES');
+  assert.equal(shared.LANG_NAMES.ca, 'Català');
+  assert.equal(shared.normLang('ca'), 'ca');
+  assert.equal(langFromHeader('ca-ES,ca;q=0.9,es;q=0.8,en;q=0.5'), 'ca');
+  assert.equal(langFromHeader('ca'), 'ca');
   assert.equal(shared.normLang('de'), 'de');
   assert.equal(langFromHeader('de-DE,de;q=0.9,en;q=0.5'), 'de');
   assert.equal(langFromHeader('de-AT,de;q=0.9'), 'de');
@@ -70,7 +77,7 @@ test('languages: es, en, pt, nl, da, pl and de on the server and the screens', t
   assert.equal(shared.normLang('fr'), 'en');
   assert.equal(langFromHeader('nl-BE,nl;q=0.9'), 'nl');
   assert.equal(langFromHeader('da-DK,da;q=0.9,en;q=0.5'), 'da');
-  for (const lang of ['nl', 'da', 'pl', 'de']) {
+  for (const lang of ['nl', 'da', 'pl', 'de', 'ca']) {
     const c = defaultConfig();
     c.screens[0].screen.language = lang;
     const v = validateConfig(c);
@@ -79,7 +86,7 @@ test('languages: es, en, pt, nl, da, pl and de on the server and the screens', t
   }
 });
 
-test('admin: every Spanish key has a Dutch, a Danish, a Polish and a German value with the same placeholders, and nothing extra', ts, () => {
+test('admin: every Spanish key has a Dutch, a Danish, a Polish, a German and a Catalan value with the same placeholders, and nothing extra', ts, () => {
   const keys = Object.keys(dict.EN);
   for (const [lang, { rows }] of Object.entries(MORE())) {
     const missing = keys.filter((k) => typeof rows[k] !== 'string' || !rows[k].trim());
@@ -90,7 +97,7 @@ test('admin: every Spanish key has a Dutch, a Danish, a Polish and a German valu
   }
 });
 
-test('admin: every singular form has a Dutch, a Danish, a Polish and a German value', ts, () => {
+test('admin: every singular form has a Dutch, a Danish, a Polish, a German and a Catalan value', ts, () => {
   for (const [lang, { one }] of Object.entries(MORE())) {
     for (const [k, [es]] of Object.entries(plural.SINGULAR)) {
       assert.ok(one[k], `${lang} misses the singular of ${k}`);
@@ -103,15 +110,15 @@ test('admin: every singular form has a Dutch, a Danish, a Polish and a German va
 });
 
 test('family page: the family tables hold every Familia row, so the page needs nothing else', ts, () => {
-  for (const [lang, mod] of [['nl', family.NL_FAMILY], ['da', family.DA_FAMILY], ['pl', family.PL_FAMILY], ['de', family.DE_FAMILY]]) {
+  for (const [lang, mod] of [['nl', family.NL_FAMILY], ['da', family.DA_FAMILY], ['pl', family.PL_FAMILY], ['de', family.DE_FAMILY], ['ca', family.CA_FAMILY]]) {
     const rows = family.ROWS_FAMILY.map((r) => r[0]).filter((k) => !(k in mod));
     assert.deepEqual(rows, [], `${lang} family rows`);
   }
-  for (const [lang, mod] of [['nl', family.NL_SINGULAR_FAMILY], ['da', family.DA_SINGULAR_FAMILY], ['pl', family.PL_SINGULAR_FAMILY], ['de', family.DE_SINGULAR_FAMILY]]) {
+  for (const [lang, mod] of [['nl', family.NL_SINGULAR_FAMILY], ['da', family.DA_SINGULAR_FAMILY], ['pl', family.PL_SINGULAR_FAMILY], ['de', family.DE_SINGULAR_FAMILY], ['ca', family.CA_SINGULAR_FAMILY]]) {
     assert.deepEqual(Object.keys(family.SINGULAR_FAMILY).filter((k) => !(k in mod)), [], `${lang} family singular forms`);
   }
   const src = read('web/family/i18n.ts');
-  assert.doesNotMatch(src, /i18n-dict-(nl|da|pl|de)/, 'the family page loads only the family tables');
+  assert.doesNotMatch(src, /i18n-dict-(nl|da|pl|de|ca)\b/, 'the family page loads only the family tables');
 });
 
 test('admin t(): Dutch, Danish and German, singular forms, English when a key is missing', ts, async () => {
@@ -156,15 +163,70 @@ test('admin t(): Dutch, Danish and German, singular forms, English when a key is
   }
 });
 
+test('admin t(): Catalan, its singular forms, Spanish (not English) when a key is missing', ts, async () => {
+  globalThis.document ??= { documentElement: {} };
+  const i18n = await import('../../web/admin/i18n.ts');
+  try {
+    i18n.setLang('ca');
+    assert.equal(i18n.t('{n} pantallas', { n: 1 }), '1 pantalla');
+    assert.equal(i18n.t('{n} pantallas', { n: 3 }), '3 pantalles');
+    assert.equal(i18n.t('Guardar'), 'Desa');
+    assert.equal(i18n.t('Cancelar'), 'Cancel·la');
+    assert.equal(i18n.t('Pantalla táctil'), 'Pantalla tàctil');
+    // a key with no Catalan value yet: the Spanish one, also for a singular form
+    const saved = caMod.CA.Cerrar;
+    delete caMod.CA.Cerrar;
+    try {
+      assert.equal(i18n.t('Cerrar'), 'Cerrar');
+    } finally {
+      caMod.CA.Cerrar = saved;
+    }
+    const one = caMod.CA_SINGULAR['{n} pantallas'];
+    delete caMod.CA_SINGULAR['{n} pantallas'];
+    try {
+      assert.equal(i18n.t('{n} pantallas', { n: 1 }), plural.SINGULAR['{n} pantallas'][0]);
+    } finally {
+      caMod.CA_SINGULAR['{n} pantallas'] = one;
+    }
+    assert.equal(i18n.locale(), 'ca-ES');
+    assert.equal(i18n.browserLang(['ca-ES', 'es']), 'ca');
+    assert.equal(i18n.browserLang(['ca']), 'ca');
+  } finally {
+    i18n.setLang('es');
+  }
+});
+
+test('family and phone pages: Catalan, Spanish when a key is missing', ts, async () => {
+  globalThis.document ??= { documentElement: {} };
+  globalThis.localStorage ??= { getItem: () => null, setItem: () => {} };
+  const fam = await import('../../web/family/i18n.ts');
+  const member = await import('../../web/member/i18n.ts');
+  try {
+    fam.setLang('ca');
+    const key = family.ROWS_FAMILY[0][0];
+    assert.equal(fam.t(key), family.CA_FAMILY[key]);
+    assert.equal(fam.t('{n} estrellas', { n: 1 }), '1 estrella');
+    assert.equal(fam.t('Texto que no existe'), 'Texto que no existe');
+    assert.equal(fam.locale(), 'ca-ES');
+    member.setLang('ca');
+    const row = access.ROWS_ACCESS_ALL[0];
+    assert.equal(member.t(row[0]), row[7]);
+    assert.equal(member.locale(), 'ca-ES');
+  } finally {
+    fam.setLang('es');
+    member.setLang('es');
+  }
+});
+
 test('the price widget Shape field has its own key (not the date Format one)', ts, () => {
   assert.equal(dict.EN.Forma, 'Shape');
   assert.equal(dict.EN.Formato, 'Format');
   assert.match(read('web/admin/sections/PriceWidget.tsx'), /label=\{t\('Forma'\)\}/);
 });
 
-test('display: every key in Dutch, Danish, Polish and German with the same placeholders; English for a missing one', ts, () => {
+test('display: every key in Dutch, Danish, Polish, German and Catalan with the same placeholders; English for a missing one', ts, () => {
   const en = shared.DICTS.en;
-  for (const lang of ['nl', 'da', 'pl', 'de']) {
+  for (const lang of ['nl', 'da', 'pl', 'de', 'ca']) {
     const d = shared.DICTS[lang];
     assert.deepEqual(Object.keys(en).filter((k) => !d[k]), [], `${lang} display keys`);
     // Polish "few" twins (key_few) belong to a key that exists, with the same placeholders
@@ -211,32 +273,32 @@ test('display (#20): every binary sensor device class says its on and off state 
   assert.equal(shared.DICTS.es[binary.binaryKey(true, 'lock')], 'Sin llave');
 });
 
-test('display: pairing screen texts in Dutch, Danish, Polish and German', () => {
+test('display: pairing screen texts in Dutch, Danish, Polish, German and Catalan', () => {
   const src = read('web/display/widgets/pairing.ts');
   const block = (l) => src.slice(src.indexOf(`\n  ${l}: {`), src.indexOf('\n  },', src.indexOf(`\n  ${l}: {`)));
   const keys = (l) => [...block(l).matchAll(/\n {4}(\w+): /g)].map((m) => m[1]);
-  for (const l of ['nl', 'da', 'pl', 'de']) assert.deepEqual(keys(l), keys('en'), l);
+  for (const l of ['nl', 'da', 'pl', 'de', 'ca']) assert.deepEqual(keys(l), keys('en'), l);
 });
 
-test('display: welcome screen texts in Dutch, Danish, Polish and German', () => {
+test('display: welcome screen texts in Dutch, Danish, Polish, German and Catalan', () => {
   const src = read('web/display/widgets/welcome.ts');
   const block = (l) => src.slice(src.indexOf(`\n  ${l}: {`), src.indexOf('\n  },', src.indexOf(`\n  ${l}: {`)));
   const keys = (l) => [...block(l).matchAll(/\n {4}(\w+): /g)].map((m) => m[1]);
-  for (const l of ['nl', 'da', 'pl', 'de']) assert.deepEqual(keys(l), keys('en'), l);
+  for (const l of ['nl', 'da', 'pl', 'de', 'ca']) assert.deepEqual(keys(l), keys('en'), l);
 });
 
-test('demo seed (scripts/demo.js): every demo string has a Dutch, a Danish, a Polish and a German version', () => {
+test('demo seed (scripts/demo.js): every demo string has a Dutch, a Danish, a Polish, a German and a Catalan version', () => {
   const src = read('scripts/demo.js');
-  const table = src.slice(src.indexOf('const NL_DA_PL_DE = {'), src.indexOf('\n};', src.indexOf('const NL_DA_PL_DE = {')));
+  const table = src.slice(src.indexOf('const NL_DA_PL_DE_CA = {'), src.indexOf('\n};', src.indexOf('const NL_DA_PL_DE_CA = {')));
   const lit = `('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")`;
   const strings = new Set([...src.matchAll(new RegExp(`\\bL\\(\\s*${lit}`, 'g'))].map((m) => m[1].slice(1, -1)));
   assert.ok(strings.size > 40, `${strings.size} demo strings`);
   const missing = [...strings].filter((s) => !table.includes(`'${s}': [`) && !table.includes(`"${s}": [`));
   assert.deepEqual(missing, []);
-  // four values per row: nl, da, pl, de
+  // five values per row: nl, da, pl, de, ca
   for (const line of table.split('\n').filter((l) => /^ {2}["']/.test(l))) {
     const cols = line.slice(line.indexOf('[') + 1, line.lastIndexOf(']')).match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g);
-    assert.equal(cols.length, 4, line);
+    assert.equal(cols.length, 5, line);
   }
 });
 
@@ -261,6 +323,18 @@ test('dates: German long date line, Monday first, decimal comma', ts, () => {
   assert.equal((12345.5).toLocaleString(shared.LOCALES.de), '12.345,5');
 });
 
+test('dates: Catalan long date line with "de" and "d\'" before the month, Monday first, decimal comma', ts, () => {
+  assert.equal(shared.formatDateLine('ca', '2026-10-12', 'weekday_d_month'), "Dilluns, 12 d'octubre");
+  assert.equal(shared.formatDateLine('ca', '2026-01-13', 'weekday_d_month'), 'Dimarts, 13 de gener');
+  assert.equal(shared.formatDateLine('ca', '2026-04-12', 'weekday_d_dot_month'), 'Diumenge 12. abril');
+  assert.equal(shared.formatDatePattern('ca', '2026-08-05', '{dddd}, {d} {mmmm} {yyyy}'), "Dimecres, 5 d'agost 2026");
+  assert.equal(shared.formatDatePattern('ca', '2026-08-05', '{mmmm} {yyyy}'), 'agost 2026');
+  assert.deepEqual(shared.weekdayNames('ca', 1), ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg']);
+  assert.equal(shared.monthName('ca', 3), 'Març');
+  assert.equal((12345.5).toLocaleString(shared.LOCALES.ca), '12.345,5');
+  assert.equal(shared.t('ca', 'kidsEventsLeft', { n: 3 }), shared.DICTS.ca.kidsEventsLeft.replace('{n}', '3'));
+});
+
 test('weather: descriptions and wind directions in Dutch, Danish and German', () => {
   assert.equal(wmoDescription(0, 'nl'), 'Onbewolkt');
   assert.equal(wmoDescription(95, 'da'), 'Tordenvejr');
@@ -271,8 +345,10 @@ test('weather: descriptions and wind directions in Dutch, Danish and German', ()
   assert.equal(wmoDescription(95, 'de'), 'Gewitter');
   assert.equal(windDirLabel(90, 'de'), 'O');
   assert.equal(windDirLabel(315, 'de'), 'NW');
-  for (const code of [0, 1, 2, 3, 45, 61, 63, 71, 80, 95, 99]) {
-    for (const l of ['nl', 'da', 'de']) assert.ok(wmoDescription(code, l), `${l} ${code}`);
+  assert.equal(wmoDescription(95, 'ca'), 'Tempesta');
+  assert.equal(windDirLabel(225, 'ca'), 'SO');
+  for (const code of [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 68, 69, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]) {
+    for (const l of ['nl', 'da', 'de', 'ca']) assert.ok(wmoDescription(code, l), `${l} ${code}`);
   }
 });
 
@@ -292,9 +368,17 @@ test('server words: private mode titles and backup summaries in Dutch, Danish an
   assert.equal(countNoun(3, 'iconRule', 'de'), '3 Symbolregeln');
   assert.equal(countChanged(2, 'screen', 'de'), '2 geändert');
   assert.equal(summaryWord('unchanged', 'de'), 'unverändert');
+  assert.equal(serverT('busy', 'ca'), 'Ocupat');
+  assert.equal(serverT('blocked', 'ca'), 'No disponible');
+  assert.equal(countNoun(1, 'screen', 'ca'), '1 pantalla');
+  assert.equal(countNoun(3, 'iconRule', 'ca'), "3 regles d'icones");
+  assert.equal(countChanged(2, 'screen', 'ca'), '2 modificades');
+  assert.equal(countChanged(1, 'item', 'ca'), '1 modificat');
+  assert.equal(countChanged(3, 'reward', 'ca'), '3 modificats');
+  assert.equal(summaryWord('unchanged', 'ca'), 'sense canvis');
 });
 
-test('holidays: the Dutch, Belgian, Danish, Polish and German Google feeds, curly apostrophes included', () => {
+test('holidays: the Dutch, Belgian, Danish, Polish and German Google feeds, curly apostrophes included; Catalan names', () => {
   assert.equal(translateHoliday("King's Birthday", 'nl'), 'Koningsdag');
   assert.equal(translateHoliday('Second Day of Christmas', 'nl'), 'Tweede kerstdag');
   assert.equal(translateHoliday('Father’s Day', 'nl'), 'Vaderdag');
@@ -318,16 +402,22 @@ test('holidays: the Dutch, Belgian, Danish, Polish and German Google feeds, curl
   assert.equal(translateHoliday('Reformation Day', 'de'), 'Reformationstag');
   assert.equal(translateHoliday('Christmas Eve', 'de'), 'Heiligabend');
   assert.equal(translateHoliday('German Unity Day', 'es'), 'Día de la Unidad Alemana');
-  // every row has a value for es, pt, nl, da, pl and de
+  assert.equal(translateHoliday('Christmas Day', 'ca'), 'Nadal');
+  assert.equal(translateHoliday('Boxing Day', 'ca'), 'Sant Esteve');
+  assert.equal(translateHoliday("New Year's Day", 'ca'), "Cap d'Any");
+  assert.equal(translateHoliday('Assumption of Mary', 'ca'), "L'Assumpció");
+  assert.equal(translateHoliday('Whit Monday', 'ca'), 'Segona Pasqua');
+  assert.equal(translateHoliday('Father’s Day', 'ca'), 'Dia del Pare');
+  // every row has a value for es, pt, nl, da, pl, de and ca
   const src = read('server/rules.js');
   const block = src.slice(src.indexOf('const HOLIDAYS = {'), src.indexOf('\n};', src.indexOf('const HOLIDAYS = {')));
   for (const line of block.split('\n').filter((l) => /^ {2}["']/.test(l))) {
     const cols = line.slice(line.indexOf('[') + 1, line.lastIndexOf(']')).match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g);
-    assert.equal(cols.length, 6, line);
+    assert.equal(cols.length, 7, line);
   }
 });
 
-test('icon rules: Dutch, Danish, Polish and German keywords, within the limits, for existing installs too (marker v5)', () => {
+test('icon rules: Dutch, Danish, Polish, German and Catalan keywords, within the limits, for existing installs too (marker v6)', () => {
   const emoji = (title) => findKeyword(DEFAULT_ICON_RULES, title)?.rule.emoji ?? null;
   assert.equal(emoji('Verjaardag van Anna'), '🎂');
   assert.equal(emoji('Tandarts Lucía'), '🩺');
@@ -347,6 +437,14 @@ test('icon rules: Dutch, Danish, Polish and German keywords, within the limits, 
   assert.equal(emoji('Schwimmkurs'), emoji('Swimming lesson'));
   assert.equal(emoji('Fußballspiel'), emoji('Football practice'));
   assert.equal(emoji('Opa Luis'), null);
+  assert.equal(emoji('Aniversari de la Laia'), '🎂');
+  assert.equal(emoji('Metge Lucía'), '🩺');
+  assert.equal(emoji('Classe de natació'), emoji('Swimming lesson'));
+  assert.equal(emoji("Recollida d'escombraries"), '🗑️');
+  assert.equal(emoji('Col·legi'), emoji('Collegi'));
+  assert.equal(emoji('Sopar amb els avis'), '🍽️');
+  assert.equal(emoji('Avi Lluís'), null);
+  assert.equal(emoji('Vol venir la Maria'), null);
   // Polish stems must not catch other languages' titles
   assert.equal(emoji('Terminar el informe'), null);
   assert.equal(emoji('Pilot doctor visit'), emoji('Doctor visit'));
@@ -355,11 +453,11 @@ test('icon rules: Dutch, Danish, Polish and German keywords, within the limits, 
   assert.equal(emoji('Apple pies'), null);
   assert.equal(emoji('Praça do Comércio'), null);
   for (const r of DEFAULT_ICON_RULES) assert.ok(r.match.length <= 100, `${r.id}: ${r.match.length} keywords`);
-  assert.match(read('server/store.js'), /const ICON_RULES_MARKER = '.iconrules-v5';/);
+  assert.match(read('server/store.js'), /const ICON_RULES_MARKER = '.iconrules-v6';/);
 });
 
-test('demo data: every demo string of mock.ts has a Dutch, a Danish, a Polish and a German version', ts, async () => {
-  const { DEMO_MORE, DEMO_DE, DEMO_NEWS } = await import('../../web/display/mock-text.ts');
+test('demo data: every demo string of mock.ts has a Dutch, a Danish, a Polish, a German and a Catalan version', ts, async () => {
+  const { DEMO_MORE, DEMO_DE, DEMO_CA, DEMO_NEWS } = await import('../../web/display/mock-text.ts');
   const src = read('web/display/mock.ts');
   const strings = new Set();
   const lit = `('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")`;
@@ -378,18 +476,21 @@ test('demo data: every demo string of mock.ts has a Dutch, a Danish, a Polish an
   assert.deepEqual(missing, []);
   // German has its own map (DEMO_DE)
   assert.deepEqual([...strings].filter((s) => typeof DEMO_DE[s] !== 'string' || !DEMO_DE[s].trim()), [], 'German demo strings');
+  // and Catalan too (DEMO_CA)
+  assert.deepEqual([...strings].filter((s) => typeof DEMO_CA[s] !== 'string' || !DEMO_CA[s].trim()), [], 'Catalan demo strings');
   assert.equal(DEMO_NEWS.nl.length, 6);
   assert.equal(DEMO_NEWS.da.length, 6);
   assert.equal(DEMO_NEWS.pl.length, 6);
   assert.equal(DEMO_NEWS.de.length, 6);
+  assert.equal(DEMO_NEWS.ca.length, 6);
 });
 
-test('Dutch, Danish, Polish and German files: no em dashes, no DAKboard', () => {
-  for (const f of ['web/admin/i18n-dict-nl.ts', 'web/admin/i18n-dict-da.ts', 'web/admin/i18n-dict-pl.ts', 'web/admin/i18n-dict-de.ts', 'web/admin/i18n-dict-family.ts', 'web/display/mock-text.ts', 'web/shared/i18n.ts', 'server/core/lib/i18n.js', 'server/core/iconRules.js', 'scripts/demo.js']) {
+test('Dutch, Danish, Polish, German and Catalan files: no em dashes, no DAKboard', () => {
+  for (const f of ['web/admin/i18n-dict-nl.ts', 'web/admin/i18n-dict-da.ts', 'web/admin/i18n-dict-pl.ts', 'web/admin/i18n-dict-de.ts', 'web/admin/i18n-dict-ca.ts', 'web/admin/i18n-dict-family.ts', 'web/display/mock-text.ts', 'web/shared/i18n.ts', 'server/core/lib/i18n.js', 'server/core/iconRules.js', 'scripts/demo.js']) {
     const s = read(f);
     assert.doesNotMatch(s, /—/, `em dash in ${f}`);
-    // the Spanish keys are the existing source strings; only the Dutch, Danish, Polish and German values are checked
-    const values = /i18n-dict-(nl|da|pl|de|family)\.ts$/.test(f) ? [...s.matchAll(/^ {2}'(?:[^'\\]|\\.)*': ('(?:[^'\\]|\\.)*'),$/gm)].map((m) => m[1]).join('\n') : s;
+    // the Spanish keys are the existing source strings; only the Dutch, Danish, Polish, German and Catalan values are checked
+    const values = /i18n-dict-(nl|da|pl|de|ca|family)\.ts$/.test(f) ? [...s.matchAll(/^ {2}'(?:[^'\\]|\\.)*': ('(?:[^'\\]|\\.)*'|"[^"]*"),$/gm)].map((m) => m[1]).join('\n') : s;
     assert.doesNotMatch(values, /dakboard/i, f);
   }
 });
@@ -514,11 +615,11 @@ test('Polish: ł folds to l, so "pilka" finds "piłka" and slugs keep the letter
 });
 
 test('family access (#16): every row has a value in every column, with the same {placeholders}, and no em dash', ts, () => {
-  // [es, en, pt, nl, da, pl, de]: the phone page (web/member/i18n.ts) reads the column of each language
+  // [es, en, pt, nl, da, pl, de, ca]: the phone page (web/member/i18n.ts) reads the column of each language
   assert.ok(access.ROWS_ACCESS_ALL.length > 100);
   const keys = new Set();
   for (const row of access.ROWS_ACCESS_ALL) {
-    assert.equal(row.length, 7, row[0]);
+    assert.equal(row.length, 8, row[0]);
     assert.ok(!keys.has(row[0]), `twice: ${row[0]}`);
     keys.add(row[0]);
     for (const v of row) {
@@ -527,7 +628,7 @@ test('family access (#16): every row has a value in every column, with the same 
       assert.doesNotMatch(v, /—/, v);
     }
   }
-  for (const l of shared.LANGS) if (l !== 'es') assert.ok(['en', 'pt', 'nl', 'da', 'pl', 'de'].includes(l), `no family access column for ${l}`);
+  for (const l of shared.LANGS) if (l !== 'es') assert.ok(['en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'].includes(l), `no family access column for ${l}`);
   // the admin's own wording: "private mode", never "privacy mode"
   assert.ok(access.ROWS_ACCESS_ALL.every((r) => !/privacy mode/i.test(r[1])));
 });

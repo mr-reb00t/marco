@@ -35,11 +35,12 @@ Publishing a fork? Point the repository URLs (READMEs, `web/shared/project.ts`, 
 - The display must never visibly reload for routine updates; animate with CSS transforms/opacity only and keep the
   WebGL layers capped (see `docs/ARCHITECTURE.md`).
 - UI text: the admin uses the Spanish string as the translation key (`t('…')`) with English/Portuguese entries in
-  `web/admin/i18n-dict*.ts` and Dutch, Danish, Polish and German entries in `web/admin/i18n-dict-nl.ts`,
-  `i18n-dict-da.ts`, `i18n-dict-pl.ts` and `i18n-dict-de.ts` (the Familia rows in `i18n-dict-family.ts`); the display
-  uses `web/shared/i18n.ts`; server-generated text uses `server/core/lib/i18n.js`. Please add all seven languages
-  when you add a string (ask for help in the PR if you only speak some of them; a missing Dutch, Danish, Polish or
-  German value shows the English one, and `server/test/i18n-complete.test.js` lists what is missing). See
+  `web/admin/i18n-dict*.ts` and Dutch, Danish, Polish, German and Catalan entries in `web/admin/i18n-dict-nl.ts`,
+  `i18n-dict-da.ts`, `i18n-dict-pl.ts`, `i18n-dict-de.ts` and `i18n-dict-ca.ts` (the Familia rows in
+  `i18n-dict-family.ts`); the display uses `web/shared/i18n.ts`; server-generated text uses
+  `server/core/lib/i18n.js`. Please add all eight languages when you add a string (ask for help in the PR if you only
+  speak some of them; a missing Dutch, Danish, Polish or German value shows the English one, a missing Catalan value
+  the Spanish one, and `server/test/i18n-complete.test.js` lists what is missing). See
   [Adding a language](#adding-a-language).
 - Writing style (docs, UI strings in every language, commit messages, script output): plain and direct. No em
   dashes (use a comma, colon, parentheses or a new sentence) and no marketing words. Say what a feature does.
@@ -50,7 +51,7 @@ Publishing a fork? Point the repository URLs (READMEs, `web/shared/project.ts`, 
 
 ## Adding a language
 
-Marco speaks Spanish, English, Portuguese, Dutch, Danish, Polish and German. Corrections from native speakers are
+Marco speaks Spanish, English, Portuguese, Dutch, Danish, Polish, German and Catalan. Corrections from native speakers are
 very welcome, even a single string: open an issue or a pull request with the text you would change and why. Want a
 new language? Open an issue first so we can coordinate; we can do a first translation together and you review it.
 

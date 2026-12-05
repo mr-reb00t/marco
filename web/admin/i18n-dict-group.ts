@@ -1,7 +1,7 @@
 // A "Grupo" on its own in the builder (#25), the "Icono" of a Home Assistant card (#26) and an Entidad's second sensor (#28), the Bolsa card's currency and labels, the calendar's grid lines (#29), past events (#32), manual calendar downloads (#37), the days a calendar grid shows (#39) and what night mode does (#38), the photo card behind the cards and in the sidebar (#36, #41). Admin text keyed by the
-// Spanish string t() takes. Each row is [es, en, pt, nl, da, pl, de]. ROWS_GROUP feeds EN and PT (i18n-dict.ts); NL_GROUP, DA_GROUP and PL_GROUP are spread into
+// Spanish string t() takes. Each row is [es, en, pt, nl, da, pl, de, ca]. ROWS_GROUP feeds EN and PT (i18n-dict.ts); NL_GROUP, DA_GROUP and PL_GROUP are spread into
 // NL, DA and PL.
-const ROWS: [string, string, string, string, string, string, string][] = [
+const ROWS: [string, string, string, string, string, string, string, string][] = [
   [
     'De 2 a 4 tarjetas en el hueco de una, en filas o en columnas.',
     '2 to 4 cards in the space of one, in rows or in columns.',
@@ -10,6 +10,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     '2 til 4 kort på pladsen til ét, i rækker eller i kolonner.',
     'Od 2 do 4 kart w miejscu jednej, w wierszach lub w kolumnach.',
     '2 bis 4 Karten im Platz von einer, in Reihen oder Spalten.',
+    "De 2 a 4 targetes a l'espai d'una, en files o en columnes.",
   ],
   [
     'Las tarjetas de un grupo solo se ven: no se pueden tocar en la pantalla.',
@@ -19,6 +20,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Kortene i en gruppe vises kun: de kan ikke trykkes på skærmen.',
     'Karty grupy są tylko do oglądania: nie można ich dotykać na ekranie.',
     'Die Karten einer Gruppe werden nur angezeigt: Am Bildschirm lassen sie sich nicht antippen.',
+    "Les targetes d'un grup només es veuen: no es poden tocar a la pantalla.",
   ],
   [
     'Auto: según lo que es. Una batería muestra cuánta carga le queda.',
@@ -28,8 +30,9 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Auto: efter hvad det er. Et batteri viser, hvor meget strøm der er tilbage.',
     'Auto: według tego, czym jest. Bateria pokazuje, ile ładunku jej zostało.',
     'Auto: je nach Art. Eine Batterie zeigt, wie viel Ladung sie noch hat.',
+    'Auto: segons el que és. Una bateria mostra quanta càrrega li queda.',
   ],
-  ['Segundo sensor', 'Second sensor', 'Segundo sensor', 'Tweede sensor', 'Anden sensor', 'Drugi czujnik', 'Zweiter Sensor'],
+  ['Segundo sensor', 'Second sensor', 'Segundo sensor', 'Tweede sensor', 'Anden sensor', 'Drugi czujnik', 'Zweiter Sensor', 'Segon sensor'],
   [
     'Su valor sale detrás del primero, por ejemplo 21,4 °C / 48 %.',
     'Its value shows after the first one, for example 21.4 °C / 48 %.',
@@ -38,6 +41,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Værdien vises efter den første, for eksempel 21,4 °C / 48 %.',
     'Jego wartość pojawia się po pierwszej, na przykład 21,4 °C / 48 %.',
     'Sein Wert steht hinter dem ersten, zum Beispiel 21,4 °C / 48 %.',
+    'El seu valor surt darrere del primer, per exemple 21,4 °C / 48 %.',
   ],
   [
     'Su valor sale detrás del número, por ejemplo 80 % / 320 km.',
@@ -47,15 +51,16 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Værdien vises efter tallet, for eksempel 80 % / 320 km.',
     'Jego wartość pojawia się po liczbie, na przykład 80 % / 320 km.',
     'Sein Wert steht hinter der Zahl, zum Beispiel 80 % / 320 km.',
+    'El seu valor surt darrere del número, per exemple 80 % / 320 km.',
   ],
-  ['En grande, si hay varios valores se van turnando.', 'Large: with several quotes, they take turns.', 'Em grande: com vários valores, vão alternando.', 'Groot: met meerdere koersen wisselen ze elkaar af.', 'Stor: med flere kurser skiftes de.', 'Duża: przy kilku notowaniach zmieniają się po kolei.', 'Groß: Bei mehreren Werten wechseln sie sich ab.'],
-  ['Símbolo y nombre', 'Symbol and name', 'Símbolo e nome', 'Symbool en naam', 'Symbol og navn', 'Symbol i nazwa', 'Symbol und Name'],
-  ['Solo el nombre', 'Name only', 'Só o nome', 'Alleen de naam', 'Kun navnet', 'Tylko nazwa', 'Nur Name'],
-  ['Solo el símbolo', 'Symbol only', 'Só o símbolo', 'Alleen het symbool', 'Kun symbolet', 'Tylko symbol', 'Nur Symbol'],
-  ['El nombre es el que le pones tú a cada valor.', 'The name is the one you give each quote.', 'O nome é o que dás a cada valor.', 'De naam is die je zelf aan elke koers geeft.', 'Navnet er det, du selv giver hver kurs.', 'Nazwa to ta, którą sam nadajesz każdemu notowaniu.', 'Der Name ist der, den du jedem Wert gibst.'],
-  ['Sin símbolo', 'No sign', 'Sem símbolo', 'Zonder teken', 'Uden tegn', 'Bez symbolu', 'Ohne Zeichen'],
-  ['Dólar ($)', 'Dollar ($)', 'Dólar ($)', 'Dollar ($)', 'Dollar ($)', 'Dolar ($)', 'Dollar ($)'],
-  ['Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)'],
+  ['En grande, si hay varios valores se van turnando.', 'Large: with several quotes, they take turns.', 'Em grande: com vários valores, vão alternando.', 'Groot: met meerdere koersen wisselen ze elkaar af.', 'Stor: med flere kurser skiftes de.', 'Duża: przy kilku notowaniach zmieniają się po kolei.', 'Groß: Bei mehreren Werten wechseln sie sich ab.', 'En gran, si hi ha diversos valors es van alternant.'],
+  ['Símbolo y nombre', 'Symbol and name', 'Símbolo e nome', 'Symbool en naam', 'Symbol og navn', 'Symbol i nazwa', 'Symbol und Name', 'Símbol i nom'],
+  ['Solo el nombre', 'Name only', 'Só o nome', 'Alleen de naam', 'Kun navnet', 'Tylko nazwa', 'Nur Name', 'Només el nom'],
+  ['Solo el símbolo', 'Symbol only', 'Só o símbolo', 'Alleen het symbool', 'Kun symbolet', 'Tylko symbol', 'Nur Symbol', 'Només el símbol'],
+  ['El nombre es el que le pones tú a cada valor.', 'The name is the one you give each quote.', 'O nome é o que dás a cada valor.', 'De naam is die je zelf aan elke koers geeft.', 'Navnet er det, du selv giver hver kurs.', 'Nazwa to ta, którą sam nadajesz każdemu notowaniu.', 'Der Name ist der, den du jedem Wert gibst.', 'El nom és el que poses tu a cada valor.'],
+  ['Sin símbolo', 'No sign', 'Sem símbolo', 'Zonder teken', 'Uden tegn', 'Bez symbolu', 'Ohne Zeichen', 'Sense símbol'],
+  ['Dólar ($)', 'Dollar ($)', 'Dólar ($)', 'Dollar ($)', 'Dollar ($)', 'Dolar ($)', 'Dollar ($)', 'Dòlar ($)'],
+  ['Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)', 'Euro (€)'],
   [
     'Los precios llegan en dólares. En otra moneda se pasan con el cambio del Banco Central Europeo de ese día.',
     'Prices come in dollars. In another currency they are converted at that day\'s European Central Bank rate.',
@@ -64,6 +69,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Kurserne kommer i dollar. I en anden valuta omregnes de med Den Europæiske Centralbanks kurs for den dag.',
     'Ceny przychodzą w dolarach. W innej walucie są przeliczane po kursie Europejskiego Banku Centralnego z danego dnia.',
     'Die Preise kommen in Dollar. In andere Währungen werden sie zum Tageskurs der Europäischen Zentralbank umgerechnet.',
+    "Els preus arriben en dòlars. En una altra moneda es converteixen amb el canvi del Banc Central Europeu d'aquell dia.",
   ],
   [
     'De fondo: la curva detrás del precio, de borde a borde; en una lista, cada valor lleva la suya detrás.',
@@ -73,18 +79,19 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Baggrund: kurven bag prisen, fra kant til kant; i en liste har hver kurs sin egen bagved.',
     'W tle: krzywa za ceną, od krawędzi do krawędzi; na liście każde notowanie ma swoją za sobą.',
     'Hintergrund: die Kurve hinter dem Preis, von Rand zu Rand; in einer Liste hat jeder Wert seine eigene dahinter.',
+    'De fons: la corba darrere del preu, de vora a vora; en una llista, cada valor porta la seva al darrere.',
   ],
-  ['Líneas de la cuadrícula', 'Grid lines', 'Linhas da grelha', 'Rasterlijnen', 'Gitterlinjer', 'Linie siatki', 'Rasterlinien'],
-  ['Marcadas', 'Clear', 'Marcadas', 'Duidelijk', 'Tydelige', 'Wyraźne', 'Deutlich'],
-  ['Fuertes', 'Strong', 'Fortes', 'Sterk', 'Kraftige', 'Mocne', 'Kräftig'],
-  ['Color de las líneas', 'Line colour', 'Cor das linhas', 'Kleur van de lijnen', 'Farve på linjerne', 'Kolor linii', 'Linienfarbe'],
-  ['Su color, en la pestaña Estilo.', 'Their colour is in the Style tab.', 'A cor está no separador Estilo.', 'De kleur staat op het tabblad Stijl.', 'Farven finder du på fanen Stil.', 'Ich kolor jest w karcie Styl.', 'Ihre Farbe stellst du im Tab Stil ein.'],
-  ['Su color: Auto es el del tema.', 'Colour: Auto follows the theme.', 'Cor: Auto segue o tema.', 'Kleur: Auto volgt het thema.', 'Farve: Auto følger temaet.', 'Kolor: Auto zgodnie z motywem.', 'Farbe: Auto folgt dem Design.'],
+  ['Líneas de la cuadrícula', 'Grid lines', 'Linhas da grelha', 'Rasterlijnen', 'Gitterlinjer', 'Linie siatki', 'Rasterlinien', 'Línies de la quadrícula'],
+  ['Marcadas', 'Clear', 'Marcadas', 'Duidelijk', 'Tydelige', 'Wyraźne', 'Deutlich', 'Marcades'],
+  ['Fuertes', 'Strong', 'Fortes', 'Sterk', 'Kraftige', 'Mocne', 'Kräftig', 'Fortes'],
+  ['Color de las líneas', 'Line colour', 'Cor das linhas', 'Kleur van de lijnen', 'Farve på linjerne', 'Kolor linii', 'Linienfarbe', 'Color de les línies'],
+  ['Su color, en la pestaña Estilo.', 'Their colour is in the Style tab.', 'A cor está no separador Estilo.', 'De kleur staat op het tabblad Stijl.', 'Farven finder du på fanen Stil.', 'Ich kolor jest w karcie Styl.', 'Ihre Farbe stellst du im Tab Stil ein.', 'El seu color, a la pestanya Estil.'],
+  ['Su color: Auto es el del tema.', 'Colour: Auto follows the theme.', 'Cor: Auto segue o tema.', 'Kleur: Auto volgt het thema.', 'Farve: Auto følger temaet.', 'Kolor: Auto zgodnie z motywem.', 'Farbe: Auto folgt dem Design.', 'El seu color: Auto és el del tema.'],
   // how faded the events that have ended are (#32)
-  ['Eventos pasados', 'Past events', 'Eventos passados', 'Voorbije afspraken', 'Tidligere begivenheder', 'Minione wydarzenia', 'Vergangene Termine'],
-  ['Atenuados', 'Dimmed', 'Esbatidos', 'Gedimd', 'Dæmpede', 'Przygaszone', 'Abgeschwächt'],
-  ['Un poco', 'Slightly', 'Um pouco', 'Een beetje', 'Lidt', 'Trochę', 'Etwas'],
-  ['Normales', 'Normal', 'Normais', 'Normaal', 'Normale', 'Normalne', 'Normal'],
+  ['Eventos pasados', 'Past events', 'Eventos passados', 'Voorbije afspraken', 'Tidligere begivenheder', 'Minione wydarzenia', 'Vergangene Termine', 'Esdeveniments passats'],
+  ['Atenuados', 'Dimmed', 'Esbatidos', 'Gedimd', 'Dæmpede', 'Przygaszone', 'Abgeschwächt', 'Atenuats'],
+  ['Un poco', 'Slightly', 'Um pouco', 'Een beetje', 'Lidt', 'Trochę', 'Etwas', 'Una mica'],
+  ['Normales', 'Normal', 'Normais', 'Normaal', 'Normale', 'Normalne', 'Normal', 'Normals'],
   [
     'Cuánto se apagan los que ya han terminado.',
     'How much the ones that have ended fade.',
@@ -93,13 +100,14 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Hvor meget dem, der er slut, tones ned.',
     'Jak bardzo przygasają te, które już się skończyły.',
     'Wie stark die schon beendeten verblassen.',
+    "Quant s'apaguen els que ja han acabat.",
   ],
   // the Value widget (#34)
-  ['Valor {n}', 'Value {n}', 'Valor {n}', 'Waarde {n}', 'Værdi {n}', 'Wartość {n}', 'Wert {n}'],
-  ['Añadir otro valor', 'Add another value', 'Adicionar outro valor', 'Nog een waarde toevoegen', 'Tilføj en værdi mere', 'Dodaj kolejną wartość', 'Weiteren Wert hinzufügen'],
-  ['Baterías de los coches', 'Car batteries', 'Baterias dos carros', 'Accu van de auto’s', 'Bilernes batterier', 'Baterie samochodów', 'Autobatterien'],
-  ['Añade al menos un valor', 'Add at least one value', 'Adiciona pelo menos um valor', 'Voeg minstens één waarde toe', 'Tilføj mindst én værdi', 'Dodaj co najmniej jedną wartość', 'Füge mindestens einen Wert hinzu'],
-  ['Escribe la clave de cada valor', 'Type the key of each value', 'Escreve a chave de cada valor', 'Vul de sleutel van elke waarde in', 'Skriv nøglen til hver værdi', 'Wpisz klucz każdej wartości', 'Gib für jeden Wert den Schlüssel ein'],
+  ['Valor {n}', 'Value {n}', 'Valor {n}', 'Waarde {n}', 'Værdi {n}', 'Wartość {n}', 'Wert {n}', 'Valor {n}'],
+  ['Añadir otro valor', 'Add another value', 'Adicionar outro valor', 'Nog een waarde toevoegen', 'Tilføj en værdi mere', 'Dodaj kolejną wartość', 'Weiteren Wert hinzufügen', 'Afegeix un altre valor'],
+  ['Baterías de los coches', 'Car batteries', 'Baterias dos carros', 'Accu van de auto’s', 'Bilernes batterier', 'Baterie samochodów', 'Autobatterien', 'Bateries dels cotxes'],
+  ['Añade al menos un valor', 'Add at least one value', 'Adiciona pelo menos um valor', 'Voeg minstens één waarde toe', 'Tilføj mindst én værdi', 'Dodaj co najmniej jedną wartość', 'Füge mindestens einen Wert hinzu', 'Afegeix almenys un valor'],
+  ['Escribe la clave de cada valor', 'Type the key of each value', 'Escreve a chave de cada valor', 'Vul de sleutel van elke waarde in', 'Skriv nøglen til hver værdi', 'Wpisz klucz każdej wartości', 'Gib für jeden Wert den Schlüssel ein', 'Escriu la clau de cada valor'],
   [
     'Un valor que no se ha actualizado en ese tiempo sale en gris. 0: nunca.',
     'A value not updated for that long is greyed out. 0: never.',
@@ -108,6 +116,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'En værdi, der ikke er opdateret så længe, bliver grå. 0: aldrig.',
     'Wartość, która tak długo się nie zmieniła, robi się szara. 0: nigdy.',
     'Ein Wert, der so lange nicht aktualisiert wurde, wird grau. 0: nie.',
+    "Un valor que no s'ha actualitzat en aquest temps surt en gris. 0: mai.",
   ],
   [
     'Números que Home Assistant u otro programa envía a Marco: la batería del coche, la producción solar. Uno en grande, o varios en lista.',
@@ -117,12 +126,13 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Tal, som Home Assistant eller et andet program sender til Marco: bilens batteri, solcellerne. Ét stort, eller flere i en liste.',
     'Liczby, które Home Assistant lub inny program wysyła do Marco: bateria samochodu, produkcja z paneli. Jedna duża albo kilka na liście.',
     'Zahlen, die Home Assistant oder ein anderes Programm an Marco sendet: die Autobatterie, die Solarleistung. Einzeln groß oder mehrere als Liste.',
+    'Números que Home Assistant o un altre programa envia a Marco: la bateria del cotxe, la producció solar. Un en gran, o diversos en llista.',
   ],
   // how much the events' background covers what is behind them (#32)
-  ['Fondo de los eventos', 'Event background', 'Fundo dos eventos', 'Achtergrond van afspraken', 'Baggrund for begivenheder', 'Tło wydarzeń', 'Hintergrund der Termine'],
-  ['Suave', 'Soft', 'Suave', 'Zacht', 'Blød', 'Delikatne', 'Leicht'],
-  ['Más opaco', 'More solid', 'Mais opaco', 'Voller', 'Mere dækkende', 'Mocniejsze', 'Deckender'],
-  ['Sólido', 'Solid', 'Sólido', 'Vol', 'Fyldt', 'Pełne', 'Deckend'],
+  ['Fondo de los eventos', 'Event background', 'Fundo dos eventos', 'Achtergrond van afspraken', 'Baggrund for begivenheder', 'Tło wydarzeń', 'Hintergrund der Termine', 'Fons dels esdeveniments'],
+  ['Suave', 'Soft', 'Suave', 'Zacht', 'Blød', 'Delikatne', 'Leicht', 'Suau'],
+  ['Más opaco', 'More solid', 'Mais opaco', 'Voller', 'Mere dækkende', 'Mocniejsze', 'Deckender', 'Més opac'],
+  ['Sólido', 'Solid', 'Sólido', 'Vol', 'Fyldt', 'Pełne', 'Deckend', 'Sòlid'],
   [
     'Más opaco o Sólido se leen mejor sobre una foto.',
     'More solid or Solid read better over a photo.',
@@ -131,6 +141,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Mere dækkende eller Fyldt er lettere at læse oven på et foto.',
     'Mocniejsze lub Pełne lepiej czytać na zdjęciu.',
     'Deckender oder Deckend sind über einem Foto besser lesbar.',
+    'Més opac o Sòlid es llegeixen millor sobre una foto.',
   ],
   // where the layouts put the clock, and how large (#36)
   [
@@ -141,6 +152,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Automatisk: hvor layoutet placerer det. Datoen og beskederne under følger med.',
     'Automatycznie: tam, gdzie umieszcza go układ. Data i powiadomienia pod nim przesuwają się razem z nim.',
     'Automatisch: wo das Layout sie vorsieht. Datum und Hinweise darunter wandern mit.',
+    'Automàtica: on el posa el disseny. Amb la data i els avisos de sota.',
   ],
   [
     'Nunca pasa del ancho de su panel: para un reloj más grande, ensancha el panel o quita los segundos.',
@@ -150,6 +162,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Det bliver aldrig bredere end sit panel: vil du have et større ur, så gør panelet bredere eller skjul sekunderne.',
     'Nigdy nie jest szerszy niż jego panel: aby zegar był większy, poszerz panel lub ukryj sekundy.',
     'Nie breiter als ihr Bereich: Für eine größere Uhr verbreitere den Bereich oder blende die Sekunden aus.',
+    "Mai no passa de l'amplada del seu panell: per a un rellotge més gran, eixampla el panell o treu els segons.",
   ],
   // a photo card on Personalizado: always behind the other cards (#36), and in the sidebar it fills the bar (#41)
   [
@@ -160,8 +173,9 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Fotoet ligger altid bag de andre kort, så du kan lægge kort oven på det. I sidebjælken fylder det hele bjælken.',
     'Zdjęcie jest zawsze za innymi kartami, więc możesz kłaść na nim karty. Na pasku bocznym wypełnia cały pasek.',
     'Das Foto liegt immer hinter den anderen Karten, du kannst also Karten darüberlegen. In der Seitenleiste füllt es die ganze Leiste.',
+    'La foto va sempre darrere de les altres targetes, així que hi pots posar targetes al damunt. A la barra lateral omple tota la barra.',
   ],
-  ['Llena la barra lateral', 'Fills the sidebar', 'Enche a barra lateral', 'Vult de zijbalk', 'Fylder sidebjælken', 'Wypełnia pasek boczny', 'Füllt die Seitenleiste'],
+  ['Llena la barra lateral', 'Fills the sidebar', 'Enche a barra lateral', 'Vult de zijbalk', 'Fylder sidebjælken', 'Wypełnia pasek boczny', 'Füllt die Seitenleiste', 'Omple la barra lateral'],
   [
     'Llena la barra lateral, detrás de sus tarjetas.',
     'It fills the sidebar, behind its cards.',
@@ -170,6 +184,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Det fylder sidebjælken, bag dens kort.',
     'Wypełnia pasek boczny, za jego kartami.',
     'Füllt die Seitenleiste, hinter ihren Karten.',
+    'Omple la barra lateral, darrere de les seves targetes.',
   ],
   [
     'Una tarjeta de foto llena la barra lateral, así que este relleno no se ve. Vuelve si la quitas de la barra.',
@@ -179,6 +194,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Et fotokort fylder sidebjælken, så denne udfyldning ses ikke. Den kommer tilbage, hvis du tager kortet ud af bjælken.',
     'Karta zdjęcia wypełnia pasek boczny, więc tego wypełnienia nie widać. Wróci, gdy wyjmiesz kartę z paska.',
     'Eine Foto-Karte füllt die Seitenleiste, daher ist diese Füllung nicht zu sehen. Sie kommt zurück, wenn du die Karte aus der Leiste nimmst.',
+    'Una targeta de foto omple la barra lateral, així que aquest farciment no es veu. Torna si la treus de la barra.',
   ],
   [
     'En horizontal una tarjeta de foto llena la barra lateral: este relleno solo se ve en vertical.',
@@ -188,6 +204,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'I liggende format fylder et fotokort sidebjælken: denne udfyldning ses kun i stående format.',
     'W poziomie karta zdjęcia wypełnia pasek boczny: to wypełnienie widać tylko w pionie.',
     'Im Querformat füllt eine Foto-Karte die Seitenleiste: Diese Füllung ist nur im Hochformat zu sehen.',
+    'En horitzontal una targeta de foto omple la barra lateral: aquest farciment només es veu en vertical.',
   ],
   [
     'En vertical una tarjeta de foto llena la barra lateral: este relleno solo se ve en horizontal.',
@@ -197,6 +214,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'I stående format fylder et fotokort sidebjælken: denne udfyldning ses kun i liggende format.',
     'W pionie karta zdjęcia wypełnia pasek boczny: to wypełnienie widać tylko w poziomie.',
     'Im Hochformat füllt eine Foto-Karte die Seitenleiste: Diese Füllung ist nur im Querformat zu sehen.',
+    'En vertical una targeta de foto omple la barra lateral: aquest farciment només es veu en horitzontal.',
   ],
   [
     'La barra lateral ya tiene una foto detrás de sus tarjetas. Solo cabe una.',
@@ -206,6 +224,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Sidebjælken har allerede et foto bag sine kort. Der er kun plads til ét.',
     'Pasek boczny ma już zdjęcie za swoimi kartami. Mieści się tylko jedno.',
     'Die Seitenleiste hat schon ein Foto hinter ihren Karten. Es passt nur eins.',
+    "La barra lateral ja té una foto darrere de les seves targetes. Només n'hi cap una.",
   ],
   [
     'En la barra lateral de esta pantalla la foto cambia cada {interval}, como se eligió en el editor.',
@@ -215,6 +234,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'I sidebjælken på denne skærm skifter fotoet hver {interval}, som valgt i editoren.',
     'Na pasku bocznym tego ekranu zdjęcie zmienia się co {interval}, tak jak wybrano w edytorze.',
     'In der Seitenleiste dieses Bildschirms wechselt das Foto alle {interval}, wie im Editor eingestellt.',
+    "A la barra lateral d'aquesta pantalla la foto canvia cada {interval}, com es va triar a l'editor.",
   ],
   // a Personalizado screen's photo: the Fondo section's switch and the editor's Fondo go together
   [
@@ -225,6 +245,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'På en Tilpasset skærm vælges det også i editoren under Baggrund: Foto, Animeret eller Farve.',
     'Na ekranie Własny wybiera się to też w edytorze, w sekcji Tło: Zdjęcie, Animowane lub Kolor.',
     'Bei einem individuellen Layout wählst du es auch im Editor, unter Hintergrund: Foto, Animiert oder Farbe.',
+    "En una pantalla Personalitzat també es tria a l'editor, a Fons: Foto, Animat o Color.",
   ],
   [
     'Con el Fondo en Foto no se puede añadir. Cambia el Fondo de la pantalla a Animado o Color.',
@@ -234,9 +255,10 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Kan ikke tilføjes, mens Baggrund er Foto. Skift skærmens Baggrund til Animeret eller Farve.',
     'Nie można dodać, gdy Tło to Zdjęcie. Zmień Tło ekranu na Animowane lub Kolor.',
     'Mit dem Hintergrund auf Foto nicht möglich. Stell den Hintergrund des Bildschirms auf Animiert oder Farbe.',
+    'Amb el Fons en Foto no es pot afegir. Canvia el Fons de la pantalla a Animat o Color.',
   ],
   // ... out to the edges of the screen
-  ['Hasta el borde de la pantalla', 'Out to the screen edge', 'Até à borda do ecrã', 'Tot aan de rand van het scherm', 'Helt ud til skærmkanten', 'Do krawędzi ekranu', 'Bis zum Bildschirmrand'],
+  ['Hasta el borde de la pantalla', 'Out to the screen edge', 'Até à borda do ecrã', 'Tot aan de rand van het scherm', 'Helt ud til skærmkanten', 'Do krawędzi ekranu', 'Bis zum Bildschirmrand', 'Fins a la vora de la pantalla'],
   [
     'Esquinas rectas, y la foto llega al borde de la pantalla por los lados donde lo toca, como la foto del diseño Moderno. En la barra lateral llega a los bordes de la barra.',
     'Square corners, and the photo reaches the edge of the screen on the sides where it touches it, like the photo of the Modern design. In the sidebar it reaches the edges of the bar.',
@@ -245,16 +267,17 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Lige hjørner, og fotoet går helt ud til skærmkanten på de sider, hvor det rører den, som fotoet i designet Moderne. I sidebjælken går det helt ud til bjælkens kanter.',
     'Proste rogi, a zdjęcie sięga krawędzi ekranu po stronach, gdzie jej dotyka, jak zdjęcie w projekcie Nowoczesny. Na pasku bocznym sięga krawędzi paska.',
     'Keine runden Ecken, und das Foto reicht an den Seiten, wo es ihn berührt, bis zum Bildschirmrand, wie das Foto im Stil Modern. In der Seitenleiste reicht es bis an die Ränder der Leiste.',
+    'Cantonades rectes, i la foto arriba a la vora de la pantalla pels costats on la toca, com la foto del disseny Modern. A la barra lateral arriba a les vores de la barra.',
   ],
   // manual calendar downloads on Estado (#37); {secs}, not {n}, so t() never picks plural forms for these short labels
-  ['Descargar ahora', 'Fetch now', 'Transferir agora', 'Nu ophalen', 'Hent nu', 'Pobierz teraz', 'Jetzt abrufen'],
-  ['Descargar todos', 'Fetch all', 'Transferir todos', 'Alles ophalen', 'Hent alle', 'Pobierz wszystkie', 'Alle abrufen'],
-  ['Descarga ahora todos los calendarios activos', 'Fetch every active calendar now', 'Transfere agora todos os calendários ativos', "Haal alle actieve agenda's nu op", 'Henter alle aktive kalendere nu', 'Pobiera teraz wszystkie aktywne kalendarze', 'Alle aktiven Kalender jetzt abrufen'],
-  ['Espera {secs} s', 'Wait {secs} s', 'Aguarde {secs} s', 'Wacht {secs} s', 'Vent {secs} s', 'Poczekaj {secs} s', 'Warte {secs} Sek.'],
-  ['Calendario descargado', 'Calendar fetched', 'Calendário transferido', 'Agenda opgehaald', 'Kalender hentet', 'Kalendarz pobrany', 'Kalender abgerufen'],
-  ['Calendarios descargados', 'Calendars fetched', 'Calendários transferidos', "Agenda's opgehaald", 'Kalendere hentet', 'Kalendarze pobrane', 'Kalender abgerufen'],
-  ['No se pudo descargar el calendario.', 'The calendar could not be fetched.', 'Não foi possível transferir o calendário.', 'De agenda kon niet worden opgehaald.', 'Kalenderen kunne ikke hentes.', 'Nie udało się pobrać kalendarza.', 'Der Kalender konnte nicht abgerufen werden.'],
-  ['Algunos calendarios no se pudieron descargar.', 'Some calendars could not be fetched.', 'Alguns calendários não puderam ser transferidos.', "Sommige agenda's konden niet worden opgehaald.", 'Nogle kalendere kunne ikke hentes.', 'Niektórych kalendarzy nie udało się pobrać.', 'Einige Kalender konnten nicht abgerufen werden.'],
+  ['Descargar ahora', 'Fetch now', 'Transferir agora', 'Nu ophalen', 'Hent nu', 'Pobierz teraz', 'Jetzt abrufen', 'Baixa ara'],
+  ['Descargar todos', 'Fetch all', 'Transferir todos', 'Alles ophalen', 'Hent alle', 'Pobierz wszystkie', 'Alle abrufen', 'Baixa-ho tot'],
+  ['Descarga ahora todos los calendarios activos', 'Fetch every active calendar now', 'Transfere agora todos os calendários ativos', "Haal alle actieve agenda's nu op", 'Henter alle aktive kalendere nu', 'Pobiera teraz wszystkie aktywne kalendarze', 'Alle aktiven Kalender jetzt abrufen', 'Baixa ara tots els calendaris actius'],
+  ['Espera {secs} s', 'Wait {secs} s', 'Aguarde {secs} s', 'Wacht {secs} s', 'Vent {secs} s', 'Poczekaj {secs} s', 'Warte {secs} Sek.', 'Espera {secs} s'],
+  ['Calendario descargado', 'Calendar fetched', 'Calendário transferido', 'Agenda opgehaald', 'Kalender hentet', 'Kalendarz pobrany', 'Kalender abgerufen', 'Calendari baixat'],
+  ['Calendarios descargados', 'Calendars fetched', 'Calendários transferidos', "Agenda's opgehaald", 'Kalendere hentet', 'Kalendarze pobrane', 'Kalender abgerufen', 'Calendaris baixats'],
+  ['No se pudo descargar el calendario.', 'The calendar could not be fetched.', 'Não foi possível transferir o calendário.', 'De agenda kon niet worden opgehaald.', 'Kalenderen kunne ikke hentes.', 'Nie udało się pobrać kalendarza.', 'Der Kalender konnte nicht abgerufen werden.', "No s'ha pogut baixar el calendari."],
+  ['Algunos calendarios no se pudieron descargar.', 'Some calendars could not be fetched.', 'Alguns calendários não puderam ser transferidos.', "Sommige agenda's konden niet worden opgehaald.", 'Nogle kalendere kunne ikke hentes.', 'Niektórych kalendarzy nie udało się pobrać.', 'Einige Kalender konnten nicht abgerufen werden.', "Alguns calendaris no s'han pogut baixar."],
   [
     'Ya se descargó hace un momento. Inténtalo de nuevo en {secs} s.',
     'It was fetched a moment ago. Try again in {secs} s.',
@@ -263,10 +286,11 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Den blev hentet for et øjeblik siden. Prøv igen om {secs} s.',
     'Pobrano przed chwilą. Spróbuj ponownie za {secs} s.',
     'Er wurde gerade erst abgerufen. Versuche es in {secs} Sek. noch einmal.',
+    "Ja s'ha baixat fa un moment. Torna-ho a provar d'aquí a {secs} s.",
   ],
   // the days the month / week grid shows (#39)
-  ['Días que se muestran', 'Days shown', 'Dias mostrados', 'Getoonde dagen', 'Viste dage', 'Wyświetlane dni', 'Angezeigte Tage'],
-  ['Fin de semana', 'Weekend', 'Fim de semana', 'Weekend', 'Weekend', 'Weekend', 'Wochenende'],
+  ['Días que se muestran', 'Days shown', 'Dias mostrados', 'Getoonde dagen', 'Viste dage', 'Wyświetlane dni', 'Angezeigte Tage', 'Dies que es mostren'],
+  ['Fin de semana', 'Weekend', 'Fim de semana', 'Weekend', 'Weekend', 'Weekend', 'Wochenende', 'Cap de setmana'],
   [
     'Los días sin marcar no ocupan sitio y sus eventos no se ven. Un evento de varios días se muestra en los días marcados que toca.',
     'Unticked days take no space and their events are not shown. An event over several days shows on the ticked days it covers.',
@@ -275,6 +299,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Dage uden flueben fylder ikke og deres begivenheder vises ikke. En begivenhed over flere dage vises på de afkrydsede dage, den dækker.',
     'Nieodznaczone dni nie zajmują miejsca, a ich wydarzenia nie są widoczne. Wydarzenie wielodniowe widać w zaznaczonych dniach, które obejmuje.',
     'Nicht markierte Tage nehmen keinen Platz ein und ihre Termine sind nicht zu sehen. Ein mehrtägiger Termin erscheint an den markierten Tagen, die er abdeckt.',
+    'Els dies sense marcar no ocupen espai i els seus esdeveniments no es veuen. Un esdeveniment de diversos dies es mostra als dies marcats que li toquen.',
   ],
   // what night mode does (#38, sections/Screen.tsx NightAction) and the pointer to it from the Bedside layout
   [
@@ -285,6 +310,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Dæmper skærmen, viser natbordsvisningen eller gør den sort om natten.',
     'Przyciemnia ekran, pokazuje widok przy łóżku albo wygasza go na czarno w nocy.',
     'Dimmt den Bildschirm, zeigt die Nachttisch-Ansicht oder schaltet ihn nachts auf Schwarz.',
+    'Atenua la pantalla, mostra la vista de tauleta de nit o la deixa en negre durant la nit.',
   ],
   [
     'Durante el modo noche',
@@ -294,6 +320,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Under nattilstand',
     'W trybie nocnym',
     'Im Nachtmodus',
+    'Durant el mode nit',
   ],
   [
     'Atenuar',
@@ -303,6 +330,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Dæmp',
     'Przyciemnij',
     'Dimmen',
+    'Atenua',
   ],
   [
     'Vista de mesilla',
@@ -312,6 +340,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Natbordsvisning',
     'Widok przy łóżku',
     'Nachttisch-Ansicht',
+    'Vista de tauleta de nit',
   ],
   [
     'En negro',
@@ -321,6 +350,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Sort',
     'Czarny',
     'Schwarz',
+    'En negre',
   ],
   [
     'Una semana',
@@ -330,6 +360,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Én uge',
     'Jeden tydzień',
     'Eine Woche',
+    'Una setmana',
   ],
   [
     'Tres semanas',
@@ -339,6 +370,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Tre uger',
     'Trzy tygodnie',
     'Drei Wochen',
+    'Tres setmanes',
   ],
   [
     'Cuatro semanas',
@@ -348,6 +380,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Fire uger',
     'Cztery tygodnie',
     'Vier Wochen',
+    'Quatre setmanes',
   ],
   [
     'Brillo de la vista de mesilla',
@@ -357,6 +390,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Natbordsvisningens lysstyrke',
     'Jasność widoku przy łóżku',
     'Helligkeit der Nachttisch-Ansicht',
+    'Brillantor de la vista de tauleta de nit',
   ],
   [
     'Brillo de los avisos',
@@ -366,6 +400,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Lysstyrke for beskederne',
     'Jasność powiadomień',
     'Helligkeit der Meldungen',
+    'Brillantor dels avisos',
   ],
   [
     'Despertar con el timbre y los avisos',
@@ -375,6 +410,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Væk ved dørklokken og beskeder',
     'Budź przy dzwonku i powiadomieniach',
     'Bei Türklingel und Meldungen aufwachen',
+    'Desperta amb el timbre i els avisos',
   ],
   [
     'Despertar con los avisos',
@@ -384,6 +420,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Væk ved beskeder',
     'Budź przy powiadomieniach',
     'Bei Meldungen aufwachen',
+    'Desperta amb els avisos',
   ],
   [
     'La pantalla sigue en negro y solo enseña el timbre o el aviso mientras dura, con poco brillo.',
@@ -393,6 +430,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Skærmen forbliver sort og viser kun dørklokken eller beskeden, mens den varer, dæmpet.',
     'Ekran pozostaje czarny i pokazuje tylko dzwonek lub powiadomienie, dopóki trwa, przyciemnione.',
     'Der Bildschirm bleibt schwarz und zeigt nur die Türklingel oder die Meldung, solange sie dauert, gedimmt.',
+    "La pantalla continua en negre i només mostra el timbre o l'avís mentre dura, amb poca brillantor.",
   ],
   [
     'El calendario está apagado en esta pantalla: se verá el reloj.',
@@ -402,6 +440,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Kalenderen er slået fra på denne skærm: uret vises.',
     'Kalendarz jest wyłączony na tym ekranie: widać zegar.',
     'Der Kalender ist auf diesem Bildschirm aus: Die Uhr wird angezeigt.',
+    'El calendari està apagat en aquesta pantalla: es veurà el rellotge.',
   ],
   [
     'Para verla solo de noche, deja otro diseño y elige Vista de mesilla en Pantalla, Modo noche.',
@@ -411,16 +450,18 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Vil du kun se den om natten, så behold et andet layout og vælg Natbordsvisning under Skærm, Nattilstand.',
     'Aby widzieć go tylko w nocy, zostaw inny układ i wybierz Widok przy łóżku w Ekran, Tryb nocny.',
     'Um sie nur nachts zu sehen, behalte ein anderes Layout und wähle Nachttisch-Ansicht unter Bildschirm, Nachtmodus.',
+    'Per veure-la només de nit, deixa un altre disseny i tria Vista de tauleta de nit a Pantalla, Mode nit.',
   ],
 ];
 
 // the Bolsa card's currencies (fieldSpecs.ts): an ISO code reads the same in every language
 for (const c of ['AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'ZAR']) {
-  ROWS.push([c, c, c, c, c, c, c]);
+  ROWS.push([c, c, c, c, c, c, c, c]);
 }
 
 export const ROWS_GROUP: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);
 export const NL_GROUP: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[3]]));
 export const DA_GROUP: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[4]]));
 export const DE_GROUP: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[6]]));
+export const CA_GROUP: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[7]]));
 export const PL_GROUP: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[5]]));

@@ -3,26 +3,26 @@
 import type { HaEntity } from '../shared/types';
 
 /**
- * Words for each domain in the seven admin languages, so "luz" or "persiana" finds lights or covers by kind. The search
+ * Words for each domain in the eight admin languages, so "luz" or "persiana" finds lights or covers by kind. The search
  * matches substrings, so a word that hides another language's word stays out ("żaluzja" holds "luz").
  */
 export const DOMAIN_WORDS: Record<string, string> = {
-  light: 'luz luces lámpara light lights lamp luzes licht lamp lys lampe światło lampa oświetlenie leuchte',
-  switch: 'interruptor enchufe switch plug tomada schakelaar stekker kontakt stik przełącznik gniazdko schalter steckdose',
+  light: 'luz luces lámpara light lights lamp luzes licht lamp lys lampe światło lampa oświetlenie leuchte llum llums làmpada',
+  switch: 'interruptor enchufe switch plug tomada schakelaar stekker kontakt stik przełącznik gniazdko schalter steckdose endoll',
   input_boolean: 'interruptor switch toggle',
-  climate: 'clima calefacción aire termostato climate heating thermostat aquecimento klimaat verwarming klima varme klimatyzacja ogrzewanie heizung',
-  cover: 'persiana estor cortina cover blind shutter estore rolluik gordijn rullegardin persienne roleta zasłona rollladen jalousie vorhang',
+  climate: 'clima calefacción aire termostato climate heating thermostat aquecimento klimaat verwarming klima varme klimatyzacja ogrzewanie heizung calefacció termòstat',
+  cover: 'persiana estor cortina cover blind shutter estore rolluik gordijn rullegardin persienne roleta zasłona rollladen jalousie vorhang tendal',
   sensor: 'sensor', binary_sensor: 'sensor',
-  media_player: 'multimedia altavoz tele media speaker tv coluna muziek højttaler głośnik telewizor lautsprecher fernseher',
+  media_player: 'multimedia altavoz tele media speaker tv coluna muziek højttaler głośnik telewizor lautsprecher fernseher multimèdia altaveu',
   camera: 'cámara camera câmara kamera',
   fan: 'ventilador fan ventoinha ventilator blæser wentylator lüfter',
-  scene: 'escena scene cena scène scena szene', script: 'script skrypt', button: 'botón button botão knop knap przycisk taste knopf',
-  lock: 'cerradura lock fechadura slot lås zamek schloss', vacuum: 'aspirador robot vacuum stofzuiger støvsuger odkurzacz staubsauger saugroboter',
+  scene: 'escena scene cena scène scena szene', script: 'script skrypt', button: 'botón botó button botão knop knap przycisk taste knopf',
+  lock: 'cerradura lock fechadura slot lås zamek schloss pany', vacuum: 'aspirador robot vacuum stofzuiger støvsuger odkurzacz staubsauger saugroboter aspiradora',
   valve: 'válvula valve klep ventil zawór', select: 'selector select wybór', input_select: 'selector select wybór',
-  number: 'número number liczba', input_number: 'número number liczba', weather: 'tiempo weather tempo weer vejr pogoda wetter',
-  person: 'persona person pessoa persoon osoba', update: 'actualización update atualização aktualizacja aktualisierung',
+  number: 'número number liczba', input_number: 'número number liczba', weather: 'tiempo weather tempo weer vejr pogoda wetter temps',
+  person: 'persona person pessoa persoon osoba', update: 'actualización update atualização aktualizacja aktualisierung actualització',
 };
-const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/ß/g, 'ss');
+const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/l[·‧]l/g, 'll');
 
 /** An entity matches a search: every word in its name, id, area or domain words, ignoring case and accents. */
 export function haEntityMatches(e: HaEntity, q: string): boolean {

@@ -131,6 +131,23 @@ const TEXT: Record<Lang, Record<string, string>> = {
     scan: 'Scanne mit dem Handy, auf dem du den Admin-Bereich nutzt',
     kiosk: 'Raspberry-Pi-Kiosk? Er vergisst die Kopplung beim Neustart: trag stattdessen den privaten Link des Bildschirms in KIOSK_URL (~/.config/marco/kiosk.env) ein.',
   },
+  ca: {
+    pairTitle: 'Vincula aquesta pantalla',
+    pairLead: "Aquesta pantalla és privada. Vincula-la al teu Marco des del mòbil o l'ordinador:",
+    invalidTitle: 'Aquest enllaç ja no és vàlid',
+    invalidLead: "S'ha canviat el seu enllaç privat o s'ha tret aquest dispositiu. Obre el panell per obtenir l'enllaç nou o torna a vincular aquesta pantalla:",
+    s1: 'Obre el panell → Dispositius connectats → Vincula una pantalla',
+    s1At: 'Obre {where} → Dispositius connectats → Vincula una pantalla',
+    s2: 'Escriu aquest codi o escaneja el QR',
+    s3: "Aquesta pantalla s'engega sola",
+    expires: 'El codi canvia en {t}',
+    renewing: 'Demanant un codi nou…',
+    busy: 'Massa sol·licituds de vinculació. Es tornarà a provar en un minut…',
+    offline: 'No es pot connectar amb el servidor. Tornant-ho a provar…',
+    paired: 'Vinculada! Engegant…',
+    scan: 'Escaneja-ho amb el mòbil on fas servir el panell',
+    kiosk: "Quiosc Raspberry Pi? Oblida la vinculació quan es reinicia: posa l'enllaç privat de la pantalla a KIOSK_URL (~/.config/marco/kiosk.env).",
+  },
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);

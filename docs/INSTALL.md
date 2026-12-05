@@ -217,7 +217,7 @@ display (`http://<server-ip>:3000/`) shows a welcome screen with the admin addre
 | ![Step 3: city search, time zone, units and time format](screenshots/setup-3-location.webp) | ![Step 4: holidays by country and iCal sources with a Test button](screenshots/setup-4-calendars.webp) |
 | ![Step 5: screen name, layout, accent colour, photos and ambient effect](screenshots/setup-5-look.webp) | ![Step 6: the screen's private link with copy button and QR code, summary and tips](screenshots/setup-6-done.webp) |
 
-1. **Welcome:** pick the language (English, Español, Português, Nederlands, Dansk, Polski, Deutsch).
+1. **Welcome:** pick the language (English, Español, Português, Nederlands, Dansk, Polski, Deutsch, Català).
 2. **Admin password:** at least 10 characters, nothing obvious (`password123`, `1234567890`, `qwertyuiop`), typed
    twice; a strength meter helps. The display itself never needs a password.
 3. **Location:** search your city (Open-Meteo, no API key); the time zone comes with it (or from your browser),

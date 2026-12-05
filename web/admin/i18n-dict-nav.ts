@@ -1,11 +1,11 @@
 // Personalizado "Navegación" (touch screens: go to another screen, pause the carousel, its progress, the swipe, exit
-// the kiosk and shut down the Pi) and the hint next to the animated background. Each row is [es, en, pt, nl, da, de].
+// the kiosk and shut down the Pi) and the hint next to the animated background. Each row is [es, en, pt, nl, da, de, ca].
 // ROWS_NAV feeds EN and PT (i18n-dict.ts); NL_NAV and DA_NAV are spread into NL and DA.
-const ROWS: [string, string, string, string, string, string][] = [
-  ['Navegación', 'Navigation', 'Navegação', 'Navigatie', 'Navigation', 'Navigation'],
-  ['Ir a pantalla', 'Go to screen', 'Ir para ecrã', 'Naar scherm', 'Gå til skærm', 'Zu Bildschirm'],
-  ['Pausar carrusel', 'Pause carousel', 'Pausar carrossel', 'Carrousel pauzeren', 'Sæt karrusel på pause', 'Karussell pausieren'],
-  ['Progreso del carrusel', 'Carousel progress', 'Progresso do carrossel', 'Voortgang van de carrousel', 'Karrusellens fremskridt', 'Karussell-Fortschritt'],
+const ROWS: [string, string, string, string, string, string, string][] = [
+  ['Navegación', 'Navigation', 'Navegação', 'Navigatie', 'Navigation', 'Navigation', 'Navegació'],
+  ['Ir a pantalla', 'Go to screen', 'Ir para ecrã', 'Naar scherm', 'Gå til skærm', 'Zu Bildschirm', 'Anar a una pantalla'],
+  ['Pausar carrusel', 'Pause carousel', 'Pausar carrossel', 'Carrousel pauzeren', 'Sæt karrusel på pause', 'Karussell pausieren', 'Posar en pausa el carrusel'],
+  ['Progreso del carrusel', 'Carousel progress', 'Progresso do carrossel', 'Voortgang van de carrousel', 'Karrusellens fremskridt', 'Karussell-Fortschritt', 'Progrés del carrusel'],
   [
     'Un botón que lleva a otra pantalla de casa, o de vuelta a la de siempre del dispositivo. Necesita tocar la pantalla.',
     'A button that takes you to another screen in your home, or back to this device’s own one. Needs a touch screen.',
@@ -13,6 +13,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Een knop die naar een ander scherm in huis gaat, of terug naar het eigen scherm van dit apparaat. Werkt met aanraken.',
     'En knap, der fører til en anden skærm i hjemmet, eller tilbage til enhedens egen. Kræver berøring.',
     'Ein Button, der zu einem anderen Bildschirm im Haushalt führt oder zurück zum üblichen des Geräts. Braucht einen Touchscreen.',
+    'Un botó que porta a una altra pantalla de casa, o de tornada a la de sempre del dispositiu. Cal tocar la pantalla.',
   ],
   [
     'Un botón que para el carrusel en esta pantalla y lo deja seguir con otro toque.',
@@ -21,6 +22,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Een knop die de carrousel op dit scherm stilzet en hem met nog een tik verder laat gaan.',
     'En knap, der stopper karrusellen på denne skærm og lader den fortsætte med et tryk mere.',
     'Ein Button, der das Karussell auf diesem Bildschirm anhält und es mit einem weiteren Tippen weiterlaufen lässt.',
+    'Un botó que atura el carrusel en aquesta pantalla i el deixa continuar amb un altre toc.',
   ],
   [
     'Qué pantalla del carrusel se ve y cuánto le queda, con puntos o una barra fina.',
@@ -29,21 +31,22 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Welk scherm van de carrousel te zien is en hoelang nog, met stippen of een dunne balk.',
     'Hvilken skærm i karrusellen der vises, og hvor længe den er tilbage, med prikker eller en tynd bjælke.',
     'Welcher Bildschirm des Karussells gerade läuft und wie lange noch, als Punkte oder dünner Balken.',
+    'Quina pantalla del carrusel es veu i quant li queda, amb punts o una barra fina.',
   ],
-  ['Icono y texto', 'Icon and text', 'Ícone e texto', 'Pictogram en tekst', 'Ikon og tekst', 'Symbol und Text'],
-  ['Solo icono', 'Icon only', 'Só ícone', 'Alleen pictogram', 'Kun ikon', 'Nur Symbol'],
-  ['Solo texto', 'Text only', 'Só texto', 'Alleen tekst', 'Kun tekst', 'Nur Text'],
-  ['Vacío: el nombre de la pantalla.', 'Empty: the screen’s name.', 'Vazio: o nome do ecrã.', 'Leeg: de naam van het scherm.', 'Tom: skærmens navn.', 'Leer: der Name des Bildschirms.'],
-  ['Vacío: Pausar o Seguir.', 'Empty: Pause or Resume.', 'Vazio: Pausar ou Continuar.', 'Leeg: Pauzeren of Verder.', 'Tom: Pause eller Fortsæt.', 'Leer: Pause oder Weiter.'],
-  ['Volver solo tras', 'Go back by itself after', 'Voltar sozinho após', 'Vanzelf terug na', 'Gå selv tilbage efter', 'Automatisch zurück nach'],
-  ['No volver solo', 'Never by itself', 'Não voltar sozinho', 'Niet vanzelf', 'Ikke af sig selv', 'Nicht automatisch zurück'],
-  ['1 min sin tocar', '1 min without a touch', '1 min sem toques', '1 min zonder aanraken', '1 min uden berøring', '1 Min. ohne Tippen'],
-  ['2 min sin tocar', '2 min without a touch', '2 min sem toques', '2 min zonder aanraken', '2 min uden berøring', '2 Min. ohne Tippen'],
-  ['5 min sin tocar', '5 min without a touch', '5 min sem toques', '5 min zonder aanraken', '5 min uden berøring', '5 Min. ohne Tippen'],
-  ['10 min sin tocar', '10 min without a touch', '10 min sem toques', '10 min zonder aanraken', '10 min uden berøring', '10 Min. ohne Tippen'],
-  ['15 min sin tocar', '15 min without a touch', '15 min sem toques', '15 min zonder aanraken', '15 min uden berøring', '15 Min. ohne Tippen'],
-  ['30 min sin tocar', '30 min without a touch', '30 min sem toques', '30 min zonder aanraken', '30 min uden berøring', '30 Min. ohne Tippen'],
-  ['60 min sin tocar', '60 min without a touch', '60 min sem toques', '60 min zonder aanraken', '60 min uden berøring', '60 Min. ohne Tippen'],
+  ['Icono y texto', 'Icon and text', 'Ícone e texto', 'Pictogram en tekst', 'Ikon og tekst', 'Symbol und Text', 'Icona i text'],
+  ['Solo icono', 'Icon only', 'Só ícone', 'Alleen pictogram', 'Kun ikon', 'Nur Symbol', 'Només icona'],
+  ['Solo texto', 'Text only', 'Só texto', 'Alleen tekst', 'Kun tekst', 'Nur Text', 'Només text'],
+  ['Vacío: el nombre de la pantalla.', 'Empty: the screen’s name.', 'Vazio: o nome do ecrã.', 'Leeg: de naam van het scherm.', 'Tom: skærmens navn.', 'Leer: der Name des Bildschirms.', 'Buit: el nom de la pantalla.'],
+  ['Vacío: Pausar o Seguir.', 'Empty: Pause or Resume.', 'Vazio: Pausar ou Continuar.', 'Leeg: Pauzeren of Verder.', 'Tom: Pause eller Fortsæt.', 'Leer: Pause oder Weiter.', 'Buit: Pausa o Continuar.'],
+  ['Volver solo tras', 'Go back by itself after', 'Voltar sozinho após', 'Vanzelf terug na', 'Gå selv tilbage efter', 'Automatisch zurück nach', 'Tornar sol després de'],
+  ['No volver solo', 'Never by itself', 'Não voltar sozinho', 'Niet vanzelf', 'Ikke af sig selv', 'Nicht automatisch zurück', 'No tornar sol'],
+  ['1 min sin tocar', '1 min without a touch', '1 min sem toques', '1 min zonder aanraken', '1 min uden berøring', '1 Min. ohne Tippen', '1 min sense tocar'],
+  ['2 min sin tocar', '2 min without a touch', '2 min sem toques', '2 min zonder aanraken', '2 min uden berøring', '2 Min. ohne Tippen', '2 min sense tocar'],
+  ['5 min sin tocar', '5 min without a touch', '5 min sem toques', '5 min zonder aanraken', '5 min uden berøring', '5 Min. ohne Tippen', '5 min sense tocar'],
+  ['10 min sin tocar', '10 min without a touch', '10 min sem toques', '10 min zonder aanraken', '10 min uden berøring', '10 Min. ohne Tippen', '10 min sense tocar'],
+  ['15 min sin tocar', '15 min without a touch', '15 min sem toques', '15 min zonder aanraken', '15 min uden berøring', '15 Min. ohne Tippen', '15 min sense tocar'],
+  ['30 min sin tocar', '30 min without a touch', '30 min sem toques', '30 min zonder aanraken', '30 min uden berøring', '30 Min. ohne Tippen', '30 min sense tocar'],
+  ['60 min sin tocar', '60 min without a touch', '60 min sem toques', '60 min zonder aanraken', '60 min uden berøring', '60 Min. ohne Tippen', '60 min sense tocar'],
   [
     'Pasado ese tiempo sin que nadie toque la pantalla, vuelve a su pantalla o a su carrusel de siempre.',
     'Once nobody has touched the screen for that long, it goes back to its usual screen or carousel.',
@@ -51,6 +54,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Als niemand het scherm zo lang heeft aangeraakt, gaat het terug naar het gewone scherm of de gewone carrousel.',
     'Når ingen har rørt skærmen så længe, går den tilbage til sin sædvanlige skærm eller karrusel.',
     'Wenn so lange niemand den Bildschirm berührt hat, kehrt er zu seinem üblichen Bildschirm oder Karussell zurück.',
+    'Passat aquest temps sense que ningú toqui la pantalla, torna a la seva pantalla o al seu carrusel de sempre.',
   ],
   [
     'Si la pantalla de destino está en el carrusel de este dispositivo, salta a ella y el carrusel sigue desde ahí. Si no, la muestra y se queda en ella.',
@@ -59,6 +63,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Staat het scherm in de carrousel van dit apparaat, dan springt de carrousel erheen en gaat vanaf daar verder. Zo niet, dan toont het apparaat het en blijft daar.',
     'Hvis skærmen er i enhedens karrusel, springer karrusellen til den og fortsætter derfra. Ellers viser enheden den og bliver der.',
     'Ist der Zielbildschirm im Karussell dieses Geräts, springt das Karussell dorthin und läuft von da aus weiter. Sonst zeigt das Gerät ihn an und bleibt dort.',
+    "Si la pantalla de destinació és al carrusel d'aquest dispositiu, hi salta i el carrusel continua des d'allà. Si no, la mostra i s'hi queda.",
   ],
   [
     'Solo se ve en los dispositivos que muestran un carrusel.',
@@ -67,9 +72,10 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Alleen te zien op apparaten die een carrousel tonen.',
     'Vises kun på enheder, der kører en karrusel.',
     'Nur sichtbar auf Geräten, die ein Karussell zeigen.',
+    'Només es veu als dispositius que mostren un carrusel.',
   ],
-  ['Nombre de la pantalla', 'Screen name', 'Nome do ecrã', 'Naam van het scherm', 'Skærmens navn', 'Name des Bildschirms'],
-  ['Tiempo que queda', 'Time left', 'Tempo que falta', 'Resterende tijd', 'Tid tilbage', 'Verbleibende Zeit'],
+  ['Nombre de la pantalla', 'Screen name', 'Nome do ecrã', 'Naam van het scherm', 'Skærmens navn', 'Name des Bildschirms', 'Nom de la pantalla'],
+  ['Tiempo que queda', 'Time left', 'Tempo que falta', 'Resterende tijd', 'Tid tilbage', 'Verbleibende Zeit', 'Temps que queda'],
   [
     'Solo se ve en los dispositivos que muestran un carrusel. No hace falta tocar la pantalla.',
     'Only shows on devices that run a carousel. It does not need a touch screen.',
@@ -77,8 +83,9 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Alleen te zien op apparaten die een carrousel tonen. Aanraken is niet nodig.',
     'Vises kun på enheder, der kører en karrusel. Kræver ikke berøring.',
     'Nur sichtbar auf Geräten, die ein Karussell zeigen. Ein Touchscreen ist nicht nötig.',
+    'Només es veu als dispositius que mostren un carrusel. No cal tocar la pantalla.',
   ],
-  ['Elige a qué pantalla lleva el botón.', 'Choose which screen the button goes to.', 'Escolhe para que ecrã o botão leva.', 'Kies naar welk scherm de knop gaat.', 'Vælg, hvilken skærm knappen fører til.', 'Wähle, zu welchem Bildschirm der Button führt.'],
+  ['Elige a qué pantalla lleva el botón.', 'Choose which screen the button goes to.', 'Escolhe para que ecrã o botão leva.', 'Kies naar welk scherm de knop gaat.', 'Vælg, hvilken skærm knappen fører til.', 'Wähle, zu welchem Bildschirm der Button führt.', 'Tria a quina pantalla porta el botó.'],
   [
     'La pantalla o el carrusel que el dispositivo muestra siempre.',
     'The screen or carousel the device usually shows.',
@@ -86,9 +93,10 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Het scherm of de carrousel die het apparaat normaal toont.',
     'Den skærm eller karrusel, enheden normalt viser.',
     'Der Bildschirm oder das Karussell, das das Gerät normalerweise zeigt.',
+    'La pantalla o el carrusel que el dispositiu mostra sempre.',
   ],
-  ['Inicio (la de siempre del dispositivo)', 'Home (the device’s usual one)', 'Início (o de sempre do dispositivo)', 'Start (het gewone van het apparaat)', 'Start (enhedens sædvanlige)', 'Start (der übliche des Geräts)'],
-  ['{name} (esta pantalla)', '{name} (this screen)', '{name} (este ecrã)', '{name} (dit scherm)', '{name} (denne skærm)', '{name} (dieser Bildschirm)'],
+  ['Inicio (la de siempre del dispositivo)', 'Home (the device’s usual one)', 'Início (o de sempre do dispositivo)', 'Start (het gewone van het apparaat)', 'Start (enhedens sædvanlige)', 'Start (der übliche des Geräts)', 'Inici (la de sempre del dispositiu)'],
+  ['{name} (esta pantalla)', '{name} (this screen)', '{name} (este ecrã)', '{name} (dit scherm)', '{name} (denne skærm)', '{name} (dieser Bildschirm)', '{name} (aquesta pantalla)'],
   [
     'Sin icono: el de siempre (una flecha, o la casa para Inicio).',
     'No icon: the usual one (an arrow, or the house for Home).',
@@ -96,9 +104,10 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Geen pictogram: het gewone (een pijl, of het huisje voor Start).',
     'Intet ikon: det sædvanlige (en pil, eller huset for Start).',
     'Ohne Symbol: das übliche (ein Pfeil, oder das Haus für Start).',
+    'Sense icona: la de sempre (una fletxa, o la casa per a Inici).',
   ],
-  ['Sin icono: el de siempre.', 'No icon: the usual one.', 'Sem ícone: o de sempre.', 'Geen pictogram: het gewone.', 'Intet ikon: det sædvanlige.', 'Ohne Symbol: das übliche.'],
-  ['Elige la pantalla', 'Pick the screen', 'Escolhe o ecrã', 'Kies het scherm', 'Vælg skærmen', 'Wähle den Bildschirm'],
+  ['Sin icono: el de siempre.', 'No icon: the usual one.', 'Sem ícone: o de sempre.', 'Geen pictogram: het gewone.', 'Intet ikon: det sædvanlige.', 'Ohne Symbol: das übliche.', 'Sense icona: la de sempre.'],
+  ['Elige la pantalla', 'Pick the screen', 'Escolhe o ecrã', 'Kies het scherm', 'Vælg skærmen', 'Wähle den Bildschirm', 'Tria la pantalla'],
   // the page settings: touch, the swipe, the animated background
   [
     'Para los controles de Home Assistant, los botones de Navegación y deslizar entre pantallas.',
@@ -107,8 +116,9 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Voor de Home Assistant-bediening, de Navigatie-knoppen en vegen tussen schermen.',
     'Til Home Assistant-styringen, Navigation-knapperne og at stryge mellem skærme.',
     'Für die Home-Assistant-Steuerung, die Navigations-Buttons und das Wischen zwischen Bildschirmen.',
+    'Per als controls de Home Assistant, els botons de Navegació i lliscar entre pantalles.',
   ],
-  ['Deslizar para cambiar de pantalla', 'Swipe to change screen', 'Deslizar para mudar de ecrã', 'Vegen om van scherm te wisselen', 'Stryg for at skifte skærm', 'Wischen zum Bildschirmwechsel'],
+  ['Deslizar para cambiar de pantalla', 'Swipe to change screen', 'Deslizar para mudar de ecrã', 'Vegen om van scherm te wisselen', 'Stryg for at skifte skærm', 'Wischen zum Bildschirmwechsel', 'Lliscar per canviar de pantalla'],
   [
     'En un carrusel, deslizar el dedo a la izquierda o a la derecha pasa a la pantalla siguiente o a la anterior.',
     'On a carousel, swiping left or right goes to the next or the previous screen.',
@@ -116,6 +126,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'In een carrousel ga je met vegen naar links of rechts naar het volgende of het vorige scherm.',
     'I en karrusel går et stryg til venstre eller højre til den næste eller den forrige skærm.',
     'In einem Karussell wechselt ein Wischen nach links oder rechts zum nächsten oder vorherigen Bildschirm.',
+    "En un carrusel, lliscar el dit a l'esquerra o a la dreta passa a la pantalla següent o a l'anterior.",
   ],
   [
     'Este botón no se ve en la pantalla mientras no se pueda tocar.',
@@ -124,8 +135,9 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Deze knop is niet te zien zolang aanraken niet is toegestaan.',
     'Knappen vises ikke på skærmen, før berøring er tilladt.',
     'Dieser Button erscheint erst auf dem Bildschirm, wenn Tippen erlaubt ist.',
+    'Aquest botó no es veu a la pantalla mentre no es pugui tocar.',
   ],
-  ['Sin tocar', 'No touch', 'Sem toque', 'Geen aanraken', 'Ingen berøring', 'Kein Tippen'],
+  ['Sin tocar', 'No touch', 'Sem toque', 'Geen aanraken', 'Ingen berøring', 'Kein Tippen', 'Sense tocar'],
   [
     'No se ve en la pantalla: activa «Permitir tocar en la pantalla» en Página.',
     'Not on the screen: turn on “Allow touch on the screen” in Page.',
@@ -133,6 +145,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Niet op het scherm: zet ‘Aanraken op het scherm toestaan’ aan bij Pagina.',
     'Vises ikke på skærmen: slå »Tillad berøring på skærmen« til under Side.',
     'Nicht auf dem Bildschirm: Schalte „Tippen auf dem Bildschirm erlauben“ unter Seite ein.',
+    'No es veu a la pantalla: activa «Permetre tocar la pantalla» a Pàgina.',
   ],
   [
     'La animación (aurora, partículas) se elige en Fondo, en Efecto ambiental.',
@@ -141,8 +154,9 @@ const ROWS: [string, string, string, string, string, string][] = [
     'De animatie (noorderlicht, deeltjes) kies je bij Achtergrond, onder Sfeereffect.',
     'Animationen (nordlys, partikler) vælges under Baggrund, i Stemningseffekt.',
     'Die Animation (Polarlicht, Partikel) wählst du unter Hintergrund, Stimmungseffekt.',
+    "L'animació (aurora, partícules) es tria a Fons, a Efecte ambiental.",
   ],
-  ['Ir a Efecto ambiental', 'Go to Ambient effect', 'Ir para Efeito ambiente', 'Naar Sfeereffect', 'Gå til Stemningseffekt', 'Zu Stimmungseffekt'],
+  ['Ir a Efecto ambiental', 'Go to Ambient effect', 'Ir para Efeito ambiente', 'Naar Sfeereffect', 'Gå til Stemningseffekt', 'Zu Stimmungseffekt', 'Anar a Efecte ambiental'],
   [
     'Salir del kiosko',
     'Exit kiosk',
@@ -150,6 +164,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Kiosk afsluiten',
     'Afslut kiosk',
     'Kiosk beenden',
+    'Sortir del quiosc',
   ],
   [
     'Apagar',
@@ -158,6 +173,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Uitschakelen',
     'Sluk',
     'Herunterfahren',
+    'Apagar',
   ],
   [
     'Dos toques cierran el navegador de pantalla completa del Pi que ejecuta Marco.',
@@ -166,6 +182,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Twee tikken sluiten de schermvullende browser op de Pi waarop Marco draait.',
     'To tryk lukker fuldskærmsbrowseren på den Pi, der kører Marco.',
     'Zweimal tippen schließt den Vollbild-Browser auf dem Pi, auf dem Marco läuft.',
+    'Dos tocs tanquen el navegador de pantalla completa del Pi que executa Marco.',
   ],
   [
     'Dos toques apagan el Pi que ejecuta Marco, si lo activas en el Pi.',
@@ -174,6 +191,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Twee tikken schakelen de Pi met Marco uit, als je dat op de Pi aanzet.',
     'To tryk slukker den Pi, der kører Marco, hvis du slår det til på Pi’en.',
     'Zweimal tippen fährt den Pi herunter, auf dem Marco läuft, sobald du das auf dem Pi einschaltest.',
+    'Dos tocs apaguen el Pi que executa Marco, si ho actives al Pi.',
   ],
   [
     'Vacío: Salir del kiosko.',
@@ -182,6 +200,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Leeg: Kiosk afsluiten.',
     'Tom: Afslut kiosk.',
     'Leer: Kiosk beenden.',
+    'Buit: Sortir del quiosc.',
   ],
   [
     'Vacío: Apagar.',
@@ -190,6 +209,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Leeg: Uitschakelen.',
     'Tom: Sluk.',
     'Leer: Herunterfahren.',
+    'Buit: Apagar.',
   ],
   [
     'Cierra el navegador de pantalla completa del Pi que ejecuta Marco. Vuelve al reiniciar, al entrar otra vez en el escritorio, desde el menú del Pi (Marco) o con el comando marco kiosk. Pide un segundo toque.',
@@ -198,6 +218,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Sluit de schermvullende browser op de Pi waarop Marco draait. Hij komt terug na een herstart, bij de volgende aanmelding op het bureaublad, via het menu van de Pi (Marco) of met de opdracht marco kiosk. Vraagt om een tweede tik.',
     'Lukker fuldskærmsbrowseren på den Pi, der kører Marco. Den kommer igen efter en genstart, ved næste login på skrivebordet, fra Pi’ens menu (Marco) eller med kommandoen marco kiosk. Beder om et tryk mere.',
     'Schließt den Vollbild-Browser auf dem Pi, auf dem Marco läuft. Er kommt nach einem Neustart zurück, bei der nächsten Desktop-Anmeldung, über das Menü des Pi (Marco) oder mit dem Befehl marco kiosk. Verlangt ein zweites Tippen.',
+    "Tanca el navegador de pantalla completa del Pi que executa Marco. Torna en reiniciar, en tornar a entrar a l'escriptori, des del menú del Pi (Marco) o amb l'ordre marco kiosk. Demana un segon toc.",
   ],
   [
     'Apaga el Pi que ejecuta Marco. Antes hay que activarlo en el Pi con: sudo marco power on. Pide un segundo toque.',
@@ -206,6 +227,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Schakelt de Pi uit waarop Marco draait. Zet het eerst aan op de Pi met: sudo marco power on. Vraagt om een tweede tik.',
     'Slukker den Pi, der kører Marco. Slå det først til på Pi’en med: sudo marco power on. Beder om et tryk mere.',
     'Fährt den Pi herunter, auf dem Marco läuft. Vorher musst du es auf dem Pi einschalten mit: sudo marco power on. Verlangt ein zweites Tippen.',
+    'Apaga el Pi que executa Marco. Abans cal activar-ho al Pi amb: sudo marco power on. Demana un segon toc.',
   ],
   [
     'Solo funciona en el kiosko del Pi que ejecuta Marco, el navegador de pantalla completa que abre el instalador. Necesita Permitir tocar en la pantalla.',
@@ -214,6 +236,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Werkt alleen in de kiosk van de Pi waarop Marco draait, de schermvullende browser die het installatieprogramma instelt. Vereist ‘Aanraken op het scherm toestaan’.',
     'Virker kun i kiosken på den Pi, der kører Marco, den fuldskærmsbrowser som installationsprogrammet sætter op. Kræver »Tillad berøring på skærmen«.',
     'Funktioniert nur im Kiosk des Pi, auf dem Marco läuft, dem Vollbild-Browser, den das Installationsprogramm einrichtet. Braucht „Tippen auf dem Bildschirm erlauben“.',
+    "Només funciona al quiosc del Pi que executa Marco, el navegador de pantalla completa que obre l'instal·lador. Cal Permetre tocar la pantalla.",
   ],
   [
     'Cierre del kiosko pedido desde la pantalla {screen}',
@@ -222,6 +245,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Kiosk afsluiten gevraagd vanaf het scherm {screen}',
     'Lukning af kiosken anmodet fra skærmen {screen}',
     'Kiosk beenden angefordert von Bildschirm {screen}',
+    'Tancament del quiosc demanat des de la pantalla {screen}',
   ],
   [
     'Apagado pedido desde la pantalla {screen}',
@@ -230,6 +254,7 @@ const ROWS: [string, string, string, string, string, string][] = [
     'Uitschakelen gevraagd vanaf het scherm {screen}',
     'Slukning anmodet fra skærmen {screen}',
     'Herunterfahren angefordert von Bildschirm {screen}',
+    'Apagada demanada des de la pantalla {screen}',
   ],
 ];
 
@@ -237,3 +262,4 @@ export const ROWS_NAV: [string, string, string][] = ROWS.map(([es, en, pt]) => [
 export const NL_NAV: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[3]]));
 export const DA_NAV: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[4]]));
 export const DE_NAV: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[5]]));
+export const CA_NAV: Record<string, string> = Object.fromEntries(ROWS.map((r) => [r[0], r[6]]));

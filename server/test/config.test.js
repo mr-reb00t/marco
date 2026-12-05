@@ -284,7 +284,7 @@ test('icon rules merge stays within the validation limits (200 rules, 100 keywor
   }
 });
 
-test('icon rules v5: one-time additive merge into an existing config', async () => {
+test('icon rules v6: one-time additive merge into an existing config', async () => {
   const store = await import('../store.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-iconrules-'));
   try {
@@ -304,7 +304,7 @@ test('icon rules v5: one-time additive merge into an existing config', async () 
     // new categories appended once
     assert.ok(rules.some((r) => r.id === 'r_swim'));
     assert.equal(rules.filter((r) => r.id === 'r_birthday').length, 1);
-    assert.ok(fs.existsSync(path.join(dir, '.iconrules-v5')));
+    assert.ok(fs.existsSync(path.join(dir, '.iconrules-v6')));
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8'));
     assert.equal(saved.calendar.iconRules.length, rules.length);
     // the merge runs once: rules removed afterwards stay removed

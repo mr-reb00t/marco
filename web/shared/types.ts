@@ -2,7 +2,7 @@
 // Keep in sync with the server (server/core/validate.js, server/core/defaults.js).
 import type { PhotoFrame } from './focus';
 
-export type Lang = 'es' | 'en' | 'pt' | 'nl' | 'da' | 'pl' | 'de';
+export type Lang = 'es' | 'en' | 'pt' | 'nl' | 'da' | 'pl' | 'de' | 'ca';
 export type LayoutPreset =
   | 'bigCalendar' | 'leftRight' | 'topBottom' | 'bigTime' | 'agenda'
   | 'today' | 'people' | 'photoFrame' | 'twoWeeks' | 'board' | 'bedside' | 'planner'

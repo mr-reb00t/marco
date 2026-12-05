@@ -77,7 +77,7 @@ describe('the Rewards card, in a browser', { skip: !chrome && 'no Chrome' }, () 
       ${up('[data-reward="rw_peli"]')};
       await ${wait(200)};
       const s = document.querySelector('#cal-sheet');
-      const who = { show: s.classList.contains('show'), kids: [...s.querySelectorAll('.cs-rd-kid')].map((b) => [b.querySelector('.cs-rd-name').textContent, b.disabled]) };
+      const who = { show: s.classList.contains('show'), kids: [...s.querySelectorAll('.cs-rd-kid')].map((b) => [b.querySelector('.cs-rd-note').textContent, b.disabled]) };
       ${up('#cal-sheet [data-rd-kid]')};
       await ${wait(100)};
       const ask = s.querySelector('.cs-rd-q').textContent;
@@ -93,7 +93,10 @@ describe('the Rewards card, in a browser', { skip: !chrome && 'no Chrome' }, () 
     })()`);
     assert.deepEqual(errors, []);
     assert.equal(value.who.show, true);
-    assert.deepEqual(value.who.kids.map((k) => k[1]), [false, false, true]);
+    // (the demo's stars depend on the time of day: who is short shows what is left and cannot be picked)
+    assert.equal(value.who.kids.length, 3);
+    for (const [note, off] of value.who.kids) assert.equal(off, /to go/.test(note), note);
+    assert.ok(value.who.kids.some((k) => !k[1]));
     assert.match(value.ask, /uses 10 ⭐ for .+\. Sure\?/);
     assert.equal(value.back, 3);
     assert.deepEqual(value.notYet, value.before);
