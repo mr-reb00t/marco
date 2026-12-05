@@ -829,6 +829,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
               spotify={has('spotify')}
               commute={has('commute')}
               kioskPower={has('kioskPower')}
+              videos={has('videos')}
               stage={stageApi}
               onAdd={addSpec}
               onPlace={(spec) => {

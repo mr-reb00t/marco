@@ -1,4 +1,6 @@
 import type {
+  AdminVideo,
+  VideoUploadResult,
   HaStatistic,
   HookValueInfo,
   TokenScope,
@@ -301,6 +303,9 @@ export const api = {
   setWeatherKey: (key: string) => request<WeatherKeyStatus>('PUT', '/api/admin/weather/key', { key }),
 
   photos: () => request<AdminPhoto[]>('GET', '/api/admin/photos'),
+  // Vídeos (self-hosted only, features.videos)
+  videos: () => request<AdminVideo[]>('GET', '/api/admin/videos'),
+  deleteVideo: (name: string) => request<unknown>('DELETE', `/api/admin/videos/${encodeURIComponent(name)}`),
   deletePhoto: (file: string) => request<unknown>('DELETE', `/api/admin/photos/${encodeURIComponent(file)}`),
   checkPhotoNames: (names: string[]) => request<{ results: PhotoNameCheck[] }>('POST', '/api/admin/photos/check', { names }),
   setPhotoFocus: (file: string, focusX: number, focusY: number) =>
@@ -496,6 +501,21 @@ export function doorbellWithImage(body: DoorbellRequest, image: Blob): Promise<D
   for (const [k, v] of Object.entries(body)) if (v !== undefined) fd.append(k, Array.isArray(v) ? v.join(',') : String(v));
   fd.append('image', image, 'doorbell.jpg');
   return xhrUpload('POST', '/api/admin/doorbell', fd);
+}
+
+/** One video (field "video", at most 2 GiB). `onConflict` decides what happens when the name is taken (server default: rename). */
+export function uploadVideo(file: File, onConflict: PhotoConflictPolicy = 'rename', onProgress?: (fraction: number) => void): Promise<VideoUploadResult> {
+  const fd = new FormData();
+  fd.append('video', file, file.name);
+  return xhrUpload('POST', `/api/admin/videos?onConflict=${onConflict}`, fd, onProgress);
+}
+
+/** The poster frame of a video (JPEG or WebP, at most 2 MB) and what the browser read of it. */
+export function uploadVideoPoster(name: string, poster: Blob | null, meta: { duration?: number; width?: number; height?: number }): Promise<AdminVideo> {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(meta)) if (typeof v === 'number' && Number.isFinite(v)) fd.append(k, String(v));
+  if (poster) fd.append('poster', poster, poster.type === 'image/webp' ? 'poster.webp' : 'poster.jpg');
+  return xhrUpload('POST', `/api/admin/videos/${encodeURIComponent(name)}/poster`, fd);
 }
 
 /** Thumbnail for a photo already in the gallery. */

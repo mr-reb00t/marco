@@ -43,7 +43,7 @@ export const SCREEN_SPLIT_KEYS = {
 /** Calendar settings the 'planner' layout comes with (the admin and the setup wizard apply them when it is picked). */
 export const PLANNER_CALENDAR = { weeks: 'auto', eventStyle: 'cards' };
 /** Keys that only exist per screen (whole object lives in the screen profile). */
-export const SCREEN_ONLY_KEYS = ['screen', 'layout', 'background', 'message', 'alerts', 'privacy', 'widgets', 'canvas'];
+export const SCREEN_ONLY_KEYS = ['screen', 'layout', 'background', 'message', 'alerts', 'privacy', 'widgets', 'canvas', 'video'];
 
 // ---- Widgets: images and web pages the owner adds (config.widgets), placed per screen (screen.widgets) ----
 export const WIDGET_TYPES = ['image', 'web', 'prices', 'currency', 'value', 'commute'];

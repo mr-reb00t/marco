@@ -485,7 +485,11 @@ test('flexible sizes: W and H steppers, the corner handle (nearest legal box, ne
 
 test('palette on Marco Cloud: the Home Assistant cards, HTML propio and the kiosk and power cards are out of the edition, the Casa group has nothing else', ts, () => {
   const away = K.PALETTE_KINDS.filter((k) => K.outOfEdition(k, { cloud: true }));
-  assert.deepEqual(away.sort(), [...K.PALETTE_KINDS.filter((k) => k.startsWith('ha.')), 'html', 'nav.kiosk', 'nav.poweroff'].sort());
+  assert.deepEqual(away.sort(), [...K.PALETTE_KINDS.filter((k) => k.startsWith('ha.')), 'html', 'nav.kiosk', 'nav.poweroff', 'video'].sort());
+  // Vídeo: self-hosted servers that say videos, never Marco Cloud
+  assert.equal(K.lockOf('video', { cloud: false, allowed: CANVAS_KIND_IDS, videos: true }), null);
+  assert.equal(K.lockOf('video', { cloud: false, allowed: CANVAS_KIND_IDS, videos: false }), 'No disponible en este servidor');
+  assert.equal(K.lockOf('video', { cloud: true, allowed: CLOUD_CANVAS_KINDS, videos: false }), 'Solo en Marco instalado en casa');
   // Salir del kiosko and Apagar: self-hosted servers that say kioskPower, never Marco Cloud
   for (const k of ['nav.kiosk', 'nav.poweroff']) {
     assert.equal(K.lockOf(k, { cloud: false, allowed: CANVAS_KIND_IDS, kioskPower: true }), null, k);

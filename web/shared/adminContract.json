@@ -2033,7 +2033,8 @@
         "privacy",
         "family",
         "widgets?",
-        "canvas?"
+        "canvas?",
+        "video?"
       ]
     },
     {
@@ -2513,6 +2514,83 @@
       "responseArray": false,
       "responseKeys": [
         "ok"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/videos",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "videos"
+      ],
+      "request": null,
+      "response": "AdminVideo[]",
+      "responseArray": true,
+      "responseKeys": [
+        "name",
+        "url",
+        "size",
+        "mtime",
+        "uploadedAt",
+        "duration?",
+        "width?",
+        "height?",
+        "poster?"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/videos",
+      "query": [
+        "onConflict"
+      ],
+      "feature": null,
+      "callers": [
+        "uploadVideo"
+      ],
+      "request": "multipart/form-data",
+      "response": "VideoUploadResult",
+      "responseArray": false,
+      "responseKeys": [
+        "status",
+        "name"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/videos/:name",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "deleteVideo"
+      ],
+      "request": null,
+      "response": null,
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/videos/:name/poster",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "uploadVideoPoster"
+      ],
+      "request": "multipart/form-data",
+      "response": "AdminVideo",
+      "responseArray": false,
+      "responseKeys": [
+        "name",
+        "url",
+        "size",
+        "mtime",
+        "uploadedAt",
+        "duration?",
+        "width?",
+        "height?",
+        "poster?"
       ]
     },
     {

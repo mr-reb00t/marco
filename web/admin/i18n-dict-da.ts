@@ -18,6 +18,7 @@ import { DA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DA_SINGULAR_VCARD, DA_VCARD } from './i18n-dict-vcard';
 import { DA_MEALIE } from './i18n-dict-mealie';
 import { DA_TOUCH } from './i18n-dict-touch';
+import { DA_VIDEO } from './i18n-dict-video';
 import { DA_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
@@ -38,6 +39,7 @@ export const DA: Record<string, string> = {
   ...DA_VCARD,
   ...DA_MEALIE,
   ...DA_TOUCH,
+  ...DA_VIDEO,
   ...DA_CHORES,
   '(ninguno)': '(ingen)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Du bruger den første adgangskode. Skift den: indtil da godtages den kun fra dit lokale netværk.',

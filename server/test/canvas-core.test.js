@@ -47,7 +47,7 @@ test('registry: every kind of the spec and of the owner amendments is reserved, 
     'clock.digital', 'clock.analog', 'clock.flip', 'clock.world', 'date',
     'calendar.month', 'calendar.week', 'calendar.agenda', 'calendar.today', 'calendar.next', 'calendar.people', 'countdowns',
     'weather.now', 'weather.hourly', 'weather.forecast', 'weather.cities',
-    'message', 'todo', 'news', 'photo', 'widget', 'value', 'spacer', 'heading', 'rotator',
+    'message', 'todo', 'news', 'photo', 'video', 'widget', 'value', 'spacer', 'heading', 'rotator',
     'nav.button', 'nav.pause', 'nav.progress', 'nav.kiosk', 'nav.poweroff',
     'family.members', 'family.routines', 'family.points', 'family.rewards', 'family.chores', 'family.grabs', 'meals.today', 'meals.week', 'birthdays', 'highlights', 'announcement',
     'ha.tile', 'ha.light', 'ha.switch', 'ha.climate', 'ha.cover', 'ha.sensor', 'ha.room', 'ha.chart', 'ha.camera', 'ha.media', 'ha.scene',
@@ -73,7 +73,7 @@ test('registry: every kind of the spec and of the owner amendments is reserved, 
   assert.equal(CANVAS_KINDS.card.reserved, true);
   assert.equal(DEFAULT_CANVAS_KINDS.includes('card'), false);
   // Marco Cloud: no Home Assistant and no custom HTML
-  assert.equal(CLOUD_CANVAS_KINDS.some((k) => k.startsWith('ha.') || k === 'html' || k === 'card'), false);
+  assert.equal(CLOUD_CANVAS_KINDS.some((k) => k.startsWith('ha.') || k === 'html' || k === 'card' || k === 'video'), false);
   for (const k of ['clock.digital', 'calendar.month', 'value', 'photo', 'widget', 'family.routines', 'meals.week', 'heading']) assert.ok(CLOUD_CANVAS_KINDS.includes(k), k);
 });
 

@@ -18,6 +18,7 @@ import { NAV_ADAPTERS } from './nav';
 import { NOW_PLAYING_ADAPTERS } from './nowPlaying';
 import { ROTATOR_ADAPTERS } from './rotator';
 import type { CanvasAdapter } from './types';
+import { VIDEO_ADAPTERS } from './video';
 import { WEATHER_ADAPTERS } from './weather';
 
 const ADAPTERS: Record<string, (item: DisplayCanvasItem) => CanvasAdapter> = {
@@ -37,6 +38,7 @@ const ADAPTERS: Record<string, (item: DisplayCanvasItem) => CanvasAdapter> = {
   ...COMMUTE_ADAPTERS,
   ...NAV_ADAPTERS,
   ...ROTATOR_ADAPTERS,
+  ...VIDEO_ADAPTERS,
 };
 
 /** Kinds this display draws itself (the rest get the placeholder). */

@@ -19,6 +19,7 @@ import { CA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { CA_SINGULAR_VCARD, CA_VCARD } from './i18n-dict-vcard';
 import { CA_MEALIE } from './i18n-dict-mealie';
 import { CA_TOUCH } from './i18n-dict-touch';
+import { CA_VIDEO } from './i18n-dict-video';
 import { CA_CHORES } from './i18n-dict-chores';
 
 /** Every admin row but the Familia ones. */
@@ -39,6 +40,7 @@ export const CA: Record<string, string> = {
   ...CA_VCARD,
   ...CA_MEALIE,
   ...CA_TOUCH,
+  ...CA_VIDEO,
   ...CA_CHORES,
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': "Estàs fent servir la contrasenya inicial. Canvia-la: fins aleshores només s'accepta des de la teva xarxa local.",
   'Sesiones': 'Sessions',

@@ -132,7 +132,8 @@ The admin and the display read these fields to decide which sections, actions an
   *Salir del kiosko* and *Apagar* cards of Personalizado and `/api/display/power`, see
   [Kiosk and power cards](#kiosk-and-power-cards); Marco Cloud answers `false`), `mealie` (the meal plan from a Mealie
   server, `/api/admin/mealie/*`, `/api/admin/test/mealie` and `GET /media/mealie/<recipeId>`, see
-  [Meal plan from Mealie](#meal-plan-from-mealie); Marco Cloud answers `false`). A self-hosted server turns all of them on, except
+  [Meal plan from Mealie](#meal-plan-from-mealie); Marco Cloud answers `false`), `videos` (the video library, the
+  *Vídeos* layout and the *Vídeo* card, see [Videos](#videos); Marco Cloud answers `false`). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -176,9 +177,44 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
+
+### Videos
+
+Self-hosted only (feature `videos`). The library lives in `<data>/videos`, with its poster frames and what the
+browser read of each video (length, size) in `<data>/videos/.posters/` and `<data>/videos/.meta.json`.
+
+- `GET /api/admin/videos`: `[{ name, url, size, mtime, uploadedAt, duration?, width?, height?, poster? }]`, newest
+  upload first.
+- `POST /api/admin/videos?onConflict=rename|replace|skip` (multipart, `X-Requested-With` required): one file in the
+  field `video`, at most 2 GiB, streamed to disk. It must be MP4, M4V or MOV (an ISO `ftyp` box at byte 4) or WebM
+  (the EBML header), checked from its first bytes, else `415`; too big is `413`. The name is made safe (lower case,
+  no folders); a taken name gets a number (`rename`, the default), is replaced, or is skipped. Answers
+  `{ status: 'created'|'renamed'|'replaced'|'skipped', name, ... }`.
+- `POST /api/admin/videos/<name>/poster` (multipart): an optional `poster` (JPEG or WebP, at most 2 MB, checked from
+  its bytes) and the fields `duration` (seconds, 0 to 48 h), `width` and `height` (both or neither, 1 to 16384).
+  The admin grabs a frame at about 1 second right after an upload and sends it here.
+- `DELETE /api/admin/videos/<name>`.
+- `GET /api/display/videos[?item=<card id>]` (display key): the playlist of the requesting screen's *Vídeos* layout,
+  or of one *Vídeo* card of its Personalizado layout: `{ items: [{ src, poster?, name, duration? }], hash }`. The
+  display never names a file or an album: the list comes from the saved settings. A video removed from the library
+  just drops out of the list. While the screen is private with *hide photos* the answer is
+  `{ items: [], hash: 'hidden', hidden: true }`.
+- `GET /media/videos/<name>?v=` and `GET /media/video-posters/<name>?v=`: the file, with `Range` requests (`206`),
+  `X-Content-Type-Options: nosniff` and `Cache-Control: private`. Allowed for an admin session, or for a display
+  whose screen plays that video (its layout or one of its cards, all videos when the settings name none). Refused
+  while that screen is private with *hide photos*.
+- `GET /media/immich-video/<assetId>`: an Immich video of an album that a screen plays, streamed from Immich's
+  `/api/assets/<id>/video/playback` with no copy on disk. A valid `Range` header is passed on, and the status
+  (`200`, `206`, `416`), length, range and type come back as Immich sends them. Any other asset is `404`. The
+  poster is the asset's thumbnail through `/media/immich/<assetId>`.
+
+Settings (`screen.video` on the *Vídeos* layout, the props of a *Vídeo* card): `source` (`local` or `immich`),
+`files` (at most 200 names; empty means every video), `immichAlbumIds` (at most 10), `order` (`name`, `newest`,
+`random`), `sound` (default `false`), `volume` (0 to 100, default 60), `fit` (`contain` or `cover`, default
+`contain`) and, on the layout only, `clock` (default `false`). Marco Cloud refuses the layout and the card.
 
 ### Kiosk and power cards
 

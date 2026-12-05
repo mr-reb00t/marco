@@ -89,6 +89,8 @@ export function Palette(props: {
   commute?: boolean;
   /** false: Salir del kiosko and Apagar do nothing on this server (no kioskPower feature) */
   kioskPower?: boolean;
+  /** false: no video library on this server (no videos feature) */
+  videos?: boolean;
   stage: { current: StageApi | null };
   /** add at the first free spot */
   onAdd: (spec: AddSpec) => void;

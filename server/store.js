@@ -25,6 +25,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.config = path.join(paths.data, 'config.json');
   paths.secrets = path.join(paths.data, 'secrets.json');
   paths.photos = path.join(paths.data, 'photos');
+  paths.videos = path.join(paths.data, 'videos'); // the video library (server/videos.js), self-hosted only
   paths.cache = path.join(paths.data, 'cache');
   paths.backups = path.join(paths.data, 'backups'); // rotating config backups (docs/ARCHITECTURE.md)
   paths.activity = path.join(paths.data, 'activity.jsonl'); // activity log
@@ -34,7 +35,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.family = path.join(paths.data, 'family.json'); // routines done, rewards redeemed, stars (server/family.js)
   paths.values = path.join(paths.data, 'values.json'); // values pushed by POST /api/hooks/values (server/values.js)
   migratedOnLoad = null;
-  for (const d of [paths.data, paths.photos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
+  for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
   config = loadConfig();
   secrets = loadSecrets();
   return { config, secrets };
