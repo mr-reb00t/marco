@@ -75,13 +75,28 @@ export function displayBootstrap(req, key, { version }) {
 
 /**
  * Events as the display may see them: while the screen is private, busy / hidden calendars are filtered here,
- * before anything leaves the server (core/privacy.js). The admin preview iframe is a display, so it sees the same.
+ * before anything leaves the server (core/privacy.js), and notes only go to a screen with touch on that is not private
+ * now. The admin preview iframe is a display, so it sees the same.
  */
 export async function displayEvents(cfg, screen, { from, to }) {
   const r = await getEvents({ from, to, screen });
-  if (!screenPrivacy(cfg, screen).active) return r;
-  const events = privatizeEvents(r.events, cfg, screen.screen.language);
+  if (!screenPrivacy(cfg, screen).active) return screen?.screen?.touch === true ? r : { ...r, events: withoutNotes(r.events) };
+  const events = withoutNotes(privatizeEvents(r.events, cfg, screen.screen.language));
   return { ...r, events, hash: `p${hash(events)}` };
+}
+
+/**
+ * Events without their notes (#51): only a touch screen opens an event to read them, and a private one never shows
+ * them, so the others do not get them at all.
+ */
+export function withoutNotes(events) {
+  if (!events.some((e) => e.description)) return events;
+  return events.map((e) => {
+    if (!e.description) return e;
+    const out = { ...e };
+    delete out.description;
+    return out;
+  });
 }
 
 /** The request comes from this machine (loopback, not relayed by an untrusted proxy) under an allowed host name. */

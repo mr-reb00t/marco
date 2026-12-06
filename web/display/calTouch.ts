@@ -372,9 +372,9 @@ function onZoneUp(e: PointerEvent): void {
 /**
  * What shows it was touched (one look everywhere, #51): event chips, days, rows of the tap zones, the header buttons,
  * the sheet's buttons, forecast days, the news, photos, routines and their buttons, to-dos, the Custom screen's
- * navigation buttons and Home Assistant controls.
+ * navigation buttons and Home Assistant controls, and a Custom card that opens large.
  */
-const PRESSABLE = '.k-touch .k-chore, .k-tab, .k-pick, .todo li.tap, .cv-nav-btn, button.cv-ctl, .is-tap, .wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
+const PRESSABLE = '.k-touch .k-chore, .k-tab, .k-pick, .todo li.tap, .cv-nav-btn, button.cv-ctl, .is-tap, .wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cv-big-on > .cv-card, .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
 let pressed: HTMLElement | null = null;
 let pressedAt = 0;
 

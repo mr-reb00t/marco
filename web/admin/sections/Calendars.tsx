@@ -271,6 +271,12 @@ function SourceRow({
               <span>{t('Certificado autofirmado')}</span>
             </label>
           )}
+          {has('eventNotes') && (
+            <label class="mini-toggle" title={t('Al tocar un evento en una pantalla táctil se ven sus notas. Nunca en modo privado.')}>
+              <Toggle size="sm" checked={src.notes !== false} onChange={(v) => update((s) => void (s.notes = v ? undefined : false))} />
+              <span>{t('Mostrar notas en pantallas táctiles')}</span>
+            </label>
+          )}
           {src.type === 'ics' && (
             <Button size="sm" icon="play" loading={test.loading} disabled={!urlValid} onClick={runTest}>
               {t('Probar')}

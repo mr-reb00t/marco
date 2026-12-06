@@ -22,13 +22,18 @@ export function renderMessage(root: HTMLElement, cfg: DisplayConfig = ctx.cfg): 
  */
 export function todoMetaHtml(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): string {
   let out = '';
-  if (i.due && /^\d{4}-\d{2}-\d{2}$/.test(i.due)) {
-    const dd = diffDays(today, i.due);
-    const label = dd >= -1 && dd <= 6 ? relativeDayLabel(ctx.lang, i.due, today) : formatDatePattern(ctx.lang, i.due, '{d} {mmm}');
-    out += `<small class="td-due${dd < 0 && !i.done ? ' late' : ''}">${esc(label)}</small>`;
-  }
+  const due = todoDue(i, today);
+  if (due) out += `<small class="td-due${due.late ? ' late' : ''}">${esc(due.label)}</small>`;
   if (i.important) out += '<b class="td-star" aria-hidden="true">★</b>';
   return out;
+}
+
+/** The due day of a task as the list writes it, and whether it is late; null without one. */
+export function todoDue(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): { label: string; late: boolean } | null {
+  if (!i.due || !/^\d{4}-\d{2}-\d{2}$/.test(i.due)) return null;
+  const dd = diffDays(today, i.due);
+  const label = dd >= -1 && dd <= 6 ? relativeDayLabel(ctx.lang, i.due, today) : formatDatePattern(ctx.lang, i.due, '{d} {mmm}');
+  return { label, late: dd < 0 && !i.done };
 }
 
 /**

@@ -8,7 +8,9 @@ import { takenDay } from '../../photoFit';
 import { mediaUrl } from '../../identity';
 import { reducedMotion } from '../../dom';
 import { state } from '../../store';
-import { renderMessage, renderTodo } from '../extras';
+import { renderMessage, renderTodo, todoDue, todoHeadOf, todoItemsOf } from '../extras';
+import type { BigView } from '../../cardSheetCore';
+import { BIG_MAX } from './big';
 import { calTouchOn } from '../../calTouch';
 import { markEnds, touchScroll } from '../../touchScroll';
 import { showPhoto } from '../../photoTouch';
@@ -64,6 +66,11 @@ function message(): CanvasAdapter {
       if (topic === 'config') render();
     },
     empty: () => box.style.display === 'none',
+    // the whole message, large (#51)
+    big() {
+      const m = env.cfg().message;
+      return m.enabled && m.text.trim() ? { em: m.emoji || '💬', text: m.text } : null;
+    },
     destroy() {
       root.textContent = '';
     },
@@ -118,6 +125,25 @@ function todo(): CanvasAdapter {
       if (topic === 'config') render();
     },
     empty: () => box.style.display === 'none',
+    // every task of the list, large (#51): read only, the ticking stays on the card
+    big(): BigView | null {
+      const cfg = env.cfg();
+      const p = env.item().props as Props;
+      if (!cfg.todo?.enabled) return null;
+      const items = todoItemsOf(cfg).filter((i) => p.showDone !== false || !i.done);
+      if (!items.length) return null;
+      const head = todoHeadOf(cfg);
+      const max = Math.min(12, Math.max(1, Number(p.maxRows) || 6));
+      return {
+        em: head.icon,
+        title: head.title,
+        rows: items.slice(0, BIG_MAX).map((i) => {
+          const due = todoDue(i);
+          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label, tone: due?.late ? 'late' as const : undefined };
+        }),
+        more: items.length > max,
+      };
+    },
     destroy() {
       root.textContent = '';
     },
@@ -491,6 +517,17 @@ function value(): CanvasAdapter {
     },
     data(topic) {
       if (topic === 'values' || topic === 'config') render();
+    },
+    // the label whole and the value large (#51), when the card had to cut them
+    big(): BigView | null {
+      const p = env.item().props as Props;
+      const key = String(p.key || '');
+      const rec = key ? env.values.get(key) : null;
+      if (!rec) return null;
+      const decimals = Math.min(3, Math.max(0, Number(p.decimals ?? 1)));
+      const unit = String(p.unit || rec.u || '');
+      const num = valueText(rec.v, decimals);
+      return { em: p.icon ? String(p.icon) : undefined, title: String(p.label || rec.l || key), big: unit && typeof rec.v === 'number' ? `${num} ${unit}` : num, text: ago(rec.at) };
     },
     destroy() {
       root.textContent = '';

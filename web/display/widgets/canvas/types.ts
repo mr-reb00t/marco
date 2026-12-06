@@ -8,6 +8,7 @@ import type { ValueSource } from '../../valuesFeed';
 import type { DataSource } from '../../dataFeed';
 import type { NowPlayingSource } from '../../nowPlayingFeed';
 import type { CommuteSource } from '../../commuteFeed';
+import type { BigView } from '../../cardSheetCore';
 
 /** Data topics an adapter can be told about. */
 export type CanvasTopic = 'events' | 'weather' | 'news' | 'countdowns' | 'photos' | 'family' | 'announcements' | 'config' | 'ha' | 'values' | 'data' | 'nowplaying' | 'commute' | 'nav';
@@ -134,6 +135,11 @@ export interface CanvasAdapter {
   empty?(): boolean;
   /** A Rotativa: its slides (one per card, made by the controller) changed, or one of them became empty or not. */
   slides?(): void;
+  /**
+   * Touch (#51): what the card shows, large, for a tap on a card that has more to show than fits (widgets/canvas.ts
+   * opens it); null when there is nothing to open.
+   */
+  big?(): BigView | null;
   destroy(): void;
 }
 

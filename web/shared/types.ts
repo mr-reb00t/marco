@@ -497,6 +497,8 @@ export interface CalendarSource {
   refreshMin: number;
   /** what privacy mode does to its events (missing = 'busy', or 'keep' for holidays and birthdays) */
   privacy?: PrivacyMode;
+  /** false: its events' notes never reach a screen (#51). Missing = they go to the screens with touch on. */
+  notes?: boolean;
 }
 
 /** Per calendar, while a screen is private: 'busy' = shown as "Busy" (time and colour only), 'hide' = left out,
@@ -2124,6 +2126,7 @@ export interface CalEvent {
   emoji?: string | null;
   kind: SourceKind;
   multiDay: boolean;
+  /** notes (#51), plain text up to 1000 characters; only sent to a screen with touch on that is not private now */
   description?: string | null;
   /** F2: birthdays with a known birth year (and birthdays.showAge) → age turned on that day. Display: "🎂 María (34)" */
   age?: number | null;
@@ -2377,6 +2380,9 @@ export interface Features {
   /** Videos: the library (/api/admin/videos, /media/videos/<name>), Immich videos, the Vídeos layout and the Vídeo card
    *  of Personalizado (GET /api/display/videos). Self-hosted only; absent = off. */
   videos: boolean;
+  /** Notes of iCal, Google and Microsoft events on touch screens (#51) and the per-calendar switch for them
+   *  (calendar.sources[].notes). Absent = off: the admin hides the switch. */
+  eventNotes: boolean;
 }
 
 export type FeatureName = keyof Features;

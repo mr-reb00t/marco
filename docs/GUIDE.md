@@ -143,8 +143,10 @@ controls of a Custom screen, which can then be turned off in the screen's Custom
 the other lists of events work like this:
 
 - **Tap an event** to see it in large type: the title, the day or days and the time, its calendar and colour, and the
-  place and notes when the event has them. Notes come with Marco's own events; other calendars do not send them to
-  the screens. While the screen is private, a "Busy" event shows only "Busy" and its time.
+  place and notes when the event has them. Notes come with Marco's own events and with Google, iCal and Outlook
+  events, as plain text without the "join the meeting" part of an invitation, up to 1000 characters. To keep a
+  calendar's notes off the screens (a work calendar), turn off *Show notes on touch screens* next to it in
+  *Calendars*. While the screen is private, a "Busy" event shows only "Busy" and its time, and no event shows notes.
 - **Tap a day** (its number, an empty part of it or its *+N more*) to list all of its events, and tap one to open it.
 - **Change month:** the arrows next to the month name go to the previous or next month (in *Two weeks* and the week
   view, by two weeks or a week), and *Today* comes back. While the calendar shows another month, the month name is in
@@ -168,6 +170,12 @@ the other lists of events work like this:
 - **News:** tap the headline to read it whole with its summary, and use the arrows for the others.
 - **Photos:** on the *Photo frame* layout or a Custom *Photo* card, tap the photo to see all of it (not cropped to the
   screen), with its day and place when the gallery or Immich has them.
+- **Custom cards open large:** a card that has more than fits (rows left out, words cut, a list that scrolls, coins
+  shown one at a time) opens large with a tap: the message or announcement, the to-do list, countdowns, upcoming
+  birthdays, the agenda, *Today*, *Per person* and *Next event*, the meals, today's chores, the family, the stars,
+  the rewards, a value and the crypto, currency and stocks cards. An event, a countdown or a birthday in it opens as
+  on the card. A tap on something the card already uses (a routine or to-do to tick, a reward to redeem, a Home
+  Assistant control, a button) does what it did before.
 - **Back by itself:** after 2 minutes without a touch, the open event closes, the calendar is on today again and the
   lists are back at the top. *Back by itself after*, under *Touch screen*, changes the 2 minutes to 1, 5 or 10. A carousel holds the screen while an event is open, the calendar shows another month or
   a list is scrolled.

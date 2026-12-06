@@ -10,6 +10,7 @@ import { ago } from '../ha/haui';
 import { bigType, fitWidth } from './clock';
 import { bleed, chartStyleOf, curve, type ChartStyle } from './curve';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
+import type { BigRow, BigView } from '../../cardSheetCore';
 
 type Props = Record<string, any>;
 
@@ -450,6 +451,11 @@ function market(item0: DisplayCanvasItem, look: PriceLook = MARKET_LOOK): Canvas
       bleedRows(root);
     }
   };
+  const bigView = () => {
+    const p = b.env.item().props as Props;
+    const one = p.layout === 'big' || b.box?.size === 'xs' || isLine(b.root) || b.root.classList.contains('is-big');
+    return pricesBig(b, look.rows(b.env.data.get(item0.id)), look.fmt, '.cv-mk-row', one);
+  };
   return dataAdapter(b, look.cls, render, (t) => {
     // a big card with several coins shows each in turn, 10 s each
     const p = b.env.item().props as Props;
@@ -459,7 +465,7 @@ function market(item0: DisplayCanvasItem, look: PriceLook = MARKET_LOOK): Canvas
       idx = (idx + 1) % n;
       render();
     } else if (t.minuteChanged) render();
-  });
+  }, bigView);
 }
 
 /** A box one cell high (the compact look, widgets/canvas.ts miniMark): the card on one line. */
@@ -1064,6 +1070,12 @@ function stocks(item0: DisplayCanvasItem): CanvasAdapter {
       page = (page + 1) % pages;
       render();
     } else if (t.minuteChanged) render();
+  }, () => {
+    const d = b.env.data.get(item0.id) as StocksData | null | undefined;
+    if (!d || d.needsKey) return null;
+    const cur = String(d.cur ?? '').toLowerCase();
+    const rows = (d.quotes ?? []).map((q) => ({ ...stockRow(q, cur, 'both'), sym: q.sym, name: q.name || '' }));
+    return pricesBig(b, rows, (v, c) => fmtPrice(v, c.cur, c.cur === 'usd'), '.cv-st-row', !!b.root.dataset.pages);
   });
   const destroy = a.destroy;
   a.destroy = () => {
@@ -1075,8 +1087,28 @@ function stocks(item0: DisplayCanvasItem): CanvasAdapter {
 
 // ------------------------------------------------------------------------------------------------ shared adapter
 
-function dataAdapter(b: Base, cls: string, render: (force?: boolean) => void, tick: (t: { ms: number; minuteChanged: boolean }) => void): CanvasAdapter {
+/**
+ * Prices as a large view (#51): every row with its name, price and change, when the card shows one at a time, leaves
+ * some out or hides the names.
+ */
+function pricesBig(b: Base, rows: PriceRow[] | null, fmt: (v: number | null, c: PriceRow) => string, sel: string, one: boolean): BigView | null {
+  const list = (rows ?? []).filter((c) => !c.noData);
+  if (!list.length) return null;
+  const shown = b.root.querySelectorAll(sel).length;
   return {
+    title: ctx.t('touchPrices'),
+    rows: list.map((c): BigRow => {
+      const t = trend(c.ch);
+      const name = c.name && c.name !== c.sym ? c.name : '';
+      return { text: c.sym || name, sub: c.sym ? name || undefined : undefined, meta: [fmt(c.price, c), fmtPct(c.ch)].filter(Boolean).join('  '), tone: t === 'up' ? 'up' : t === 'down' ? 'down' : undefined };
+    }),
+    more: list.length > 1 && (one || shown < list.length || b.root.classList.contains('no-name') || b.root.classList.contains('is-ticker')),
+  };
+}
+
+function dataAdapter(b: Base, cls: string, render: (force?: boolean) => void, tick: (t: { ms: number; minuteChanged: boolean }) => void, big?: () => BigView | null): CanvasAdapter {
+  return {
+    big,
     mount(r, e) {
       b.root = r;
       b.env = e;
