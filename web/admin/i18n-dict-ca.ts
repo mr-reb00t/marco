@@ -21,6 +21,7 @@ import { CA_MEALIE } from './i18n-dict-mealie';
 import { CA_TOUCH } from './i18n-dict-touch';
 import { CA_VIDEO } from './i18n-dict-video';
 import { CA_CHORES } from './i18n-dict-chores';
+import { CA_GOALS } from './i18n-dict-goals';
 
 /** Every admin row but the Familia ones. */
 export const CA: Record<string, string> = {
@@ -42,6 +43,7 @@ export const CA: Record<string, string> = {
   ...CA_TOUCH,
   ...CA_VIDEO,
   ...CA_CHORES,
+  ...CA_GOALS,
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': "Estàs fent servir la contrasenya inicial. Canvia-la: fins aleshores només s'accepta des de la teva xarxa local.",
   'Sesiones': 'Sessions',
   'La contraseña inicial solo funciona desde tu red local. Cámbiala desde la red local primero.': 'La contrasenya inicial només funciona des de la teva xarxa local. Canvia-la primer des de la xarxa local.',

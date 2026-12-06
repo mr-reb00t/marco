@@ -486,16 +486,20 @@ test('the phone page, the display overlay and the texts are wired up', async () 
   for (const k of ['accessCodeFor', 'accessCodeHint', 'accessCodeHintNoUrl', 'accessCodeScan']) assert.equal(i18n.split(`  ${k}: '`).length - 1, 8, `${k} in 8 languages`);
 });
 
-test('the phone page needs only its own table: every text it shows has all eight languages', async (t) => {
+test('the phone page needs only its own tables: every text it shows has all eight languages', async (t) => {
   let mod;
+  let goals;
   try {
     mod = await import('../../web/admin/i18n-dict-access.ts');
+    // a kid's stars (#53) come from the goals table
+    goals = await import('../../web/admin/i18n-dict-goals.ts');
   } catch {
     return t.skip('TypeScript imports need Node >= 22.18');
   }
-  const rows = new Map(mod.ROWS_ACCESS_ALL.map((r) => [r[0], r]));
+  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL];
+  const rows = new Map(all.map((r) => [r[0], r]));
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
-  for (const r of mod.ROWS_ACCESS_ALL) {
+  for (const r of all) {
     assert.equal(r.length, 8);
     for (const v of r) assert.ok(v && !/\u2014/.test(v), `${r[0]}: no empty value, no em dash`);
     for (const v of r.slice(1)) assert.equal(holes(v), holes(r[0]), `placeholders of ${r[0]}`);
@@ -505,7 +509,7 @@ test('the phone page needs only its own table: every text it shows has all eight
   const mapped = [...main.matchAll(/^\s+[a-z_]+: '((?:[^'\\]|\\.)*)',$/gm)].map((m) => m[1]);
   const missing = [...used(main), ...mapped, 'No se pudo hacer. Inténtalo otra vez.'].filter((k) => !rows.has(k));
   assert.deepEqual(missing, []);
-  assert.doesNotMatch(read('web/member/i18n.ts'), /i18n-dict-(nl|da|family)/, 'the phone page loads only the access table');
+  assert.doesNotMatch(read('web/member/i18n.ts'), /i18n-dict-(nl|da|family)/, 'the phone page loads only the access and goals tables');
 });
 
 test('a flood of wrong codes and tokens from the Internet never locks out the phones at home', async () => {

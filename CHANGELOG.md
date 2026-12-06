@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- A goal for each kid (#53): the reward they are saving for, picked in *Family → Members* (*Saving for*), on the
+  family page or on the kid's own phone page (*Make it my goal*). The kids cards and the Custom *Members*, *Points*
+  and *Rewards* cards show it with its emoji, a bar and how many stars are still missing (a check once there are
+  enough), and *All rewards* marks it with 🎯 on that kid's bar. It clears once the reward is redeemed.
+- Asking for a reward from a phone (#53): on the kid's own page, or on the family page when phones may not redeem, a
+  kid with enough stars taps *Ask for it*. Nothing is taken until a grown-up approves it in *Family → Rewards →
+  Rewards asked for* (or on the family page when it may redeem); declining changes nothing. The history says it was
+  asked for and who approved it, the screens show ⏳ on that reward, and a request goes by itself after 7 days. On
+  by default, off with *Let kids ask for a reward from a phone*.
+
 ### Changed
 - *All rewards* on the *Rewards* card (#53): each kid's bar says how many stars are still missing for that reward
   ("12 ⭐ to go") instead of repeating the kid's total, and a tall card with many rewards keeps its columns while it

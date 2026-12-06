@@ -5,7 +5,7 @@
 // the URL hash (#/m/<id>, #/m/<id>/premios) so the phone's back button works.
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { ChoreSlot, FamilyChoreView, FamilyMemberView, FamilyPhoneState, MealSlot } from '../shared/types';
+import type { ChoreSlot, FamilyChoreView, FamilyGoalView, FamilyMemberView, FamilyPhoneState, MealSlot } from '../shared/types';
 import { chipColors } from '../display/color';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
 import '../shared/emoji-font.css';
@@ -71,6 +71,10 @@ const api = {
   toggle: (choreId: string, done: boolean, memberId?: string) =>
     call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/toggle', memberId ? { choreId, done, memberId } : { choreId, done }),
   redeem: (rewardId: string, memberId: string) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/redeem', { rewardId, memberId }),
+  // #53: the reward a kid saves for, asking for one, and a grown-up's answer (only when this page may redeem)
+  goal: (memberId: string, rewardId: string | null) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/goal', { memberId, rewardId }),
+  ask: (rewardId: string, memberId: string) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/ask', { rewardId, memberId }),
+  answer: (id: string, approve: boolean) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/answer', { id, approve }),
 };
 
 // ---- view helpers ----
@@ -224,7 +228,73 @@ function Progress({ done, total }: { done: number; total: number }) {
 
 // ---- screens ----
 
-function Home({ data }: { data: FamilyPhoneState }) {
+/**
+ * Rewards a kid asked for (#53), on the first screen: Approve and Decline when this page may redeem, else who
+ * approves them. A request whose kid or reward is gone is left out.
+ */
+function Requests({ data, offline, busy, onAnswer }: { data: FamilyPhoneState; offline: boolean; busy: string; onAnswer: (id: string, approve: boolean) => void }) {
+  const rows = (data.requests ?? []).flatMap((q) => {
+    const m = data.members.find((x) => x.id === q.memberId);
+    const w = data.rewards.find((x) => x.id === q.rewardId);
+    return m && w ? [{ q, m, w }] : [];
+  });
+  if (!rows.length) return null;
+  return (
+    <section class="f-card f-requests" aria-labelledby="asked">
+      <h2 id="asked" class="f-h2">
+        {t('Premios pedidos')}
+      </h2>
+      {data.canApprove ? null : <p class="f-muted">{t('Un adulto los aprueba en el panel.')}</p>}
+      <ul>
+        {rows.map(({ q, m, w }) => (
+          <li class="f-request f-kc" style={memberVars(m.color)}>
+            <Avatar m={m} size="sm" />
+            <div class="f-request-body">
+              <span class="f-request-title">
+                {w.emoji || '🎁'} {w.title}
+              </span>
+              <span class="f-request-sub">
+                {m.name} · {w.cost} ⭐
+              </span>
+            </div>
+            {data.canApprove ? (
+              <div class="f-request-btns">
+                <button type="button" class="f-btn" disabled={offline || !!busy} onClick={() => onAnswer(q.id, false)}>
+                  {t('Rechazar')}
+                </button>
+                <button type="button" class="f-btn f-btn-solid" disabled={offline || !!busy || (m.points ?? 0) < w.cost} onClick={() => onAnswer(q.id, true)}>
+                  {t('Aprobar')}
+                </button>
+              </div>
+            ) : (
+              <span class="f-request-wait">⏳</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The reward a kid saves for (#53): its emoji and name, a bar and what is still missing. */
+function GoalBar({ g }: { g: FamilyGoalView }) {
+  const pct = Math.min(100, Math.round(((g.cost - g.missing) / g.cost) * 100));
+  return (
+    <div class="f-goal">
+      <span class="f-goal-title">
+        🎯 {g.emoji || '🎁'} {g.title}
+      </span>
+      <div class="f-progress">
+        <div class="f-bar" aria-hidden="true">
+          <i style={{ width: `${pct}%` }} />
+        </div>
+        <span class="f-count">{g.missing ? t('Te faltan {n} ⭐', { n: g.missing }) : '✓'}</span>
+      </div>
+    </div>
+  );
+}
+
+function Home({ data, offline, busy, onAnswer }: { data: FamilyPhoneState; offline: boolean; busy: string; onAnswer: (id: string, approve: boolean) => void }) {
   const meals = data.meals;
   return (
     <main class="f-page">
@@ -259,6 +329,7 @@ function Home({ data }: { data: FamilyPhoneState }) {
       ) : (
         <Notice emoji="👨‍👩‍👧" title={t('Todavía no hay nadie')} text={t('Añade a la familia en el panel, sección Familia.')} />
       )}
+      <Requests data={data} offline={offline} busy={busy} onAnswer={onAnswer} />
       {meals && meals.slots.length ? (
         <section class="f-card f-meals" aria-labelledby="meals">
           <h2 id="meals" class="f-h2">
@@ -324,7 +395,7 @@ function ChoreRow({ c, m, showStars, disabled, onToggle, note, late }: { c: Fami
 }
 
 function Member({
-  data, m, tab, offline, onToggle, onRedeem, busy, onGrab,
+  data, m, tab, offline, onToggle, onRedeem, busy, onGrab, onAsk, onGoal,
 }: {
   data: FamilyPhoneState;
   m: FamilyMemberView;
@@ -334,6 +405,8 @@ function Member({
   onRedeem: (rewardId: string) => void;
   busy: Set<string>;
   onGrab: (id: string, done: boolean) => void;
+  onAsk: (rewardId: string) => void;
+  onGoal: (rewardId: string | null) => void;
 }) {
   const chores = data.chores.filter((c) => c.memberId === m.id);
   const done = chores.filter((c) => c.done).length;
@@ -354,6 +427,7 @@ function Member({
           <h1>{m.name}</h1>
           {m.kid && data.showPoints ? <Stars n={m.points} /> : null}
           {chores.length ? <Progress done={done} total={chores.length} /> : null}
+          {m.goal ? <GoalBar g={m.goal} /> : null}
         </div>
       </header>
       {hasRewards ? (
@@ -369,7 +443,7 @@ function Member({
       {showTab === 'routines' ? (
         <Routines data={data} m={m} chores={chores} offline={offline} onToggle={onToggle} busy={busy} onGrab={onGrab} />
       ) : (
-        <Rewards data={data} m={m} offline={offline} onRedeem={onRedeem} />
+        <Rewards data={data} m={m} offline={offline} onRedeem={onRedeem} onAsk={onAsk} onGoal={onGoal} />
       )}
     </main>
   );
@@ -488,22 +562,29 @@ function Routines({ data, m, chores, offline, onToggle, busy, onGrab }: { data: 
   );
 }
 
-function Rewards({ data, m, offline, onRedeem }: { data: FamilyPhoneState; m: FamilyMemberView; offline: boolean; onRedeem: (rewardId: string) => void }) {
+function Rewards({ data, m, offline, onRedeem, onAsk, onGoal }: { data: FamilyPhoneState; m: FamilyMemberView; offline: boolean; onRedeem: (rewardId: string) => void; onAsk: (rewardId: string) => void; onGoal: (rewardId: string | null) => void }) {
   const have = m.points || 0;
-  const list = [...data.rewards].sort((a, b) => a.cost - b.cost);
+  // their goal first (#53), then the rest from the cheapest
+  const list = [...data.rewards].sort((a, b) => Number(b.id === m.goal?.id) - Number(a.id === m.goal?.id) || a.cost - b.cost);
+  const ask = !data.allowRedeem && data.allowRequests;
   return (
     <div class="f-rewards">
-      {data.allowRedeem ? null : <p class="f-hint">{t('Los premios se canjean con papá o mamá.')}</p>}
+      {data.allowRedeem ? null : <p class="f-hint">{ask ? t('Pide el premio y un adulto lo aprueba.') : t('Los premios se canjean con papá o mamá.')}</p>}
       <ul>
         {list.map((r) => {
           const ready = have >= r.cost;
+          const goal = m.goal?.id === r.id;
+          const asked = (data.requests ?? []).some((q) => q.memberId === m.id && q.rewardId === r.id);
           return (
-            <li class={`f-card f-reward${ready ? ' is-ready' : ''}`}>
+            <li class={`f-card f-reward${ready ? ' is-ready' : ''}${goal ? ' is-goal' : ''}`}>
               <span class="f-reward-emoji" aria-hidden="true">
                 {r.emoji || '🎁'}
               </span>
               <div class="f-reward-body">
-                <span class="f-reward-title">{r.title}</span>
+                <span class="f-reward-title">
+                  {r.title}
+                  {goal ? <span class="f-goal-tag">🎯 {t('Mi meta')}</span> : null}
+                </span>
                 <div class="f-progress">
                   <div class="f-bar" aria-hidden="true">
                     <i style={{ width: `${Math.min(100, Math.round((have / r.cost) * 100))}%` }} />
@@ -512,11 +593,22 @@ function Rewards({ data, m, offline, onRedeem }: { data: FamilyPhoneState; m: Fa
                 </div>
                 <span class="f-reward-sub">{ready ? t('¡Ya lo puedes canjear!') : t('Te faltan {n} ⭐', { n: r.cost - have })}</span>
               </div>
-              {data.allowRedeem ? (
-                <button type="button" class="f-btn f-btn-solid" disabled={!ready || offline} onClick={() => onRedeem(r.id)}>
-                  {t('Canjear')}
+              <div class="f-reward-btns">
+                <button type="button" class="f-btn f-btn-quiet" disabled={offline} onClick={() => onGoal(goal ? null : r.id)}>
+                  {goal ? t('Quitar la meta') : t('Que sea mi meta')}
                 </button>
-              ) : null}
+                {data.allowRedeem ? (
+                  <button type="button" class="f-btn f-btn-solid" disabled={!ready || offline} onClick={() => onRedeem(r.id)}>
+                    {t('Canjear')}
+                  </button>
+                ) : ask && asked ? (
+                  <span class="f-asked">⏳ {t('Pedido, espera a un adulto')}</span>
+                ) : ask ? (
+                  <button type="button" class="f-btn f-btn-solid" disabled={!ready || offline} onClick={() => onAsk(r.id)}>
+                    {t('Pedirlo')}
+                  </button>
+                ) : null}
+              </div>
             </li>
           );
         })}
@@ -565,6 +657,9 @@ function actionError(e: unknown): string {
     case 'unknown_reward': return t('Este premio ya no está.');
     case 'unknown_chore': case 'not_today': return t('Esta rutina ya no está en la lista de hoy.');
     case 'taken': return t('Ya la ha hecho otra persona.');
+    case 'too_many_requests': return t('Hay demasiados premios pedidos. Espera a que un adulto responda.');
+    case 'requests_off': return t('Pedir premios está apagado.');
+    case 'not_found': return t('Ya está respondido.');
     case 'too_many': return t('Por hoy ya está hecha bastantes veces.');
     default: return t('No se ha podido guardar. Inténtalo otra vez.');
   }
@@ -576,7 +671,8 @@ function App() {
   const [offline, setOffline] = useState(false);
   const [route, setRoute] = useState<Route>(readRoute);
   const [pending, setPending] = useState<Map<string, boolean>>(() => new Map());
-  const [confirm, setConfirm] = useState<{ rewardId: string; memberId: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ rewardId: string; memberId: string; ask?: boolean } | null>(null);
+  const [answering, setAnswering] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; good?: boolean } | null>(null);
   const toastTimer = useRef(0);
@@ -727,13 +823,46 @@ function App() {
     }
   };
 
+  /** One call that answers a fresh state (#53): the toast on success, the error otherwise. */
+  const act = async (p: () => Promise<{ state: FamilyPhoneState }>, ok: string) => {
+    inflight.current++;
+    try {
+      const r = await p();
+      take(r.state);
+      show(ok, true);
+    } catch (e) {
+      if (!fatal(e)) {
+        show(actionError(e));
+        void refresh();
+      }
+    }
+  };
+  const onGoal = (memberId: string, rewardId: string | null) => {
+    const reward = rewardId ? data?.rewards.find((w) => w.id === rewardId) : null;
+    void act(() => api.goal(memberId, rewardId), reward ? `🎯 ${t('Meta: {reward}', { reward: reward.title })}` : t('Meta quitada'));
+  };
+  const onAnswer = async (id: string, approve: boolean) => {
+    if (answering) return;
+    const q = data?.requests.find((x) => x.id === id);
+    const reward = data?.rewards.find((w) => w.id === q?.rewardId);
+    setAnswering(id);
+    await act(() => api.answer(id, approve), approve ? `${t('Aprobado: {reward}', { reward: reward?.title || '' })} 🎉` : t('Rechazado: {reward}', { reward: reward?.title || '' }));
+    setAnswering('');
+  };
+
   const doRedeem = async () => {
     if (!confirm) return;
     setBusy(true);
     inflight.current++;
     try {
-      const r = await api.redeem(confirm.rewardId, confirm.memberId);
       const reward = data?.rewards.find((w) => w.id === confirm.rewardId);
+      if (confirm.ask) {
+        const r = await api.ask(confirm.rewardId, confirm.memberId);
+        take(r.state);
+        show(`${t('Pedido: {reward}', { reward: reward?.title || '' })} ⏳`, true);
+        return;
+      }
+      const r = await api.redeem(confirm.rewardId, confirm.memberId);
       take(r.state);
       show(`${t('Canjeado: {reward}', { reward: reward?.title || '' })} 🎉`, true);
     } catch (e) {
@@ -780,15 +909,17 @@ function App() {
           onRedeem={(rewardId) => setConfirm({ rewardId, memberId: member.id })}
           busy={grabBusy}
           onGrab={(id, done) => void onGrab(id, done, member.id)}
+          onAsk={(rewardId) => setConfirm({ rewardId, memberId: member.id, ask: true })}
+          onGoal={(rewardId) => onGoal(member.id, rewardId)}
         />
       ) : (
-        <Home data={view} />
+        <Home data={view} offline={offline} busy={answering} onAnswer={(id, approve) => void onAnswer(id, approve)} />
       )}
       {confirm && reward && who ? (
         <ConfirmSheet
-          title={t('¿Canjear {reward} por {cost} ⭐?', { reward: `${reward.emoji} ${reward.title}`, cost: reward.cost })}
-          text={t('Te quedarán {n} ⭐.', { n: Math.max(0, (who.points || 0) - reward.cost) })}
-          ok={t('Canjear')}
+          title={confirm.ask ? t('¿Pedir {reward}?', { reward: `${reward.emoji} ${reward.title}` }) : t('¿Canjear {reward} por {cost} ⭐?', { reward: `${reward.emoji} ${reward.title}`, cost: reward.cost })}
+          text={confirm.ask ? t('Un adulto tiene que aprobarlo. Las {n} ⭐ se quitan entonces.', { n: reward.cost }) : t('Te quedarán {n} ⭐.', { n: Math.max(0, (who.points || 0) - reward.cost) })}
+          ok={confirm.ask ? t('Pedirlo') : t('Canjear')}
           color={who.color}
           busy={busy}
           onOk={() => void doRedeem()}

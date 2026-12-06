@@ -9,6 +9,8 @@
 //     POST   /family/adjust    { memberId, delta, note? } → { ok, state }
 //     POST   /family/redeem    { rewardId, memberId, force? } → { ok, state }
 //     DELETE /family/redemptions/:id, /family/adjustments/:id → { ok, state }
+//     POST   /family/requests/:id/approve, /family/requests/:id/decline → { ok, state }  (#53: a reward asked for from a
+//            phone; approving redeems it, declining drops it; 404 once it was answered)
 //     POST   /family/link      → { link }  (create, or replace: the old link stops working)
 //     DELETE /family/link      → { ok }
 //     POST   /family/photos    { data: base64 } → { photo: id }  (a profile photo, cropped in the browser; the
@@ -17,6 +19,11 @@
 //     GET    /family/state     → FamilyPhoneState
 //     POST   /family/toggle    { choreId, done, memberId? } → { ok, state }  (today)
 //     POST   /family/redeem    { rewardId, memberId } → { ok, state }  (only when parents allow it)
+//     POST   /family/goal      { memberId, rewardId | null } → { ok, state }  (#53: the reward a kid saves for)
+//     POST   /family/ask       { memberId, rewardId } → { ok, state }  (#53: a request, unless family.allowRewardRequests
+//            is false; needs the stars, takes none)
+//     POST   /family/answer    { id, approve } → { ok, state }  (#53: only when this page may redeem, allowRedeemFromPhone:
+//            the family link is on the kids' screens, so it never gets more than it already has)
 //   familyDisplayRouter() mounted at /api (after displayAuth):
 //     GET    /display/family   → FamilyDisplayState of the request's screen
 //     POST   /display/family/toggle { choreId, done, memberId? } → { ok, state }  (only screens with touch on, not private;
@@ -41,7 +48,7 @@ import { PHOTO_ID_RE, photoIdsOf, MAX_PHOTO_BYTES } from '../core/familyPhotoCor
 import fs from 'node:fs';
 import { screenPrivacy } from '../privacy.js';
 import {
-  adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, choreAction, redeemReward, adjustPoints, undoFamilyEntry,
+  adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, choreAction, redeemReward, adjustPoints, undoFamilyEntry, setGoal, askReward, answerRequest,
   rotateFamilyLink, revokeFamilyLink, familyKeyAuth, allowFamilyAction, allowDisplayToggle, familyQrUrl, trustedDisplay,
 } from '../family.js';
 
@@ -49,6 +56,7 @@ import {
 const STATUS = {
   unknown_chore: 404, unknown_reward: 404, unknown_member: 404, not_found: 404,
   not_today: 409, not_enough: 409, taken: 409, done: 409, too_many: 409, not_kid: 400, bad_delta: 400, bad_date: 400, bad_action: 400,
+  too_many_requests: 409, requests_off: 403, redeem_off: 403, conflict: 409, invalid: 400,
 };
 const fail = (res, code) => res.status(STATUS[code] || 400).json({ error: code, code });
 
@@ -96,6 +104,15 @@ export function familyAdminRouter() {
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: adminFamilyState() });
   });
+
+  // a reward asked for from a phone (#53)
+  for (const action of ['approve', 'decline']) {
+    r.post(`/family/requests/:id/${action}`, (req, res) => {
+      const out = answerRequest({ id: String(req.params.id), approve: action === 'approve', by: 'admin', req });
+      if (out.error) return fail(res, out.error);
+      res.json({ ok: true, state: adminFamilyState() });
+    });
+  }
 
   for (const [path, kind] of [['redemptions', 'redemption'], ['adjustments', 'adjustment']]) {
     r.delete(`/family/${path}/:id`, (req, res) => {
@@ -151,6 +168,38 @@ export function familyPublicRouter() {
       return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
     }
     const out = redeemReward({ rewardId: b.rewardId, memberId: b.memberId, by: 'phone', req });
+    if (out.error) return fail(res, out.error);
+    res.json({ ok: true, state: phoneFamilyState() });
+  });
+
+  // #53: the reward a kid saves for, a request for one, and a grown-up's answer
+  const limited = (res) => {
+    res.set('retry-after', '60');
+    return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
+  };
+  r.post('/family/goal', (req, res) => {
+    const b = body(req);
+    if (!getConfig().family.showPoints) return res.status(403).json({ error: 'stars are off', code: 'points_off' });
+    if (!allowFamilyAction()) return limited(res);
+    const out = setGoal({ memberId: b.memberId, rewardId: b.rewardId ?? null, by: 'phone', req });
+    if (out.error) return fail(res, out.error);
+    res.json({ ok: true, state: phoneFamilyState() });
+  });
+
+  r.post('/family/ask', (req, res) => {
+    const b = body(req);
+    if (!allowFamilyAction()) return limited(res);
+    const out = askReward({ memberId: b.memberId, rewardId: b.rewardId, via: 'phone', req });
+    if (out.error) return fail(res, out.error);
+    res.json({ ok: true, state: phoneFamilyState() });
+  });
+
+  r.post('/family/answer', (req, res) => {
+    const b = body(req);
+    const fam = getConfig().family;
+    if (!fam.allowRedeemFromPhone || !fam.showPoints) return res.status(403).json({ error: 'rewards are redeemed with a parent', code: 'redeem_off' });
+    if (!allowFamilyAction()) return limited(res);
+    const out = answerRequest({ id: b.id, approve: b.approve === true, by: 'phone', req });
     if (out.error) return fail(res, out.error);
     res.json({ ok: true, state: phoneFamilyState() });
   });

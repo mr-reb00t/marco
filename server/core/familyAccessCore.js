@@ -210,9 +210,10 @@ export function normalizeAccessCode(v) {
  * account, no other person.
  * @param {object} cfg config
  * @param {object} person stored person
- * @param {{ lang: string, privacy: { on: number, total: number } }} o  `privacy`: screens private now / all screens
+ * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null }} o  `privacy`: screens private now / all
+ *   screens; `stars`: familyCore.js memberStars() of the person's member (#53)
  */
-export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 } } = {}) {
+export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null } = {}) {
   const p = effectivePerms(person, cfg);
   const member = person.memberId ? (cfg.family?.members ?? []).find((m) => m.id === person.memberId) : null;
   return {
@@ -226,6 +227,8 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
     privacy: p.privacy ? { on: privacy.on, total: privacy.total } : null,
     calendarOn: cfg.localEvents?.enabled !== false,
     durations: [...MESSAGE_DURATIONS],
+    // a person linked to a kid sees their stars and rewards (#53, familyCore.js memberStars), only when given
+    ...(stars ? { stars } : {}),
   };
 }
 
@@ -344,4 +347,6 @@ export const newLocalEvent = (value, id) => ({
 export const MEMBER_ERROR_STATUS = Object.freeze({
   text_required: 400, text_too_long: 400, bad_screens: 400, bad_duration: 400, bad_mode: 400, title_required: 400, title_too_long: 400,
   bad_date: 400, bad_time: 400, not_allowed: 403, todo_full: 409, events_full: 409, calendar_off: 409, conflict: 409, invalid: 400,
+  // #53: the goal and requests of a kid's page
+  unknown_reward: 404, not_found: 404, not_enough: 409, too_many_requests: 409, requests_off: 403,
 });

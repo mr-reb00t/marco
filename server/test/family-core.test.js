@@ -430,7 +430,7 @@ test('phoneFamily: everyone, today, rewards and meals; never the rest of the con
   let s = emptyState();
   s = applyToggle(cfg.family, s, { choreId: 'h_toys', date: MON, done: true, at: AT }).state;
   const p = phoneFamily(cfg, s, { today: MON, hhmm: '13:00', lang: 'pt' });
-  assert.deepEqual(Object.keys(p).sort(), ['allowRedeem', 'chores', 'lang', 'meals', 'members', 'rev', 'rewards', 'showPoints', 'slotNow', 'today']);
+  assert.deepEqual(Object.keys(p).sort(), ['allowRedeem', 'allowRequests', 'canApprove', 'chores', 'lang', 'meals', 'members', 'requests', 'rev', 'rewards', 'showPoints', 'slotNow', 'today']);
   assert.equal(p.slotNow, 'afternoon');
   assert.equal(p.lang, 'pt');
   assert.equal(p.allowRedeem, false);

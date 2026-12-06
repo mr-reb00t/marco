@@ -19,6 +19,10 @@
 //     POST   /member/night    { mode: on | off | auto }        → { ok, delivered }
 //     POST   /member/todo     { text }                         → { ok, id }
 //     POST   /member/event    { title, date, allDay, startTime?, endTime? } → { ok, id }
+//     POST   /member/goal     { rewardId | null }               → { ok, state }  (#53, a person linked to a kid: the
+//                              reward they save for)
+//     POST   /member/ask      { rewardId }                      → { ok, state }  (#53: ask a grown-up for a reward)
+//     POST   /member/unask    { id }                            → { ok, state }  (#53: take a request back)
 //     POST   /member/forget                    → { ok }  (this phone signs out)
 // Nothing under /api/member reads or changes anything an admin session protects: the token is only checked here.
 import { Router } from 'express';
@@ -30,6 +34,7 @@ import { MAX_PEOPLE } from '../core/familyAccessCore.js';
 import {
   listPeople, createPerson, updatePerson, regenerateLink, deletePerson, revokePersonDevice, showCode,
   redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberEvent,
+  memberGoal, memberAsk, memberUnask,
 } from '../familyAccess.js';
 
 const noStore = (req, res, next) => { res.set('cache-control', 'private, no-store'); next(); };
@@ -115,6 +120,9 @@ export function familyAccessMemberRouter() {
   r.post('/member/night', action(memberNight));
   r.post('/member/todo', action(memberTodo));
   r.post('/member/event', action(memberEvent));
+  r.post('/member/goal', action(memberGoal));
+  r.post('/member/ask', action(memberAsk));
+  r.post('/member/unask', action(memberUnask));
   r.post('/member/forget', (req, res) => {
     forgetDevice(req.member, { req });
     res.json({ ok: true });

@@ -403,13 +403,18 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
       done: mine.filter((c) => c.done).length, total: mine.length,
     };
   });
+  // ?goals=1 (#53): Lucía saves for the film (she has enough and asked for it from her phone), Mateo for the Lego
+  const goals: Record<string, string> = q.get('goals') === '1' ? { m_lucia: 'rw_peli', m_mateo: 'rw_lego' } : {};
   const nextReward: FamilyDisplayState['nextReward'] = {};
   for (const m of views) {
     if (m.points === null) continue;
     const pts = m.points;
-    const w = MOCK_REWARDS.find((r) => r.cost > pts) ?? MOCK_REWARDS[MOCK_REWARDS.length - 1];
-    nextReward[m.id] = { title: F(w.title), emoji: w.emoji, cost: w.cost, missing: Math.max(0, w.cost - pts) };
+    const g = MOCK_REWARDS.find((r) => r.id === goals[m.id]);
+    const w = g ?? MOCK_REWARDS.find((r) => r.cost > pts) ?? MOCK_REWARDS[MOCK_REWARDS.length - 1];
+    nextReward[m.id] = { title: F(w.title), emoji: w.emoji, cost: w.cost, missing: Math.max(0, w.cost - pts), ...(g ? { goal: true } : {}) };
+    if (g) m.goal = { id: g.id, title: F(g.title), emoji: g.emoji, cost: g.cost, missing: Math.max(0, g.cost - pts) };
   }
+  const asked = showPoints && !hidden && goals.m_lucia ? [{ memberId: 'm_lucia', rewardId: 'rw_peli' }] : [];
   const start = startOfWeek(today, cfg.calendar.weekStart ?? 1);
   const slots: MealSlot[] = q.get('snack') === '1' ? ['breakfast', 'lunch', 'snack', 'dinner'] : ['breakfast', 'lunch', 'dinner'];
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -431,6 +436,7 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     ...(showPoints && !hidden ? { nextReward, rewards: MOCK_REWARDS.map((r) => ({ ...r, title: F(r.title) })) } : {}),
     // ?redeem=1: a kid may redeem a reward on the screen (#53)
     ...(showPoints && !hidden && !priv && fam?.touch && q.get('redeem') === '1' ? { redeem: true } : {}),
+    ...(asked.length ? { asked } : {}),
     generatedAt: now.toISOString(),
   };
 }

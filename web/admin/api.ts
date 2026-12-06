@@ -352,6 +352,9 @@ export const api = {
   familyChore: (body: { choreId: string; action: 'skip' | 'unskip' | 'turn' | 'ready'; date?: string; memberId?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/chore', body),
   familyAdjust: (body: { memberId: string; delta: number; note?: string }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/adjust', body),
   familyRedeem: (body: { rewardId: string; memberId: string; force?: boolean }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/redeem', body),
+  /** #53: approve (redeem) or decline a reward a kid asked for from a phone */
+  familyAnswer: (id: string, approve: boolean) =>
+    request<{ ok: true; state: FamilyAdminState }>('POST', `/api/admin/family/requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'decline'}`),
   familyUndo: (kind: 'redemption' | 'adjustment', id: string) =>
     request<{ ok: true; state: FamilyAdminState }>('DELETE', `/api/admin/family/${kind === 'redemption' ? 'redemptions' : 'adjustments'}/${encodeURIComponent(id)}`),
   familyLink: () => request<{ link: FamilyAdminState['link'] }>('POST', '/api/admin/family/link', {}),

@@ -1030,3 +1030,27 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 }
 #app.preset-canvas .cv-fam .kf-cat-n b { font-weight: 600; }
 #app.preset-canvas .cv-fam .kf-cat-n svg { width: calc(1.6rem * var(--z, 1)); height: calc(1.6rem * var(--z, 1)); color: var(--kc); }
+/* a kid's goal (#53): marked in the catalog, a small line on the faces, the leaderboard and the Rutinas cards */
+#app.preset-canvas .cv-fam .kf-cat-kid.is-goal .kf-cat-who { border-radius: 50%; box-shadow: 0 0 0 calc(0.2rem * var(--z, 1)) var(--kc); }
+#app.preset-canvas .cv-fam .kf-cat-kid.is-goal .k-bar { height: calc(0.9rem * var(--z, 1)); }
+#app.preset-canvas .cv-fam .kf-cat-goal,
+#app.preset-canvas .cv-fam .kf-cat-asked { flex: none; font-family: var(--font-emoji); font-size: calc(1.4rem * var(--z, 1)); line-height: 1; }
+#app.preset-canvas .cv-fam .kf-rw-goal { flex: none; font-family: var(--font-emoji); font-size: 1.6rem; line-height: 1; }
+#app.preset-canvas .cv-fam .k-goal { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+#app.preset-canvas .cv-fam .k-goal-em,
+#app.preset-canvas .cv-fam .k-asked { flex: none; font-family: var(--font-emoji); font-size: 1.6rem; line-height: 1; }
+#app.preset-canvas .cv-fam .k-goal .k-bar { height: 0.6rem; }
+#app.preset-canvas .cv-fam .k-goal-n { flex: none; display: inline-flex; color: var(--k-ink-2); font-family: var(--font-num); font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#app.preset-canvas .cv-fam .k-goal-n svg { width: 1.5rem; height: 1.5rem; color: var(--kc); }
+#app.preset-canvas .cvf-cards .k-meta .k-goal { grid-column: 2; }
+#app.preset-canvas .cvf-cards .k-meta .k-goal .k-bar { background: color-mix(in srgb, var(--k-raise) 70%, transparent); }
+#app.preset-canvas .cvf-person .k-goal { width: 100%; max-width: 12rem; }
+#app.preset-canvas .cvf-people.is-compact .k-goal { display: none; }
+#app.preset-canvas .cv-body.is-tall.cvf-members .cvf-person > .k-goal { grid-row: 5; align-self: start; max-width: none; }
+/* on the leaderboard's one line the name keeps its room: the goal is its emoji and bar (the count in tall boxes) */
+#app.preset-canvas .cvf-rank .k-goal { flex: 0 1 9rem; }
+#app.preset-canvas .cvf-rank .k-goal-n { display: none; }
+#app.preset-canvas .cv-body.is-tall.cvf-points .cvf-rank > .k-goal { grid-column: 3; width: 100%; max-width: 20rem; }
+#app.preset-canvas .cv-body.is-tall.cvf-points .cvf-rank .k-goal-n,
+#app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-goal-n { display: inline-flex; }
+#app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-goal { flex: none; width: 80%; }

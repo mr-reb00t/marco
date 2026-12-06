@@ -20,7 +20,7 @@ import { esc, setHTML } from '../../dom';
 import { Highlights, isBirthday } from '../highlights';
 import {
   avatar, barHtml, ChoreTaps, choreHtml, grabHtml, grabsCardHtml, hhmmOf, emptyStateHtml, fitRoutineCards, fitRows, MEAL_EMOJI, mealRowsHtml, mealsGridHtml, memberStyle,
-  applyFilter, onFilterRedraw, personRowHtml, rewardCatalogHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
+  applyFilter, goalHtml, onFilterRedraw, personRowHtml, rewardCatalogHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
 } from '../kids';
 import type { AdapterBox, AdapterEnv, CanvasAdapter, CanvasTopic } from './types';
 
@@ -210,7 +210,7 @@ const members = familyCard({
     const pts = p.showPoints !== false;
     // the day's progress only when no Rutinas card on the screen shows it already (each value said once)
     const bars = !onSameScreen(env, 'family.routines');
-    const rows = list.map((m) => `<div class="cvf-person" style="${memberStyle(m.color)}">${avatar(m)}<span class="k-name">${esc(m.name)}</span>${pts ? starsHtml(f, m) : ''}${m.total && bars ? barHtml(m) : ''}</div>`);
+    const rows = list.map((m) => `<div class="cvf-person" style="${memberStyle(m.color)}">${avatar(m)}<span class="k-name">${esc(m.name)}</span>${pts ? starsHtml(f, m) : ''}${m.total && bars ? barHtml(m) : ''}${pts ? goalHtml(f, m) : ''}</div>`);
     return `<div class="cvf-people" style="--cvf-n:${list.length}">${rows.join('')}</div><div class="kf-more"></div>`;
   },
   // a box past the named sizes: as many faces a row as gives each the most room (a face and its name are about 1.6
@@ -308,7 +308,7 @@ const points = familyCard({
     const rows = list.map((m, i) => {
       if (m.points !== last) rank = i;
       last = m.points ?? 0;
-      return `<div class="cvf-rank${rank === 0 ? ' is-first' : ''}" style="${memberStyle(m.color)}"><span class="cvf-place">${rank + 1}</span>${avatar(m)}<span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>`;
+      return `<div class="cvf-rank${rank === 0 ? ' is-first' : ''}" style="${memberStyle(m.color)}"><span class="cvf-place">${rank + 1}</span>${avatar(m)}<span class="k-name">${esc(m.name)}</span>${goalHtml(f, m)}${starsHtml(f, m)}</div>`;
     });
     return `<div class="kf-list cvf-board" style="--cvf-n:${rows.length}">${rows.join('')}</div><div class="kf-more"></div>`;
   },
