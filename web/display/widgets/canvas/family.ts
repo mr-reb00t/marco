@@ -630,18 +630,21 @@ const mealsWeek = familyCard({
     weekShown.set(env, days.length);
     return mealsGridHtml(meals, today, rows, days);
   },
-  // the whole week, a day under the other, from today (#51)
+  // the whole week of the card, a day under the other (#51); the days before today come last, greyed out
   big(env) {
     const meals = mealsOf(env);
     if (!meals) return null;
     const today = env.now().dayKey;
     const rows: BigRow[] = [];
-    for (const d of meals.days) {
+    // today and the days ahead first, then the days gone by
+    const days = [...meals.days.filter((d) => d.date >= today), ...meals.days.filter((d) => d.date < today)];
+    for (const d of days) {
       const list = mealRowsOf(meals, d);
-      if (!list.length || d.date < today) continue;
-      rows.push({ head: true, text: bigDay(d.date, today), meta: d.date === today ? ctx.t('today') : undefined }, ...list);
+      if (!list.length) continue;
+      const past = d.date < today;
+      rows.push({ head: true, text: bigDay(d.date, today), meta: d.date === today ? ctx.t('today') : undefined }, ...(past ? list.map((r) => ({ ...r, past: true })) : list));
     }
-    return rows.length ? { title: ctx.t('kidsMealsWeek'), rows, more: (weekShown.get(env) ?? 0) < meals.days.filter((d) => d.date >= today).length } : null;
+    return rows.length ? { title: ctx.t('kidsMealsWeek'), rows, more: (weekShown.get(env) ?? 0) < meals.days.length } : null;
   },
   fit(root) {
     const list = root.querySelector<HTMLElement>('.cvf-mlist');

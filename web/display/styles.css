@@ -2584,6 +2584,7 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cs-brow .cs-rt small { font-size: 0.78em; font-weight: 500; color: var(--cs-fg-2); }
 .cs-brow.no-bar { padding-left: 1.8rem; }
 .cs-brow.is-still { cursor: default; }
+.cs-brow.is-past { opacity: 0.5; }
 .cs-brow.is-done .cs-rt { opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 0.08em; }
 .cs-bcheck { flex: none; display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: #34c759; color: #fff; }
 .cs-bcheck svg { width: 72%; height: 72%; }

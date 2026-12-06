@@ -16,6 +16,8 @@ export interface BigRow {
   color?: string;
   /** done (ticked): struck through, with a check */
   done?: boolean;
+  /** gone by (a meal of a day before today): greyed out, not struck through */
+  past?: boolean;
   /** a heading between rows (a day, a person) */
   head?: boolean;
   /** how `meta` reads: a rise, a fall, late */
@@ -55,7 +57,7 @@ function rowHtml(r: BigRow, i: number): string {
     return `<div class="cs-bhead"><span>${escH(r.text)}</span>${r.meta ? `<small>${escH(r.meta)}</small>` : ''}</div>`;
   }
   const c = rgb(r.color);
-  const cls = `cs-row cs-brow${r.done ? ' is-done' : ''}${r.open ? '' : ' is-still'}${c ? '' : ' no-bar'}`;
+  const cls = `cs-row cs-brow${r.done ? ' is-done' : ''}${r.past ? ' is-past' : ''}${r.open ? '' : ' is-still'}${c ? '' : ' no-bar'}`;
   const inner = `${c ? '<i></i>' : ''}${r.em ? `<span class="em">${escH(r.em)}</span>` : ''}`
     + `<span class="cs-rt">${escH(r.text)}${r.sub ? `<small>${escH(r.sub)}</small>` : ''}</span>`
     + `${r.meta ? `<span class="cs-rm${r.tone ? ` is-${r.tone}` : ''}">${escH(r.meta)}</span>` : ''}`
