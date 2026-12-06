@@ -337,10 +337,22 @@ function fitCatalog(root: HTMLElement, cat: HTMLElement, touch: boolean): void {
   const more = root.querySelector<HTMLElement>('.kf-more');
   if (more) more.textContent = '';
   const over = () => cat.scrollHeight > cat.clientHeight + 1;
-  let z = 18;
-  for (; z > 10; z--) {
-    cat.style.setProperty('--z', String(z / 10));
-    if (!over()) return;
+  const grow = () => {
+    for (let z = 36; z > 20; z--) {
+      cat.style.setProperty('--z', String(z / 20));
+      if (!over()) return true;
+    }
+    return false;
+  };
+  cat.style.removeProperty('grid-template-columns');
+  if (grow()) return;
+  // bigger cards lose a column, which can double the height: then the columns of the normal size stay while it
+  // grows, so a tall card does not keep the normal size with space left below (#53)
+  cat.style.setProperty('--z', '1');
+  const cols = new Set(rows.map((r) => r.offsetLeft)).size;
+  if (cols > 1) {
+    cat.style.setProperty('grid-template-columns', `repeat(${cols}, minmax(0, 1fr))`);
+    if (grow()) return;
   }
   cat.style.setProperty('--z', '1');
   if (!over()) return;

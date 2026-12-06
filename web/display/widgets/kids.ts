@@ -399,7 +399,8 @@ export function rewardCatalogHtml(f: FamilyDisplayState, o: { redeem: boolean })
       const have = Math.max(0, m.points ?? 0);
       const ready = have >= r.cost;
       const pct = Math.round(Math.min(1, have / r.cost) * 100);
-      const n = ready ? CHECK : `<b>${have}</b>`;
+      // what is still missing for this reward (the kid's own total is on the kids cards)
+      const n = ready ? CHECK : esc(ctx.t(r.cost - have === 1 ? 'kidsStarsLeft1' : 'kidsStarsLeft', { n: r.cost - have }));
       return `<div class="kf-cat-kid${ready ? ' is-ready' : ''}" style="${memberStyle(m.color)}" title="${esc(m.name)}"><span class="kf-cat-who">${esc(m.avatar || m.initials || m.name.slice(0, 1))}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="kf-cat-n">${n}</span></div>`;
     }).join('');
     const tag = o.redeem ? 'button' : 'div';

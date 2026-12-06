@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- *All rewards* on the *Rewards* card (#53): each kid's bar says how many stars are still missing for that reward
+  ("12 ⭐ to go") instead of repeating the kid's total, and a tall card with many rewards keeps its columns while it
+  grows, so it fills the card instead of leaving space below.
+
 ## [0.58.1] - 2026-12-05
 
 ### Fixed
