@@ -159,6 +159,8 @@ function sanitizeSource(ctx, path, s, seen) {
   };
   // what privacy mode does to its events: 'busy' (default), 'hide', 'keep' (holidays and birthdays default to keep)
   out.privacy = oneOf(ctx, `${path}.privacy`, s.privacy, defaultSourcePrivacy(out.kind), PRIVACY_MODES);
+  // "Mostrar notas en pantallas táctiles" (#51): on unless turned off, stored only when off
+  if (!bool(ctx, `${path}.notes`, s.notes, true)) out.notes = false;
   if (type === 'ics') {
     const url = str(ctx, `${path}.url`, s.url, '', 2048).trim();
     if (!isHttpUrl(url, ['http:', 'https:', 'webcal:', 'webcals:'])) ctx.err(`${path}.url`, 'invalid URL');

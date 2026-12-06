@@ -77,6 +77,17 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
     'Ohne Berührung in dieser Zeit schließt sich, was offen ist, und alles geht zurück zu heute und an den Anfang der Listen.',
     'Sense tocar durant aquest temps, es tanca el que està obert i tot torna a avui i al principi de les llistes.',
   ],
+  ['Mostrar notas en pantallas táctiles', 'Show notes on touch screens', 'Mostrar notas em ecrãs táteis', 'Notities tonen op touchscreens', 'Vis noter på touchskærme', 'Pokazuj notatki na ekranach dotykowych', 'Notizen auf Touchscreens zeigen', 'Mostra les notes a les pantalles tàctils'],
+  [
+    'Al tocar un evento en una pantalla táctil se ven sus notas. Nunca en modo privado.',
+    'Tapping an event on a touch screen shows its notes. Never in private mode.',
+    'Ao tocar num evento num ecrã tátil veem-se as suas notas. Nunca em modo privado.',
+    'Tik op een afspraak op een touchscreen om de notities te zien. Nooit in privémodus.',
+    'Tryk på en begivenhed på en touchskærm for at se dens noter. Aldrig i privat tilstand.',
+    'Dotknięcie wydarzenia na ekranie dotykowym pokazuje jego notatki. Nigdy w trybie prywatnym.',
+    'Ein Tipp auf einen Termin auf einem Touchscreen zeigt seine Notizen. Nie im Privatmodus.',
+    'En tocar un esdeveniment en una pantalla tàctil es veuen les seves notes. Mai en mode privat.',
+  ],
 ];
 
 export const ROWS_TOUCH: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

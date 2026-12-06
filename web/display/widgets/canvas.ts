@@ -31,6 +31,9 @@ import type { ValueSource } from '../valuesFeed';
 import type { DataSource } from '../dataFeed';
 import type { NowPlayingSource } from '../nowPlayingFeed';
 import type { CommuteSource } from '../commuteFeed';
+import { calTouchOn, calTouchWakes, sheetOpen, showPanel, type SheetPanel } from '../calTouch';
+import { bigRowOf, bigSheetHtml, type BigView } from '../cardSheetCore';
+import { isTap } from '../taps';
 
 export interface CanvasDeps {
   /** every normalised event of the screen */
@@ -246,6 +249,25 @@ function cutCount(body: HTMLElement): number {
   return n;
 }
 
+/**
+ * What a card takes a tap for itself (#51): events, days and countdowns, to-dos and routines that tick, the filter and
+ * the times of day, rewards to redeem, Home Assistant controls, forecast days, the news, photos, buttons. A tap there
+ * never opens the card large.
+ */
+const TAKEN = '[data-eid], [data-tday], [data-tcd], [data-task], [data-chore], [data-pick], [data-kfilter], [data-tab-to], [data-reward], [data-ctl], [data-slide], [data-d], [data-wday], [data-photo-tap], .news-tap, .cal-touch, .k-picker, button, a, input, select, textarea';
+
+/**
+ * The card leaves something out (#51): rows it dropped or hid, a "+N more", a list that scrolls, text cut with … or
+ * sliding, or content larger than the card.
+ */
+function cutOff(body: HTMLElement): boolean {
+  if (body.querySelector('.fit-hide, .cv-fit-hide, .cvm-hide, li[hidden], .cd[style*="none"]')) return true;
+  for (const m of Array.from(body.querySelectorAll<HTMLElement>('.kf-more, .ag-more'))) if (!m.hidden && m.textContent?.trim()) return true;
+  for (const s of Array.from(body.querySelectorAll<HTMLElement>('.t-scroll, .k-scroll'))) if (s.scrollHeight > s.clientHeight + 1) return true;
+  if (body.scrollHeight > body.clientHeight + 2) return true;
+  return cutCount(body) > 0;
+}
+
 const CARD_VARS = ['--g-rgb', '--g-solid', '--g-a', '--g-a-wx', '--g-filter', '--g-edge', '--accent', '--accent-rgb'];
 
 interface Entry {
@@ -335,7 +357,52 @@ export class Canvas {
     };
     main.addEventListener('load', onImg, true);
     side.addEventListener('load', onImg, true);
+    // touch (#51): a tap on a card that has more to show than fits opens it large
+    main.addEventListener('pointerup', this.onUp);
+    side.addEventListener('pointerup', this.onUp);
   }
+
+  /** The card (or the card of a Rotativa) a tap landed on. */
+  private entryAt(t: Element): Entry | null {
+    const it = t.closest<HTMLElement>('.cv-item');
+    const e = it ? this.entries.get(it.dataset.canvasItem ?? '') : undefined;
+    if (!e) return null;
+    if (e.subs) return e.subs.find((s) => s.kind !== 'rotator' && s.body.contains(t)) ?? null;
+    return e;
+  }
+
+  /** The large view of a card, or null when it has nothing more to show than it does. */
+  private bigOf(e: Entry): BigView | null {
+    if (!e.adapter.big || e.item.disabled || e.el.classList.contains('is-empty')) return null;
+    const v = e.adapter.big();
+    if (!v || (!v.more && !cutOff(e.body))) return null;
+    // the card's own title, when it shows one
+    return !e.title.hidden && e.title.textContent ? { ...v, title: e.title.textContent, em: undefined } : v;
+  }
+
+  private onUp = (ev: PointerEvent): void => {
+    if (!this.cv || !calTouchOn(this.screen) || !isTap(ev) || (ev.pointerType === 'mouse' && ev.button > 0)) return;
+    const t = ev.target as Element | null;
+    // a tap the card took itself, or one that opened a sheet already
+    if (!t || sheetOpen() || t.closest(TAKEN)) return;
+    const e = this.entryAt(t);
+    if (!e) return;
+    const view = this.bigOf(e);
+    if (!view) return;
+    // the first tap on a dimmed screen only wakes it
+    if (calTouchWakes()) return;
+    const panel: SheetPanel = {
+      cls: 'cs-big-card',
+      html: () => bigSheetHtml(view),
+      tap: (el) => {
+        const r = bigRowOf(view, el.closest<HTMLElement>('[data-big]')?.dataset.big);
+        if (!r) return false;
+        r.open!();
+        return true;
+      },
+    };
+    showPanel(panel);
+  };
 
   /** The low-power look turned on or off: the adapters drop or bring back what they skip there, the cards restyle. */
   lowChanged(): void {
@@ -1089,6 +1156,7 @@ export class Canvas {
   /** Empty, hidden-by-condition and cramped marks of every card. */
   private flags(): void {
     let blurChanged = false;
+    const touch = calTouchOn(this.screen);
     for (const e of this.entries.values()) {
       e.el.classList.toggle('is-empty', !!e.adapter.empty?.());
       const off = this.condOff(e.item);
@@ -1156,6 +1224,8 @@ export class Canvas {
       }
       e.cramped = cramped;
       e.el.classList.toggle('is-cramped', cramped);
+      // touch (#51): a card that opens large looks pressed under a finger
+      e.el.classList.toggle('cv-big-on', touch && (e.subs ? e.subs.some((s) => !!this.bigOf(s)) : !!this.bigOf(e)));
       // a grown card whose content grew since (new data): laid out again from its own size
       if (cramped && e.filled) {
         e.filled = false;

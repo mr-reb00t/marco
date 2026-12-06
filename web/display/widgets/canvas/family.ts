@@ -23,6 +23,10 @@ import {
   applyFilter, goalHtml, onFilterRedraw, personRowHtml, rewardCatalogHtml, rewardRowsHtml, routineCardsHtml, routineTabsHtml, starsHtml, touchScroll, visible, watchAvatarErrors,
 } from '../kids';
 import type { AdapterBox, AdapterEnv, CanvasAdapter, CanvasTopic } from './types';
+import type { BigRow, BigView } from '../../cardSheetCore';
+import { chipColors } from '../../color';
+import { showEvent } from '../../calTouch';
+import { BIG_MAX, bigDay } from './big';
 
 type Props = Record<string, any>;
 
@@ -43,6 +47,9 @@ function membersOf(f: FamilyDisplayState, ids: unknown): FamilyMemberView[] {
   if (!Array.isArray(ids)) return f.members;
   return ids.map((id) => f.members.find((m) => m.id === id)).filter((m): m is FamilyMemberView => !!m);
 }
+
+/** A person in a large view: their emoji (or initials) in front, a bar of their colour. */
+const personRow = (m: FamilyMemberView, r: Omit<BigRow, 'em' | 'color'>): BigRow => ({ em: m.avatar || m.initials || m.name.slice(0, 1), color: chipColors(m.color).base, ...r });
 
 /**
  * Drop rows of `sel` from the end of `list` until `root` stops overflowing (one always stays), with "+N más" in
@@ -119,6 +126,8 @@ interface Spec {
   taps?: boolean;
   /** a tap (pointerup) on the card, for cards with taps of their own (a reward to redeem) */
   onUp?(e: PointerEvent, root: HTMLElement, env: AdapterEnv): void;
+  /** what it shows, large, for a touch screen (#51, CanvasAdapter.big); null: nothing */
+  big?(env: AdapterEnv, f: FamilyDisplayState, root: HTMLElement): BigView | null;
 }
 
 /** The card's width and height on screen in rem (the box handed to layout is in its own pixels: smaller when it grows, larger at a text size under 100 %). */
@@ -181,6 +190,11 @@ function familyCard(spec: Spec): () => CanvasAdapter {
         if (topic === 'config' || topic === 'family' || spec.topics.includes(topic)) render();
       },
       empty: () => empty,
+      // (only with the family data, and nothing of a private or hidden family)
+      big: spec.big ? () => {
+        const f = env.family().state;
+        return f && !f.hidden && env.cfg().family?.enabled ? spec.big!(env, f, root) : null;
+      } : undefined,
       destroy() {
         taps?.set(false);
         root.textContent = '';
@@ -246,6 +260,18 @@ const members = familyCard({
     if (over()) grid.classList.add('is-compact');
     if (over()) grid.classList.add('is-tiny');
     fitList(root, grid, '.cvf-person');
+  },
+  // everyone with their name, stars and the day's routines (the faces alone say little from across the room)
+  big(env, f, root) {
+    const p = env.item().props as Props;
+    const list = membersOf(f, p.memberIds);
+    if (!list.length) return null;
+    const pts = p.showPoints !== false && f.showPoints && !f.private;
+    return {
+      title: ctx.t('touchFamily'),
+      rows: list.map((m) => personRow(m, { text: m.name, sub: m.total ? `${m.done}/${m.total}` : undefined, meta: pts && m.points !== null ? `${m.points} ⭐` : undefined })),
+      more: !!root.querySelector('.cvf-people.is-compact'),
+    };
   },
 });
 
@@ -314,6 +340,11 @@ const points = familyCard({
   },
   fit(root) {
     fitRowsOf(root, root.querySelector<HTMLElement>('.cvf-board'), '.cvf-rank');
+  },
+  big(env, f) {
+    if (f.private || !f.showPoints) return null;
+    const list = membersOf(f, (env.item().props as Props).memberIds).filter((m) => m.kid && m.points !== null).sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
+    return list.length ? { title: ctx.t('touchStars'), rows: list.map((m) => personRow(m, { text: m.name, meta: `${m.points} ⭐` })) } : null;
   },
   // a box taller than any named size and wide enough: a tile per child side by side (the place, a big face, the stars)
   shape(root, b, env) {
@@ -399,6 +430,28 @@ const rewards = familyCard({
     if (calTouchWakes()) return;
     openRedeem(f, b.dataset.reward || '', (rewardId, memberId) => env.redeem(rewardId, memberId));
   },
+  // every reward and its cost, or each kid's next one and what is left (redeeming stays on the card)
+  big(env, f) {
+    if (f.private || !f.showPoints) return null;
+    const props = env.item().props as Props;
+    if (props.show === 'all') {
+      const list = [...(f.rewards ?? [])].sort((a, b) => a.cost - b.cost);
+      return list.length ? { title: ctx.t('kidsRewards'), rows: list.map((r) => ({ em: r.emoji || '🎁', text: r.title, meta: `${r.cost} ⭐` })) } : null;
+    }
+    const nr = f.nextReward ?? {};
+    const kids = f.members.filter((m) => nr[m.id]);
+    const max = Math.min(6, Math.max(1, Number(props.max) || 3));
+    if (!kids.length) return null;
+    return {
+      title: ctx.t('kidsRewards'),
+      rows: kids.map((m) => {
+        const r = nr[m.id];
+        const note = r.missing > 1 ? ctx.t('kidsStarsLeft', { n: r.missing }) : r.missing === 1 ? ctx.t('kidsStarsLeft1') : ctx.t('kidsRewardReady');
+        return personRow(m, { text: `${r.emoji} ${r.title}`.trim(), sub: m.name, meta: note });
+      }),
+      more: kids.length > max,
+    };
+  },
   // a box taller than any named size and wide enough: a tile per reward side by side (a big face, the reward over
   // two lines, a thick bar)
   shape(root, b, env) {
@@ -475,6 +528,24 @@ const choresCard = (only: boolean) => familyCard({
     }
     fitList(root, list, '.cvf-chore');
   },
+  // the whole list, large: what is left first, whose each one is, the ones up for grabs (ticking stays on the card)
+  big(env, f) {
+    const p = env.item().props as Props;
+    const people = membersOf(f, p.memberIds);
+    const byId = new Map(people.map((m) => [m.id, m]));
+    const mine = only ? [] : f.chores.filter((c) => byId.has(c.memberId) && (p.showDone !== false || !c.done));
+    const grabs = !only && onSameScreen(env, 'family.grabs') ? []
+      : (f.grabs ?? []).filter((g) => (g.done ? p.showDone !== false && byId.has(g.doneBy ?? '') : g.memberIds.some((id) => byId.has(id))));
+    // the chore in front, whose it is under it, a bar of their colour
+    const of = (m: FamilyMemberView, em: string, title: string, r: Partial<BigRow> = {}): BigRow => ({ em: em || '⭐', text: title, sub: `${m.avatar || ''} ${m.name}`.trim(), color: chipColors(m.color).base, ...r });
+    const rows: BigRow[] = [
+      ...mine.filter((c) => !c.done).map((c) => of(byId.get(c.memberId)!, c.emoji, c.title, { meta: c.due, tone: c.late ? 'late' : undefined })),
+      ...grabs.filter((g) => !g.done).map((g) => ({ em: g.emoji || '⭐', text: g.title, sub: `🙋 ${ctx.t('kidsGrabs')}` })),
+      ...mine.filter((c) => c.done).map((c) => of(byId.get(c.memberId)!, c.emoji, c.title, { done: true })),
+      ...grabs.filter((g) => g.done).map((g) => of(byId.get(g.doneBy!)!, g.emoji, g.title, { done: true })),
+    ];
+    return rows.length ? { title: ctx.t(only ? 'kidsGrabs' : 'kidsChores'), rows: rows.slice(0, BIG_MAX) } : null;
+  },
   // a box wider than the named sizes: the list in two or three columns (about 40rem each)
   shape(root, b) {
     const cols = root.dataset.room !== undefined ? Math.max(1, Math.min(3, Math.floor(onScreen(root, b)[0] / 40))) : 1;
@@ -501,6 +572,12 @@ const mealsToday = familyCard({
     if (!meals) return note('🍽️', ctx.t('kidsMealsOff'));
     const rows = mealRowsHtml(meals, env.now().dayKey);
     return rows.length ? `<div class="kf-list" style="--cvf-n:${rows.length}">${rows.join('')}</div>` : note('🍽️', ctx.t('kidsNoMealsDay'));
+  },
+  big(env) {
+    const meals = mealsOf(env);
+    const day = meals?.days.find((d) => d.date === env.now().dayKey);
+    const rows = meals && day ? mealRowsOf(meals, day) : [];
+    return rows.length ? { title: ctx.t('kidsMealsToday'), rows } : null;
   },
   fit(root) {
     fitRowsOf(root, root.querySelector<HTMLElement>('.kf-list'), '.kf-meal');
@@ -537,7 +614,9 @@ const mealsWeek = familyCard({
     // first when the box is short (fit), so today always shows
     if (box && box.w / box.rem < 46) {
       const from = Math.max(0, meals.days.findIndex((d) => d.date >= today));
-      return mealsListHtml(meals, today, meals.days.slice(Math.max(0, Math.min(from, meals.days.length - n))));
+      const list = meals.days.slice(Math.max(0, Math.min(from, meals.days.length - n)));
+      weekShown.set(env, list.length);
+      return mealsListHtml(meals, today, list);
     }
     const rows = !!box && box.h > box.w;
     // as many days as asked for, and as fit (a day column needs about 9rem, a day row about 4.4rem), from today on
@@ -548,7 +627,21 @@ const mealsWeek = familyCard({
       const start = Math.min(from, days.length - n);
       days = days.slice(start, start + n);
     }
+    weekShown.set(env, days.length);
     return mealsGridHtml(meals, today, rows, days);
+  },
+  // the whole week, a day under the other, from today (#51)
+  big(env) {
+    const meals = mealsOf(env);
+    if (!meals) return null;
+    const today = env.now().dayKey;
+    const rows: BigRow[] = [];
+    for (const d of meals.days) {
+      const list = mealRowsOf(meals, d);
+      if (!list.length || d.date < today) continue;
+      rows.push({ head: true, text: bigDay(d.date, today), meta: d.date === today ? ctx.t('today') : undefined }, ...list);
+    }
+    return rows.length ? { title: ctx.t('kidsMealsWeek'), rows, more: (weekShown.get(env) ?? 0) < meals.days.filter((d) => d.date >= today).length } : null;
   },
   fit(root) {
     const list = root.querySelector<HTMLElement>('.cvf-mlist');
@@ -556,6 +649,14 @@ const mealsWeek = familyCard({
     fitList(root, list, '.cvf-mday', () => (list ? visible(list, '.cvf-mday.is-past')[0] : null));
   },
 });
+
+/** How many days the week's meals card shows now (#51: fewer than the week, it opens large). */
+const weekShown = new WeakMap<AdapterEnv, number>();
+
+/** A day's meals as rows of a large view: the meal's emoji, the dish, which meal it is. */
+function mealRowsOf(meals: NonNullable<FamilyDisplayState['meals']>, day: NonNullable<FamilyDisplayState['meals']>['days'][number]): BigRow[] {
+  return meals.slots.filter((s) => day.meals[s]).map((s) => ({ em: MEAL_EMOJI[s], text: day.meals[s]!, sub: ctx.t(`meal_${s}`) }));
+}
 
 /** The week's meals as a list of days from today (a narrow card): the day, then a line per meal. Text through esc(). */
 function mealsListHtml(meals: NonNullable<FamilyDisplayState['meals']>, today: string, days: NonNullable<FamilyDisplayState['meals']>['days']): string {
@@ -574,11 +675,11 @@ function birthdays(): CanvasAdapter {
   let env: AdapterEnv;
   let root: HTMLElement;
   let sig = '';
-  const render = () => {
-    const today = env.now().dayKey;
-    const max = Math.min(8, Math.max(1, Number((env.item().props as Props).max) || 5));
+  const maxOf = () => Math.min(8, Math.max(1, Number((env.item().props as Props).max) || 5));
+  /** The coming birthdays, today first, each person and day once. */
+  const coming = (today: string) => {
     const seen = new Set<string>();
-    const list = env.events()
+    return env.events()
       .filter((e) => isBirthday(e) && !e.ev.busy && e.lastKey >= today)
       .sort((a, b) => a.startKey.localeCompare(b.startKey) || a.title.localeCompare(b.title))
       .filter((e) => {
@@ -586,18 +687,22 @@ function birthdays(): CanvasAdapter {
         if (seen.has(k)) return false;
         seen.add(k);
         return true;
-      })
-      .slice(0, max);
+      });
+  };
+  const when = (key: string, today: string) => {
     const { t, lang } = ctx;
-    const when = (key: string) => {
-      const d = Math.max(0, diffDays(today, key));
-      if (d === 0) return t('today');
-      if (d === 1) return t('tomorrow');
-      if (d < 7) return t('inDays', { n: d });
-      const u = keyToUTC(key);
-      return `${u.getUTCDate()} ${monthName(lang, u.getUTCMonth() + 1, 'short')}`;
-    };
-    const rows = list.map((e) => ({ id: e.id, today: e.startKey <= today, title: e.title, emoji: e.emoji || '🎂', when: when(e.startKey) }));
+    const d = Math.max(0, diffDays(today, key));
+    if (d === 0) return t('today');
+    if (d === 1) return t('tomorrow');
+    if (d < 7) return t('inDays', { n: d });
+    const u = keyToUTC(key);
+    return `${u.getUTCDate()} ${monthName(lang, u.getUTCMonth() + 1, 'short')}`;
+  };
+  const render = () => {
+    const today = env.now().dayKey;
+    const list = coming(today).slice(0, maxOf());
+    const { t, lang } = ctx;
+    const rows = list.map((e) => ({ id: e.id, today: e.startKey <= today, title: e.title, emoji: e.emoji || '🎂', when: when(e.startKey, today) }));
     // touch (#51): a birthday opens its event
     const touch = tapZone(root, calTouchOn(), { today, events: list });
     const s = JSON.stringify([rows, lang, touch]);
@@ -673,6 +778,17 @@ function birthdays(): CanvasAdapter {
     },
     data(topic) {
       if (topic === 'events' || topic === 'config') render();
+    },
+    // the coming birthdays (more than the card's), their day and when; each opens its event (#51)
+    big(): BigView | null {
+      const today = env.now().dayKey;
+      const list = coming(today);
+      if (!list.length) return null;
+      return {
+        title: ctx.t('birthdays'),
+        rows: list.slice(0, BIG_MAX).map((e) => ({ em: e.emoji || '🎂', text: e.title, sub: bigDay(e.startKey, today), meta: when(e.startKey, today), open: () => showEvent(e, today) })),
+        more: list.length > maxOf(),
+      };
     },
     destroy() {
       root.textContent = '';
@@ -786,6 +902,15 @@ function announcement(): CanvasAdapter {
       if (topic === 'announcements' || topic === 'config') render();
     },
     empty: () => none,
+    // the whole announcement, large (#51)
+    big(): BigView | null {
+      const a = env.announcement();
+      if (!a) return null;
+      let title = (a.title || '').trim();
+      if (a.emoji && title.endsWith(a.emoji)) title = title.slice(0, -a.emoji.length).trim();
+      else if (a.emoji && title.startsWith(a.emoji)) title = title.slice(a.emoji.length).trim();
+      return { em: a.emoji || EMOJI[a.style] || EMOJI.info, title, text: a.body || undefined };
+    },
     destroy() {
       root.textContent = '';
     },

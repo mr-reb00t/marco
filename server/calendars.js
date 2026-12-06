@@ -11,6 +11,7 @@ import { t } from './core/lib/i18n.js';
 import { parseIcsText, expandEvents } from './ics.js';
 import { matchRule, normalizeAirbnbTitle, tidyTitleWhy, translateHoliday, KIND_EMOJI } from './rules.js';
 import { applyEventRules } from './eventRules.js';
+import { cleanNotes, NOTES_MAX } from './core/eventNotes.js';
 import { expandLocalEvents, expandBirthdays, localSource, birthdaysSource } from './localEvents.js';
 import * as google from './google.js';
 import * as microsoft from './microsoft.js';
@@ -238,6 +239,9 @@ export function googleToRaw(it) {
   return raw;
 }
 
+/** Calendars read from elsewhere (their notes are cleaned, and each may keep them off). */
+const REMOTE_TYPES = new Set(['ics', 'google', 'microsoft']);
+
 /** Fields of a CalEvent sent on the wire (internal detail fields are stripped). */
 function toWire(e) {
   const out = {
@@ -326,7 +330,14 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
       id, sourceId: source.id, title, start, end, allDay: r.allDay,
       location, color, emoji, kind, multiDay,
     };
-    if (source.type === 'local' && description) ev.description = String(description).slice(0, 1000);
+    // notes: Marco's own events as typed; a calendar's, cleaned and short, unless its "notes on touch screens" is off
+    // (they only reach screens with touch on: routes/public.js displayEvents)
+    if (source.type === 'local') {
+      if (description) ev.description = String(description).slice(0, NOTES_MAX);
+    } else if (REMOTE_TYPES.has(source.type) && source.notes !== false && description) {
+      const notes = cleanNotes(description);
+      if (notes) ev.description = notes;
+    }
     if (r.age !== undefined) ev.age = r.age;
     if (detail) {
       Object.assign(ev, {

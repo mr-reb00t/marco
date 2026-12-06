@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Touch screens, the last part (#51):
+  - The notes of Google, iCal and Outlook events now show when an event is opened on a touch screen, as Marco's own
+    events' notes already did. They come as plain text: formatting and links are not kept, the "join the meeting"
+    part of Teams, Zoom and Google Meet invitations is left out, and long notes are cut at 1000 characters. Each
+    calendar has *Show notes on touch screens* in *Calendars* (on), to keep a work calendar's notes off the screens.
+    Notes never show while a screen is private, and screens without touch no longer get them at all.
+  - A Custom card that has more than fits opens large with a tap: the whole message or announcement, every task of a
+    to-do list, every countdown and upcoming birthday, the agenda, *Today*, *Per person* and *Next event* as a list
+    of days, today's and the week's meals, today's chores, the family with their stars, the stars, the rewards, a
+    value, and the prices of the crypto, currency and stocks cards. In the large view an event, a countdown or a
+    birthday opens as on the card. What a card already does with a tap stays as it was: ticking routines, chores and
+    to-dos, redeeming rewards, the Home Assistant controls and buttons, the forecast days, the news and the photos.
+    Clocks, images, videos and web cards never open. Like everything else, it closes by itself after *Back by itself
+    after*.
 - A goal for each kid (#53): the reward they are saving for, picked in *Family → Members* (*Saving for*), on the
   family page or on the kid's own phone page (*Make it my goal*). The kids cards and the Custom *Members*, *Points*
   and *Rewards* cards show it with its emoji, a bar and how many stars are still missing (a check once there are

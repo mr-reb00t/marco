@@ -18,6 +18,7 @@ import { fitPeopleView, fitTodayView, renderMiniPeople, renderMiniToday, renderP
 import type { AdapterEnv, CanvasAdapter } from './types';
 import { screenWeather } from '../../weatherPlaces';
 import { sourceFilter } from './config';
+import { countdownsBig, eventsBig } from './big';
 
 type Props = Record<string, any>;
 
@@ -253,6 +254,11 @@ function agenda(): CanvasAdapter {
     data(topic) {
       if (topic === 'events' || topic === 'config') render();
     },
+    // its days, large, each event opens (#51)
+    big() {
+      const t = env.now();
+      return eventsBig(ctx.t('agenda'), eventsOf(env, t), t.dayKey, t.dayKey, Math.min(14, Math.max(1, Number((env.item().props as Props).days) || 7)));
+    },
     destroy() {
       box.remove();
     },
@@ -347,6 +353,12 @@ function view(kind: 'today' | 'people'): CanvasAdapter {
     },
     data(topic) {
       if (topic === 'events' || topic === 'config' || topic === 'weather') render();
+    },
+    // today's events (Today) or those of its days (Per person) as a list, large, each opens (#51)
+    big() {
+      const t = env.now();
+      const days = kind === 'today' ? 1 : Math.min(7, Math.max(1, Number((env.item().props as Props).days) || 2));
+      return eventsBig(ctx.t(kind === 'today' ? 'today' : 'agenda'), eventsOf(env, t), t.dayKey, t.dayKey, days);
     },
     destroy() {
       root.textContent = '';
@@ -537,6 +549,12 @@ function next(): CanvasAdapter {
         fitNext(root);
       }
     },
+    // what comes next, a few more than the card holds, large (#51)
+    big() {
+      const t = env.now();
+      const n = Math.min(6, Math.max(1, Number((env.item().props as Props).count) || 1));
+      return eventsBig(ctx.t('upNext'), nextEvents(eventsOf(env, t), t, Math.max(n, 8)), t.dayKey, t.dayKey, 0);
+    },
     destroy() {
       root.textContent = '';
     },
@@ -611,6 +629,8 @@ function countdowns(): CanvasAdapter {
       if (topic === 'countdowns' || topic === 'config') render();
     },
     empty: () => card.style.display === 'none',
+    // every countdown, large, each opens (#51)
+    big: () => countdownsBig(state.countdowns, env.now().dayKey, env.cfg().countdowns?.max ?? 4),
     destroy() {
       root.textContent = '';
     },

@@ -14,7 +14,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos',
+  'kioskPower', 'mealie', 'videos', 'eventNotes',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -42,7 +42,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  `kioskPower`: the "Salir del kiosko" and "Apagar" cards of Personalizado, for a screen on the computer that runs the
  *  server (routes/power.js; whether this install can do them is GET /api/display/power's answer).
  *  `mealie`: the week's meals from a Mealie server on the same network (server/mealie.js), like Immich.
- *  `videos`: the video library, the Vídeos layout and the Vídeo card (server/videos.js; Marco Cloud has none). */
+ *  `videos`: the video library, the Vídeos layout and the Vídeo card (server/videos.js; Marco Cloud has none).
+ *  `eventNotes`: the notes of iCal, Google and Microsoft events reach touch screens, with a switch per calendar
+ *  (calendar.sources[].notes, core/eventNotes.js). */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};
