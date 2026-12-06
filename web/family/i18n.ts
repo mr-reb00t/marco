@@ -3,6 +3,7 @@ import {
   CA_FAMILY, CA_SINGULAR_FAMILY, DA_FAMILY, DA_SINGULAR_FAMILY, DE_FAMILY, DE_SINGULAR_FAMILY, NL_FAMILY, NL_SINGULAR_FAMILY, PL_FAMILY, PL_FEW_FAMILY, PL_SINGULAR_FAMILY, ROWS_FAMILY, SINGULAR_FAMILY,
 } from '../admin/i18n-dict-family';
 import { CA_CHORES, DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } from '../admin/i18n-dict-chores';
+import { CA_GOALS, DA_GOALS, DE_GOALS, NL_GOALS, PL_GOALS, ROWS_GOALS } from '../admin/i18n-dict-goals';
 
 /**
  * The family page's texts: only the Familia rows (keeps the page small). Same rules as the admin's t():
@@ -12,16 +13,16 @@ import { CA_CHORES, DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } fr
  */
 const EN: Record<string, string> = {};
 const PT: Record<string, string> = {};
-for (const [es, en, pt] of [...ROWS_FAMILY, ...ROWS_CHORES]) {
+for (const [es, en, pt] of [...ROWS_FAMILY, ...ROWS_CHORES, ...ROWS_GOALS]) {
   if (!(es in EN)) EN[es] = en;
   if (!(es in PT)) PT[es] = pt;
 }
 const MORE: Partial<Record<Lang, [Record<string, string>, Record<string, string>, Record<string, string>?]>> = {
-  nl: [{ ...NL_FAMILY, ...NL_CHORES }, NL_SINGULAR_FAMILY],
-  da: [{ ...DA_FAMILY, ...DA_CHORES }, DA_SINGULAR_FAMILY],
-  pl: [{ ...PL_FAMILY, ...PL_CHORES }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
-  de: [{ ...DE_FAMILY, ...DE_CHORES }, DE_SINGULAR_FAMILY],
-  ca: [{ ...CA_FAMILY, ...CA_CHORES }, CA_SINGULAR_FAMILY],
+  nl: [{ ...NL_FAMILY, ...NL_CHORES, ...NL_GOALS }, NL_SINGULAR_FAMILY],
+  da: [{ ...DA_FAMILY, ...DA_CHORES, ...DA_GOALS }, DA_SINGULAR_FAMILY],
+  pl: [{ ...PL_FAMILY, ...PL_CHORES, ...PL_GOALS }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
+  de: [{ ...DE_FAMILY, ...DE_CHORES, ...DE_GOALS }, DE_SINGULAR_FAMILY],
+  ca: [{ ...CA_FAMILY, ...CA_CHORES, ...CA_GOALS }, CA_SINGULAR_FAMILY],
 };
 /** Languages whose missing keys fall back to Spanish instead of English. */
 const ES_FALLBACK: Partial<Record<Lang, true>> = { ca: true };

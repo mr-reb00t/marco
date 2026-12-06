@@ -326,6 +326,26 @@ ul { list-style: none; margin: 0; padding: 0; }
 .f-reward-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .f-reward-sub { font-size: 13px; color: var(--k-ink-2); }
 .f-reward.is-ready .f-reward-sub { color: var(--kc-ink); font-weight: 600; }
+/* #53: the goal, the buttons of a reward, a request waiting for a grown-up */
+.f-reward-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
+.f-reward-btns .f-btn { flex: 1; width: auto; }
+.f-btn-quiet { background: transparent; box-shadow: inset 0 0 0 1.5px var(--k-line); color: var(--k-ink); }
+.f-reward.is-goal { box-shadow: inset 0 0 0 2.5px var(--kc), var(--k-shadow); }
+.f-goal-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--kc-soft); color: var(--k-ink); font-size: 13px; font-weight: 600; vertical-align: 2px; }
+.f-asked { flex: 1; display: grid; place-items: center; min-height: 48px; padding: 0 12px; border-radius: 14px; background: var(--kc-soft); font-size: 15px; font-weight: 600; text-align: center; }
+.f-goal { display: flex; flex-direction: column; gap: 4px; }
+.f-goal-title { font-size: 14px; font-weight: 600; color: var(--k-ink-2); overflow-wrap: anywhere; }
+.f-requests { padding: 16px 16px 8px; margin-top: 18px; }
+.f-requests .f-h2 { margin: 0 0 6px; }
+.f-requests > p { padding: 0 0 6px; font-size: 14px; }
+.f-request { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; padding: 10px 0; border-top: 1px solid var(--k-line); }
+.f-request:first-child { border-top: 0; }
+.f-request-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.f-request-title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.f-request-sub { font-size: 13px; color: var(--k-ink-2); }
+.f-request-btns { grid-column: 1 / -1; display: flex; gap: 8px; }
+.f-request-btns .f-btn { flex: 1; }
+.f-request-wait { font-size: 22px; }
 
 /* ---- buttons, sheet, toast ---- */
 .f-btn {

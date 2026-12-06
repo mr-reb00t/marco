@@ -73,6 +73,7 @@ function errorText(e: unknown): string {
     bad_delta: 'Escribe un número distinto de 0, entre -500 y 500.',
     bad_date: 'Solo se pueden marcar hoy y los 7 días anteriores.',
     not_found: 'Ya no existe.',
+    too_many_requests: 'Hay demasiados premios pedidos.',
     network: 'Sin conexión con el servidor.',
   };
   return t(map[code ?? ''] ?? err?.message ?? 'Error');
@@ -164,6 +165,15 @@ export function FamilySection(props: SectionProps) {
       <div class="fam-tabs">
         <Segmented full value={tab} options={TABS.map((x) => ({ value: x.id, label: t(x.label), icon: x.icon }))} onChange={setTab} />
       </div>
+      {/* #53: rewards a kid asked for from a phone wait for a grown-up (the list is in Premios) */}
+      {tab !== 'rewards' && (fam.st?.requests?.length ?? 0) > 0 && (
+        <Callout>
+          {t('Premios pedidos: {n}', { n: fam.st?.requests?.length ?? 0 })}{' '}
+          <button type="button" class="link-btn" onClick={() => setTab('rewards')}>
+            {t('Revisar')}
+          </button>
+        </Callout>
+      )}
       {tab === 'members' && <MembersTab {...props} />}
       {tab === 'routines' && <RoutinesTab {...props} fam={fam} />}
       {tab === 'rewards' && <RewardsTab {...props} fam={fam} />}
@@ -179,6 +189,7 @@ function MembersTab({ full, setFull, errors }: SectionProps) {
   const sources = allSourceOptions(full, { includeDisabled: true });
   const calOptions = [{ value: '', label: t('Ninguno') }, ...sources.map((o) => ({ value: o.id, label: `${o.emoji ? `${o.emoji} ` : ''}${o.name}` }))];
   const atMax = f.members.length >= MAX_MEMBERS;
+  const goalOptions = [{ value: '', label: t('Sin meta') }, ...f.rewards.map((w) => ({ value: w.id, label: `${w.emoji} ${w.title || t('Premio')} · ${w.cost} ⭐` }))];
   const upd = (id: string, fn: (m: FamilyMember) => void) =>
     setFull((d) => {
       const m = d.family.members.find((x) => x.id === id);
@@ -274,13 +285,38 @@ function MembersTab({ full, setFull, errors }: SectionProps) {
                   </div>
                   <div class="fam-member__opts">
                     <label class="mini-toggle">
-                      <Toggle size="sm" checked={m.kid} onChange={(v) => upd(m.id, (x) => void (x.kid = v))} />
+                      <Toggle
+                        size="sm"
+                        checked={m.kid}
+                        onChange={(v) =>
+                          upd(m.id, (x) => {
+                            x.kid = v;
+                            if (!v) delete x.goal;
+                          })
+                        }
+                      />
                       <span>{t('Es un niño o niña (gana estrellas)')}</span>
                     </label>
                     <div class="fam-member__cal">
                       <span class="muted small">{t('Calendario')}</span>
                       <Select value={m.calendarId ?? ''} options={calOptions} onChange={(v) => upd(m.id, (x) => void (x.calendarId = v || null))} />
                     </div>
+                    {/* #53: the reward this kid saves for */}
+                    {m.kid && f.rewards.length > 0 && (
+                      <div class="fam-member__cal">
+                        <span class="muted small">{t('Ahorra para')}</span>
+                        <Select
+                          value={m.goal && f.rewards.some((w) => w.id === m.goal) ? m.goal : ''}
+                          options={goalOptions}
+                          onChange={(v) =>
+                            upd(m.id, (x) => {
+                              if (v) x.goal = v;
+                              else delete x.goal;
+                            })
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </li>
@@ -973,7 +1009,18 @@ function RewardsTab({ full, setFull, saved, errors, fam }: SectionProps & { fam:
             else delete d.family.allowRedeemOnScreen;
           })}
         />
+        {/* #53: on unless turned off, stored only when off */}
+        <ToggleRow
+          label={t('Permitir pedir premios desde el móvil')}
+          hint={t('Un niño con estrellas suficientes pide un premio desde su móvil o la página familiar. No se quita nada hasta que un adulto lo aprueba aquí, o en la página familiar si allí se puede canjear.')}
+          checked={f.allowRewardRequests !== false}
+          onChange={(v) => setFull((d) => {
+            if (v) delete d.family.allowRewardRequests;
+            else d.family.allowRewardRequests = false;
+          })}
+        />
       </Card>
+      <RequestsCard saved={saved} fam={fam} />
       <Card
         scope="global"
         title={t('Premios')}
@@ -999,7 +1046,14 @@ function RewardsTab({ full, setFull, saved, errors, fam }: SectionProps & { fam:
                 <div class="fam-reward__cost" title={t('Cuesta')}>
                   <NumberInput value={w.cost} min={1} max={500} suffix="⭐" error={!!errors[`fam.w.${w.id}.cost`]} onValue={(v) => upd(w.id, (x) => void (x.cost = v))} />
                 </div>
-                <button type="button" class="icon-btn icon-btn--danger" aria-label={t('Eliminar')} title={t('Eliminar')} onClick={() => setFull((d) => void (d.family.rewards = d.family.rewards.filter((x) => x.id !== w.id)))}>
+                <button type="button" class="icon-btn icon-btn--danger" aria-label={t('Eliminar')} title={t('Eliminar')} onClick={() =>
+                    setFull((d) => {
+                      d.family.rewards = d.family.rewards.filter((x) => x.id !== w.id);
+                      // a goal of this reward goes with it (#53)
+                      for (const m of d.family.members) if (m.goal === w.id) delete m.goal;
+                    })
+                  }
+                >
                   <Icon name="trash" size={15} />
                 </button>
               </li>
@@ -1080,6 +1134,7 @@ function StarsCard({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi })
               <div class="fam-balance__who">
                 <strong>{m.name}</strong>
                 <span class="fam-stars">⭐ {Math.max(0, st.points[m.id] ?? 0)}</span>
+                <GoalLine m={m} rewards={rewards} points={st.points[m.id] ?? 0} />
               </div>
               <div class="fam-balance__actions">
                 <Button size="sm" loading={busy === `p-${m.id}`} onClick={() => act(`p-${m.id}`, () => api.familyAdjust({ memberId: m.id, delta: 1 }))}>
@@ -1153,6 +1208,73 @@ function AdjustDialog({ member, onClose, onDone }: { member: FamilyMember; onClo
   );
 }
 
+/** The reward a kid saves for (#53), under their stars: what it is and how many stars are still missing. */
+function GoalLine({ m, rewards, points }: { m: FamilyMember; rewards: StoredConfig['family']['rewards']; points: number }) {
+  const w = m.goal ? rewards.find((x) => x.id === m.goal) : undefined;
+  if (!w) return null;
+  const missing = Math.max(0, w.cost - Math.max(0, points));
+  return (
+    <span class="muted small fam-goal">
+      🎯 {t('Ahorra para {reward}', { reward: `${w.emoji} ${w.title}` })} · {missing ? t('{n} ⭐ para conseguirlo', { n: missing }) : t('Ya tiene bastantes')}
+    </span>
+  );
+}
+
+/** " · asked from Lucía's phone, approved in the admin" of a redemption that was asked for (#53). */
+function askedText(r: FamilyAdminState['redemptions'][number]): string {
+  if (!r.asked) return '';
+  const asked = r.asked.via === 'member' && r.asked.name ? t('pedido desde el móvil de {name}', { name: r.asked.name }) : t('pedido desde la página familiar');
+  return ` · ${asked}, ${r.by === 'phone' ? t('aprobado en la página familiar') : t('aprobado en el panel')}`;
+}
+
+/** Rewards a kid asked for from a phone (#53): approve (the stars come off) or decline (nothing changes). */
+function RequestsCard({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi }) {
+  const { st, run } = fam;
+  const [busy, setBusy] = useState('');
+  const list = st?.requests ?? [];
+  if (!list.length) return null;
+  const members = new Map((saved.family?.members ?? []).map((m) => [m.id, m]));
+  const rewards = new Map((saved.family?.rewards ?? []).map((w) => [w.id, w]));
+  const answer = async (id: string, approve: boolean, title: string) => {
+    setBusy(`${id}-${approve ? 'y' : 'n'}`);
+    await run(api.familyAnswer(id, approve), approve ? t('Aprobado: {reward}', { reward: title }) : t('Rechazado: {reward}', { reward: title }));
+    setBusy('');
+  };
+  return (
+    <Card id="fam-requests" scope="global" title={t('Premios pedidos')} icon="star" desc={t('Al aprobar se quitan las estrellas; al rechazar no cambia nada. Se borran solos a los 7 días.')}>
+      <ul class="fam-balances">
+        {list.map((q) => {
+          const m = members.get(q.memberId);
+          const w = rewards.get(q.rewardId);
+          if (!m || !w) return null;
+          const have = Math.max(0, st?.points[m.id] ?? 0);
+          return (
+            <li class="fam-balance" key={q.id}>
+              <Avatar m={m} size={36} />
+              <div class="fam-balance__who">
+                <strong>
+                  {m.name}: {w.emoji} {w.title}
+                </strong>
+                <span class="muted small">
+                  {w.cost} ⭐ · {t('tiene {n} ⭐', { n: have })} · {relTime(q.at)}
+                </span>
+              </div>
+              <div class="fam-balance__actions">
+                <Button size="sm" variant="ghost" loading={busy === `${q.id}-n`} disabled={!!busy} onClick={() => void answer(q.id, false, w.title)}>
+                  {t('Rechazar')}
+                </Button>
+                <Button size="sm" variant="primary" icon="check" loading={busy === `${q.id}-y`} disabled={!!busy || have < w.cost} onClick={() => void answer(q.id, true, w.title)}>
+                  {t('Aprobar')}
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 /** Last routines, redemptions and adjustments, newest first, with undo on the last two. */
 function HistoryCard({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi }) {
   const { st, run } = fam;
@@ -1165,7 +1287,7 @@ function HistoryCard({ saved, fam }: { saved: StoredConfig; fam: FamilyStateApi 
     for (const c of st.completions)
       out.push({ key: `c-${c.date}-${c.choreId}`, at: c.at, memberId: c.memberId, text: `${c.emoji} ${c.title}`, delta: members.get(c.memberId)?.kid && c.points ? c.points : null });
     for (const r of st.redemptions)
-      out.push({ key: `r-${r.id}`, at: r.at, memberId: r.memberId, text: `${t('Premio')}: ${r.emoji} ${r.title}`, delta: -r.cost, undo: { kind: 'redemption', id: r.id } });
+      out.push({ key: `r-${r.id}`, at: r.at, memberId: r.memberId, text: `${t('Premio')}: ${r.emoji} ${r.title}${askedText(r)}`, delta: -r.cost, undo: { kind: 'redemption', id: r.id } });
     for (const a of st.adjustments)
       out.push({ key: `a-${a.id}`, at: a.at, memberId: a.memberId, text: a.note ? `${t('Ajuste')}: ${a.note}` : t('Ajuste a mano'), delta: a.delta, undo: { kind: 'adjustment', id: a.id } });
     return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 40);

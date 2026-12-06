@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { getConfig, getSecrets, updateSecrets, paths, writeFileAtomic } from './store.js';
+import { getConfig, getSecrets, updateSecrets, updateConfig, paths, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, publicOrigin, hostnameOf, isLanClient } from './lib/net.js';
@@ -15,8 +15,8 @@ import { defaultScreen } from './core/screens.js';
 import { photoUrl } from './familyPhotos.js';
 import { mealieMeals } from './mealie.js';
 import {
-  FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyChore, applyRedeem, applyAdjust, undoEntry,
-  adminFamily, phoneFamily, displayFamily, hhmmOf,
+  FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyChore, applyRedeem, applyAdjust, undoEntry, applyAsk, applyAnswer, checkGoal,
+  adminFamily, phoneFamily, displayFamily, memberStars, hhmmOf,
 } from './core/familyCore.js';
 
 export const KEY_HEADER = 'x-family-key';
@@ -334,7 +334,98 @@ export function redeemReward({ rewardId, memberId, by = 'admin', force = false, 
     req, ...actorOf(by, screen),
     data: { member: r.member.name, reward: r.entry.title, cost: r.entry.cost, via: by, ...(by === 'display' && screen ? { screen: screen.slug } : {}) },
   });
+  goalReached(r.member, r.entry.rewardId, req);
   return { ok: true, entry: r.entry };
+}
+
+/** The goal of a kid is redeemed (#53): it clears, so the screens go back to the next reward. */
+function goalReached(member, rewardId, req) {
+  if (member?.goal !== rewardId) return;
+  writeGoal(member.id, null, req);
+}
+
+/** Store a goal in the config (no revision guard: it changes one field of what is saved now). */
+function writeGoal(memberId, rewardId, req) {
+  const r = updateConfig((c) => {
+    const m = c.family.members.find((x) => x.id === memberId);
+    if (!m) return;
+    if (rewardId) m.goal = rewardId;
+    else delete m.goal;
+  }, { reason: 'family', req });
+  if (!r.ok) return { error: r.conflict ? 'conflict' : 'invalid' };
+  notifyFamily();
+  return null;
+}
+
+/**
+ * Set or clear the reward a kid saves for (#53): `rewardId` or null. From the admin, the family page (`by` 'phone')
+ * or the kid's own page ('member', `person` their name).
+ * @returns {{ ok: true, goal: string | null } | { error: string }}
+ */
+export function setGoal({ memberId, rewardId, by = 'admin', person = '', req = null }) {
+  const cfg = getConfig();
+  const g = checkGoal(cfg.family, { memberId, rewardId });
+  if (g.error) return g;
+  if ((g.member.goal ?? null) !== g.rewardId) {
+    const err = writeGoal(g.memberId, g.rewardId, req);
+    if (err) return err;
+    const w = g.rewardId ? cfg.family.rewards.find((x) => x.id === g.rewardId) : null;
+    logActivity('family.goal', {
+      req, ...(by === 'member' ? { actor: `family:${person}` } : actorOf(by)),
+      data: { member: g.member.name, reward: w ? w.title : null, via: by },
+    });
+  }
+  return { ok: true, goal: g.rewardId };
+}
+
+/**
+ * A kid asks for a reward (#53), from their own page (`via` 'member', `person` the name on it) or the family page
+ * ('phone'). Nothing is taken: a grown-up approves or declines (answerRequest).
+ * @returns {{ ok: true, request, changed } | { error: string }}
+ */
+export function askReward({ memberId, rewardId, via = 'phone', person = '', req = null }) {
+  load();
+  const cfg = getConfig();
+  if (cfg.family.allowRewardRequests === false || !cfg.family.showPoints) return { error: 'requests_off' };
+  const c = familyClock(cfg);
+  const r = applyAsk(cfg.family, state, { memberId, rewardId, via, name: via === 'member' ? person : '', at: c.at, today: c.today });
+  if (r.error) return r;
+  if (r.changed) {
+    commit(r.state);
+    logActivity('family.asked', {
+      req, ...(via === 'member' ? { actor: `family:${person}` } : actorOf('phone')),
+      data: { member: r.member.name, reward: r.reward.title, cost: r.reward.cost, via },
+    });
+  }
+  return { ok: true, request: r.request, changed: r.changed };
+}
+
+/**
+ * A grown-up approves (the reward is redeemed) or declines a request (#53); `by` 'admin' or 'phone' (the family
+ * page, only when it may redeem: the route checks). `memberId`: only a request of this kid (the kid cancelling
+ * their own from their page, `by` 'member', never an approval).
+ * @returns {{ ok: true, entry? } | { error: string }}
+ */
+export function answerRequest({ id, approve, by = 'admin', memberId = null, person = '', req = null }) {
+  load();
+  const cfg = getConfig();
+  if (typeof id !== 'string') return { error: 'not_found' };
+  const c = familyClock(cfg);
+  const yes = approve === true && by !== 'member';
+  const r = applyAnswer(cfg.family, state, { id, approve: yes, by, at: c.at, today: c.today, memberId });
+  if (r.error) return r;
+  commit(r.state);
+  const member = cfg.family.members.find((m) => m.id === r.request.memberId);
+  const reward = cfg.family.rewards.find((w) => w.id === r.request.rewardId);
+  logActivity(yes ? 'family.redeemed' : 'family.declined', {
+    req, ...(by === 'member' ? { actor: `family:${person}` } : actorOf(by)),
+    data: {
+      member: member?.name ?? r.request.memberId, reward: reward?.title ?? '', ...(yes ? { cost: r.entry.cost } : {}), via: by,
+      asked: r.request.via, ...(by === 'member' ? { cancelled: true } : {}),
+    },
+  });
+  if (yes) goalReached(member, r.request.rewardId, req);
+  return { ok: true, ...(yes ? { entry: r.entry } : {}) };
 }
 
 /** Stars added or taken by hand (admin). */
@@ -381,6 +472,13 @@ export function phoneFamilyState() {
   const cfg = getConfig();
   const c = familyClock(cfg);
   return phoneFamily(cfg, state, { today: c.today, hhmm: c.hhmm, at: c.at, lang: defaultScreen(cfg)?.screen?.language || 'en', photoUrl, mealOverlay: mealieMeals() });
+}
+
+/** MemberState.stars of a family access person linked to `memberId` (#53), or null. */
+export function memberStarsState(memberId) {
+  load();
+  const cfg = getConfig();
+  return memberStars(cfg, state, memberId, { today: familyClock(cfg).today });
 }
 
 /** FamilyDisplayState of `screen` (`priv` = its privacy mode is on, `qrUrl` = familyQrUrl()). */

@@ -84,6 +84,10 @@ const api = {
   todo: (text: string) => call<{ ok: true }>('POST', '/api/member/todo', { text }),
   event: (b: { title: string; date: string; allDay: boolean; startTime?: string; endTime?: string }) => call<{ ok: true }>('POST', '/api/member/event', b),
   forget: () => call<{ ok: true }>('POST', '/api/member/forget', {}),
+  // #53: a kid's stars (their own member only: the server never takes a member from here)
+  goal: (rewardId: string | null) => call<{ ok: true; state: MemberState }>('POST', '/api/member/goal', { rewardId }),
+  ask: (rewardId: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/ask', { rewardId }),
+  unask: (id: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/unask', { id }),
 };
 
 /** The text of an error, in the person's language. */
@@ -106,6 +110,11 @@ function errorText(e: unknown): string {
     events_full: 'El calendario local está lleno.',
     calendar_off: 'El calendario local está apagado.',
     announcements_full: 'Ya hay demasiados avisos en las pantallas. Prueba dentro de un rato.',
+    not_enough: 'Todavía te faltan estrellas.',
+    too_many_requests: 'Hay demasiados premios pedidos. Espera a que un adulto responda.',
+    requests_off: 'Pedir premios está apagado.',
+    unknown_reward: 'Ese premio ya no está.',
+    not_found: 'Ya está respondido.',
   };
   return t(map[code] ?? 'No se pudo hacer. Inténtalo otra vez.');
 }
@@ -453,6 +462,88 @@ function CodeEntry({ onIn, notice }: { onIn: (r: MemberAuthResponse) => void; no
   );
 }
 
+/**
+ * A kid's stars (#53): how many, the reward they save for, and every reward with a bar. A reward they have enough
+ * stars for can be asked for (a grown-up approves it, the stars come off then); one asked for waits, and can be
+ * taken back.
+ */
+function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean }) {
+  const [busy, setBusy] = useState('');
+  const [flash, setFlash] = useFlash();
+  const run = async (key: string, p: () => Promise<{ state: MemberState }>, ok: string) => {
+    if (busy) return;
+    setBusy(key);
+    try {
+      const r = await p();
+      setSt(r.state);
+      setFlash({ kind: 'ok', text: ok });
+    } catch (err) {
+      if (!onLost(err)) setFlash({ kind: 'error', text: errorText(err) });
+    } finally {
+      setBusy('');
+    }
+  };
+  const goal = s.rewards.find((w) => w.id === s.goal);
+  // the goal first, then the rest from the cheapest
+  const list = [...s.rewards].sort((a, b) => Number(b.id === s.goal) - Number(a.id === s.goal) || a.cost - b.cost);
+  const bar = (cost: number) => <span class="m-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((s.points / cost) * 100))}%` }} /></span>;
+  const left = (cost: number) => (s.points >= cost ? t('Ya tienes bastantes') : t('{n} ⭐ para conseguirlo', { n: cost - s.points }));
+  return (
+    <Card id="m-stars" emoji="⭐" title={t('Mis estrellas')}>
+      <p class="m-stars-n">{t('Tienes {n} ⭐', { n: s.points })}</p>
+      {goal ? (
+        <div class="m-goal">
+          <span class="m-goal-t">🎯 {t('Mi meta')}: {goal.emoji} {goal.title}</span>
+          <span class="m-goal-row">
+            {bar(goal.cost)}
+            <span class="m-muted">{left(goal.cost)}</span>
+          </span>
+        </div>
+      ) : null}
+      {s.rewards.length === 0 ? <p class="m-muted">{t('Todavía no hay premios.')}</p> : null}
+      <ul class="m-rewards">
+        {list.map((w) => {
+          const isGoal = w.id === s.goal;
+          const asked = s.asked.find((q) => q.rewardId === w.id);
+          const ready = s.points >= w.cost;
+          return (
+            <li class={`m-reward${isGoal ? ' is-goal' : ''}`}>
+              <span class="m-reward-em" aria-hidden="true">
+                {w.emoji || '🎁'}
+              </span>
+              <span class="m-reward-main">
+                <span class="m-reward-t">
+                  {w.title} <span class="m-muted">· {w.cost} ⭐</span>
+                </span>
+                <span class="m-goal-row">
+                  {bar(w.cost)}
+                  <span class="m-muted">{left(w.cost)}</span>
+                </span>
+              </span>
+              <span class="m-reward-btns">
+                <button type="button" class="m-btn" disabled={!!busy} onClick={() => void run(`g-${w.id}`, () => api.goal(isGoal ? null : w.id), isGoal ? t('Meta quitada') : t('Meta: {reward}', { reward: w.title }))}>
+                  {isGoal ? t('Quitar la meta') : t('Que sea mi meta')}
+                </button>
+                {asked ? (
+                  <button type="button" class="m-btn" disabled={!!busy} onClick={() => void run(`u-${w.id}`, () => api.unask(asked.id), t('Petición retirada'))}>
+                    ⏳ {t('Retirar')}
+                  </button>
+                ) : s.canAsk ? (
+                  <button type="button" class="m-btn m-btn-primary" disabled={!!busy || !ready} onClick={() => void run(`a-${w.id}`, () => api.ask(w.id), t('Pedido: {reward}', { reward: w.title }))}>
+                    {t('Pedirlo')}
+                  </button>
+                ) : null}
+              </span>
+              {asked ? <span class="m-asked">{t('Pedido, espera a un adulto')}</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+      <FlashLine flash={flash} />
+    </Card>
+  );
+}
+
 function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void }) {
   const c = st.color ? chipColors(st.color) : null;
   const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.events;
@@ -464,7 +555,8 @@ function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s
         </span>
         <h1>{t('Hola, {name}', { name: st.name })}</h1>
       </header>
-      {!any && <p class="m-card m-muted">{t('Todavía no tienes nada que controlar desde aquí. Pide que te den permisos en el panel.')}</p>}
+      {st.stars && <StarsCard s={st.stars} setSt={setSt} onLost={onLost} />}
+      {!any && !st.stars && <p class="m-card m-muted">{t('Todavía no tienes nada que controlar desde aquí. Pide que te den permisos en el panel.')}</p>}
       {st.can.message && st.screens.length > 0 && <MessageCard st={st} onLost={onLost} />}
       {st.can.privacy && <PrivacyCard st={st} onLost={onLost} onChange={(p) => setSt({ ...st, privacy: p })} />}
       {st.can.night && <NightCard st={st} onLost={onLost} />}

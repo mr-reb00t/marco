@@ -257,6 +257,21 @@ export function starsHtml(f: FamilyDisplayState, m: FamilyMemberView): string {
   return `<span class="k-stars">⭐<b>${m.points}</b></span>`;
 }
 
+/**
+ * The reward a kid saves for (#53), as a small line under their stars: its emoji, a bar and how many stars are still
+ * missing, or a check once they have enough; an hourglass when they asked for it and a grown-up has not answered yet.
+ * '' without a goal (or without stars).
+ */
+export function goalHtml(f: FamilyDisplayState, m: FamilyMemberView): string {
+  const g = m.goal;
+  if (!g || !f.showPoints || m.points === null) return '';
+  const { t } = ctx;
+  const pct = Math.round(Math.min(1, (g.cost - g.missing) / g.cost) * 100);
+  const asked = (f.asked ?? []).some((a) => a.memberId === m.id && a.rewardId === g.id);
+  const n = g.missing ? esc(t(g.missing === 1 ? 'kidsStarsLeft1' : 'kidsStarsLeft', { n: g.missing })) : CHECK;
+  return `<div class="k-goal${g.missing ? '' : ' is-ready'}" title="${esc(`${t('kidsGoal')}: ${g.title}`)}"><span class="k-goal-em">${esc(g.emoji || '🎁')}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-goal-n">${n}</span>${asked ? `<span class="k-asked" title="${esc(t('kidsAsked'))}">⏳</span>` : ''}</div>`;
+}
+
 export function barHtml(m: FamilyMemberView): string {
   const pct = m.total ? Math.round((m.done / m.total) * 100) : 0;
   return `<div class="k-progress"><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-frac">${m.done}/${m.total}</span></div>`;
@@ -351,7 +366,7 @@ export function routineCardsHtml(f: FamilyDisplayState, people: FamilyMemberView
     }).join('') + choresHtml;
     const allDone = m.total > 0 && m.done >= m.total;
     return `<section class="k-card${allDone ? ' is-all-done' : ''}" data-member="${esc(m.id)}" style="${memberStyle(m.color)}">
-        <div class="k-meta"><span class="k-ring" style="--k-pct:${m.total ? Math.round((m.done / m.total) * 100) : 0}%">${avatar(m)}</span><div class="k-who"><span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>${barHtml(m)}</div>
+        <div class="k-meta"><span class="k-ring" style="--k-pct:${m.total ? Math.round((m.done / m.total) * 100) : 0}%">${avatar(m)}</span><div class="k-who"><span class="k-name">${esc(m.name)}</span>${starsHtml(f, m)}</div>${barHtml(m)}${goalHtml(f, m)}</div>
         <div class="k-main">${allDone ? `<div class="k-banner">🎉 ${esc(ctx.t('kidsAllDone'))}</div>` : ''}<div class="k-slots">${slotsHtml}</div>${allDone ? '' : `<div class="k-all">${esc(ctx.t('kidsLeft', { n: m.total - m.done }))}</div>`}</div></section>`;
   });
 }
@@ -382,7 +397,9 @@ export function rewardRowsHtml(f: FamilyDisplayState, max = Infinity): string[] 
     const r = nr[m.id];
     const pct = Math.round(Math.min(1, (r.cost - r.missing) / r.cost) * 100);
     const note = r.missing > 1 ? t('kidsStarsLeft', { n: r.missing }) : r.missing === 1 ? t('kidsStarsLeft1') : t('kidsRewardReady');
-    return `<div class="kf-reward${r.missing ? '' : ' is-ready'}" style="${memberStyle(m.color)}">${avatar(m)}<div class="kf-row-main"><div class="kf-row-top"><span class="kf-rw-t">${esc(r.emoji)} ${esc(r.title)}</span></div><div class="k-progress"><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-frac">${esc(note)}</span></div></div></div>`;
+    // their goal (#53) says so
+    const goal = r.goal ? `<span class="kf-rw-goal" title="${esc(t('kidsGoal'))}">🎯</span>` : '';
+    return `<div class="kf-reward${r.missing ? '' : ' is-ready'}${r.goal ? ' is-goal' : ''}" style="${memberStyle(m.color)}">${avatar(m)}<div class="kf-row-main"><div class="kf-row-top"><span class="kf-rw-t">${esc(r.emoji)} ${esc(r.title)}</span>${goal}</div><div class="k-progress"><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-frac">${esc(note)}</span></div></div></div>`;
   });
 }
 
@@ -401,7 +418,12 @@ export function rewardCatalogHtml(f: FamilyDisplayState, o: { redeem: boolean })
       const pct = Math.round(Math.min(1, have / r.cost) * 100);
       // what is still missing for this reward (the kid's own total is on the kids cards)
       const n = ready ? CHECK : esc(ctx.t(r.cost - have === 1 ? 'kidsStarsLeft1' : 'kidsStarsLeft', { n: r.cost - have }));
-      return `<div class="kf-cat-kid${ready ? ' is-ready' : ''}" style="${memberStyle(m.color)}" title="${esc(m.name)}"><span class="kf-cat-who">${esc(m.avatar || m.initials || m.name.slice(0, 1))}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="kf-cat-n">${n}</span></div>`;
+      // the kid's goal (#53) is marked, and a request from a phone that waits for a grown-up
+      const goal = m.goal?.id === r.id;
+      const asked = (f.asked ?? []).some((a) => a.memberId === m.id && a.rewardId === r.id);
+      const marks = `${goal ? '<span class="kf-cat-goal">🎯</span>' : ''}${asked ? `<span class="kf-cat-asked" title="${esc(ctx.t('kidsAsked'))}">⏳</span>` : ''}`;
+      const title = [m.name, goal ? ctx.t('kidsGoal') : '', asked ? ctx.t('kidsAsked') : ''].filter(Boolean).join(' · ');
+      return `<div class="kf-cat-kid${ready ? ' is-ready' : ''}${goal ? ' is-goal' : ''}" style="${memberStyle(m.color)}" title="${esc(title)}"><span class="kf-cat-who">${esc(m.avatar || m.initials || m.name.slice(0, 1))}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="kf-cat-n">${n}</span>${marks}</div>`;
     }).join('');
     const tag = o.redeem ? 'button' : 'div';
     const attrs = o.redeem ? ` type="button" data-reward="${esc(r.id)}"` : '';

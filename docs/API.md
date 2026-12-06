@@ -1034,6 +1034,7 @@ only that person or the admin unticks it. Only the admin moves a done turn to so
 | POST | `/api/admin/family/adjust` | `{ memberId, delta, note? }` | `delta` -500..500, not 0 → `{ ok, state }` |
 | POST | `/api/admin/family/redeem` | `{ rewardId, memberId, force? }` | `force: true` lets the balance go below zero → `{ ok, state }` |
 | DELETE | `/api/admin/family/redemptions/:id`, `/api/admin/family/adjustments/:id` | | undo → `{ ok, state }` |
+| POST | `/api/admin/family/requests/:id/approve`, `/api/admin/family/requests/:id/decline` | | a reward asked for from a phone (#53): approving redeems it (the stars come off now, `409 not_enough` when the kid no longer has them; the redemption gets `asked: { via, at, name? }`), declining drops it; `404 not_found` once it was answered, so a second approve never redeems twice → `{ ok, state }` |
 | POST | `/api/admin/family/link` | | create or replace the family link (the old one stops working at once) → `{ link }` |
 | DELETE | `/api/admin/family/link` | | remove it → `{ ok }` |
 | POST | `/api/admin/family/photos` | `{ data: base64 }` (a data: URL prefix is accepted) | a profile photo, cropped in the browser → `{ photo: id }`; needs `features.familyPhotos` |
@@ -1042,20 +1043,27 @@ only that person or the admin unticks it. Only the admin moves a done turn to so
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/family/state` | | `FamilyPhoneState`: `{ today, slotNow, lang, rev, showPoints, allowRedeem, members, chores (today), grabs?, refreshAt?, rewards, meals }`. Never calendars, screens or other settings |
+| GET | `/api/family/state` | | `FamilyPhoneState`: `{ today, slotNow, lang, rev, showPoints, allowRedeem, allowRequests, canApprove, members (a kid's `goal?`), chores (today), grabs?, refreshAt?, rewards, requests, meals }`. Never calendars, screens or other settings |
 | POST | `/api/family/toggle` | `{ choreId, done, memberId? }` | today only → `{ ok, state }` |
 | POST | `/api/family/redeem` | `{ rewardId, memberId }` | `403 redeem_off` unless `family.allowRedeemFromPhone` → `{ ok, state }` |
+| POST | `/api/family/goal` | `{ memberId, rewardId \| null }` | the reward a kid saves for (#53), saved in `family.members[].goal` → `{ ok, state }`. `400 not_kid`, `404 unknown_reward` |
+| POST | `/api/family/ask` | `{ memberId, rewardId }` | a request for a reward (#53): needs the stars, takes none; the same kid and reward again is the same request → `{ ok, state }`. `403 requests_off` (`family.allowRewardRequests: false` or stars off), `409 not_enough`, `409 too_many_requests` (10 waiting in the household) |
+| POST | `/api/family/answer` | `{ id, approve }` | approve or decline a request, only when `family.allowRedeemFromPhone` (`403 redeem_off`): the family link is shown on the kids' screens, so it never approves more than it could redeem → `{ ok, state }` |
 
 No key: `401 key_required`; a wrong one: `403 invalid_key`; Familia off: `404 family_off`. Wrong or missing keys are
 limited to 20 per 10 minutes per address and 200 overall (`429 rate_limited`, `Retry-After: 600`); the right key is
-checked first and is never locked out by them. With the right key: 120 requests a minute per address and 40 ticks or
-redeems a minute.
+checked first and is never locked out by them. With the right key: 120 requests a minute per address and 40 ticks,
+redeems, goals, requests and answers a minute.
+
+Requests (#53) wait in the state file (`requests`: `{ id, memberId, rewardId, via: "member" | "phone", name, at }`)
+for 7 days at most; one whose reward or kid is gone is left out. Redeeming a reward by any way answers that kid's
+request for it. A goal clears once its reward is redeemed for that kid, and goes with a reward that is deleted.
 
 **Display** (after the display credential checks, like the rest of `/api/display/*`):
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/api/display/family` | `FamilyDisplayState` of the request's screen: `{ today, slotNow, rev, private, hidden, showPoints, touch, qrUrl, members, chores, grabs?, refreshAt?, meals, nextReward, generatedAt }`; `404 family_off` while Familia is off |
+| GET | `/api/display/family` | `FamilyDisplayState` of the request's screen: `{ today, slotNow, rev, private, hidden, showPoints, touch, qrUrl, members (a kid's `goal?`: `{ id, title, emoji, cost, missing }`, #53), chores, grabs?, refreshAt?, meals, nextReward (a kid's goal when set, `goal: true`), asked? (`[{ memberId, rewardId }]`: requests waiting for a grown-up), generatedAt }`; `404 family_off` while Familia is off |
 | POST | `/api/display/family/toggle` `{ choreId, done, memberId? }` | `{ ok, state }` |
 
 In `chores`, a chore comes with `kind` (`"solo"` or `"turns"`), `memberId` whose it is (who did it, once done),
@@ -1101,7 +1109,7 @@ it was last used or uploaded, so a config backup restored within that week bring
 in `familyPhotos` (`{ id: base64 }`); an import that takes the `family` section stores the ones its config names,
 after the same checks.
 
-Activity log types: `family.chore`, `family.redeemed`, `family.points`, `family.undone`, `family.link`,
+Activity log types: `family.chore`, `family.redeemed`, `family.asked`, `family.declined`, `family.goal`, `family.points`, `family.undone`, `family.link`,
 `family.key_rejected`. The family key and `/f/<key>` are redacted from logs. An export carries `familyState` (and
 `secrets.family` with secrets); an import that takes the `family` section restores it (the previous file is kept as
 `family.json.pre-import-<ms>`, newest 5).
@@ -1179,12 +1187,15 @@ With `X-Member-Token: fd_…`:
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/member/state` | | `MemberState`: `{ name, lang, avatar, color, can: { message, privacy, night, todo, events }, screens: [{ id, name }] (for a message), nightScreens: [{ id, name }] (for night, day or auto), privacy: { on, total } \| null, calendarOn, durations }`. Never a token, an account or another person |
+| GET | `/api/member/state` | | `MemberState`: `{ name, lang, avatar, color, can: { message, privacy, night, todo, events }, screens: [{ id, name }] (for a message), nightScreens: [{ id, name }] (for night, day or auto), privacy: { on, total } \| null, calendarOn, durations, stars? }`; `stars` (#53) only for a person linked to a kid while the family and its stars are on: `{ memberId, points, goal, rewards, asked: [{ id, rewardId, at }], canAsk }`. Never a token, an account or another person |
 | POST | `/api/member/message` | `{ text, screens?, durationSec? }` | an announcement titled with the person's name (`via: "family"`, `by: "family:<name>"`), text up to 200 characters, `durationSec` 60, 600 (default) or 3600, `screens` among the ones allowed (`[]` = all of them) → `{ ok, delivered }`. `400 bad_screens`, `text_required`, `text_too_long`, `bad_duration`; 10 messages per person every 10 minutes. At most 3 of a person's messages are active at once (a new one retires their oldest); a message only ever retires the same person's messages, so `409 announcements_full` when the household has 50 active announcements and none is theirs |
 | POST | `/api/member/privacy` | `{ mode: "on" \| "off" }` | every screen, until turned off → `{ ok, privacy: { on, total } }` |
 | POST | `/api/member/night` | `{ mode: "on" \| "off" \| "auto", screens? }` | the `night` display command for `screens` (ids from `nightScreens` of the state; `[]` or missing = every screen the person may switch) → `{ ok, delivered }`. `400 bad_mode`, `bad_screens` (a screen the person may not switch) |
 | POST | `/api/member/todo` | `{ text }` | a typed to-do in `config.todo.items` → `{ ok, id }`. `409 todo_full` |
 | POST | `/api/member/event` | `{ title, date, allDay, startTime?, endTime? }` | a one day event in `config.localEvents.items` (no end time: an hour); the date within 31 days back and two years ahead → `{ ok, id }`. `400 bad_date`, `bad_time`; `409 calendar_off`, `events_full` |
+| POST | `/api/member/goal` | `{ rewardId \| null }` | a person linked to a kid (`stars` in the state, #53): the reward they save for → `{ ok, state }` |
+| POST | `/api/member/ask` | `{ rewardId }` | ask a grown-up for a reward (as `/api/family/ask`, `via: "member"`, the person's name kept) → `{ ok, state }` |
+| POST | `/api/member/unask` | `{ id }` | take back one of their own requests (never an approval) → `{ ok, state }`. `404 not_found` |
 | POST | `/api/member/forget` | | this phone signs out (its token stops working) → `{ ok }` |
 
 A permission the person does not have now answers `403 not_allowed`, whatever the request. No token:

@@ -14,7 +14,7 @@ import { getConfig, getSecrets, updateSecrets, updateConfig } from './store.js';
 import { publish } from './pollHub.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, isLanClient } from './lib/net.js';
-import { familyOrigin } from './family.js';
+import { familyOrigin, memberStarsState, setGoal, askReward, answerRequest } from './family.js';
 import { createAnnouncement, sanitizeAnnounce } from './announce.js';
 import { resolveScreenList, runCommand } from './displays.js';
 import { applyPrivacy, screenPrivacy } from './privacy.js';
@@ -292,7 +292,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length } });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId) });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -518,6 +518,54 @@ export function memberEvent({ person }, body, { req } = {}) {
     req, actor: actorOf(person), data: { person: person.name, title: ev.title.slice(0, 60), date: ev.date, ...(ev.allDay ? {} : { time: ev.startTime }) },
   });
   return { ok: true, id: ev.id };
+}
+
+// ---------------------------------------------------------------- a kid's stars (#53)
+
+/** HTTP status of the family errors a kid's page can get. */
+const STARS_STATUS = {
+  unknown_reward: 404, unknown_member: 403, not_kid: 403, not_found: 404, not_enough: 409, too_many_requests: 409, requests_off: 403, conflict: 409, invalid: 400,
+};
+const starsFail = (code) => fail(code, STARS_STATUS[code] || 400);
+
+/**
+ * The kid a person's page acts for: their linked member, only while it is a kid and the family and its stars are on.
+ * Never a member named in the request: a kid's page only ever acts for its own kid.
+ */
+function ownKid(person) {
+  if (!memberStarsState(person.memberId)) return null;
+  return person.memberId;
+}
+
+/** POST /api/member/goal { rewardId | null }: the reward this kid saves for. */
+export function memberGoal({ person }, body, { req } = {}) {
+  const kid = ownKid(person);
+  if (!kid) return NOT_ALLOWED;
+  if (!budget(person)) return fail('rate_limited', 429);
+  const rewardId = body && typeof body === 'object' ? body.rewardId ?? null : null;
+  const out = setGoal({ memberId: kid, rewardId, by: 'member', person: person.name, req });
+  if (out.error) return starsFail(out.error);
+  return { ok: true, state: stateOf(person) };
+}
+
+/** POST /api/member/ask { rewardId }: ask a grown-up for a reward (nothing is taken until they approve). */
+export function memberAsk({ person }, body, { req } = {}) {
+  const kid = ownKid(person);
+  if (!kid) return NOT_ALLOWED;
+  if (!budget(person)) return fail('rate_limited', 429);
+  const out = askReward({ memberId: kid, rewardId: body?.rewardId, via: 'member', person: person.name, req });
+  if (out.error) return starsFail(out.error);
+  return { ok: true, state: stateOf(person) };
+}
+
+/** POST /api/member/unask { id }: take back a request of this kid (never an approval). */
+export function memberUnask({ person }, body, { req } = {}) {
+  const kid = ownKid(person);
+  if (!kid) return NOT_ALLOWED;
+  if (!budget(person)) return fail('rate_limited', 429);
+  const out = answerRequest({ id: body?.id, approve: false, by: 'member', memberId: kid, person: person.name, req });
+  if (out.error) return starsFail(out.error);
+  return { ok: true, state: stateOf(person) };
 }
 
 /** Tests only: forget the codes and the rate limits. */

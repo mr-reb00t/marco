@@ -193,8 +193,20 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
     case 'family.redeemed':
       return {
         icon: 'star',
-        text: t('Premio canjeado: {reward} ({member}, {cost} ⭐)', { reward: q(d.reward), member: str(d.member), cost: str(d.cost) }) + (d.via === 'phone' ? ` · ${t('desde el móvil')}` : d.via === 'display' ? ` · ${t('tocando la pantalla {screen}', { screen: str(d.screen) })}` : ''),
+        text: t('Premio canjeado: {reward} ({member}, {cost} ⭐)', { reward: q(d.reward), member: str(d.member), cost: str(d.cost) }) + (d.via === 'phone' ? ` · ${t('desde el móvil')}` : d.via === 'display' ? ` · ${t('tocando la pantalla {screen}', { screen: str(d.screen) })}` : '')
+          + (d.asked ? ` · ${t('pedido desde un móvil')}` : ''),
       };
+    // #53: a reward asked for from a phone, a request declined or taken back, a goal
+    case 'family.asked':
+      return { icon: 'star', text: t('Premio pedido: {reward} ({member})', { reward: q(d.reward), member: str(d.member) }) };
+    case 'family.declined':
+      return d.cancelled
+        ? { icon: 'x', text: t('Petición retirada: {reward} ({member})', { reward: q(d.reward), member: str(d.member) }) }
+        : { icon: 'x', text: t('Petición rechazada: {reward} ({member})', { reward: q(d.reward), member: str(d.member) }) + (d.via === 'phone' ? ` · ${t('desde el móvil')}` : '') };
+    case 'family.goal':
+      return d.reward
+        ? { icon: 'star', text: t('Meta de {member}: {reward}', { member: str(d.member), reward: q(d.reward) }) }
+        : { icon: 'star', text: t('Meta de {member} quitada', { member: str(d.member) }) };
     case 'family.points': {
       const delta = Number(d.delta) > 0 ? `+${str(d.delta)}` : str(d.delta);
       return { icon: 'star', text: t('Estrellas de {member}: {delta} ⭐', { member: str(d.member), delta }) + (d.note ? ` · ${q(d.note)}` : '') };

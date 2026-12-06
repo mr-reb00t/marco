@@ -154,3 +154,21 @@ form { display: flex; flex-direction: column; gap: 12px; }
 .m-spinner { width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; border: 3px solid var(--m-line); border-top-color: var(--m-accent); animation: m-spin 0.9s linear infinite; }
 @keyframes m-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .m-spinner { animation: none; } }
+
+/* a kid's stars (#53): the goal, every reward with a bar, asking for one */
+.m-stars-n { font-size: 22px; font-weight: 700; }
+.m-goal { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--m-accent) 12%, var(--m-card)); }
+.m-goal-t { font-weight: 650; overflow-wrap: anywhere; }
+.m-goal-row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.m-bar { flex: 1; height: 10px; border-radius: 99px; background: var(--m-line); overflow: hidden; }
+.m-bar i { display: block; height: 100%; border-radius: inherit; background: var(--m-accent); }
+.m-rewards { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.m-reward { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 12px; border: 1.5px solid var(--m-line); border-radius: 16px; }
+.m-reward.is-goal { border-color: var(--m-accent); }
+.m-reward-em { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--m-field); font-size: 24px; }
+.m-reward-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.m-reward-t { font-weight: 650; overflow-wrap: anywhere; }
+.m-reward-btns { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m-reward-btns .m-btn { min-height: 46px; padding: 8px; }
+.m-reward-btns .m-btn:only-child { grid-column: 1 / -1; }
+.m-asked { grid-column: 1 / -1; font-size: 14px; color: var(--m-ink-2); }

@@ -954,6 +954,7 @@
         "completions",
         "redemptions",
         "adjustments",
+        "requests?",
         "chores?",
         "link",
         "lanAddresses?",
@@ -1175,6 +1176,22 @@
         "familyRedeem"
       ],
       "request": "{ rewardId: string; memberId: string; force?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/family/requests/:id/:param",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "familyAnswer"
+      ],
+      "request": null,
       "response": "inline",
       "responseArray": false,
       "responseKeys": [

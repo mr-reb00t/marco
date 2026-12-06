@@ -1,5 +1,6 @@
 import type { Lang } from '../shared/types';
 import { ROWS_ACCESS_ALL } from '../admin/i18n-dict-access';
+import { ROWS_GOALS_ALL } from '../admin/i18n-dict-goals';
 
 /**
  * The phone dashboard's texts: only the family access rows (keeps the page small). Same rules as the admin's t():
@@ -14,7 +15,8 @@ const DICTS: Partial<Record<Lang, Record<string, string>>> = {};
 for (const l of LANGS) {
   if (l === 'es') continue;
   const d: Record<string, string> = {};
-  for (const row of ROWS_ACCESS_ALL) if (row[COLUMN[l]]) d[row[0]] ??= row[COLUMN[l]];
+  // a kid's stars (#53) come from the goals table
+  for (const row of [...ROWS_ACCESS_ALL, ...ROWS_GOALS_ALL]) if (row[COLUMN[l]]) d[row[0]] ??= row[COLUMN[l]];
   DICTS[l] = d;
 }
 

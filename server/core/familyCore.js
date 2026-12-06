@@ -52,6 +52,14 @@ export const WEEK_KEY_RE = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
 export const MAX_MEAL_TEXT = 120;
 export const MAX_NOTE = 80;
 export const MAX_DELTA = 500;
+/**
+ * Asking for a reward from a phone (#53): a kid with enough stars asks, a grown-up approves (the stars come off then)
+ * or declines. At most one request per kid and reward, MAX_REQUESTS in the household, and a request older than
+ * REQUEST_DAYS days goes by itself.
+ */
+export const MAX_REQUESTS = 10;
+export const REQUEST_DAYS = 7;
+const REQUEST_VIA = ['member', 'phone'];
 /** State caps (a hand-edited or imported file never grows without limit). */
 const MAX_DATES = 120;
 const MAX_PER_DATE = 200;
@@ -135,6 +143,13 @@ function photoId(err, path, v) {
   return null;
 }
 
+/** `{ goal }` of a member (a reward id, #53), or {} for none. */
+function goalOf(err, path, v) {
+  if (v === undefined || v === null || v === '') return {};
+  if (typeof v !== 'string' || !ID.test(v)) { err(path, 'expected a reward id'); return {}; }
+  return { goal: v };
+}
+
 function id(v, prefix, seen) {
   let s = typeof v === 'string' && ID.test(v) ? v : newId(prefix);
   while (seen.has(s)) s = newId(prefix);
@@ -195,6 +210,8 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
       photo: photoId(err, `${p}.photo`, m.photo),
       kid: bool(err, `${p}.kid`, m.kid, true),
       calendarId: cal,
+      // the reward a kid saves for (#53), stored only when set; checked against the rewards below
+      ...goalOf(err, `${p}.goal`, m.goal),
     };
   }).filter(Boolean);
   const memberIds = new Set(members.map((m) => m.id));
@@ -242,6 +259,9 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
       cost: int(err, `${p}.cost`, w.cost, 10, 1, MAX_DELTA),
     };
   }).filter(Boolean);
+  // a goal of a reward that is gone (deleting one is legit) or of someone who is no longer a kid goes quietly
+  const rewardIds = new Set(rewards.map((w) => w.id));
+  for (const m of members) if (m.goal && (!m.kid || !rewardIds.has(m.goal))) delete m.goal;
 
   let me = x.meals;
   if (me === undefined) me = {};
@@ -287,6 +307,8 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
     allowRedeemFromPhone: bool(err, 'family.allowRedeemFromPhone', x.allowRedeemFromPhone, D.allowRedeemFromPhone),
     // a kid may redeem a reward on a touch screen (#53), with a confirmation; stored only when on
     ...(bool(err, 'family.allowRedeemOnScreen', x.allowRedeemOnScreen, false) ? { allowRedeemOnScreen: true } : {}),
+    // a kid may ask for a reward from a phone, a grown-up approves (#53); on unless turned off, stored only when off
+    ...(bool(err, 'family.allowRewardRequests', x.allowRewardRequests, true) ? {} : { allowRewardRequests: false }),
     privacy: oneOf(err, 'family.privacy', x.privacy, D.privacy, ['initials', 'hide']),
     meals,
   };
@@ -595,7 +617,11 @@ export function pointsOf(family, state) {
  * `marks` (#53), per chore: `ready` when a parent said a chore that waits for them is ready again, `turn` ({ memberId,
  * at }) when a parent gave the turn to someone (it holds until the chore is next done or skipped).
  */
-export const emptyState = () => ({ version: 1, rev: 0, completions: {}, redemptions: [], adjustments: [], base: {}, marks: {} });
+/**
+ * `requests` (#53): rewards a kid asked for from a phone, waiting for a grown-up: { id, memberId, rewardId, via
+ * ('member' the kid's own page, 'phone' the family page), name (the person of the kid's page, or ''), at }.
+ */
+export const emptyState = () => ({ version: 1, rev: 0, completions: {}, redemptions: [], adjustments: [], base: {}, marks: {}, requests: [] });
 const MAX_MARKS = 200;
 
 const isoAt = (v) => (typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : null);
@@ -643,6 +669,7 @@ export function sanitizeState(raw) {
     .map((r) => ({
       id: r.id, rewardId: typeof r.rewardId === 'string' ? r.rewardId.slice(0, 64) : '', memberId: r.memberId,
       title: str(r.title, 60), emoji: str(r.emoji, 16), cost: r.cost, by: r.by === 'phone' || r.by === 'display' ? r.by : 'admin', at: r.at,
+      ...askedOf(r.asked),
     }));
   out.adjustments = entries(raw.adjustments, (a) => isObj(a) && typeof a.id === 'string' && ID.test(a.id) && typeof a.memberId === 'string'
     && ID.test(a.memberId) && smallInt(a.delta, -MAX_DELTA, MAX_DELTA) && isoAt(a.at), MAX_ADJUSTMENTS, (a) => a.delta)
@@ -656,8 +683,26 @@ export function sanitizeState(raw) {
       if (ready || turn) out.marks[cid] = { ...(ready ? { ready } : {}), ...(turn ? { turn } : {}) };
     }
   }
+  const seen = new Set();
+  for (const q of Array.isArray(raw.requests) ? raw.requests : []) {
+    if (!isObj(q) || typeof q.id !== 'string' || !ID.test(q.id) || typeof q.memberId !== 'string' || !ID.test(q.memberId)
+      || typeof q.rewardId !== 'string' || !ID.test(q.rewardId) || !isoAt(q.at) || seen.has(`${q.memberId}|${q.rewardId}`)) continue;
+    seen.add(`${q.memberId}|${q.rewardId}`);
+    out.requests.push({ id: q.id, memberId: q.memberId, rewardId: q.rewardId, via: REQUEST_VIA.includes(q.via) ? q.via : 'phone', name: str(q.name, 40), at: q.at });
+    if (out.requests.length >= MAX_REQUESTS) break;
+  }
   return out;
 }
+
+/** `{ asked }` of a redemption that was asked for from a phone (#53): { via, at, name? }, or {}. */
+function askedOf(a) {
+  if (!isObj(a) || !REQUEST_VIA.includes(a.via) || !isoAt(a.at)) return {};
+  const name = str(a.name, 40);
+  return { asked: { via: a.via, at: a.at, ...(name ? { name } : {}) } };
+}
+
+/** A request older than REQUEST_DAYS days (by the household's date) is gone. */
+const expired = (q, today) => String(q.at).slice(0, 10) < addDays(today, -REQUEST_DAYS);
 
 /**
  * Drop completions of dates before `today − RETENTION_DAYS`, and redemptions / adjustments made before that day,
@@ -669,7 +714,9 @@ export function pruneState(state, today) {
   const oldDates = Object.keys(state.completions).filter((d) => d < cutoff);
   const marks = state.marks || {};
   const oldMarks = Object.keys(marks).filter((k) => (marks[k].ready ?? '') < cutoff && (marks[k].turn?.at ?? '') < cutoff);
-  if (!oldDates.length && !oldMarks.length && !state.redemptions.some(old) && !state.adjustments.some(old)) return state;
+  const requests = state.requests || [];
+  const oldRequests = requests.some((q) => expired(q, today));
+  if (!oldDates.length && !oldMarks.length && !oldRequests && !state.redemptions.some(old) && !state.adjustments.some(old)) return state;
   const base = { ...state.base };
   const completions = { ...state.completions };
   for (const d of oldDates) {
@@ -683,6 +730,7 @@ export function pruneState(state, today) {
     marks: Object.fromEntries(Object.entries(marks).filter(([k]) => !oldMarks.includes(k))),
     redemptions: state.redemptions.filter((r) => !old(r)),
     adjustments: state.adjustments.filter((a) => !old(a)),
+    requests: requests.filter((q) => !expired(q, today)),
   };
 }
 
@@ -840,17 +888,90 @@ export function applyChore(family, state, { choreId, action, date, today = date,
  * Redeem a reward for a kid. `force` (admin only) allows going below zero.
  * @returns {{ state, entry, member } | { error: 'unknown_reward' | 'unknown_member' | 'not_kid' | 'not_enough' }}
  */
-export function applyRedeem(family, state, { rewardId, memberId, by = 'admin', at, id = newId('rd_'), force = false }) {
+export function applyRedeem(family, state, { rewardId, memberId, by = 'admin', at, id = newId('rd_'), force = false, asked = null }) {
   const reward = family.rewards.find((w) => w.id === rewardId);
   if (!reward) return { error: 'unknown_reward' };
   const member = family.members.find((m) => m.id === memberId);
   if (!member) return { error: 'unknown_member' };
   if (!member.kid) return { error: 'not_kid' };
   if (!force && (pointsOf(family, state)[member.id] || 0) < reward.cost) return { error: 'not_enough' };
-  const entry = { id, rewardId: reward.id, memberId: member.id, title: reward.title, emoji: reward.emoji, cost: reward.cost, by: by === 'phone' || by === 'display' ? by : 'admin', at };
+  const entry = {
+    id, rewardId: reward.id, memberId: member.id, title: reward.title, emoji: reward.emoji, cost: reward.cost, by: by === 'phone' || by === 'display' ? by : 'admin', at,
+    ...askedOf(asked),
+  };
   const base = { ...state.base };
   const redemptions = capped([...state.redemptions, entry], MAX_REDEMPTIONS, base, (r) => -r.cost);
-  return { state: { ...state, rev: state.rev + 1, base, redemptions }, entry, member };
+  // a request for the same reward by the same kid is answered by this (#53): it never redeems a second time
+  const requests = (state.requests || []).filter((q) => !(q.memberId === member.id && q.rewardId === reward.id));
+  return { state: { ...state, rev: state.rev + 1, base, redemptions, requests }, entry, member, reward };
+}
+
+// ---------------------------------------------------------------- goals and requests (#53)
+
+/** The requests still waiting: not expired, of a reward that is still there, by someone who is still a kid. */
+export function liveRequests(family, state, today) {
+  const kids = new Set(family.members.filter((m) => m.kid).map((m) => m.id));
+  const rewards = new Set(family.rewards.map((w) => w.id));
+  return (state.requests || []).filter((q) => kids.has(q.memberId) && rewards.has(q.rewardId) && !expired(q, today));
+}
+
+/**
+ * A kid asks for a reward (from their own page, `via` 'member', or the family page, 'phone'): only with enough stars
+ * now, nothing is taken yet. Asking again for the same one is the same request (`changed` false).
+ * @returns {{ state, request, changed, member, reward } | { error: 'unknown_reward' | 'unknown_member' | 'not_kid' | 'not_enough' | 'too_many_requests' }}
+ */
+export function applyAsk(family, state, { memberId, rewardId, via = 'phone', name = '', at, today, id = newId('rq_') }) {
+  const reward = family.rewards.find((w) => w.id === rewardId);
+  if (!reward) return { error: 'unknown_reward' };
+  const member = family.members.find((m) => m.id === memberId);
+  if (!member) return { error: 'unknown_member' };
+  if (!member.kid) return { error: 'not_kid' };
+  const live = liveRequests(family, state, today);
+  const same = live.find((q) => q.memberId === member.id && q.rewardId === reward.id);
+  if (same) return { state, request: same, changed: false, member, reward };
+  if ((pointsOf(family, state)[member.id] || 0) < reward.cost) return { error: 'not_enough' };
+  if (live.length >= MAX_REQUESTS) return { error: 'too_many_requests' };
+  const request = { id, memberId: member.id, rewardId: reward.id, via: REQUEST_VIA.includes(via) ? via : 'phone', name: typeof name === 'string' ? cleanText(name).slice(0, 40) : '', at };
+  return { state: { ...state, rev: state.rev + 1, requests: [...live, request] }, request, changed: true, member, reward };
+}
+
+/**
+ * A grown-up answers a request: `approve` redeems it (the stars come off now, never below zero: not enough stars
+ * leaves the request as it is), else it goes with nothing changed. `by` who approved ('admin' or 'phone', the family
+ * page). A request already answered is 'not_found', so a second tap on Approve never redeems twice.
+ * `memberId` (optional): only a request of this kid (a kid's own page cancelling theirs).
+ * @returns {{ state, request, entry?, member?, reward? } | { error: 'not_found' | 'not_enough' | 'unknown_reward' | 'unknown_member' | 'not_kid' }}
+ */
+export function applyAnswer(family, state, { id, approve, by = 'admin', at, today, memberId = null, rid = newId('rd_') }) {
+  const request = liveRequests(family, state, today).find((q) => q.id === id && (!memberId || q.memberId === memberId));
+  if (!request) return { error: 'not_found' };
+  if (!approve) return { state: { ...state, rev: state.rev + 1, requests: state.requests.filter((q) => q.id !== request.id) }, request };
+  const r = applyRedeem(family, state, {
+    rewardId: request.rewardId, memberId: request.memberId, by: by === 'phone' ? 'phone' : 'admin', at, id: rid,
+    asked: { via: request.via, at: request.at, name: request.name },
+  });
+  if (r.error) return r;
+  return { ...r, request };
+}
+
+/**
+ * A goal for a kid (#53): `rewardId` one of the rewards, or null (no goal).
+ * @returns {{ memberId, rewardId: string | null, member } | { error: 'unknown_member' | 'not_kid' | 'unknown_reward' }}
+ */
+export function checkGoal(family, { memberId, rewardId }) {
+  const member = family.members.find((m) => m.id === memberId);
+  if (!member) return { error: 'unknown_member' };
+  if (!member.kid) return { error: 'not_kid' };
+  if (rewardId === null || rewardId === undefined || rewardId === '') return { memberId: member.id, rewardId: null, member };
+  if (typeof rewardId !== 'string' || !family.rewards.some((w) => w.id === rewardId)) return { error: 'unknown_reward' };
+  return { memberId: member.id, rewardId, member };
+}
+
+/** The goal of a kid as the screens and phones see it: { id, title, emoji, cost, missing }, or null. */
+export function goalView(family, member, points) {
+  const w = member?.kid && member.goal ? family.rewards.find((x) => x.id === member.goal) : null;
+  if (!w) return null;
+  return { id: w.id, title: w.title, emoji: w.emoji, cost: w.cost, missing: Math.max(0, w.cost - Math.max(0, points || 0)) };
 }
 
 /**
@@ -889,8 +1010,8 @@ export function initials(name) {
 }
 
 /**
- * The next reward of each kid: the cheapest one they cannot afford yet, else the most expensive they can.
- * { [memberId]: { title, emoji, cost, missing } }
+ * The next reward of each kid: their goal when they have one (#53, `goal: true`), else the cheapest one they cannot
+ * afford yet, else the most expensive they can. { [memberId]: { title, emoji, cost, missing, goal? } }
  */
 export function nextRewards(family, points) {
   const out = {};
@@ -898,8 +1019,10 @@ export function nextRewards(family, points) {
   if (!byCost.length) return out;
   for (const [mid, raw] of Object.entries(points)) {
     const p = Math.max(0, raw);
-    const w = byCost.find((x) => x.cost > p) || byCost[byCost.length - 1];
-    out[mid] = { title: w.title, emoji: w.emoji, cost: w.cost, missing: Math.max(0, w.cost - p) };
+    const goal = family.members.find((m) => m.id === mid)?.goal;
+    const g = goal ? byCost.find((x) => x.id === goal) : null;
+    const w = g || byCost.find((x) => x.cost > p) || byCost[byCost.length - 1];
+    out[mid] = { title: w.title, emoji: w.emoji, cost: w.cost, missing: Math.max(0, w.cost - p), ...(g ? { goal: true } : {}) };
   }
   return out;
 }
@@ -1013,7 +1136,11 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     calendarId: m.calendarId ?? null,
     points: showPoints && m.kid ? Math.max(0, points[m.id] || 0) : null,
     done: progress[m.id].done, total: progress[m.id].total,
+    // the reward this kid saves for (#53), only with stars shown
+    ...(showPoints && goalView(fam, m, points[m.id]) ? { goal: goalView(fam, m, points[m.id]) } : {}),
   }));
+  // rewards asked for from a phone and waiting for a grown-up (#53): which kid, which reward
+  const asked = showPoints && !hidden ? liveRequests(fam, state, today).filter((q) => byId.has(q.memberId)).map((q) => ({ memberId: q.memberId, rewardId: q.rewardId })) : [];
   const weekStart = Number.isInteger(screen.calendar?.weekStart) ? screen.calendar.weekStart : 1;
   const kidsShown = Object.fromEntries(Object.entries(points).filter(([mid]) => byId.has(mid)));
   const rewards = showPoints && !hidden ? nextRewards(fam, kidsShown) : {};
@@ -1041,6 +1168,7 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     // shown, touch on and the parents' setting on
     ...(showPoints && !hidden && fam.rewards.length ? { rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })) } : {}),
     ...(showPoints && !hidden && fam.allowRedeemOnScreen === true && (sf.touch || screen?.screen?.touch === true) && fam.rewards.length ? { redeem: true } : {}),
+    ...(asked.length ? { asked } : {}),
     generatedAt,
   };
 }
@@ -1065,11 +1193,16 @@ export function phoneFamily(cfg, state, { today, hhmm = '00:00', at = null, lang
     rev: state.rev,
     showPoints: fam.showPoints,
     allowRedeem: fam.allowRedeemFromPhone,
+    // #53: a kid may ask for a reward (with stars shown); approving and declining here only when this page may redeem
+    allowRequests: Boolean(fam.showPoints && fam.allowRewardRequests !== false),
+    canApprove: Boolean(fam.showPoints && fam.allowRedeemFromPhone),
     members: fam.members.map((m) => ({
       id: m.id, name: m.name, color: m.color, avatar: m.avatar, photo: m.photo ? photoUrl(m.photo) ?? null : null, kid: m.kid,
       points: fam.showPoints && m.kid ? Math.max(0, points[m.id] || 0) : null,
       done: progress[m.id].done, total: progress[m.id].total,
+      ...(fam.showPoints && goalView(fam, m, points[m.id]) ? { goal: goalView(fam, m, points[m.id]) } : {}),
     })),
+    requests: fam.showPoints ? liveRequests(fam, state, today).map(requestRow) : [],
     chores,
     ...(grabs.length ? { grabs } : {}),
     ...(refreshAt ? { refreshAt } : {}),
@@ -1111,12 +1244,35 @@ export function adminFamily(family, state, { today, at = null }) {
     rev: state.rev,
     points: pointsOf(family, state),
     progress: todayProgress(family, state, clock),
+    // rewards asked for from a phone (#53), oldest first
+    requests: liveRequests(family, state, today).map(requestRow),
     completions,
     redemptions: last(state.redemptions),
     adjustments: last(state.adjustments),
     ...(Object.keys(chores).length ? { chores } : {}),
   };
 }
+
+/**
+ * MemberState.stars (#53): what a kid's own phone page (/my) shows of their stars, for a person linked to a kid while
+ * the family and its stars are on; null otherwise. `asked`: their requests waiting for a grown-up.
+ */
+export function memberStars(cfg, state, memberId, { today }) {
+  const fam = cfg.family;
+  const m = fam?.enabled && fam.showPoints && typeof memberId === 'string' ? fam.members.find((x) => x.id === memberId && x.kid) : null;
+  if (!m) return null;
+  return {
+    memberId: m.id,
+    points: Math.max(0, pointsOf(fam, state)[m.id] || 0),
+    goal: m.goal ?? null,
+    rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })),
+    asked: liveRequests(fam, state, today).filter((q) => q.memberId === m.id).map((q) => ({ id: q.id, rewardId: q.rewardId, at: q.at })),
+    canAsk: fam.allowRewardRequests !== false,
+  };
+}
+
+/** A request as the family page and the admin list it. */
+const requestRow = (q) => ({ id: q.id, memberId: q.memberId, rewardId: q.rewardId, via: q.via, ...(q.name ? { name: q.name } : {}), at: q.at });
 
 /** HH:MM of a zoned-parts object ({ h, mi }). */
 export const hhmmOf = (p) => `${pad(p.h)}:${pad(p.mi)}`;

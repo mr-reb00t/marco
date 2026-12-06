@@ -177,6 +177,14 @@
 .style-modern #app.is-kids .k-meta .k-progress { grid-column: 1 / -1; }
 .style-modern #app.is-kids .k-meta .k-bar { background: color-mix(in srgb, var(--k-raise) 70%, transparent); }
 .style-modern #app.is-kids .k-meta .k-frac { color: var(--k-ink); }
+/* the reward a kid saves for (#53): a small line under the progress */
+.style-modern #app.is-kids .k-meta .k-goal { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.style-modern #app.is-kids .k-goal-em,
+.style-modern #app.is-kids .k-asked { flex: none; font-family: var(--font-emoji); font-size: 2rem; line-height: 1; }
+.style-modern #app.is-kids .k-goal .k-bar { height: 0.7rem; }
+.style-modern #app.is-kids .k-goal-n { flex: none; display: inline-flex; color: var(--k-ink); font-family: var(--font-num); font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.style-modern #app.is-kids .k-goal-n svg { width: 1.8rem; height: 1.8rem; color: var(--kc-ink, var(--kc)); }
+.style-modern #app.is-kids .kf-rw-goal { flex: none; font-family: var(--font-emoji); font-size: 1.8rem; line-height: 1; }
 .style-modern #app.is-kids .k-banner {
   flex: none; padding: 1.2rem 1.6rem; border-radius: 1.6rem; background: var(--kc); color: var(--kc-on);
   font-size: 2.4rem; font-weight: 700; text-align: center;

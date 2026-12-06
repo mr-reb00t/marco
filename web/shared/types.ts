@@ -1738,6 +1738,8 @@ export interface FamilyMember {
   kid: boolean;
   /** calendar source id of this person (their events get the avatar on the Familia layout) */
   calendarId: string | null;
+  /** the reward this kid saves for (#53): a FamilyReward id, stored only when set; cleared once it is redeemed */
+  goal?: string;
 }
 
 export interface FamilyChore {
@@ -1813,6 +1815,11 @@ export interface FamilyConfig {
   allowRedeemFromPhone: boolean;
   /** a kid may redeem a reward on a touch screen, with a confirmation (#53). Stored only when on. Since 0.57 */
   allowRedeemOnScreen?: boolean;
+  /**
+   * false: kids cannot ask for a reward from a phone (#53). Absent = they can: a request takes no stars, a grown-up
+   * approves it in the admin (or on the family page when it may redeem). Stored only when off.
+   */
+  allowRewardRequests?: false;
   /** what privacy mode does on the TV */
   privacy: 'initials' | 'hide';
   meals: MealsConfig;
@@ -1860,8 +1867,32 @@ export interface FamilyRedemption {
   title: string;
   emoji: string;
   cost: number;
-  by: 'phone' | 'admin';
+  /** who redeemed it, or who approved the request */
+  by: 'phone' | 'display' | 'admin';
   at: string;
+  /** asked for from a phone and approved (#53): 'member' the kid's own page (name: that person), 'phone' the family page */
+  asked?: { via: 'member' | 'phone'; at: string; name?: string };
+}
+
+/** A reward a kid asked for from a phone, waiting for a grown-up (#53). Gone after 7 days. */
+export interface FamilyRewardRequest {
+  id: string;
+  memberId: string;
+  rewardId: string;
+  /** 'member' the kid's own page (name: the person of that page), 'phone' the family page */
+  via: 'member' | 'phone';
+  name?: string;
+  at: string;
+}
+
+/** The reward a kid saves for (#53) as screens and phones see it. */
+export interface FamilyGoalView {
+  id: string;
+  title: string;
+  emoji: string;
+  cost: number;
+  /** stars still missing (0: enough) */
+  missing: number;
 }
 
 export interface FamilyAdjustment {
@@ -1883,6 +1914,8 @@ export interface FamilyAdminState {
   /** newest first */
   redemptions: FamilyRedemption[];
   adjustments: FamilyAdjustment[];
+  /** rewards asked for from a phone, waiting for a grown-up (#53), oldest first */
+  requests?: FamilyRewardRequest[];
   /**
    * Where each chore stands today (#53), only the ones on today's lists, and only when there are some: `open` to be
    * done, else done (or skipped) today; `turn` whose it is (who did it), `next` whose turn comes after (turns).
@@ -1990,6 +2023,21 @@ export interface MemberState {
   calendarOn: boolean;
   /** seconds a message may stay on the screens */
   durations: number[];
+  /** a person linked to a kid, with the family and its stars on (#53): their stars, goal and requests */
+  stars?: MemberStars;
+}
+
+/** MemberState.stars (#53). */
+export interface MemberStars {
+  memberId: string;
+  points: number;
+  /** the reward they save for, or null */
+  goal: string | null;
+  rewards: { id: string; title: string; emoji: string; cost: number }[];
+  /** their requests waiting for a grown-up */
+  asked: { id: string; rewardId: string; at: string }[];
+  /** asking for a reward is on (family.allowRewardRequests) */
+  canAsk: boolean;
 }
 
 /** POST /api/member/redeem { link, token? } and POST /api/member/pair { code } */
@@ -2012,6 +2060,8 @@ export interface FamilyMemberView {
   points: number | null;
   done: number;
   total: number;
+  /** the reward this kid saves for (#53), only with stars shown */
+  goal?: FamilyGoalView;
 }
 
 export interface FamilyChoreToday {
@@ -2084,11 +2134,14 @@ export interface FamilyDisplayState {
   refreshAt?: string;
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */
   meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[] } | null;
-  nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number }>;
+  /** `goal`: it is the kid's goal (#53), not the cheapest one they cannot afford yet */
+  nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number; goal?: boolean }>;
   /** every reward (#53): only with stars shown and some rewards */
   rewards?: { id: string; title: string; emoji: string; cost: number }[];
   /** a kid may redeem a reward here (family.allowRedeemOnScreen, touch on, not private) */
   redeem?: boolean;
+  /** rewards asked for from a phone and waiting for a grown-up (#53), of the kids shown; absent when none */
+  asked?: { memberId: string; rewardId: string }[];
   generatedAt: string | null;
 }
 
@@ -2100,12 +2153,18 @@ export interface FamilyPhoneState {
   rev: number;
   showPoints: boolean;
   allowRedeem: boolean;
+  /** a kid may ask for a reward (#53) */
+  allowRequests: boolean;
+  /** this page may approve or decline requests (only when it may redeem, allowRedeemFromPhone) */
+  canApprove: boolean;
   members: FamilyMemberView[];
   chores: FamilyChoreView[];
   /** only when there are some */
   grabs?: FamilyGrabView[];
   refreshAt?: string;
   rewards: { id: string; title: string; emoji: string; cost: number }[];
+  /** rewards asked for and waiting for a grown-up (#53), oldest first */
+  requests: FamilyRewardRequest[];
   meals: { slots: MealSlot[]; today: Partial<Record<MealSlot, string>> } | null;
 }
 
@@ -3658,6 +3717,9 @@ export type ActivityType =
   | 'display.poweroff'
   | 'family.chore'
   | 'family.redeemed'
+  | 'family.asked'
+  | 'family.declined'
+  | 'family.goal'
   | 'family.points'
   | 'family.undone'
   | 'family.link'
