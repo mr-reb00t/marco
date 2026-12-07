@@ -185,6 +185,28 @@ the screen. While the screen is private, a "Busy" event shows only its time, and
 there to open. Without *Touch screen*, the switches of the *Family* section, the to-do list and a Custom screen
 still turn on only their own part, for a screen that should take some taps and not others.
 
+### Screen care (image retention and burn-in)
+
+A screen that shows the same clock and lines all day can keep a faint ghost of them: image retention on IPS and VA
+panels, burn-in on OLED. *Screen care*, in the screen's settings, has four helpers, all off by default:
+
+- **Pixel shift** (*Soft*, *Normal*, *Strong*): every 3 minutes the whole screen moves a few pixels (at most 2, 4 or
+  8 on a 1080p screen, more on a 4K one), gliding slowly along a small grid so every position gets the same time.
+  Nothing is rearranged and nothing important is cut: the layouts keep their margins, and taps follow what moved.
+- **Refresh sweep**: solid black, white, red, green and blue fade into each other over the whole screen, 2 seconds
+  each with soft fades (far below anything that flashes), for 10 seconds to 5 minutes. *Daily* runs it at a time of
+  day, *Every few hours* every 2, 4, 6 or 12 hours from midnight, in the screen's time zone. It never starts over an
+  alert, the doorbell or *Identify* and stops when one arrives; on a touch screen a tap stops it. With night mode
+  dimming the screen, the sweep is dimmed too. *Try now* runs one at once on the screens showing this screen (and in
+  the preview).
+- **Black at night**: the screen is fully black between two times (it may cross midnight), with the animated
+  background slowed right down and videos paused. Alerts and the doorbell still show over it. On a touch screen a tap
+  wakes it for the time of *Back by itself after*, then it goes black again. If night mode overlaps, black wins.
+- **Dim fixed parts**: the big clocks, the lines of the calendar grid and the light edges of the glass cards are a
+  little dimmer.
+
+The preview in the admin shows the pixel shift and the dimming, but never the black screen or a scheduled sweep.
+
 ## The admin panel
 
 | | |

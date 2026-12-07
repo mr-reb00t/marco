@@ -19,6 +19,7 @@ import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_TOUCH } from './i18n-dict-touch';
 import { NL_VIDEO } from './i18n-dict-video';
+import { NL_CARE } from './i18n-dict-care';
 import { NL_CHORES } from './i18n-dict-chores';
 import { NL_GOALS } from './i18n-dict-goals';
 
@@ -41,6 +42,7 @@ export const NL: Record<string, string> = {
   ...NL_MEALIE,
   ...NL_TOUCH,
   ...NL_VIDEO,
+  ...NL_CARE,
   ...NL_CHORES,
   ...NL_GOALS,
   '(ninguno)': '(geen)',

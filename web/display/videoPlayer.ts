@@ -46,6 +46,15 @@ export const RETRY_MS = [30_000, 60_000, 120_000, 300_000];
 /** Whether a NotAllowedError (or anything with that name) came back from play(). */
 const notAllowed = (e: unknown) => (e as { name?: string } | null)?.name === 'NotAllowedError';
 
+/** Screen care's black at night (care.ts): every player pauses while it lasts, and none counts it as a stall. */
+let held = false;
+const players = new Set<VideoPlayer>();
+export function holdVideos(on: boolean): void {
+  if (held === on) return;
+  held = on;
+  for (const p of players) p.hold(on);
+}
+
 export class VideoPlayer {
   readonly root: HTMLElement;
   private vids: [HTMLVideoElement, HTMLVideoElement];
@@ -90,7 +99,15 @@ export class VideoPlayer {
     this.refreshTimer = setInterval(() => void this.refresh(), REFRESH_MS);
     window.addEventListener('marco:videos', this.onChanged);
     document.addEventListener('pointerdown', this.onTouch, true);
+    players.add(this);
     void this.refresh();
+  }
+
+  /** Paused while the screen is black (holdVideos); back to the video on screen after it. */
+  hold(on: boolean): void {
+    this.lastMove = Date.now();
+    if (on) this.cur.pause();
+    else if (this.index >= 0 && this.items.length && !this.dead) void this.play(this.cur);
   }
 
   private make(): HTMLVideoElement {
@@ -227,6 +244,7 @@ export class VideoPlayer {
 
   /** play() with sound when asked for; muted when the browser refuses it. */
   private async play(v: HTMLVideoElement): Promise<void> {
+    if (held) return;
     v.volume = this.settings.volume / 100;
     v.muted = !this.settings.sound || this.soundBlocked;
     try {
@@ -269,7 +287,7 @@ export class VideoPlayer {
 
   private checkStall(): void {
     if (this.dead || !this.items.length || this.state === 'error' || this.state === 'hidden' || this.state === 'empty') return;
-    if (document.hidden) {
+    if (document.hidden || held) {
       this.lastMove = Date.now();
       return;
     }
@@ -371,6 +389,7 @@ export class VideoPlayer {
 
   destroy(): void {
     this.dead = true;
+    players.delete(this);
     if (this.watch) clearInterval(this.watch);
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     if (this.retryTimer) clearTimeout(this.retryTimer);

@@ -230,6 +230,9 @@ const es: Dict = {
   videoEmptyHint: 'Añádelos en el panel de Marco, en Vídeos.',
   videoRetry: 'Ahora no se pueden reproducir los vídeos. Se vuelve a intentar en un momento.',
   videoHidden: 'Los vídeos no se ven en modo privado.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Refrescando la pantalla',
+  careSweepTap: 'Toca para parar',
   haCamWaiting: 'Esperando la imagen',
   haOffline: 'Sin conexión con Home Assistant',
   haOffTitle: 'Conecta Home Assistant',
@@ -619,6 +622,9 @@ const en: Dict = {
   videoEmptyHint: 'Add them in the Marco admin, under Videos.',
   videoRetry: 'The videos cannot play right now. Trying again in a moment.',
   videoHidden: 'Videos are hidden in privacy mode.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Refreshing the screen',
+  careSweepTap: 'Tap to stop',
   haCamWaiting: 'Waiting for the picture',
   haOffline: 'No connection to Home Assistant',
   haOffTitle: 'Connect Home Assistant',
@@ -1008,6 +1014,9 @@ const pt: Dict = {
   videoEmptyHint: 'Adicione-os no painel do Marco, em Vídeos.',
   videoRetry: 'Agora não é possível reproduzir os vídeos. Volta a tentar dentro de momentos.',
   videoHidden: 'Os vídeos não se veem no modo privado.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'A refrescar o ecrã',
+  careSweepTap: 'Toque para parar',
   haCamWaiting: 'À espera da imagem',
   haOffline: 'Sem ligação ao Home Assistant',
   haOffTitle: 'Liga o Home Assistant',
@@ -1397,6 +1406,9 @@ const nl: Dict = {
   videoEmptyHint: 'Voeg ze toe in het Marco-beheer, bij Video\'s.',
   videoRetry: 'De video\'s kunnen nu niet worden afgespeeld. Zo meteen opnieuw.',
   videoHidden: 'Video\'s zijn verborgen in de privémodus.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Scherm wordt ververst',
+  careSweepTap: 'Tik om te stoppen',
   haCamWaiting: 'Wachten op het beeld',
   haOffline: 'Geen verbinding met Home Assistant',
   haOffTitle: 'Koppel Home Assistant',
@@ -1786,6 +1798,9 @@ const da: Dict = {
   videoEmptyHint: 'Tilføj dem i Marcos administration under Videoer.',
   videoRetry: 'Videoerne kan ikke afspilles lige nu. Prøver igen om lidt.',
   videoHidden: 'Videoer er skjult i privat tilstand.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Skærmen opfriskes',
+  careSweepTap: 'Tryk for at stoppe',
   haCamWaiting: 'Venter på billedet',
   haOffline: 'Ingen forbindelse til Home Assistant',
   haOffTitle: 'Forbind Home Assistant',
@@ -2179,6 +2194,9 @@ const pl: Dict = {
   videoEmptyHint: 'Dodaj je w panelu Marco, w sekcji Filmy.',
   videoRetry: 'Nie można teraz odtworzyć filmów. Ponowna próba za chwilę.',
   videoHidden: 'Filmy są ukryte w trybie prywatnym.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Odświeżanie ekranu',
+  careSweepTap: 'Dotknij, aby zatrzymać',
   haCamWaiting: 'Oczekiwanie na obraz',
   haOffline: 'Brak połączenia z Home Assistant',
   haOffTitle: 'Połącz Home Assistant',
@@ -2569,6 +2587,9 @@ const de: Dict = {
   videoEmptyHint: 'Füge sie in der Marco-Verwaltung unter Videos hinzu.',
   videoRetry: 'Die Videos lassen sich gerade nicht abspielen. Gleich ein neuer Versuch.',
   videoHidden: 'Videos sind im Privatmodus ausgeblendet.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Bildschirm wird aufgefrischt',
+  careSweepTap: 'Zum Beenden tippen',
   haCamWaiting: 'Warte auf das Bild',
   haOffline: 'Keine Verbindung zu Home Assistant',
   haOffTitle: 'Home Assistant verbinden',
@@ -3118,6 +3139,9 @@ const ca: Dict = {
   videoEmptyHint: 'Afegeix-los al panell de Marco, a Vídeos.',
   videoRetry: 'Ara no es poden reproduir els vídeos. Es torna a provar d\'aquí a un moment.',
   videoHidden: 'Els vídeos no es veuen en mode privat.',
+  // screen care's refresh sweep (care.ts)
+  careSweep: 'Refrescant la pantalla',
+  careSweepTap: 'Toca per aturar',
 };
 
 export const DICTS: Record<Lang, Dict> = { es, en, pt, nl, da, pl, de, ca };

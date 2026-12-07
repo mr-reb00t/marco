@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- *Screen care* in each screen's settings, for screens that are on all day (image retention on IPS panels, burn-in
+  on OLED), all off by default: *Pixel shift* moves the whole screen a few pixels every 3 minutes (*Soft*, *Normal*
+  or *Strong*); *Refresh sweep* fades slowly through solid colours for a while, daily or every few hours, with *Try
+  now*; *Black at night* turns the screen fully black between two times (a tap wakes a touch screen); *Dim fixed
+  parts* lowers the big clocks, the calendar lines and the card edges a little.
+
 ## [0.59.0] - 2026-12-06
 
 ### Added

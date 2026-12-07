@@ -6,14 +6,16 @@ import { PrivateLinkCard } from '../components/DisplayAccess';
 import { Button, Callout, Card, Chips, Field, PageHeader, Segmented, Select, Slider, Textarea, TextInput, ToggleRow } from '../components/ui';
 import { LANG_NAMES, LANGS } from '../../shared/i18n';
 import { has, limit, offers } from '../caps';
-import { locale, t } from '../i18n';
+import { locale, nScreens, t } from '../i18n';
+import { withPollNote } from '../liveNote';
 import { cssBytes, EMAIL_RE } from '../util';
 import { MIN_PASSWORD, passwordProblem } from '../../shared/password';
 import type { SectionProps } from './common';
 import { PrivacyCard } from './Privacy';
 import { TwoFactorCard } from '../components/TwoFactor';
 import { MonthDay } from './BackgroundRules';
-import type { DecorMode, NightAction as NightActionKind, ScreenOverlay } from '../../shared/types';
+import type { CareShift, CareSweepMode, DecorMode, NightAction as NightActionKind, ScreenCare, ScreenOverlay } from '../../shared/types';
+import { CARE_DEFAULTS, CARE_SWEEP_HOURS } from '../../../server/core/careCore.js';
 import { defaultSeasons, OVERLAY_MAX, OVERLAY_NAME_MAX, OVERLAYS_MAX, SEASONS } from '../../../server/core/decorCore.js';
 
 const kb = (n: number) => (Math.round((n / 1024) * 10) / 10).toLocaleString(locale());
@@ -98,6 +100,7 @@ export function ScreenSection({ cfg, set, errors, screenId, saved, go }: Section
         </div>
         <NightAction cfg={cfg} set={set} />
       </Card>
+      <CareCard cfg={cfg} set={set} errors={errors} screenId={screenId} />
       {has('privacy') && <PrivacyCard cfg={cfg} set={set} errors={errors} go={go} />}
       <DecorationCard cfg={cfg} set={set} errors={errors} />
       {has('htmlOverlay') && <OverlayCard cfg={cfg} set={set} errors={errors} />}
@@ -109,6 +112,146 @@ export function ScreenSection({ cfg, set, errors, screenId, saved, go }: Section
         </Card>
       )}
     </>
+  );
+}
+
+/** How long the refresh sweep may last, in the card's list (a stored value outside it is added). */
+const SWEEP_SECONDS = [10, 30, 60, 120, 300];
+
+/**
+ * "Cuidado de la pantalla" (screen.care, server/core/careCore.js): against image retention on screens that are on all
+ * day. Every part is off by default and only the parts that are on are stored (no `care` at all when none is).
+ */
+function CareCard({ cfg, set, errors, screenId }: Pick<SectionProps, 'cfg' | 'set' | 'errors' | 'screenId'>) {
+  const c: ScreenCare = cfg.screen.care ?? {};
+  const [trying, setTrying] = useState(false);
+  const upd = (fn: (x: ScreenCare) => void) => set((d) => {
+    const x: ScreenCare = { ...(d.screen.care ?? {}) };
+    fn(x);
+    if (Object.keys(x).length) d.screen.care = x;
+    else delete d.screen.care;
+  });
+  // the setters below only run while the sweep is on, so its mode is never 'off' there
+  const sweep = { ...CARE_DEFAULTS.sweep, ...c.sweep } as NonNullable<ScreenCare['sweep']>;
+  const sweepMode: CareSweepMode = c.sweep?.mode ?? 'off';
+  const black = { ...CARE_DEFAULTS.blackout, ...c.blackout };
+  const secOpts = [...new Set([...SWEEP_SECONDS, sweep.seconds])].sort((a, b) => a - b);
+  const err = (k: string) => errors[`screen.care.${k}`];
+  const tryNow = async () => {
+    setTrying(true);
+    try {
+      const r = await api.displayCommand({ action: 'sweep', screens: [screenId], seconds: sweep.seconds });
+      const msg = `${t('Barrido de refresco')} · ${nScreens(r.delivered)}`;
+      toast(r.delivered ? withPollNote(msg) : msg, r.delivered ? 'ok' : 'info');
+    } catch (e) {
+      toast((e as ApiError).message, 'error');
+    } finally {
+      setTrying(false);
+    }
+  };
+  return (
+    <Card id="scr-care" scope="screen" title={t('Cuidado de la pantalla')} icon="shield" desc={t('Para pantallas encendidas todo el día: ayuda a evitar que la imagen se quede marcada (y quemaduras en pantallas OLED).')}>
+      <Field label={t('Mover la imagen')} hint={t('Cada 3 minutos todo se mueve unos píxeles, despacio, sin cambiar nada de sitio.')} error={err('shift')}>
+        <Segmented
+          full
+          value={(c.shift ?? 'off') as CareShift}
+          options={[
+            { value: 'off' as CareShift, label: t('No') },
+            { value: 'soft' as CareShift, label: t('Suave') },
+            { value: 'normal' as CareShift, label: t('Normal') },
+            { value: 'strong' as CareShift, label: t('Fuerte') },
+          ]}
+          onChange={(v) => upd((x) => {
+            if (v === 'off') delete x.shift;
+            else x.shift = v;
+          })}
+        />
+      </Field>
+      <Field label={t('Barrido de refresco')} hint={t('Colores lisos que cambian despacio por toda la pantalla durante unos segundos, sin destellos. No interrumpe un aviso ni el timbre, y en una pantalla táctil se para con un toque.')}>
+        <Segmented
+          full
+          value={sweepMode}
+          options={[
+            { value: 'off' as CareSweepMode, label: t('No') },
+            { value: 'daily' as CareSweepMode, label: t('Cada día') },
+            { value: 'every' as CareSweepMode, label: t('Cada pocas horas') },
+          ]}
+          onChange={(v) => upd((x) => {
+            if (v === 'off') delete x.sweep;
+            else x.sweep = { ...sweep, mode: v };
+          })}
+        />
+      </Field>
+      {sweepMode !== 'off' && (
+        <div class="grid grid--2">
+          {sweepMode === 'daily' ? (
+            <Field label={t('A las')} error={err('sweep.at')}>
+              <input class={`input ${err('sweep.at') ? 'is-invalid' : ''}`} type="time" value={sweep.at} onInput={(e) => {
+                const at = e.currentTarget.value;
+                upd((x) => void (x.sweep = { ...sweep, at }));
+              }} />
+            </Field>
+          ) : (
+            <Field label={t('Cada')} error={err('sweep.hours')}>
+              <Segmented
+                full
+                value={String(sweep.hours)}
+                options={CARE_SWEEP_HOURS.map((h) => ({ value: String(h), label: `${h} h` }))}
+                onChange={(v) => upd((x) => void (x.sweep = { ...sweep, hours: Number(v) as 2 | 4 | 6 | 12 }))}
+              />
+            </Field>
+          )}
+          <Field label={t('Duración')} error={err('sweep.seconds')}>
+            <Select
+              value={String(sweep.seconds)}
+              options={secOpts.map((n) => ({ value: String(n), label: n < 60 ? t('{n} s', { n }) : t('{n} min', { n: Math.round((n / 60) * 10) / 10 }) }))}
+              onChange={(v) => upd((x) => void (x.sweep = { ...sweep, seconds: Number(v) }))}
+            />
+          </Field>
+        </div>
+      )}
+      {has('displayCommands') && (
+        <div class="btn-row">
+          <Button size="sm" icon="play" loading={trying} onClick={tryNow}>
+            {t('Probar ahora')}
+          </Button>
+        </div>
+      )}
+      <ToggleRow
+        label={t('En negro por la noche')}
+        hint={t('La pantalla se queda totalmente negra entre esas horas, gastando lo mínimo. Si el modo noche coincide, manda el negro. En una pantalla táctil, un toque la enciende durante el tiempo de «Volver solo tras».')}
+        checked={black.on}
+        onChange={(v) => upd((x) => {
+          if (v) x.blackout = { on: true, from: black.from, to: black.to };
+          else delete x.blackout;
+        })}
+      />
+      {black.on && (
+        <div class="grid grid--2">
+          <Field label={t('Desde')} error={err('blackout.from')}>
+            <input class={`input ${err('blackout.from') ? 'is-invalid' : ''}`} type="time" value={black.from} onInput={(e) => {
+              const from = e.currentTarget.value;
+              upd((x) => void (x.blackout = { on: true, from, to: black.to }));
+            }} />
+          </Field>
+          <Field label={t('Hasta')} error={err('blackout.to')}>
+            <input class={`input ${err('blackout.to') ? 'is-invalid' : ''}`} type="time" value={black.to} onInput={(e) => {
+              const to = e.currentTarget.value;
+              upd((x) => void (x.blackout = { on: true, from: black.from, to }));
+            }} />
+          </Field>
+        </div>
+      )}
+      <ToggleRow
+        label={t('Atenuar las partes fijas')}
+        hint={t('Baja un poco el brillo de los relojes grandes, las líneas del calendario y los bordes de las tarjetas, que nunca cambian de sitio.')}
+        checked={c.dimStatic === true}
+        onChange={(v) => upd((x) => {
+          if (v) x.dimStatic = true;
+          else delete x.dimStatic;
+        })}
+      />
+    </Card>
   );
 }
 

@@ -90,6 +90,8 @@ export interface StreamHandlers {
   announceClear?: (d: { id: string | null }) => void;
   identify?: (d: IdentifyPayload) => void;
   night?: (d: { mode: NightCommand }) => void;
+  /** screen care's "Try now" (care.ts): a refresh sweep now, `seconds` long (absent: the screen's own setting) */
+  sweep?: (d: { seconds?: number }) => void;
   /** privacy mode turned on or off for this screen (`screenId`: which one, for a display on a carousel): refetch
    *  config, events, countdowns and photos */
   privacy?: (d: { active: boolean; screenId?: string }) => void;
@@ -132,6 +134,7 @@ export function dispatch(name: string, d: any, h: StreamHandlers): boolean {
     case 'announce-clear': h.announceClear?.({ id: typeof d?.id === 'string' ? d.id : null }); return true;
     case 'identify': h.identify?.(d); return true;
     case 'night': if (d?.mode === 'on' || d?.mode === 'off' || d?.mode === 'auto') h.night?.(d); return true;
+    case 'sweep': h.sweep?.(Number.isInteger(d?.seconds) && d.seconds > 0 && d.seconds <= 300 ? { seconds: d.seconds } : {}); return true;
     case 'privacy': h.privacy?.({ active: d?.active === true, ...(typeof d?.screenId === 'string' ? { screenId: d.screenId } : {}) }); return true;
     case 'doorbell': if (d && typeof d.id === 'string' && typeof d.expiresAt === 'string') h.doorbell?.(d); return true;
     case 'family': h.family?.({ ...(typeof d?.rev === 'number' ? { rev: d.rev } : {}) }); return true;

@@ -58,7 +58,7 @@ export function calTouchJoin(m: CalTouchMember): () => void {
 }
 
 /** ?touchIdle=<ms> (tests) shortens the idle time. */
-function idleMs(): number {
+export function touchIdleMs(): number {
   const v = Number(ctx.params.get('touchIdle'));
   if (Number.isFinite(v) && v >= 200) return v;
   // "Volver solo tras" (screen.touchBack, minutes; absent: 2)
@@ -75,7 +75,7 @@ function active(): boolean {
 
 function arm(): void {
   if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = active() ? setTimeout(() => calTouchReset(), idleMs()) : null;
+  idleTimer = active() ? setTimeout(() => calTouchReset(), touchIdleMs()) : null;
 }
 
 /** A sheet opened or closed, a grid moved: the carousel holds or goes on, the idle time starts again. */

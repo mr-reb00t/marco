@@ -74,6 +74,8 @@ export function defaultScreenProfile({ id = 's_main', slug = 'living-room', name
       // (`view`, `weeks` when it is 'weeks') shown at `dim`; 'black' turns the screen black and, with `wake`, shows a
       // doorbell ring or an announcement at `dim`. One brightness key serves the three, so nothing extra to keep.
       nightMode: { enabled: false, from: '23:00', to: '07:00', dim: 0.35, action: 'dim', view: 'clock', weeks: 2, wake: true },
+      // care (screen care: pixel shift, refresh sweep, black at night, dimmer fixed parts) is absent here: it is stored
+      // only when a part of it is on (core/careCore.js sanitizeCare, CARE_DEFAULTS for what the admin shows)
       // Modern style glass material (ignored by Classic). The defaults reproduce the original Modern look.
       glass: { appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true },
       // the pills under the date of the usual designs (next event, happening now, birthdays, check-in/out)

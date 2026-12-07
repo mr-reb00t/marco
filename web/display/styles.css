@@ -1121,6 +1121,59 @@ html.night-black #status, html.night-black #privacy-lock { visibility: hidden; }
 html.night-black #alerts, html.night-black #doorbell { filter: brightness(var(--night-wake, 0.35)); }
 html.night-black.night-nowake #alerts, html.night-black.night-nowake #doorbell { visibility: hidden !important; }
 
+/* Screen care (screen.care, web/display/care.ts). Pixel shift: #app moves a few px with `translate` (it adds to any
+   transform), gliding so it never looks like a jump; calm screens jump. */
+html.care-shift #app { transition: opacity 1.4s var(--ease), translate 1.6s ease-in-out; }
+html.care-shift-calm #app { transition: opacity 1.4s var(--ease); }
+/* Refresh sweep: solid colours that fade into each other (one every 2 s, the fade 1 s: far below 3 changes a second),
+   under #night so a dimmed screen stays dim, under the alerts and the doorbell. A tap ends it on a touch screen. */
+#care-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease, background-color 1s linear;
+}
+#care-sweep.show { opacity: 1; }
+#care-sweep.is-touch.show { pointer-events: auto; }
+#care-sweep .cs-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 5vh;
+  font-family: var(--font-ui);
+  font-size: calc(1.6rem * var(--fs, 1));
+  font-weight: 500;
+  color: rgb(128 128 128 / 0.9);
+}
+/* Black at night: above the night layer, the status dot and the lock; below announcements and the doorbell. Once it
+   is fully black (care-black), what is under it is not drawn at all. */
+#care-black {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2s ease;
+}
+#care-black.show { opacity: 1; pointer-events: auto; cursor: none; }
+.lite #care-black { transition: none; }
+html.care-black :is(#app, #gl, #decor, .html-overlay, #car-dots, #car-hold, #car-press, #night, #status, #privacy-lock) { visibility: hidden; }
+html.care-black #app * { animation-play-state: paused !important; }
+/* Dim fixed parts: the big clocks, the calendar's lines and the light edge of the glass cards, a little lower */
+html.care-dim .clock { opacity: 0.85; }
+html.care-dim :is(.cal-dow, .wk) { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+html.care-dim .cell:not(:first-child):not(.m1) { border-left-color: color-mix(in srgb, var(--line) 70%, transparent); }
+html.care-dim.style-modern :is(.side .side-bottom .weather, .cd-card, .sched-wrap .sched, .side .card, .agenda.compact .ag-list, .hl-pill, .bd-card, .pf-card, .pw, .cw)::before,
+html.care-dim #app.preset-canvas .cv-card.is-glass::before { opacity: 0.7; }
+
 /* touch on a carousel (#40, main.ts syncCarTouch): the swipe keeps vertical scroll and pinch to the browser and the
    sideways stroke to the page, on every layout; the hold must not select text or open the long-press callout.
    The dots, the pause badge and the press ring sit outside #app (the switch animation does not copy them) and

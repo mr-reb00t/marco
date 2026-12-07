@@ -11,6 +11,7 @@ import { ringPayloadFor } from './doorbell.js';
 import { bareScreenRequest, deviceName, isLoopbackClient, requestScreen } from './displayAccess.js';
 import { carouselMembers, findTarget, isCarouselId, isTargetId, targetInfo, targetMembers } from './core/carousels.js';
 import { ipBucket } from './lib/net.js';
+import { CARE_SWEEP_MAX_SEC, CARE_SWEEP_MIN_SEC } from './core/careCore.js';
 
 export const MAX_DISPLAYS = 100;
 /** Registry rows one credential (or, without one, one address) may hold: its own oldest offline rows make room. */
@@ -613,8 +614,13 @@ export function runCommand(cmd) {
   const cfg = getConfig();
   if (!cmd || typeof cmd !== 'object') return { error: 'invalid body', status: 400 };
   const { action } = cmd;
-  if (!['reload', 'identify', 'night'].includes(action)) return { error: 'action must be reload, identify or night', status: 400 };
+  if (!['reload', 'identify', 'night', 'sweep'].includes(action)) return { error: 'action must be reload, identify, night or sweep', status: 400 };
   if (action === 'night' && !['on', 'off', 'auto'].includes(cmd.mode)) return { error: 'mode must be on, off or auto', status: 400 };
+  // screen care's "Try now": a refresh sweep for `seconds` (absent: each screen's own setting)
+  const sec = cmd.seconds;
+  if (action === 'sweep' && sec !== undefined && !(Number.isInteger(sec) && sec >= CARE_SWEEP_MIN_SEC && sec <= CARE_SWEEP_MAX_SEC)) {
+    return { error: `seconds must be a whole number from ${CARE_SWEEP_MIN_SEC} to ${CARE_SWEEP_MAX_SEC}`, status: 400 };
+  }
   const scr = resolveScreenList(cfg, cmd.screens, { carousels: true });
   if (scr.error) return { error: scr.error, unknown: scr.unknown, status: 400 };
   let clientIds = [];
@@ -627,6 +633,7 @@ export function runCommand(cmd) {
   let delivered = 0;
   if (action === 'reload') delivered = publish('reload', {}, target);
   else if (action === 'night') delivered = publish('night', { mode: cmd.mode }, target);
+  else if (action === 'sweep') delivered = publish('sweep', sec === undefined ? {} : { seconds: sec }, target);
   else {
     // identify: each client gets its own screen name + clientId (pollers get theirs when they read it).
     delivered = recordIdentify(target);
