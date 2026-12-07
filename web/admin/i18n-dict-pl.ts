@@ -12,6 +12,7 @@ import { PL_FEW_VCARD, PL_SINGULAR_VCARD, PL_VCARD } from './i18n-dict-vcard';
 import { PL_MEALIE } from './i18n-dict-mealie';
 import { PL_TOUCH } from './i18n-dict-touch';
 import { PL_VIDEO } from './i18n-dict-video';
+import { PL_CARE } from './i18n-dict-care';
 import { PL_CHORES } from './i18n-dict-chores';
 import { PL_GOALS } from './i18n-dict-goals';
 
@@ -26,6 +27,7 @@ export const PL: Record<string, string> = {
   ...PL_MEALIE,
   ...PL_TOUCH,
   ...PL_VIDEO,
+  ...PL_CARE,
   ...PL_CHORES,
   ...PL_GOALS,
   '(ninguno)': '(brak)',

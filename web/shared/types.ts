@@ -38,6 +38,24 @@ export interface NightMode {
   wake?: boolean;
 }
 
+/** Screen care (server/core/careCore.js): pixel shift strength, and when the refresh sweep runs. */
+export type CareShift = 'off' | 'soft' | 'normal' | 'strong';
+export type CareSweepMode = 'off' | 'daily' | 'every';
+/**
+ * "Cuidado de la pantalla": against image retention on screens that are on all day. Stored only when a part is on,
+ * and only the parts that are on (absent = all off; older servers: absent). Since 0.60.
+ */
+export interface ScreenCare {
+  /** the whole screen moves a few pixels every few minutes (at most 2, 4 or 8 at 1080p) */
+  shift?: Exclude<CareShift, 'off'>;
+  /** slow full-screen colours: daily at `at` or every `hours` from midnight (screen time zone), for `seconds` */
+  sweep?: { mode: Exclude<CareSweepMode, 'off'>; at: string; hours: 2 | 4 | 6 | 12; seconds: number };
+  /** the screen fully black from `from` to `to` (may cross midnight) */
+  blackout?: { on: true; from: string; to: string };
+  /** the big clocks, the calendar lines and the glass card edges a little dimmer */
+  dimStatic?: true;
+}
+
 /** Same lists as server/core/defaults.js NIGHT_ACTIONS / NIGHT_VIEWS. */
 export const NIGHT_ACTIONS = ['dim', 'bedside', 'black'] as const;
 export type NightAction = (typeof NIGHT_ACTIONS)[number];
@@ -78,6 +96,8 @@ export interface ScreenConfig {
   /** Built-in seasonal decorations (#24). Older servers: absent (= none). */
   decoration?: ScreenDecoration;
   nightMode: NightMode;
+  /** "Cuidado de la pantalla" (pixel shift, refresh sweep, black at night, dimmer fixed parts). Absent = all off. */
+  care?: ScreenCare;
   /** The pills under the date of the usual designs: next event, happening now, birthdays, check-in/out (default true).
    *  Not the Personalizado "highlights" card. Older servers: absent (= shown). */
   highlights?: boolean;
@@ -2604,6 +2624,8 @@ export type StreamEvent =
   | { type: 'announce-clear'; id: string | null }
   | ({ type: 'identify' } & IdentifyPayload)
   | { type: 'night'; mode: NightCommand }
+  /** screen care's "Try now": a refresh sweep of `seconds` right away */
+  | { type: 'sweep'; seconds?: number }
   | { type: 'privacy'; active: boolean; screenId?: string }
   | ({ type: 'doorbell' } & DoorbellRing)
   | { type: 'doorbell-end'; id: string }
@@ -3374,8 +3396,10 @@ export interface DisplaysResponse {
 }
 
 export interface DisplayCommandRequest {
-  action: 'reload' | 'identify' | 'night';
+  action: 'reload' | 'identify' | 'night' | 'sweep';
   mode?: NightCommand; // required for 'night'
+  /** 'sweep' (screen care's "Try now"): how long it lasts, 10..300 (absent: the screen's own setting, else 60) */
+  seconds?: number;
   clientIds?: string[];
   /** screen ids or slugs */
   screens?: string[];
@@ -3403,6 +3427,8 @@ export interface StreamHello {
 export type DisplayCommand =
   | { type: 'reload' }
   | { type: 'night'; mode: NightCommand }
+  /** screen care's "Try now": a refresh sweep of `seconds` right away */
+  | { type: 'sweep'; seconds?: number }
   | ({ type: 'identify' } & IdentifyPayload)
   | ({ type: 'announce' } & Announcement)
   | { type: 'announce-clear'; id: string | null }

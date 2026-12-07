@@ -29,6 +29,7 @@ import {
   PRICE_ZONE_IDS, PRICE_VIEWS, PRICE_UNITS, PRICE_RESOLUTIONS, PRICE_AXES, PRICE_SHAPES, MAX_VAT, MIN_SURCHARGE, MAX_SURCHARGE,
 } from './pricesCore.js';
 import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
+import { sanitizeCare } from './careCore.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -344,6 +345,9 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     const back = oneOf(ctx, `${p}.screen.touchBack`, sc.touchBack, TOUCH_BACK_DEFAULT, TOUCH_BACK_MIN);
     if (back !== TOUCH_BACK_DEFAULT) screen.touchBack = back;
   }
+  // "Cuidado de la pantalla" (core/careCore.js): only the parts that are on, and no key at all when none is
+  const care = sanitizeCare(sc.care, (path, m) => ctx.err(path, m), `${p}.screen.care`);
+  if (care) screen.care = care;
 
   const ly = obj(ctx, `${p}.layout`, x.layout);
   const layout = {

@@ -113,6 +113,9 @@ The stored config has **global** sections shared by every screen and a list of *
                   //   before); view clock | agenda | weeks and weeks 1..4 for bedside; wake (black: a ring or an
                   //   announcement still shows). dim is the brightness of the dimmed screen, of the bedside view, or of
                   //   what wakes a black one.
+                  // care (screen care, absent = all off, only the parts that are on are stored; core/careCore.js):
+                  //   { "shift": "soft"|"normal"|"strong", "sweep": { "mode": "daily"|"every", "at": "HH:MM",
+                  //   "hours": 2|4|6|12, "seconds": 10..300 }, "blackout": { "on": true, "from", "to" }, "dimStatic": true }
                   // glass (Modern only): { "appearance": "auto", "opacity": 0.5, "blur": 18, "tint": "dark", "edge": true }
                   //   appearance auto | clear | tinted, opacity 0..1 (see-through to solid), blur 0..40, tint dark | light | photo.
                   //   web/shared/glass.ts turns it (plus the current photo) into --g-* CSS variables on <html>.
@@ -368,6 +371,19 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   wakes a dimmed screen (Personalizado controls, *Ir a pantalla*) lifts any of them for a minute. The events window
   (`server/core/bootstrap.js` `eventsWindow`, `night`) includes the night view's days all day, so the switch needs no
   new request. Testing: `?night=1&nightAction=dim|bedside|black&nightView=clock|agenda|weeks&nightWeeks=1..4&nightWake=0|1`.
+- Screen care (`screen.care`, `web/display/care.ts`, pure parts in `server/core/careCore.js`): against image retention.
+  Pixel shift sets the CSS `translate` property of `#app` (so it adds to the carousel's switch animations instead of
+  fighting them), one point of a 5 x 5 grid walked there and back every 3 minutes (`shiftOffset`, from the clock, so
+  every screen agrees), at most 2 / 4 / 8 px at 1080p scaled to the shorter side; no box changes size. The refresh
+  sweep is `#care-sweep` (z-index 49, under `#night`): solid colours every 2 s with 1 s fades, at the minute of
+  `sweepDueAt` (daily `at`, or every `hours` from midnight, screen time zone) or on the `sweep` command; it does not
+  start, and ends, while an announcement, the doorbell, Identify, an access code or a black screen is on. Black at
+  night is `#care-black` (z-index 65: above the night layer, the status dot and the lock, below alerts and the
+  doorbell); once faded in, `html.care-black` hides `#app`, `#gl` and the decorations, WebGL drops to 2 fps and
+  videos pause (`videoPlayer.ts holdVideos`). On a touch screen a tap wakes it for `touchBack` (`calTouch.ts
+  touchIdleMs`). `html.care-dim` lowers `.clock`, the grid lines and the glass edges. The admin preview never shows
+  the black screen or a scheduled sweep. Testing: `?careShift=soft|normal|strong&careShiftMs=<ms>`,
+  `?careSweep=<seconds>` (a sweep at load), `?careBlack=1`, `?careDim=1`.
 - Announcements: animated cards (info / success / warning / urgent, ≤ 3 stacked), WebAudio chime (no audio files),
   remaining time corrected with the server clock. Scheduled messages show as a banner while their window is active.
 - Doorbell (`web/display/widgets/doorbell.ts`): the `doorbell` event puts the camera full screen (z-index above the
@@ -679,7 +695,8 @@ checks, shared with the display and Marco Cloud) and drawn by `web/display/widge
   spider that stays home and no snow, bites or confetti.
 
 Layers: `#decor` (z-index 40) and the `.html-overlay` frames (41) are children of `<body>`, above `#app` (1) and its corner
-widgets, under night dimming (50), the status dot and privacy lock (60), announcements (70), identify and access
+widgets, under the screen care sweep (49), night dimming (50), the status dot and privacy lock (60), screen care's black
+screen (65), announcements (70), identify and access
 codes (80, 85), the doorbell (90) and the missing-screen page (100). Neither is drawn in the admin's widget-only
 preview.
 

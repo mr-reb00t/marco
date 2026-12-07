@@ -339,3 +339,20 @@ test('ring buffer: TTLs per command, oldest entries dropped, an old cursor reset
   assert.equal(readSince(recent, client, screenOf, t0).commands.length, RING_SIZE);
   _resetPoll();
 });
+
+test('sweep (screen care "Try now"): reaches the screens named, with its seconds; bad seconds are refused', async () => {
+  await withServer(async ({ call, login, poll }) => {
+    const cookie = await login();
+    const k = await poll('kitchen', { client: 'kiosk-k1' });
+    const h = await poll('hall', { client: 'kiosk-h1' });
+    const cmd = (body) => call('POST', '/api/admin/displays/command', { cookie, body });
+    let r = await cmd({ action: 'sweep', screens: ['kitchen'], seconds: 30 });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.json.delivered, 1);
+    r = await cmd({ action: 'sweep', screens: ['hall'] });
+    assert.equal(r.status, 200, r.text);
+    for (const bad of [5, 301, 12.5, '30']) assert.equal((await cmd({ action: 'sweep', seconds: bad })).status, 400, String(bad));
+    assert.deepEqual((await poll('kitchen', { client: 'kiosk-k1', cursor: k.cursor })).commands, [{ type: 'sweep', seconds: 30 }]);
+    assert.deepEqual((await poll('hall', { client: 'kiosk-h1', cursor: h.cursor })).commands, [{ type: 'sweep' }]);
+  });
+});

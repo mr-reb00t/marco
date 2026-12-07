@@ -322,6 +322,7 @@ calendar's.
 | `announce-clear` | `{ id \| null }` | announcement removed early (`null` = all) |
 | `identify` | `{ name, slug, clientId, durationSec }` | show the screen name full-screen |
 | `night` | `{ mode: "on" \| "off" \| "auto" }` | night mode override |
+| `sweep` | `{}` or `{ seconds }` | screen care's *Try now*: a refresh sweep now, `seconds` long (absent: the screen's own setting, else 60). Not while an alert, the doorbell, *Identify* or a black screen is showing. Polling displays get it for 60 s |
 | `privacy` | `{ active, screenId }` | privacy mode of this screen turned on or off (admin, webhook, schedule, or a period that ended); the display refetches its config, events, countdowns and photos |
 | `doorbell` | `{ id, screenId, startedAt, updatedAt, expiresAt, sound, frames, refreshMs }` | someone rang (`screenId`: the ringing screen; a display on a carousel asks for its frames with `?screen=<screenId>`); replayed on connect while it lasts. The same `id` again with a later `expiresAt` extends it. `frames: false` = no camera, `refreshMs` = time between two frame requests (750) |
 | `doorbell-end` | `{ id }` | the ring was dismissed |
@@ -355,7 +356,7 @@ Answer `{ revision, screenId, targetKind, now, serverVersion, cursor, reset, com
 (on a carousel `screenId` is the carousel's id, so a switch between its screens never reloads the page):
 
 - `commands`: in order and already filtered to this display. Each one is `{ type, ...payload }` with the SSE event
-  names and payloads: `reload`, `night`, `identify` (filled in for this display), `announce`, `announce-clear`,
+  names and payloads: `reload`, `night`, `sweep`, `identify` (filled in for this display), `announce`, `announce-clear`,
   `photos`, `events`, `privacy`, `doorbell`, `doorbell-end`, `family` and `access-code`.
 - `reset: true` on the first poll, after a server restart, or for a cursor the server no longer knows. `commands` then
   only holds the announcements still active on this screen, like the replay on `/api/stream`, and old commands are
@@ -534,7 +535,7 @@ Rules for the mutating setup endpoints:
 | Method & path | Notes |
 |---|---|
 | `GET /api/admin/displays` | Connected and known displays (screen, IP, browser, resolution, dpr, WebGL, version, outdated, `access`: `key` \| `device` \| `session` \| `open`, `deviceId`, `deviceName`…) |
-| `POST /api/admin/displays/command` | `{ action: "reload"\|"identify"\|"night", mode?, clientIds?, screens? }` → `{ ok, delivered }` |
+| `POST /api/admin/displays/command` | `{ action: "reload"\|"identify"\|"night"\|"sweep", mode?, seconds?, clientIds?, screens? }` → `{ ok, delivered }` (`sweep`: a refresh sweep of screen care now, `seconds` 10..300, absent: the screen's own) |
 | `DELETE /api/admin/displays/:clientId` | Forget an offline display |
 | `POST /api/admin/refresh-displays` | `{ screens? }`, hard reload |
 | `POST /api/admin/announce` | `AnnounceRequest` (see webhooks) → `{ ok, announcement, delivered }` |

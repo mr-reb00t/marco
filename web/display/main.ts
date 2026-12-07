@@ -76,7 +76,8 @@ import { isKidsPreset, Kids, withToggle } from './widgets/kids';
 import { refreshMarquee } from './marquee';
 import { CustomWidgets } from './widgets/custom';
 import { VideoLayout } from './widgets/videoLayout';
-import { videoEnv } from './videoPlayer';
+import { holdVideos, videoEnv } from './videoPlayer';
+import { CareRunner } from './care';
 import { ScreenDecor } from './widgets/decor';
 import { Canvas, sidebarSide } from './widgets/canvas';
 import { HaFeed } from './haFeed';
@@ -275,6 +276,15 @@ custom.onSideChange = () => {
 };
 const statusDot = $('#status');
 const night = $('#night');
+// Screen care (care.ts): pixel shift, refresh sweep, black at night, dimmer fixed parts
+const care = new CareRunner(app, {
+  busy: () => announcements.count > 0 || doorbell.active || $('#identify').classList.contains('show') || $('#access-code').classList.contains('show'),
+  nightBlack: () => document.documentElement.classList.contains('night-black'),
+  lowPower: (on) => {
+    syncEngineFps();
+    holdVideos(on);
+  },
+});
 let customStyle: HTMLStyleElement | null = null;
 
 let nEvents: NEvent[] = [];
@@ -769,6 +779,7 @@ function applyConfig(raw: DisplayConfig): void {
   custom.render(cfg, preset);
   videoLayout.render(cfg, preset);
   renderDecor();
+  care.apply(cfg, current());
   revealApp(cfg);
 }
 
@@ -1174,10 +1185,17 @@ function updateNight(tick: Tick): void {
   root.classList.toggle('night-nowake', black && nm.wake === false);
   root.style.setProperty('--night-wake', String(Math.min(1, Math.max(0.05, dim))));
   // nothing to see on a black screen: the photo and the animated background barely move
-  if (engine) engine.fps = black ? 2 : on ? 15 : 30;
+  syncEngineFps();
   if (wxfx) wxfx.night = on;
   // the bedside palette follows the night (views.ts bedside-late), a commanded one too
   if (was !== on && app.classList.contains('preset-bedside')) renderView(tick);
+}
+
+/** WebGL's frame cap: barely moving on a black screen (night or screen care), slower at night. */
+function syncEngineFps(): void {
+  if (!engine) return;
+  const black = care.blackNow || document.documentElement.classList.contains('night-black');
+  engine.fps = black ? 2 : nightNow ? 15 : 30;
 }
 
 function setOnline(ok: boolean): void {
@@ -2484,6 +2502,7 @@ onTick((tick) => {
     renderCountdowns(tick);
     schedules.render(tick);
     updateNight(tick);
+    care.minute(tick);
     fitSide();
     carousel?.tick(); // night mode may have started or ended
     renderCarDots(); // the night hold hides the dots
@@ -2847,6 +2866,8 @@ const liveHandlers: StreamHandlers = {
     setNightCommand(d.mode);
     heartbeat.soon();
   },
+  // screen care's "Try now" (the admin's preview gets it too)
+  sweep: (d) => care.sweep(d.seconds),
   accessCode: (d) => accessCode.show(d),
   accessCodeClear: (id) => accessCode.clear(id),
   // privacy mode turned on or off: new config (lock, photo source), filtered events and countdowns

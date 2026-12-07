@@ -132,7 +132,7 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
     }
     case 'display.command': {
       const a = str(d.action);
-      const label = a === 'reload' ? t('recargar') : a === 'identify' ? t('identificar') : a === 'night' ? `${t('modo noche')} ${str(d.mode)}` : a;
+      const label = a === 'reload' ? t('recargar') : a === 'identify' ? t('identificar') : a === 'night' ? `${t('modo noche')} ${str(d.mode)}` : a === 'sweep' ? t('barrido de refresco') : a;
       return { icon: 'monitor', text: t('Orden a pantallas: {action}', { action: label }) + (d.delivered != null ? ` · ${nScreens(Number(d.delivered))}` : '') };
     }
     case 'display.doorbell': {

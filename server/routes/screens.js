@@ -54,7 +54,7 @@ export function screensAdminRouter() {
     logActivity('display.command', {
       req,
       data: {
-        action: b.action, ...(b.mode ? { mode: b.mode } : {}),
+        action: b.action, ...(b.action === 'night' && b.mode ? { mode: b.mode } : {}),
         ...(out.target.screenIds.length ? { screens: out.target.screenIds } : {}),
         ...(out.target.clientIds.length ? { clientIds: out.target.clientIds } : {}),
         delivered: out.delivered,
