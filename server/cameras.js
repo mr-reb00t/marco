@@ -17,7 +17,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { MultipartReader, livePart } from './haCamera.js';
-import { CAMERA_FRAME_MAX, cameraCredentials, cameraOrigin, cameraUrlError, findCamera, go2rtcFrameUrl, pruneCameraSecrets } from './core/cameraCore.js';
+import { CAMERA_FRAME_MAX, cameraCredentials, cameraFetchUrl, cameraOrigin, cameraUrlError, findCamera, go2rtcFrameUrl, pruneCameraSecrets } from './core/cameraCore.js';
 import { imageInfo, sniffImage } from './core/imageInfo.js';
 
 /** A camera must answer within this. */
@@ -108,7 +108,8 @@ function authHeader(state, creds, url) {
  */
 async function camFetch(url, { creds, key, accept, signal }) {
   const origin = cameraOrigin(url);
-  let cur = url;
+  // a camera that signs in by query gets its stored user and password there (never written in the config)
+  let cur = cameraFetchUrl(url, creds);
   let retried = false;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const state = key ? authState.get(key) : null;

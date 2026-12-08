@@ -6,9 +6,11 @@
 // - 'snapshot': `url` is a JPEG or PNG the server fetches, again every `refreshSec` seconds while a screen shows it.
 // - 'mjpeg': `url` is an MJPEG stream (multipart/x-mixed-replace) the server reads once for every screen.
 // - 'go2rtc': `url` is a go2rtc server and `stream` the name of one of its streams. The screens play it straight from
-//   go2rtc (MSE or WebRTC), with go2rtc's /api/frame.jpeg through the server as the still picture.
+//   go2rtc (MSE or WebRTC), with go2rtc's /api/frame.jpeg through the server as the still picture. A screen learns the
+//   go2rtc address only from GET /api/display/camera/:item/go2rtc, which applies the same rules as the pictures.
 // The user name and password live in the secrets (secrets.cameras[id]) with the origin they were saved for, so they
-// are only ever sent to that address. Displays never get the address of a snapshot or MJPEG camera.
+// are only ever sent to that address. The config never holds a password in a URL's query either: such a field stays
+// empty in the URL and cameraFetchUrl fills it in when the server fetches. Displays never get a camera address.
 
 export const CAMERA_TYPES = Object.freeze(['snapshot', 'mjpeg', 'go2rtc']);
 /** Types a server without LAN access (Marco Cloud) can show. */
@@ -34,6 +36,10 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const URL_BAD = /[\s"'<>\\^`{|}\u0000-\u001f\u007f]/;
 const METADATA_NAMES = new Set(['metadata', 'metadata.google.internal', 'instance-data']);
 const LOCAL_SUFFIXES = ['.localhost', '.local', '.lan', '.home', '.internal', '.intranet', '.corp', '.home.arpa', '.localdomain', '.private'];
+
+/** Query fields that carry a camera's password (Reolink password, Foscam pwd and the like) or its user name. */
+const QUERY_PASS = new Set(['password', 'passwd', 'pass', 'pwd', 'pw', 'loginpas', 'token', 'access_token', 'api_key', 'apikey', 'secret']);
+const QUERY_USER = new Set(['user', 'username', 'usr', 'login', 'loginuse']);
 
 /** The four numbers of an IPv4 address written as a.b.c.d, or null. */
 function ipv4(h) {
@@ -104,6 +110,9 @@ export function cameraUrlError(url, { lan = true } = {}) {
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'invalid URL';
   if (!u.hostname) return 'invalid URL';
   if (m[1].includes('@') || u.username || u.password) return 'credentials not allowed in URL';
+  // a password in the query (?user=admin&password=...) would sit in the config and its backups: the address keeps
+  // the name of the field, empty, and the password goes in its own field (cameraFetchUrl fills it in)
+  for (const [k, v] of u.searchParams) if (v && QUERY_PASS.has(k.toLowerCase())) return 'password not allowed in URL';
   if (metadataHost(u.hostname)) return 'address not allowed';
   if (!lan) {
     if (u.protocol !== 'https:') return 'https required';
@@ -120,6 +129,30 @@ export function cameraOrigin(url) {
   } catch {
     return '';
   }
+}
+
+/**
+ * The address the server fetches: `url` with its empty user and password query fields (?user=&password=, cameras
+ * that sign in by query, like Reolink) filled with the stored `creds`. Anything else is left as it is.
+ */
+export function cameraFetchUrl(url, creds) {
+  if (!creds || !url.includes('?')) return url;
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  let changed = false;
+  for (const k of [...new Set(u.searchParams.keys())]) {
+    if (u.searchParams.get(k) !== '') continue;
+    const low = k.toLowerCase();
+    const v = QUERY_PASS.has(low) ? creds.password : QUERY_USER.has(low) ? creds.username : null;
+    if (v === null) continue;
+    u.searchParams.set(k, v);
+    changed = true;
+  }
+  return changed ? u.href : url;
 }
 
 /** A go2rtc server's address without the slash at the end (and without a path the admin pasted after it). */
@@ -204,14 +237,13 @@ export function cameraRefreshMs(cam) {
 
 /**
  * What a display learns of a camera (the Cámara card's `cam`): its name, type, how often to ask for a picture and
- * whether it moves. Never the address of a snapshot or MJPEG camera (the server fetches those). A go2rtc camera
- * gives its server and stream name: the screen plays it from go2rtc itself, on the home network.
+ * whether it moves. Never an address: a go2rtc card asks GET /api/display/camera/:item/go2rtc for its server and
+ * stream name right before it plays, and gets them only when the home network rule, the card's sensor and privacy
+ * allow it (routes/cameras.js).
  */
 export function displayCamera(cam) {
   if (!cam) return null;
-  const out = { name: cam.name, type: cam.type, everySec: cam.refreshSec, live: cameraHasLive(cam) };
-  if (cam.type === 'go2rtc') out.go2rtc = { url: go2rtcBase(cam.url), src: cam.stream };
-  return out;
+  return { name: cam.name, type: cam.type, everySec: cam.refreshSec, live: cameraHasLive(cam) };
 }
 
 /**

@@ -14,6 +14,8 @@ import { formatBytes } from '../util';
 import { CodeBlock } from './Api';
 import { DoorbellCard } from './HomeAssistant';
 import type { SectionProps } from './common';
+import { go2rtcBase } from '../../../server/core/cameraCore.js';
+import { go2rtcWsUrl } from '../../display/widgets/canvas/go2rtc';
 
 const MAX_CAMERAS = 12;
 const THUMB_MS = 15_000;
@@ -61,9 +63,40 @@ const URL_HINT: Record<CameraType, string> = {
 const URL_PLACEHOLDER: Record<CameraType, string> = { snapshot: 'http://192.168.1.20/snapshot.jpg', mjpeg: 'http://192.168.1.20/video.mjpg', go2rtc: 'http://192.168.1.10:1984' };
 
 const GO2RTC_EXAMPLE = `# go2rtc.yaml
+api:
+  origin: "*"
 streams:
   puerta: rtspx://192.168.1.1:7441/XXXXXXXXXXXXXXXX
   jardin: rtsp://usuario:contraseña@192.168.1.21:554/stream1`;
+
+const CAM_FIELDS = ['url', 'name', 'stream', 'type'];
+
+/**
+ * Whether this page can open go2rtc's WebSocket, as a screen does to play: false when go2rtc refuses other pages
+ * (no api origin "*"), it is http while this page is https, or it cannot be reached from here.
+ */
+function go2rtcReachable(url: string, src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(go2rtcWsUrl(go2rtcBase(url), src));
+    } catch {
+      return resolve(false);
+    }
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      ws.onopen = ws.onerror = ws.onclose = null;
+      try {
+        ws.close();
+      } catch { /* closed */ }
+      resolve(ok);
+    };
+    const timer = setTimeout(() => done(false), 5000);
+    ws.onopen = () => done(true);
+    ws.onerror = () => done(false);
+    ws.onclose = () => done(false);
+  });
+}
 
 const errorCode = (e: unknown): string => {
   const b = (e as ApiError)?.body as { error?: unknown } | undefined;
@@ -133,7 +166,7 @@ export function CamerasSection(props: SectionProps) {
               key={c.id}
               cam={c}
               index={i}
-              open={open === c.id}
+              open={open === c.id || CAM_FIELDS.some((f) => !!errors[`cameras[${i}].${f}`])}
               onToggle={() => setOpen(open === c.id ? null : c.id)}
               put={(p) => put(c.id, p)}
               remove={() => remove(c.id)}
@@ -162,6 +195,9 @@ export function CamerasSection(props: SectionProps) {
               {t('En UniFi Protect, activa RTSP en la cámara (Ajustes > Avanzado) y copia su dirección rtsps://. En go2rtc escríbela como rtspx:// y con el puerto 7441.')}
             </p>
             <CodeBlock lang="yaml" code={GO2RTC_EXAMPLE} />
+            <p class="muted small">
+              {t('La línea origin: "*" deja que las pantallas abran el vídeo de go2rtc desde la página de Marco. Sin ella solo se ven las fotos.')}
+            </p>
             <p class="muted small">
               {t('Con go2rtc, el usuario y la contraseña de la cámara van en la configuración de go2rtc. La pantalla abre go2rtc directamente: si las pantallas usan https, go2rtc también tiene que estar en https.')}
             </p>
@@ -210,7 +246,7 @@ function CameraRow({
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [savingCred, setSavingCred] = useState(false);
-  const [test, setTest] = useState<{ loading: boolean; res?: TestCameraResponse }>({ loading: false });
+  const [test, setTest] = useState<{ loading: boolean; res?: TestCameraResponse; live?: boolean }>({ loading: false });
   const [thumbOk, setThumbOk] = useState(true);
   useEffect(() => setThumbOk(true), [tick, saved]);
   const types: CameraType[] = lan ? ['go2rtc', 'snapshot', 'mjpeg'] : ['snapshot'];
@@ -220,7 +256,10 @@ function CameraRow({
     setTest({ loading: true });
     try {
       const body = { type: cam.type, url: cam.url.trim(), ...(cam.type === 'go2rtc' ? { stream: (cam.stream ?? '').trim() } : {}), id: cam.id, ...(user || pass ? { username: user, password: pass } : {}) };
-      setTest({ loading: false, res: await api.testCamera(body) });
+      const r = await api.testCamera(body);
+      // go2rtc: the picture came through the server; the screen plays from go2rtc itself, so try that from here too
+      const live = r.ok && cam.type === 'go2rtc' ? await go2rtcReachable(body.url, body.stream ?? '') : undefined;
+      setTest({ loading: false, res: r, live });
     } catch (e) {
       setTest({ loading: false, res: { ok: false, error: errorCode(e) || 'unreachable' } });
     }
@@ -294,7 +333,7 @@ function CameraRow({
           </Field>
           <Field
             label={t('Usuario y contraseña')}
-            hint={cam.type === 'go2rtc' ? t('Con go2rtc, el usuario y la contraseña de la cámara van en la configuración de go2rtc. Solo si tu go2rtc pide los suyos.') : t('Si la cámara los pide. Se guardan solo en el servidor, solo se envían a esta dirección y nunca llegan a las pantallas.')}
+            hint={cam.type === 'go2rtc' ? t('Con go2rtc, el usuario y la contraseña de la cámara van en la configuración de go2rtc. Si tu go2rtc pide los suyos, Marco ve las fotos pero las pantallas no pueden verlo en directo.') : t('Si la cámara los pide. Se guardan solo en el servidor, solo se envían a esta dirección y nunca llegan a las pantallas.')}
           >
             {cred?.set && (
               <p class="wx-key-saved small">
@@ -339,6 +378,11 @@ function CameraRow({
                   <Icon name="alert" size={15} /> {cameraErrorText(res.error)}
                 </span>
               ))}
+            {res?.ok && test.live === false && (
+              <span class="err-text">
+                <Icon name="alert" size={15} /> {t('Pero esta página no puede abrir el vídeo de go2rtc: añade api: origin: "*" en go2rtc.yaml, y usa https en go2rtc si Marco está en https.')}
+              </span>
+            )}
           </div>
         </div>
       )}

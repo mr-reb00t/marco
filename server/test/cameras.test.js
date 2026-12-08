@@ -13,7 +13,7 @@ import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { canvasDefaults, defaultCanvas, defaultItemStyle, projectCanvas, sanitizeCanvas } from '../core/canvasCore.js';
 import { validateConfig } from '../core/validate.js';
 import {
-  cameraCredentials, cameraUrlError, credentialsStatus, displayCamera, go2rtcBase, go2rtcFrameUrl, isPrivateHost, pruneCameraSecrets, sanitizeCameras,
+  cameraCredentials, cameraFetchUrl, cameraUrlError, credentialsStatus, displayCamera, go2rtcBase, go2rtcFrameUrl, isPrivateHost, pruneCameraSecrets, sanitizeCameras,
 } from '../core/cameraCore.js';
 import { sanitizeDoorbell } from '../core/doorbellCore.js';
 import { exportSecrets, sanitizeImportedSecrets, mergeImport, IMPORT_SECTIONS } from '../core/backupsCore.js';
@@ -93,13 +93,26 @@ test('sanitizeCameras: names, types, go2rtc streams, refresh 2..60, ids; Marco C
   assert.deepEqual(errs, ['cameras[0].type: not available on this server', 'cameras[1].url: private address']);
 });
 
-test('what a display learns: never the address of a snapshot or MJPEG camera; go2rtc gives its server and stream', () => {
+test('a password in the query is refused; empty user and password fields are filled in when the server fetches', () => {
+  assert.equal(cameraUrlError('http://192.168.1.20/cgi-bin/api.cgi?cmd=Snap&channel=0&user=admin&password=secret'), 'password not allowed in URL');
+  assert.equal(cameraUrlError('http://192.168.1.20/snapshot.cgi?usr=admin&PWD=x'), 'password not allowed in URL');
+  assert.equal(cameraUrlError('https://cams.example.com/a.jpg?token=abc', { lan: false }), 'password not allowed in URL');
+  assert.equal(cameraUrlError('http://192.168.1.20/cgi-bin/api.cgi?cmd=Snap&channel=0&user=admin&password='), null);
+  const u = 'http://192.168.1.20/cgi-bin/api.cgi?cmd=Snap&channel=0&user=&password=';
+  const creds = { username: 'admin', password: 'p&w d' };
+  assert.equal(cameraFetchUrl(u, null), u);
+  assert.equal(cameraFetchUrl(u, creds), 'http://192.168.1.20/cgi-bin/api.cgi?cmd=Snap&channel=0&user=admin&password=p%26w+d');
+  assert.equal(cameraFetchUrl('http://192.168.1.20/snap.jpg?x=1&channel=', creds), 'http://192.168.1.20/snap.jpg?x=1&channel=', 'other fields untouched');
+  assert.equal(cameraFetchUrl('http://192.168.1.20/snap.jpg', creds), 'http://192.168.1.20/snap.jpg');
+});
+
+test('what a display learns: never a camera address, not even go2rtc\'s', () => {
   const snap = { id: 'cam_a', name: 'Front', type: 'snapshot', url: 'http://192.168.1.20/snap.jpg?token=SECRET', refreshSec: 5 };
   assert.deepEqual(displayCamera(snap), { name: 'Front', type: 'snapshot', everySec: 5, live: false });
   const mj = { id: 'cam_b', name: 'Garden', type: 'mjpeg', url: 'http://192.168.1.21/mjpg', refreshSec: 3 };
   assert.deepEqual(displayCamera(mj), { name: 'Garden', type: 'mjpeg', everySec: 3, live: true });
   const g = { id: 'cam_c', name: 'Door', type: 'go2rtc', url: 'http://192.168.1.5:1984/stream.html', stream: 'door', refreshSec: 5 };
-  assert.deepEqual(displayCamera(g).go2rtc, { url: 'http://192.168.1.5:1984', src: 'door' });
+  assert.deepEqual(displayCamera(g), { name: 'Door', type: 'go2rtc', everySec: 5, live: true });
   assert.equal(go2rtcBase('http://h:1984/api/streams'), 'http://h:1984');
   assert.equal(go2rtcFrameUrl(g), 'http://192.168.1.5:1984/api/frame.jpeg?src=door');
 });
@@ -348,7 +361,7 @@ test('snapshot: the card of that screen only, one fetch for every screen, refres
     assert.deepEqual(card.props.cam, { name: 'Front', type: 'snapshot', everySec: 2, live: false });
     for (const a of ['/snap.jpg', '/mjpeg', '/basic.jpg']) assert.equal(JSON.stringify(cfg).includes(a), false, 'no snapshot or MJPEG address in the display config');
     const go = cfg.canvas.items.find((i) => i.id === 'cv_door0000');
-    assert.deepEqual(go.props.cam.go2rtc, { url: cam.url, src: 'door' }, 'go2rtc: its own server, played from the screen');
+    assert.equal(go.props.cam.go2rtc, undefined, 'go2rtc: asked right before playing, never in the config');
 
     const [a, b, c] = await Promise.all([display('/api/display/camera/cv_front000'), display('/api/display/camera/cv_front000'), display('/api/display/camera/cv_hall0001', 'hall')]);
     for (const r of [a, b, c]) {
@@ -519,6 +532,98 @@ test('doorbell: a Marco camera on the ring, its pictures only while ringing', as
     assert.deepEqual(f.buf, FAKE_JPEG);
     assert.equal((await display('/api/display/doorbell/frame')).status, 404, 'the screen that does not ring');
   }, { mutate: (c) => { c.homeassistant.doorbell.camera = 'cam_front'; } });
+});
+
+// the go2rtc address is asked right before playing, under the rules of the pictures (#57 review)
+const goLive = (c) => {
+  // one live camera per screen: the door instead of the garden
+  c.screens[0].canvas.items.find((x) => x.id === 'cv_garden00').props.mode = 'snapshot';
+  c.screens[0].canvas.items.find((x) => x.id === 'cv_door0000').props.mode = 'live';
+  const hall = c.screens.find((x) => x.slug === 'hall');
+  hall.canvas.items.push(item('cv_hall0003', M(0, 8, 'l'), { camera: 'cam_door', mode: 'live', showWhen: 'binary_sensor.motion' }));
+};
+
+test('go2rtc: the address is never in the display config, only from its route, and only when the card may show it', async () => {
+  await withApp(async ({ call, display, login, cam }) => {
+    const port = new URL(cam.url).port;
+    const cfg = await display('/api/display/config');
+    assert.equal(cfg.status, 200);
+    const door = cfg.json.canvas.items.find((i) => i.id === 'cv_door0000');
+    assert.deepEqual(door.props.cam, { name: 'Door', type: 'go2rtc', everySec: 5, live: true });
+    assert.equal(cfg.text.includes(`:${port}`), false, 'no go2rtc address in the config');
+    const ok = await display('/api/display/camera/cv_door0000/go2rtc');
+    assert.equal(ok.status, 200, ok.text);
+    assert.deepEqual(ok.json, { url: cam.url, src: 'door' });
+    assert.match(ok.headers.get('cache-control'), /no-store/);
+    // from outside the home network (any forwarding header with the rule on): no address
+    const out = await display('/api/display/camera/cv_door0000/go2rtc', 'main', { 'x-forwarded-for': '203.0.113.9' });
+    assert.equal(out.status, 403);
+    assert.deepEqual(out.json, { error: 'lan_only' });
+    // a card that is not live, a camera that is not go2rtc, a card of another screen
+    assert.equal((await display('/api/display/camera/cv_front000/go2rtc')).json.error, 'not_live');
+    assert.equal((await display('/api/display/camera/cv_basic000/go2rtc')).json.error, 'not_live');
+    assert.equal((await display('/api/display/camera/cv_hall0003/go2rtc')).status, 404, 'not this screen');
+    // its showWhen sensor is not on (Home Assistant off: never)
+    const gated = await display('/api/display/camera/cv_hall0003/go2rtc', 'hall');
+    assert.equal(gated.status, 404);
+    assert.equal(gated.json.error, 'hidden');
+    // the admin's preview never plays
+    const cookie = await login();
+    assert.equal((await call('GET', `/api/display/camera/cv_door0000/go2rtc?screen=${store.getConfig().screens[0].slug}`, { headers: { cookie } })).status, 403);
+    // a go2rtc with its own sign-in: a screen cannot send it, stills only
+    const cr = await call('PUT', '/api/admin/cameras/cam_door/credentials', { body: { username: CAM_USER, password: CAM_PASS }, headers: { cookie } });
+    assert.equal(cr.status, 200, cr.text);
+    const auth = await display('/api/display/camera/cv_door0000/go2rtc');
+    assert.equal(auth.status, 409);
+    assert.equal(auth.json.error, 'go2rtc_auth');
+    await call('PUT', '/api/admin/cameras/cam_door/credentials', { body: { username: '', password: '' }, headers: { cookie } });
+    // a private screen: no address
+    const p = await call('POST', '/api/admin/privacy', { body: { mode: 'on', screens: [store.getConfig().screens[0].id] }, headers: { cookie } });
+    assert.equal(p.status, 200, p.text);
+    assert.equal((await display('/api/display/camera/cv_door0000/go2rtc')).status, 403);
+  }, { mutate: goLive });
+});
+
+test('a camera that signs in by query gets the stored user and password there, never in the config', async () => {
+  await withApp(async ({ call, display, login, cam }) => {
+    assert.equal((await display('/api/display/camera/cv_query000', 'odd2')).status, 502, 'no credentials yet');
+    const cookie = await login();
+    const r = await call('PUT', '/api/admin/cameras/cam_query/credentials', { body: { username: CAM_USER, password: CAM_PASS }, headers: { cookie } });
+    assert.equal(r.status, 200, r.text);
+    const f = await display('/api/display/camera/cv_query000', 'odd2');
+    assert.equal(f.status, 200, f.text);
+    assert.deepEqual(f.buf, FAKE_JPEG);
+    assert.equal(JSON.stringify(store.getConfig()).includes(CAM_PASS), false);
+    // the password typed into the address is refused on save
+    const cfg = (await call('GET', '/api/admin/config', { headers: { cookie } })).json;
+    cfg.cameras.find((x) => x.id === 'cam_query').url = `${cam.url}/query.jpg?user=${CAM_USER}&password=${CAM_PASS}`;
+    const sv = await call('PUT', '/api/admin/config', { body: cfg, headers: { cookie } });
+    assert.equal(sv.status, 400);
+    assert.match(sv.text, /cameras\[\d+\]\.url/);
+  }, {
+    mutate: (c, cam) => {
+      c.cameras.push({ id: 'cam_query', name: 'Query', type: 'snapshot', url: `${cam.url}/query.jpg?cmd=Snap&user=&password=`, refreshSec: 2 });
+      c.screens.find((x) => x.slug === 'odd2').canvas.items.push(item('cv_query000', M(0, 8, 'l'), { camera: 'cam_query' }));
+    },
+  });
+});
+
+test('a Cámara card inside a Rotativa shows stills only: no live picture is opened for it', async () => {
+  await withApp(async ({ display, live, cam }) => {
+    assert.equal((await display('/api/display/camera/cv_rotcam01', 'odd2')).status, 200, 'its pictures');
+    const a = await live('cv_rotcam01', 'odd2');
+    assert.equal(a.status, 404);
+    assert.equal(a.json.error, 'not_live');
+    assert.equal(cameraLiveStats().clients, 0);
+    void cam;
+  }, {
+    mutate: (c) => {
+      c.screens.find((x) => x.slug === 'odd2').canvas.items.push({
+        id: 'cv_rot00001', kind: 'rotator', pos: M(12, 8, 'l'), style: defaultItemStyle(),
+        props: { everySec: 10, dots: true, cards: [{ id: 'cv_rotcam01', kind: 'ha.camera', props: { ...canvasDefaults('ha.camera'), camera: 'cam_garden', mode: 'live' } }] },
+      });
+    },
+  });
 });
 
 test('FAKE_PNG is a PNG', () => {

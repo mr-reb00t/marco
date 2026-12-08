@@ -12,7 +12,9 @@ All notable changes to this project are documented here. The format is based on
   An optional user name and password stay on the server and go only to that camera. *Test* checks the address. The
   *Camera* card of Custom screens and the doorbell can use these cameras, also with Home Assistant off. Pictures are
   only fetched while a screen shows them, never on a private screen, and by default only for screens on the home
-  network. Marco Cloud takes *Photo* cameras on public `https` addresses.
+  network, live go2rtc video included. Marco Cloud takes *Photo* cameras on public `https` addresses. go2rtc needs
+  `api: origin: "*"` for screens to play its video; *Test* says when your browser cannot open it. Cameras that take
+  the password in the address (Reolink) keep it in the password field instead.
 
 ## [0.60.0] - 2026-12-08
 

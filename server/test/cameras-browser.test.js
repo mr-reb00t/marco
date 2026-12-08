@@ -117,6 +117,14 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       background: 'ambient',
       items: [{ id: 'cv_cam00001', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera'), camera: 'cam_front', label: true } }],
     };
+    // a second screen with a go2rtc card set to live: nothing listens on that go2rtc, so it stays on stills
+    const g = structuredClone(s);
+    Object.assign(g, { id: 's_live', slug: 'live', name: 'Live' });
+    g.canvas = {
+      ...defaultCanvas(),
+      items: [{ id: 'cv_cam00002', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera'), camera: 'cam_garden', mode: 'live' } }],
+    };
+    c.screens.push(g);
     const v = validateConfig(c);
     assert.deepEqual(v.errors ?? [], []);
     assert.equal(v.value.screens[0].canvas.items[0].props.camera, 'cam_front');
@@ -175,6 +183,53 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await shot(p, 'display-camera-card');
       const errs = p.errors().map((e) => JSON.stringify(e.params).slice(0, 300)).filter((e) => !/\[vite\]|Vite server/.test(e));
       assert.deepEqual(errs, []);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('a live go2rtc card asks the server where go2rtc is right before playing; the config never says', async () => {
+    const key = listDisplayLinks().find((l) => l.slug === 'live').key;
+    const p = await browser.page(`${web.url}/d/${key}?lang=es`, { width: 1280, height: 720 });
+    try {
+      await until(p, `performance.getEntriesByType('resource').some((e) => /\\/api\\/display\\/camera\\/cv_cam00002\\/go2rtc/.test(e.name))`);
+      const cfgText = await p.eval(`fetch('/api/display/config', { headers: { 'x-marco-key': ${JSON.stringify(key)} } }).then((r) => r.text()).catch(() => '')`);
+      assert.ok(cfgText.includes('cv_cam00002'), 'the config of that screen');
+      assert.ok(!cfgText.includes(':1984'), 'no go2rtc address in the display config');
+      const where = await p.eval(`fetch('/api/display/camera/cv_cam00002/go2rtc', { headers: { 'x-marco-key': ${JSON.stringify(key)} } }).then((r) => r.json())`);
+      assert.deepEqual(where, { url: 'http://127.0.0.1:1984', src: 'garden' });
+      // go2rtc cannot be reached: the card is not left on a live badge
+      await wait(1500);
+      assert.equal(await p.eval(`!!document.querySelector('.cv-item[data-kind="ha.camera"].is-live, .cv-item[data-kind="ha.camera"] .is-live')`), false);
+      await shot(p, 'display-camera-go2rtc-fallback');
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('the admin Cámaras page: a new camera without its address is marked before saving', async () => {
+    const p = await browser.page(`${web.url}/admin/`, { width: 1280, height: 1000 });
+    try {
+      await p.eval(`(async () => {
+        localStorage.setItem('calendar-admin.lang', 'es');
+        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        location.hash = '#/cameras';
+        location.reload();
+      })()`).catch(() => {});
+      await until(p, `document.querySelectorAll('.cam-row').length === 2`);
+      await p.eval(`[...document.querySelectorAll('button')].find((b) => /Añadir cámara/.test(b.textContent)).click()`);
+      await until(p, `document.querySelectorAll('.cam-row').length === 3 && !!document.querySelector('.cam-row.is-invalid')`);
+      const st = await p.eval(`(() => {
+        const row = document.querySelector('.cam-row.is-invalid');
+        return { open: row.classList.contains('is-open'), errors: [...row.querySelectorAll('.field__error')].map((e) => e.textContent.trim()), text: document.body.innerText };
+      })()`);
+      assert.equal(st.open, true, 'the row with the error is open');
+      assert.ok(st.errors.some((e) => /Obligatorio/.test(e)), JSON.stringify(st.errors));
+      assert.ok(st.errors.some((e) => /stream de go2rtc/.test(e)), JSON.stringify(st.errors));
+      // the go2rtc example says how to let screens play it
+      assert.match(st.text, /origin: "\*"/);
+      await p.eval(`document.querySelector('.cam-row.is-invalid').scrollIntoView()`);
+      await shot(p, 'admin-camera-new-invalid');
     } finally {
       await p.close();
     }

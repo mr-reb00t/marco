@@ -417,10 +417,11 @@ function CommuteRoutesField({ item, put }: { item: CanvasItem; put: (k: string, 
  * The Cámara card's camera (#57): a Home Assistant camera (the entity picker below) or one of Marco's own cameras
  * (the Cámaras page). With only one kind there is no choice to make, only the list.
  */
-function CameraSourceField({ item, env, put }: { item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void }) {
+function CameraSourceField({ item, env, put, src, setSrc }: {
+  item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void; src: 'ha' | 'marco'; setSrc: (v: 'ha' | 'marco') => void;
+}) {
   const cams = env.cameras ?? [];
   const p = item.props as Record<string, any>;
-  const [src, setSrc] = useState<'ha' | 'marco'>(p.camera || !env.ha ? 'marco' : 'ha');
   if (!cams.length) {
     if (env.ha) return null;
     return (
@@ -470,9 +471,14 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
   const specs: Spec[] = isLoneGroup(item) ? [{ type: 'rotatorCards' }] : FIELDS[item.kind] ?? [];
   const p = item.props as Record<string, any>;
   const domains: readonly string[] = (CANVAS_KINDS[item.kind] as { ha?: { domains: string[] } } | undefined)?.ha?.domains ?? [];
-  // a Cámara card can show one of Marco's own cameras (#57): then no entity, its own refresh, live only if it moves
-  const marcoCam = item.kind === 'ha.camera' ? (env.cameras ?? []).find((c) => c.id === p.camera) ?? null : null;
-  const camChoice = item.kind === 'ha.camera' && (!!marcoCam || (!env.ha && (env.cameras ?? []).length > 0));
+  // a Cámara card can show one of Marco's own cameras (#57): then no entity, its own refresh, live only if it moves.
+  // The source picked in "Origen" belongs to this card only (it goes back to what the card has on another card).
+  const cams = env.cameras ?? [];
+  const marcoCam = item.kind === 'ha.camera' ? cams.find((c) => c.id === p.camera) ?? null : null;
+  const [picked, setPicked] = useState<{ id: string; v: 'ha' | 'marco' } | null>(null);
+  const camSrc: 'ha' | 'marco' = !env.ha ? 'marco' : !cams.length ? 'ha' : picked?.id === item.id ? picked.v : p.camera ? 'marco' : 'ha';
+  const camChoice = item.kind === 'ha.camera' && (!!marcoCam || (!env.ha && cams.length > 0));
+  const marcoSrc = item.kind === 'ha.camera' && camSrc === 'marco' && (!!marcoCam || cams.length > 0);
   // a Home Assistant card while Home Assistant is off: one note with the way there, and no entity pickers
   const haOff = item.kind.startsWith('ha.') && !env.ha && !camChoice;
   const HA_ONLY = ['entity', 'rows', 'series', 'buttons', 'features'];
@@ -481,8 +487,21 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
       {haOff && <HaOffNote env={env} />}
       {specs.map((s) => {
         if (haOff && HA_ONLY.includes(s.type)) return null;
-        if (s.type === 'cameraSource') return <CameraSourceField item={item} env={env} put={put} />;
-        if (camChoice && s.type === 'entity' && (marcoCam || !env.ha)) return null;
+        if (s.type === 'cameraSource') return <CameraSourceField item={item} env={env} put={put} src={camSrc} setSrc={(v) => setPicked({ id: item.id, v })} />;
+        // a Marco camera: no Home Assistant camera to pick. "Mostrar solo cuando" stays: it reads a Home Assistant
+        // sensor, so with Home Assistant off a value set before is shown with a way to clear it
+        if (marcoSrc && s.type === 'entity' && s.k === 'entity') return null;
+        if (item.kind === 'ha.camera' && s.type === 'entity' && s.k === 'showWhen' && !env.ha) {
+          if (!p.showWhen) return null;
+          return (
+            <p class="muted small bld-note">
+              {t('"Mostrar solo cuando" necesita Home Assistant: con Home Assistant apagado la tarjeta no se ve.')}{' '}
+              <button type="button" class="link-btn" onClick={() => put('showWhen', null)}>
+                {t('Quitar la condición')}
+              </button>
+            </p>
+          );
+        }
         if (marcoCam && 'k' in s && (s.k === 'everySec' || (s.k === 'mode' && marcoCam.type === 'snapshot'))) return null;
         if (s.type === 'html') return <HtmlEditor item={item} haOn={env.ha} states={env.haStates ?? {}} values={env.values ?? []} put={put} />;
         if (s.type === 'valueKey')

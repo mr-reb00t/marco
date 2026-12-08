@@ -981,8 +981,8 @@ Marco's own cameras (#57), for a home without Home Assistant. The routes and fie
 - **Pure core** (`server/core/cameraCore.js`, shared with Marco Cloud): `sanitizeCameras` (the list in
   `config.cameras`), `cameraUrlError(url, { lan })` (http/https, no `user:password@`, never a metadata address; with
   `lan: false`, public `https` only, decided from the address text alone), `displayCamera` (what a screen learns:
-  name, type, refresh, whether it can play live and, for go2rtc, its server and stream; never a snapshot or MJPEG
-  address), the credentials helpers (`secrets.cameras[id] = { username, password, origin }`, used only while the
+  name, type, refresh and whether it can play live; never an address), `cameraFetchUrl` (fills the empty
+  `?user=&password=` fields of a camera that signs in by query with the saved credentials, at fetch time), the credentials helpers (`secrets.cameras[id] = { username, password, origin }`, used only while the
   camera's address has that origin) and `pruneCameraSecrets`. `validateConfig` takes `{ cameras, camerasLan,
   haCameras }` so Marco Cloud can accept Marco cameras on the Cámara card without Home Assistant ones.
 - **Card and doorbell**: the Cámara card (`ha.camera`) has `props.camera` (a Marco id) or `props.entity`.
@@ -994,7 +994,8 @@ Marco's own cameras (#57), for a home without Home Assistant. The routes and fie
   doorbell cost one request. An MJPEG camera that is being watched live gives its stills from the live stream.
   MJPEG live is one hub per camera (the `MultipartReader` and parts code of `server/haCamera.js`), fanned out to the
   viewers and closed when the last one leaves; at most 4 hubs and 8 viewers. A viewer that cannot keep up skips
-  pictures. go2rtc stills come from `<url>/api/frame.jpeg?src=<stream>`; go2rtc live never touches the server.
+  pictures. go2rtc stills come from `<url>/api/frame.jpeg?src=<stream>`; go2rtc video never touches the server, but
+  the display learns where it is only from `/api/display/camera/<card>/go2rtc`, which applies the same access rules.
 - **Limits on every fetch**: only saved addresses, 8 s, 4 MB, JPEG or PNG by their first bytes (`stillType`),
   redirects followed by hand and only to the same origin, credentials sent only after a `401` (Basic, or Digest with
   MD5 or SHA-256 and `qop=auth`). A change of address (`cameraChanged`, `onCamerasConfig` on every save) drops the
@@ -1003,9 +1004,13 @@ Marco's own cameras (#57), for a home without Home Assistant. The routes and fie
   `/api/display/camera/<card>` instead of the Home Assistant route and never shows the "Home Assistant is off" note.
   Live: MJPEG through `/api/display/camera/<card>/live`, decoded the same way as Home Assistant's; go2rtc through
   `web/display/widgets/canvas/go2rtc.ts` (MSE over go2rtc's WebSocket, else WebRTC with a POSTed offer), drawn over
-  the still picture, which shows again if the video stops. Not in the preview, lite mode or low power.
+  the still picture, which shows again if the video stops. go2rtc.ts watches the video once it plays (no progress
+  for 6 s, a decode error or the end: stopped) and camera.ts stops it after 10 minutes and asks the server again.
+  Not in the preview, lite mode or low power.
 - **Access**: a display names a card of its own screen, never a camera. Privacy, hidden cards, `showWhen` and
-  `homeassistant.cameraLanOnly` apply as for Home Assistant cameras; a live connection checks them again every 5 s.
+  `homeassistant.cameraLanOnly` apply as for Home Assistant cameras; a live MJPEG connection checks them again every
+  5 s (cards inside a Rotativa too). go2rtc plays outside the server: the address route checks them before each play,
+  the display stops when its own state says so, and every play ends after 10 minutes.
 - **Admin**: `web/admin/sections/Cameras.tsx` (list, edit, Test, user name and password, the go2rtc help, the
   doorbell card when Home Assistant is off); the builder offers Marco cameras on the Cámara card
   (`CameraSourceField` in `builder/fields.tsx`) and previews them through `/api/admin/cameras/:id/frame`.

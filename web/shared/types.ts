@@ -1036,8 +1036,6 @@ export interface DisplayCameraInfo {
   type: CameraType;
   everySec: number;
   live: boolean;
-  /** go2rtc: its server and stream, played straight from the screen */
-  go2rtc?: { url: string; src: string };
 }
 
 export interface DoorbellSettings {

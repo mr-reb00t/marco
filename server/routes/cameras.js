@@ -8,6 +8,7 @@
 //     GET /display/camera/:item       → one picture of the Marco camera of a Cámara card of the requesting screen
 //     GET /display/camera/:item/live  → its live picture, for an MJPEG camera (multipart/x-mixed-replace, Marco's own
 //                                      boundary)
+//     GET /display/camera/:item/go2rtc → { url, src } where a go2rtc camera of a live card plays, under the same rules
 // Displays name a card, never a camera address; the server fetches only the addresses saved in config.cameras.
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
@@ -21,7 +22,8 @@ import { hiddenItems } from '../canvasConditions.js';
 import { LIVE_BOUNDARY } from '../haCamera.js';
 import { CANVAS_ID_RE, canvasCards } from '../core/canvasCore.js';
 import {
-  CAMERA_ID_RE, CAMERA_TYPES, GO2RTC_STREAM_RE, cameraCredentials, cameraOrigin, cameraUrlError, credentialsStatus, findCamera, sanitizeCameraCredentials,
+  CAMERA_ID_RE, CAMERA_TYPES, GO2RTC_STREAM_RE, cameraCredentials, cameraOrigin, cameraUrlError, credentialsStatus, findCamera, go2rtcBase,
+  sanitizeCameraCredentials,
 } from '../core/cameraCore.js';
 import { cameraChanged, cameraSig, cameraStill, cameraUnchanged, testCamera, watchCamera } from '../cameras.js';
 
@@ -162,7 +164,8 @@ function liveStillAllowed(screenId, itemId, camId, sig) {
   const cfg = getConfig();
   const screen = cfg.screens.find((x) => x.id === screenId);
   if (!screen || screen.layout?.preset !== 'canvas' || !cameraUnchanged(camId, sig)) return false;
-  const it = screen.canvas?.items?.find((x) => x.id === itemId && !x.hidden);
+  // a card inside a Rotativa too, as cameraItem finds it
+  const it = canvasCards(screen.canvas?.items).find((x) => x.id === itemId && !x.hidden);
   if (!it || it.kind !== 'ha.camera' || it.props?.mode !== 'live' || it.props?.camera !== camId) return false;
   if (gatedOff(it) || hiddenItems(cfg, screen).has(it.id)) return false;
   return !screenPrivacy(cfg, screen).active;
@@ -182,6 +185,21 @@ export function camerasDisplayRouter() {
       res.status(err.status === 404 ? 404 : 502).json({ error: err.code || 'camera_unavailable' });
     }
   }));
+
+  // where a go2rtc camera plays (its go2rtc server and stream name), asked by the display right before it opens the
+  // video: never in the display config, so the home network rule, the card's sensor, its schedule and privacy decide
+  // here as they do for the pictures. A go2rtc with its own sign-in cannot play on a screen (it sends no password).
+  r.get('/display/camera/:item/go2rtc', (req, res) => {
+    res.set('cache-control', 'private, no-store, max-age=0');
+    if (lanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
+    const hit = cameraItem(req, res);
+    if (!hit) return;
+    const { item, cam } = hit;
+    if (item.props?.mode !== 'live' || cam.type !== 'go2rtc') return res.status(404).json({ error: 'not_live' });
+    if (cameraCredentials(getSecrets(), cam)) return res.status(409).json({ error: 'go2rtc_auth' });
+    res.json({ url: go2rtcBase(cam.url), src: cam.stream });
+  });
 
   // the live picture of an MJPEG camera: one upstream per camera shared by every screen, at most 4 cameras and 8
   // viewers per server, never for the admin's preview, ended after 10 minutes (the display opens it again) or as soon

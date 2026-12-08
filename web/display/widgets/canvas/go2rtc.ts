@@ -9,6 +9,9 @@ const CODECS = ['avc1.640029', 'avc1.64002A', 'avc1.640033', 'hvc1.1.6.L153.B0',
 const KEEP_S = 10;
 /** Farther than this behind the live edge, the video jumps to it. */
 const MAX_LAG_S = 2;
+/** Once it plays, the video is checked this often; still frozen after STALL_CHECKS checks in a row, it has stopped. */
+const WATCH_MS = 2000;
+const STALL_CHECKS = 3;
 
 export interface Go2rtcPlayer {
   play(): Promise<void>;
@@ -29,6 +32,7 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
   let url = '';
   let stopped = false;
   let started = false;
+  let watch: ReturnType<typeof setInterval> | null = null;
   const end = () => {
     if (stopped) return;
     stop();
@@ -38,6 +42,10 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
   function stop() {
     if (stopped) return;
     stopped = true;
+    if (watch) clearInterval(watch);
+    watch = null;
+    video.removeEventListener('error', end);
+    video.removeEventListener('ended', end);
     try {
       ws?.close();
     } catch { /* closed */ }
@@ -56,6 +64,25 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
     url = '';
   }
 
+  /**
+   * After it starts: a camera that drops while go2rtc keeps the connection open, or a video that fails to decode,
+   * would leave a frozen picture. A video whose time does not move for a few seconds has ended.
+   */
+  function watchVideo() {
+    if (watch || stopped) return;
+    video.addEventListener('error', end);
+    video.addEventListener('ended', end);
+    let last = video.currentTime;
+    let still = 0;
+    watch = setInterval(() => {
+      if (stopped) return;
+      const now = video.currentTime;
+      still = now > last ? 0 : still + 1;
+      last = now;
+      if (still >= STALL_CHECKS) end();
+    }, WATCH_MS);
+  }
+
   /** Resolves once the video plays. */
   const playing = () =>
     new Promise<void>((resolve, reject) => {
@@ -63,6 +90,7 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
       video.addEventListener('playing', () => {
         clearTimeout(t);
         started = true;
+        watchVideo();
         resolve();
       }, { once: true });
       video.addEventListener('error', () => {

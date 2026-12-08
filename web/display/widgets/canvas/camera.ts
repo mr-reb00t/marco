@@ -15,7 +15,8 @@
 // - A Marco camera (#57, props.camera with props.cam from the server) needs no Home Assistant: its pictures come from
 //   /api/display/camera/<item>, every cam.everySec seconds; "Directo" is the server's MJPEG stream for an MJPEG
 //   camera, or go2rtc itself for a go2rtc camera (go2rtc.ts: MSE or WebRTC from this page, on the home network), with
-//   the still picture under it until the video plays and again if it stops.
+//   the still picture under it until the video plays and again if it stops. The go2rtc address comes from
+//   /api/display/camera/<item>/go2rtc right before it plays (the server says no from outside the home network).
 import type { DisplayCanvasItem, HaState } from '../../../shared/types';
 import { ctx } from '../../ctx';
 import { authHeaders, isPreview, withScreen } from '../../identity';
@@ -43,6 +44,10 @@ const LIVE_MIN_GAP_MS = 100;
 const LIVE_RETRY_MS = [15_000, 30_000, 60_000, 120_000, 300_000];
 /** The server ends a live picture after 10 minutes; one that lasted this long is opened again at once. */
 const LIVE_LONG_MS = 9 * 60_000;
+/** go2rtc plays without the server: stopped after this long and opened again, so the server's rules are asked again. */
+const GO2RTC_MAX_MS = 10 * 60_000;
+/** Server answers that mean live cannot work for this card as it is set up now: asked again only after a long wait. */
+const LIVE_NEVER = new Set(['not_live', 'go2rtc_auth']);
 
 const enc = new TextEncoder();
 const HEAD_END = enc.encode('\r\n\r\n');
@@ -110,6 +115,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   let liveAfter = 0;
   let liveLast = 0;
   let liveWatch: ReturnType<typeof setInterval> | null = null;
+  let liveMax: ReturnType<typeof setTimeout> | null = null;
   let decoding = false;
   let key = '';
   let video: HTMLVideoElement | null = null;
@@ -117,7 +123,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
 
   const props = () => env.item().props as Props;
   /** A Marco camera (#57): its name, type and how it plays; null for a Home Assistant camera. */
-  const marco = (): { name: string; type: string; everySec: number; live: boolean; go2rtc?: { url: string; src: string } } | null => {
+  const marco = (): { name: string; type: string; everySec: number; live: boolean } | null => {
     const p = props();
     return p.camera && p.cam && typeof p.cam === 'object' ? p.cam : null;
   };
@@ -205,6 +211,8 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     if (video) video.hidden = true;
     if (liveWatch) clearInterval(liveWatch);
     liveWatch = null;
+    if (liveMax) clearTimeout(liveMax);
+    liveMax = null;
   };
 
   const stopAll = () => {
@@ -299,15 +307,46 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
       liveFails = 0;
       misses = 0;
       paint();
+      // the server is not in the way: after a while the video stops and the server is asked again (privacy, the
+      // home network rule, the card's settings)
+      liveMax = setTimeout(() => {
+        if (liveCtl === c && !dead) liveDone(false);
+      }, GO2RTC_MAX_MS);
     } catch {
       if (liveCtl !== c || dead) return;
       liveDone(true);
     }
   };
 
-  const openLive = async (): Promise<void> => {
-    const g = marco()?.go2rtc;
+  /** go2rtc: asks the server where to play (it answers only when this card may show the camera now). */
+  const openGo2rtcLive = async (): Promise<void> => {
+    const c = new AbortController();
+    liveCtl = c;
+    let g: { url: string; src: string } | null = null;
+    let err = '';
+    try {
+      const r = await fetch(withScreen(`${base()}/go2rtc`), { headers: authHeaders(), cache: 'no-store', signal: c.signal });
+      const body = (await r.json().catch(() => null)) as { url?: unknown; src?: unknown; error?: unknown } | null;
+      if (r.ok && typeof body?.url === 'string' && /^https?:\/\//i.test(body.url) && typeof body.src === 'string') g = { url: body.url, src: body.src };
+      else err = String(body?.error ?? `HTTP ${r.status}`);
+    } catch {
+      err = 'unreachable';
+    }
+    if (liveCtl !== c || dead) return;
+    liveCtl = null;
     if (g) return openGo2rtc(g);
+    lanBlocked = err === 'lan_only';
+    if (lanBlocked || LIVE_NEVER.has(err)) {
+      // nothing changes until the settings do: stills, and the server is asked again much later
+      liveAfter = Date.now() + (lanBlocked ? LAN_RETRY_MS : LIVE_RETRY_MS[LIVE_RETRY_MS.length - 1]);
+      paint();
+      return schedule(0);
+    }
+    liveDone(true);
+  };
+
+  const openLive = async (): Promise<void> => {
+    if (marco()?.type === 'go2rtc') return openGo2rtcLive();
     const c = new AbortController();
     liveCtl = c;
     const opened = Date.now();

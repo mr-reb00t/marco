@@ -51,6 +51,13 @@ export async function fakeCamera() {
         res.writeHead(401, { 'www-authenticate': `Digest realm="${realm}", qop="auth", nonce="${nonce}", opaque="xyz"` });
         return res.end();
       }
+      case '/query.jpg':
+        // signs in by query, like Reolink's api.cgi?cmd=Snap&user=&password=
+        if (u.searchParams.get('user') !== CAM_USER || u.searchParams.get('password') !== CAM_PASS) {
+          res.writeHead(401);
+          return res.end();
+        }
+        return send(res, 'image/jpeg', FAKE_JPEG);
       case '/svg':
         return send(res, 'image/svg+xml', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'));
       case '/lies.jpg':

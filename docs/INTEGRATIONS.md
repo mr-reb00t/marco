@@ -228,6 +228,8 @@ RTSP for the camera (*Settings → Advanced*), copy its `rtsps://` address and a
 on port 7441:
 
 ```yaml
+api:
+  origin: "*"
 streams:
   door: rtspx://192.168.1.1:7441/XXXXXXXXXXXXXXXX
   garden: rtsp://user:password@192.168.1.21:554/stream1
@@ -236,6 +238,15 @@ streams:
 A user name and password, when the camera asks for them, are kept on the server, sent only to that camera's address
 and never to the screens. *Test* fetches one picture so you know the address works. Cameras never show on a private
 screen, and by default only on screens on your home network. If your screens use `https`, go2rtc needs `https` too.
+
+The screen opens go2rtc from Marco's page, which go2rtc refuses unless `go2rtc.yaml` has `api: origin: "*"` (as
+above). Without it the card shows still pictures only. *Test* also tries to open the go2rtc video from your browser
+and says so when it cannot. A go2rtc with its own user name and password (`api: username`) gives still pictures
+only, because a screen cannot send them.
+
+Cameras that take the password in the address (`?user=admin&password=...`, for example Reolink) keep those fields
+empty in the address (`?cmd=Snap&channel=0&user=&password=`) and the user name and password in their own fields.
+Marco fills them in when it fetches, so the password is never in the config or in backups without secrets.
 
 On Marco Cloud only *Photo* cameras on a public `https` address work; cameras at home need Marco installed at home.
 
