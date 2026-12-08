@@ -307,21 +307,22 @@ export function todoItems(tasks) {
 }
 
 /**
- * A cached task as the display sees it: { id, text, done, due?, important?, tick?, list? }. `id` is the opaque id the
+ * A cached task as the display sees it: { id, text, done, due?, dueTime?, important?, tick?, list? }. `id` is the opaque id the
  * server made for it (ms_...), `tick` that a touch screen may mark it done (the account granted Tasks.ReadWrite),
  * `list` the id of its todo.lists entry (tl_..., a Marco id: the to-do cards pick their lists by it, core/todoCore.js).
  */
 export function displayTodoItem(it, id, tick, list = '') {
   const out = { id, text: it.text, done: it.done === true };
   if (it.due) out.due = it.due;
+  if (it.due && typeof it.dueTime === 'string' && /^\d{2}:\d{2}$/.test(it.dueTime)) out.dueTime = it.dueTime;
   if (it.important) out.important = true;
   if (tick) out.tick = true;
   if (list) out.list = list;
   return out;
 }
 
-/** Ids of to-do items that come from a Microsoft To Do or Google Tasks list (displayTodoItem), not typed in the admin. */
-export const isListTask = (id) => typeof id === 'string' && /^(?:ms|gt)_/.test(id);
+/** Ids of to-do items that come from a Microsoft To Do, Google Tasks or Todoist list (displayTodoItem), not typed in the admin. */
+export const isListTask = (id) => typeof id === 'string' && /^(?:ms|gt|td)_/.test(id);
 
 /** The Microsoft To Do lists of a config that are on (todo.lists). */
 export const enabledTodoLists = (cfg) => (Array.isArray(cfg?.todo?.lists) ? cfg.todo.lists : []).filter((l) => l && l.enabled !== false && l.type === 'microsoft');

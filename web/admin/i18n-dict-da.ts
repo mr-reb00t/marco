@@ -22,6 +22,7 @@ import { DA_VIDEO } from './i18n-dict-video';
 import { DA_CARE } from './i18n-dict-care';
 import { DA_CHORES } from './i18n-dict-chores';
 import { DA_GOALS } from './i18n-dict-goals';
+import { DA_TODOIST } from './i18n-dict-todoist';
 
 /** Every admin row but the Familia ones. */
 export const DA: Record<string, string> = {
@@ -45,6 +46,7 @@ export const DA: Record<string, string> = {
   ...DA_CARE,
   ...DA_CHORES,
   ...DA_GOALS,
+  ...DA_TODOIST,
   '(ninguno)': '(ingen)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Du bruger den første adgangskode. Skift den: indtil da godtages den kun fra dit lokale netværk.',
   'Sesiones': 'Sessioner',

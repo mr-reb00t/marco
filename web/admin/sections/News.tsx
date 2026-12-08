@@ -9,6 +9,7 @@ import { ScopeBadge } from '../components/ui';
 import { atLimit, has, offersTasksOfGoogle } from '../caps';
 import { LimitNote } from '../components/LimitNote';
 import { TodoViewFields } from '../components/TodoViewFields';
+import { TodoistCard } from './TodoistCard';
 import { t } from '../i18n';
 import { isHttpUrl, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
@@ -140,7 +141,7 @@ export function NewsSection({ cfg, set, errors }: SectionProps) {
   );
 }
 
-/** Most Microsoft To Do and Google Tasks lists on the to-do list (server/core/validate.js MAX_TODO_LISTS). */
+/** Most Microsoft To Do, Google Tasks and Todoist lists on the to-do list (server/core/validate.js MAX_TODO_LISTS). */
 const MAX_TODO_LISTS = 10;
 
 type TaskAccount = { email: string; tasks?: boolean; tasksWrite?: boolean };
@@ -429,6 +430,7 @@ export function TodoSection(props: SectionProps) {
       </Card>
       {msTasks && <TaskListsCard {...props} provider={MICROSOFT_TASKS} touchHint={googleTasks ? undefined : TOUCH_MICROSOFT} />}
       {googleTasks && <TaskListsCard {...props} provider={GOOGLE_TASKS} touchHint={msTasks ? TOUCH_BOTH : TOUCH_GOOGLE} />}
+      <TodoistCard {...props} touch={!msTasks && !googleTasks} />
       <Card scope="screen" id="todo-screen" title={t('En esta pantalla')} icon="checklist" desc={t('Qué listas y qué tareas muestra la lista de tareas de esta pantalla, con su título.')}>
         {cfg.layout.preset === 'canvas' ? (
           <p class="muted small">{t('En una pantalla Personalizado, cada tarjeta de tareas tiene estos ajustes en el editor. Puedes poner varias, por ejemplo «Compra» y «Casa».')}</p>

@@ -113,7 +113,8 @@ transparency, blur and a light edge:
   Sources and settings: [Weather](INTEGRATIONS.md#weather).
 - **News ticker** from any RSS/Atom feed, a to-do list and a message of the day. Each to-do card picks its lists, its
   title, an icon and which tasks (all, the important ones, or those due today), so one screen can show *Shopping* and
-  *Chores* side by side; classic screens set the same on the To-do page.
+  *Chores* side by side; classic screens set the same on the To-do page. Lists can also come from Microsoft To Do,
+  Google Tasks or Todoist ([Todoist](INTEGRATIONS.md#todoist): paste its API token on the To-do page).
 - **Electricity price:** a widget with the day-ahead price of your bidding zone (most of Europe): a chart of today
   and tomorrow, the price now, the cheapest hours ahead or the next 24 hours, with your own grid fees and VAT (in
   Denmark, your grid company's tariff hour by hour; in any country, your own time bands). See
@@ -138,7 +139,7 @@ transparency, blur and a light edge:
 
 On a tablet or a touch screen, turn on *Touch screen* in the screen's settings (*Screen settings* > *General*). It is
 off by default, so a TV with no touch never changes. With it on, routines, chores and to-dos (Marco's own, Microsoft
-To Do and Google Tasks) can be ticked on the screen. Turning it on also turns on the buttons and Home Assistant
+To Do, Google Tasks and Todoist) can be ticked on the screen. Turning it on also turns on the buttons and Home Assistant
 controls of a Custom screen, which can then be turned off in the screen's Custom settings. The month, two weeks and week calendars (also the calendar cards of a Custom screen), the agenda and
 the other lists of events work like this:
 

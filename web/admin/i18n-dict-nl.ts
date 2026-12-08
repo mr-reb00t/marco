@@ -22,6 +22,7 @@ import { NL_VIDEO } from './i18n-dict-video';
 import { NL_CARE } from './i18n-dict-care';
 import { NL_CHORES } from './i18n-dict-chores';
 import { NL_GOALS } from './i18n-dict-goals';
+import { NL_TODOIST } from './i18n-dict-todoist';
 
 /** Every admin row but the Familia ones. */
 export const NL: Record<string, string> = {
@@ -45,6 +46,7 @@ export const NL: Record<string, string> = {
   ...NL_CARE,
   ...NL_CHORES,
   ...NL_GOALS,
+  ...NL_TODOIST,
   '(ninguno)': '(geen)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Je gebruikt het startwachtwoord. Wijzig het: tot dan wordt het alleen vanuit je lokale netwerk geaccepteerd.',
   'Sesiones': 'Sessies',

@@ -22,6 +22,7 @@ import { DE_VIDEO } from './i18n-dict-video';
 import { DE_CARE } from './i18n-dict-care';
 import { DE_CHORES } from './i18n-dict-chores';
 import { DE_GOALS } from './i18n-dict-goals';
+import { DE_TODOIST } from './i18n-dict-todoist';
 
 /** Every admin row but the Familia ones. */
 export const DE: Record<string, string> = {
@@ -45,6 +46,7 @@ export const DE: Record<string, string> = {
   ...DE_CARE,
   ...DE_CHORES,
   ...DE_GOALS,
+  ...DE_TODOIST,
   '(ninguno)': '(keine)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Du verwendest noch das Startpasswort. Ändere es: bis dahin wird es nur im lokalen Netzwerk akzeptiert.',
   'Sesiones': 'Sitzungen',

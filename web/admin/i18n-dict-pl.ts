@@ -15,6 +15,7 @@ import { PL_VIDEO } from './i18n-dict-video';
 import { PL_CARE } from './i18n-dict-care';
 import { PL_CHORES } from './i18n-dict-chores';
 import { PL_GOALS } from './i18n-dict-goals';
+import { PL_TODOIST } from './i18n-dict-todoist';
 
 /** Every admin row but the Familia ones. */
 export const PL: Record<string, string> = {
@@ -30,6 +31,7 @@ export const PL: Record<string, string> = {
   ...PL_CARE,
   ...PL_CHORES,
   ...PL_GOALS,
+  ...PL_TODOIST,
   '(ninguno)': '(brak)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Używasz hasła początkowego. Zmień je: do tego czasu działa tylko z sieci lokalnej.',
   'Sesiones': 'Sesje',

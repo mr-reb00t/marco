@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Todoist as a to-do source (#56), in every edition: *To-dos → Todoist* links an account with its API token (in
+  Todoist: *Settings > Integrations > Developer*, *Copy API token*), then pick the projects to show, on the screen's
+  to-do list or on each *To-do* card. Their open tasks show with their date, their time and a star for priority 1
+  (the *Important* filter). A touch screen that may tick to-dos closes the task in Todoist too, and a second tap
+  reopens it. The token stays on the server; the admin shows whose it is, with *Replace* and *Remove*. Microsoft To
+  Do is being retired for personal accounts in June 2027, so this is a place to move those lists to.
+- *Status* lists the Microsoft To Do, Google Tasks and Todoist lists that are read, with the last error of each.
+
 ## [0.60.0] - 2026-12-08
 
 ### Added
