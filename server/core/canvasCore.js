@@ -1321,7 +1321,7 @@ function rotatorCards(c, p, v, refs, opts) {
   }
   if (v.length > ROTATOR_MAX) c.err(p, `too many cards (max ${ROTATOR_MAX})`);
   const allowed = new Set(opts?.canvasKinds ?? DEFAULT_CANVAS_KINDS);
-  const haConds = [...allowed].some((k) => k.startsWith('ha.'));
+  const haConds = [...allowed].some((k) => k.startsWith('ha.') && k !== 'ha.camera'); // a camera card alone (Marco's own cameras, #57) is no Home Assistant
   /** One card ({ id, kind, props }), or null when it is left out. */
   const one = (q, x) => {
     if (!isObj(x)) {
@@ -2085,7 +2085,7 @@ export function sanitizeCanvas(c, p, raw, refs = {}, opts = {}) {
   const allowed = new Set(opts.canvasKinds ?? DEFAULT_CANVAS_KINDS);
   const haControls = opts.haControls !== false;
   // conditions on Home Assistant only where its cards are allowed (never on Marco Cloud); Valor ones everywhere
-  const haConds = [...allowed].some((k) => k.startsWith('ha.'));
+  const haConds = [...allowed].some((k) => k.startsWith('ha.') && k !== 'ha.camera'); // a camera card alone (Marco's own cameras, #57) is no Home Assistant
   const sb = isObj(raw.sidebar) ? raw.sidebar : {};
   const df = isObj(raw.defaults) ? raw.defaults : {};
   const background = P.oneOf(c, `${p}.background`, raw.background, D.background, CANVAS_BACKGROUNDS);
@@ -3356,7 +3356,7 @@ export function readCanvasFile(raw, refs = {}, opts = {}) {
   if (typeof raw.version !== 'number' || raw.version > CANVAS_FILE_VERSION) return { ok: false, error: 'made by a newer version of Marco' };
   if (!isObj(raw.canvas)) return { ok: false, error: 'no canvas in the file' };
   const allowed = new Set(opts.canvasKinds ?? DEFAULT_CANVAS_KINDS);
-  const haConds = [...allowed].some((k) => k.startsWith('ha.'));
+  const haConds = [...allowed].some((k) => k.startsWith('ha.') && k !== 'ha.camera'); // a camera card alone (Marco's own cameras, #57) is no Home Assistant
   const items = Array.isArray(raw.canvas.items) ? raw.canvas.items : [];
   let dropped = 0;
   let conditions = 0;
