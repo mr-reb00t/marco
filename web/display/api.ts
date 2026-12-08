@@ -100,9 +100,12 @@ export const api = {
     request<{ ok: boolean; state: FamilyDisplayState }>(withScreen('/api/display/redeem', screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rewardId, memberId }),
     }, 8000),
-  /** A tap on a to-do: Marco's own, Microsoft To Do or Google Tasks (`id`: the opaque id of the display config; only screens with touch on). */
+  /**
+   * A tap on a to-do: Marco's own, Microsoft To Do, Google Tasks or Todoist (`id`: the opaque id of the display config;
+   * only screens with touch on). `moved`: a recurring Todoist task went on to its next date instead of being done.
+   */
   todoToggle: (id: string, done: boolean, screen?: string) =>
-    request<{ ok: boolean }>(withScreen('/api/display/todo/toggle', screen), {
+    request<{ ok: boolean; moved?: boolean }>(withScreen('/api/display/todo/toggle', screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, done }),
     }, 15000),
   /** "Salir del kiosko" / "Apagar" (server/routes/power.js): what the card `item` can do on this install. */

@@ -25,6 +25,7 @@ import { sanitizePhotoPick } from './photoSource.js';
 import { sanitizeVideoSettings } from './videoCore.js';
 import { migrateOverlay, overlaysBytes, sanitizeDecoration, sanitizeOverlays } from './decorCore.js';
 import { sanitizeTodoView, todoListIds } from './todoCore.js';
+import { TODOIST_ID_RE } from './todoist.js';
 import {
   PRICE_ZONE_IDS, PRICE_VIEWS, PRICE_UNITS, PRICE_RESOLUTIONS, PRICE_AXES, PRICE_SHAPES, MAX_VAT, MIN_SURCHARGE, MAX_SURCHARGE,
 } from './pricesCore.js';
@@ -207,7 +208,7 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 export const ALERT_STYLES = ['info', 'success', 'warning', 'urgent'];
 export const MAX_SCREENS = 12;
-/** Microsoft To Do and Google Tasks lists in todo.lists. */
+/** Microsoft To Do, Google Tasks and Todoist lists in todo.lists. */
 export const MAX_TODO_LISTS = 10;
 
 /** Strict YYYY-MM-DD (real calendar date). */
@@ -1042,11 +1043,23 @@ export function validateConfig(input, opts = {}) {
       if (!isObj(it)) { cx.err(p, 'expected object'); return null; }
       return { id: id(cx, `${p}.id`, it.id, 't_', seen), text: str(cx, `${p}.text`, it.text, '', 200), done: bool(cx, `${p}.done`, it.done, false) };
     }),
-    // Microsoft To Do and Google Tasks lists (server/microsoftTodo.js, or Marco Cloud for Microsoft): shown with the
+    // Microsoft To Do, Google Tasks and Todoist lists (server/microsoftTodo.js, or Marco Cloud): shown with the
     // items on every screen with the to-do list. A server without that app keeps them and shows no tasks.
     lists: list(ctx, 'todo.lists', td.lists, [], MAX_TODO_LISTS, (cx, p, l, seen) => {
       if (!isObj(l)) { cx.err(p, 'expected object'); return null; }
-      const type = oneOf(cx, `${p}.type`, l.type, 'microsoft', ['microsoft', 'google']);
+      const type = oneOf(cx, `${p}.type`, l.type, 'microsoft', ['microsoft', 'google', 'todoist']);
+      if (type === 'todoist') {
+        // one Todoist account per household (its token in secrets.json): a project id only
+        const projectId = str(cx, `${p}.todoistProjectId`, l.todoistProjectId, '', 100).trim();
+        if (!TODOIST_ID_RE.test(projectId)) cx.err(`${p}.todoistProjectId`, 'Todoist project id required');
+        return {
+          id: id(cx, `${p}.id`, l.id, 'tl_', seen),
+          type: 'todoist',
+          todoistProjectId: projectId,
+          name: str(cx, `${p}.name`, l.name, '', 80).trim(),
+          enabled: bool(cx, `${p}.enabled`, l.enabled, true),
+        };
+      }
       if (type === 'google') {
         const gListId = str(cx, `${p}.googleListId`, l.googleListId, '', 512).trim();
         if (!gListId || /^\.{1,2}$/.test(gListId)) cx.err(`${p}.googleListId`, 'Google Tasks list id required');

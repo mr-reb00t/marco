@@ -8,6 +8,7 @@ import { countNoun, countChanged, summaryWord } from './lib/i18n.js';
 import { carouselList, targetInfo } from './carousels.js';
 import { IMMICH_KEY_RE } from './immichCore.js';
 import { MEALIE_TOKEN_RE, mealieUrlOk, normalizeMealieUrl } from './mealieCore.js';
+import { TODOIST_TOKEN_RE } from './todoist.js';
 import { NOW_PLAYING_ACCOUNT_RE, NOW_PLAYING_MAX_ACCOUNTS, SPOTIFY_CLIENT_ID_RE, SPOTIFY_SECRET_RE } from './nowPlayingCore.js';
 import { FAMILY_KEY_RE } from './familyCore.js';
 import { exportAccessPeople, importAccessPeople } from './familyAccessCore.js';
@@ -33,6 +34,8 @@ export function exportSecrets(sec) {
     ...(sec.immich?.apiKey ? { immich: { apiKey: sec.immich.apiKey } } : {}),
     // The Mealie API token and the address it is for, only when one is stored.
     ...(sec.mealie?.token ? { mealie: { token: sec.mealie.token, url: sec.mealie.url || '' } } : {}),
+    // The Todoist token and whose it is (#56), only when one is stored.
+    ...(sec.todoist?.token ? { todoist: { token: sec.todoist.token, id: sec.todoist.id || '', name: sec.todoist.name || '', email: sec.todoist.email || '' } } : {}),
     // The ENTSO-E token of the price widget, only when one is stored.
     ...(sec.prices?.entsoeToken ? { prices: { entsoeToken: sec.prices.entsoeToken } } : {}),
     // The Finnhub key of the stocks card, only when one is stored.
@@ -123,6 +126,10 @@ export function sanitizeImportedSecrets(s) {
   if (isObj(s.mealie) && typeof s.mealie.token === 'string' && MEALIE_TOKEN_RE.test(s.mealie.token)) {
     const url = normalizeMealieUrl(typeof s.mealie.url === 'string' ? s.mealie.url.slice(0, 512) : '');
     if (mealieUrlOk(url)) out.mealie = { token: s.mealie.token, url };
+  }
+  if (isObj(s.todoist) && typeof s.todoist.token === 'string' && TODOIST_TOKEN_RE.test(s.todoist.token)) {
+    const txt = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+    out.todoist = { token: s.todoist.token, id: txt(s.todoist.id, 64), name: txt(s.todoist.name, 100), email: txt(s.todoist.email, 320) };
   }
   if (isObj(s.prices) && typeof s.prices.entsoeToken === 'string' && /^(?:[A-Za-z0-9-]{20,64})?$/.test(s.prices.entsoeToken)) {
     out.entsoeToken = s.prices.entsoeToken;

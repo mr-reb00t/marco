@@ -1,17 +1,19 @@
-// Microsoft To Do and Google Tasks lists on the to-do list (config todo.lists; Graph calls in server/microsoft.js,
-// mapping in server/core/microsoftGraph.js; Google Tasks calls in server/google.js, mapping in core/googleTasks.js).
+// Microsoft To Do, Google Tasks and Todoist lists on the to-do list (config todo.lists; Graph calls in
+// server/microsoft.js, mapping in server/core/microsoftGraph.js; Google Tasks calls in server/google.js, mapping in
+// core/googleTasks.js; Todoist calls in server/todoist.js, mapping in core/todoist.js).
 // The background refresher reads the open tasks of every list that is on, each one at
 // most every 5 minutes (2 after a failure), and keeps them in memory. Displays get them in their config, after the
 // typed items (core screens.js displayConfig todoTasks), and a `todo` live event when they change. A list that fails
 // keeps showing its last tasks.
 //
 // A display sees the title, the due day, the importance, the Marco id of its list (tl_...) and an opaque id per task
-// (ms_ or gt_ + an HMAC of the account, the list and the task id, with a key that lives in this process only): never
+// (ms_, gt_ or td_ + an HMAC of the account, the list and the task id, with a key that lives in this process only): never
 // a Graph or Google id, an account or a token.
 // A touch screen may tick a task (POST /api/display/todo/toggle, routes/public.js): the id is looked up among the
-// tasks this server shows right now, and the task is marked done at Microsoft (Tasks.ReadWrite) or Google (the tasks
-// scope). It stays on screen,
-// struck through, until its list is read again (a second tap before that puts it back).
+// tasks this server shows right now, and the task is marked done at Microsoft (Tasks.ReadWrite), Google (the tasks
+// scope) or Todoist (closed). It stays on screen,
+// struck through, until its list is read again (a second tap before that puts it back). A recurring Todoist task is
+// not done when closed: Todoist moves it to its next date, so its list is read again at once and it shows that date.
 import crypto from 'node:crypto';
 import { getConfig, updateConfig } from './store.js';
 import * as microsoft from './microsoft.js';
@@ -21,6 +23,8 @@ import { logActivity } from './activity.js';
 import { hash } from './lib/text.js';
 import { displayTodoItem, enabledTodoLists, TODO_REFRESH_MS, TODO_RETRY_MS } from './core/microsoftGraph.js';
 import { enabledGoogleTaskLists } from './core/googleTasks.js';
+import * as todoist from './todoist.js';
+import { enabledTodoistLists } from './core/todoist.js';
 
 /**
  * Where each kind of list lives: its account and list id in the config entry, the prefix of its tasks' opaque ids,
@@ -38,6 +42,13 @@ const PROVIDERS = {
     lists: enabledGoogleTaskLists, on: () => google.googleConfigured(),
     reads: (a) => google.accountHasGoogleTasks(a), writes: (a) => google.accountWritesGoogleTasks(a),
     read: (a, id) => google.listGoogleTasks(a, id), set: (a, id, taskId, done) => google.setGoogleTaskDone(a, id, taskId, done),
+  },
+  // one Todoist account per household: its "account" is the user id of the stored token (a new token, new cache keys)
+  todoist: {
+    name: 'Todoist', prefix: 'td_', account: () => todoist.todoistAccountKey(), listId: (l) => l.todoistProjectId,
+    lists: enabledTodoistLists, on: () => true,
+    reads: () => todoist.hasTodoistToken(), writes: () => todoist.hasTodoistToken(),
+    read: (a, id) => todoist.listTodoistTasks(id), set: (a, id, taskId, done) => todoist.setTodoistTaskDone(taskId, done),
   },
 };
 const providerOf = (l) => PROVIDERS[l.type];
@@ -95,7 +106,9 @@ async function readList(l, now) {
     // Only a short code: never a token or the provider's description.
     const code = err.code || (err.status ? `HTTP ${err.status}` : 'error');
     if (!prev?.error) console.warn(`[todo] ${p.name} list failed:`, code, err.graph || '');
-    cache.set(k, { items: prev?.items ?? [], okAt: prev?.okAt ?? 0, error: String(code).slice(0, 60), next: now + TODO_RETRY_MS });
+    // a provider that says how long to wait (Todoist's 429 Retry-After) is not asked again before that
+    const wait = Math.max(TODO_RETRY_MS, Math.min(Number(err.retryAfterMs) || 0, 60 * 60_000));
+    cache.set(k, { items: prev?.items ?? [], okAt: prev?.okAt ?? 0, error: String(code).slice(0, 60), next: now + wait });
   }
 }
 
@@ -141,9 +154,10 @@ export function refreshTodo() {
 
 /**
  * A tap on a task on a touch screen (the route checked the screen). `id`: the opaque id the display got. Marks the
- * task done (or not done again) at Microsoft or Google, then in the cache, and tells every display. `provider`: the
- * list's kind ('microsoft' | 'google'), for the route's error code.
- * @returns {Promise<{ ok: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
+ * task done (or not done again) at Microsoft, Google or Todoist, then in the cache, and tells every display.
+ * `provider`: the list's kind ('microsoft' | 'google' | 'todoist'), for the route's error code.
+ * `moved`: a recurring Todoist task went on to its next date (its list was read again), it is not struck through.
+ * @returns {Promise<{ ok: true, moved?: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
  */
 export async function toggleTask(cfg, id, done, { screen = null, req = null } = {}) {
   // one of Marco's own to-dos (#51): ticked in the config, like a phone adding one (no revision guard, no backup)
@@ -168,20 +182,29 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
   const p = providerOf(list);
   const provider = list.type;
   if (!p.writes(p.account(list))) return { error: 'read_only', provider };
+  // a recurring Todoist task never shows as done here, so there is nothing to put back
+  const moves = list.type === 'todoist' && it.recurring === true;
+  if (moves && !done) return { ok: true, moved: true };
   try {
     await p.set(p.account(list), p.listId(list), it.taskId, done);
   } catch (err) {
     console.warn(`[todo] ${p.name} task change failed:`, err.code || (err.status ? `HTTP ${err.status}` : 'error'));
     return { error: err.code === 'auth_failed' || err.code === 'tasks_scope' ? 'reconnect' : 'unavailable', provider };
   }
-  it.done = done;
+  if (moves) await readList(list, Date.now());
+  else it.done = done;
   // the same rule as routines ticked on a TV: the task's title and the list's name, never the account
   logActivity('todo.task', {
     req, actor: `display:${screen?.slug || ''}`,
     data: { task: it.text, list: list.name || '', done, ...(screen ? { screen: screen.slug } : {}) },
   });
   announce(cfg);
-  return { ok: true };
+  return moves ? { ok: true, moved: true } : { ok: true };
+}
+
+/** The lists of one kind are read at the next refresh, whatever they waited for (a new token for them). */
+export function expireTodo(type) {
+  for (const [k, e] of cache) if (k.startsWith(`${type}|`)) e.next = 0;
 }
 
 /** Tests only. */

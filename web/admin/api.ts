@@ -76,6 +76,9 @@ import type {
   SpotifyStatus,
   MicrosoftCalendarListItem,
   MicrosoftTodoListItem,
+  TodoistProjectItem,
+  TodoistStatus,
+  TodoistTokenRequest,
   HaAdminHistory, HaEntity, HaLiveStatus, HaSlim,
   TestHomeAssistantResponse,
   WeatherKeyStatus,
@@ -240,6 +243,13 @@ export const api = {
   // Microsoft To Do lists of a linked account (the To-do page). 409 microsoft_tasks_reconnect: connect it again.
   microsoftTodoLists: (account: string) =>
     request<MicrosoftTodoListItem[]>('GET', `/api/admin/microsoft/todo-lists?account=${encodeURIComponent(account)}`),
+
+  // Todoist (#56): one account per household, linked with its API token (write-only: tried at Todoist, then stored)
+  todoist: () => request<TodoistStatus>('GET', '/api/admin/todoist'),
+  /** '' removes the token. 400 invalid_token: Todoist refused it; 502 todoist_unavailable: Todoist did not answer */
+  setTodoistToken: (body: TodoistTokenRequest) => request<TodoistStatus>('PUT', '/api/admin/todoist/token', body),
+  // 404 todoist_not_linked, 409 todoist_reconnect: the token no longer works
+  todoistProjects: () => request<TodoistProjectItem[]>('GET', '/api/admin/todoist/projects'),
 
   // "Now playing" (features.spotify): the household's own Spotify app (the secret is write-only) and its accounts
   spotify: () => request<SpotifyStatus>('GET', '/api/admin/spotify'),

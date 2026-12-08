@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { AdminStatus, SourceRefreshResponse } from '../../shared/types';
+import type { AdminStatus, SourceRefreshResponse, TodoList } from '../../shared/types';
 import { api, ApiError } from '../api';
 import { Icon } from '../components/icons';
 import { Button, Card, Empty, PageHeader, StatusDot } from '../components/ui';
@@ -11,6 +11,16 @@ import { sourceRowName } from '../util';
 import { UpdatesCard } from '../components/Updates';
 import { toast } from '../components/feedback';
 import { allCoolingSecs, coolOf, refreshErrorText, rowRefreshable, waitSecs } from '../sourceRefresh';
+
+const TODO_SOURCE: Record<TodoList['type'], string> = { microsoft: 'Microsoft To Do', google: 'Google Tasks', todoist: 'Todoist' };
+
+/** A to-do list's last error code (server/microsoftTodo.js) in words. The tasks read before keep showing. */
+function todoErrorText(code: string): string {
+  if (code === 'auth_failed' || code === 'tasks_scope') return t('Vuelve a vincular la cuenta');
+  if (code === 'rate_limited') return t('Demasiadas peticiones: se reintenta sola');
+  if (code === 'not_found') return t('La lista ya no existe');
+  return t('No se pudo leer ({code})', { code });
+}
 
 export function StatusSection({ cfg }: SectionProps) {
   const newsOn = has('news');
@@ -256,6 +266,49 @@ export function StatusSection({ cfg }: SectionProps) {
               </div>
             )}
           </Card>
+          {!!st?.todo?.length && (
+            <Card title={t('Listas de tareas')} icon="checklist">
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>{t('Lista de tareas')}</th>
+                      <th>{t('Estado')}</th>
+                      <th class="num">{t('Tareas')}</th>
+                      <th>{t('Última lectura')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {st.todo.map((row) => {
+                      const l = (cfg.todo.lists ?? []).find((x) => x.id === row.id);
+                      return (
+                        <tr>
+                          <td>
+                            <strong>{l?.name || t('Lista sin nombre')}</strong> <span class="muted small">{l ? TODO_SOURCE[l.type] : ''}</span>
+                          </td>
+                          <td>
+                            {!row.error ? (
+                              <span class="ok-text">
+                                <StatusDot state="ok" /> OK
+                              </span>
+                            ) : (
+                              <span class="err-text" title={row.error}>
+                                <StatusDot state="error" /> {todoErrorText(row.error)}
+                              </span>
+                            )}
+                          </td>
+                          <td class="num">{row.count}</td>
+                          <td class="muted" title={row.okAt ?? ''}>
+                            {relTime(row.okAt)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
         </>
       )}
       <UpdatesCard />

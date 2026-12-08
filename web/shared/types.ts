@@ -830,7 +830,9 @@ export interface TodoItem {
   done: boolean;
   /** Display config only, tasks of a Microsoft To Do list (id ms_..., opaque): the due day, YYYY-MM-DD */
   due?: string;
-  /** Display config only: the task is marked important in Microsoft To Do (a star) */
+  /** Display config only: the due time, HH:MM in the household's zone (Todoist tasks with a time) */
+  dueTime?: string;
+  /** Display config only: the task is marked important in Microsoft To Do, or priority 1 in Todoist (a star) */
   important?: boolean;
   /** Display config only: a touch screen may tick it (POST /api/display/todo/toggle) */
   tick?: boolean;
@@ -855,8 +857,8 @@ export interface TodoView {
   filter: TodoFilter;
 }
 
-/** A Microsoft To Do list shown on the to-do list (config todo.lists). Its tasks are read by the server. */
-export type TodoList = MicrosoftTodoList | GoogleTaskList;
+/** A Microsoft To Do, Google Tasks or Todoist list shown on the to-do list (config todo.lists). Its tasks are read by the server. */
+export type TodoList = MicrosoftTodoList | GoogleTaskList | TodoistList;
 
 export interface MicrosoftTodoList {
   id: string; // tl_...
@@ -873,6 +875,15 @@ export interface GoogleTaskList {
   type: 'google';
   googleAccount: string;
   googleListId: string;
+  name: string;
+  enabled: boolean;
+}
+
+/** A Todoist project (#56). One Todoist account per household: its token is a server secret (PUT /api/admin/todoist/token). */
+export interface TodoistList {
+  id: string; // tl_...
+  type: 'todoist';
+  todoistProjectId: string;
   name: string;
   enabled: boolean;
 }
@@ -2884,6 +2895,30 @@ export interface SpotifyNowResponse {
   error?: string;
 }
 
+/** GET /api/admin/todoist and PUT /api/admin/todoist/token: whether a Todoist token is stored and whose it is (never the token). */
+export interface TodoistStatus {
+  set: boolean;
+  /** the Todoist account's name and email ('' when not set) */
+  name: string;
+  email: string;
+  /** PUT only: a token was already stored and this one took its place */
+  replaced?: boolean;
+  /** PUT only: the new token is of another Todoist account (the projects picked from the old one should go) */
+  accountChanged?: boolean;
+}
+/** PUT /api/admin/todoist/token: a new token ('' removes it). It is tried at Todoist first: 400 invalid_token when refused. */
+export interface TodoistTokenRequest {
+  token: string;
+}
+/** One Todoist project of the linked account (GET /api/admin/todoist/projects). */
+export interface TodoistProjectItem {
+  id: string;
+  name: string;
+  /** the account's Inbox */
+  inbox?: boolean;
+  shared?: boolean;
+}
+
 /** GET /api/admin/microsoft/todo-lists?account= */
 export interface MicrosoftTodoListItem {
   id: string;
@@ -3001,6 +3036,8 @@ export interface AdminStatus {
   sources: SourceStatus[];
   weather: { ok: boolean; updatedAt: string | null; error?: string | null; errorCode?: WeatherErrorCode | null; provider?: WeatherProvider | null };
   news: { ok: boolean; updatedAt: string | null; count?: number; error?: string | null };
+  /** Microsoft To Do, Google Tasks and Todoist lists that are read (todo.lists ids), with their last error code */
+  todo?: TodoListStatus[];
   displays: number;
   /** seconds; null where there is no long-running process (Marco Cloud) */
   uptime: number | null;
@@ -3008,6 +3045,17 @@ export interface AdminStatus {
   refreshAllAfter?: string | null;
   /** Seconds until then (0 = now). */
   refreshAllAfterSecs?: number;
+}
+
+export interface TodoListStatus {
+  /** the todo.lists id (tl_...) */
+  id: string;
+  /** tasks shown from it */
+  count: number;
+  /** last good read (ISO), null before the first */
+  okAt: string | null;
+  /** '' when the last read worked, else a short code (auth_failed, rate_limited, HTTP 500...) */
+  error: string;
 }
 
 /** Outcome of one source in POST /api/admin/status/refresh. */
@@ -3720,6 +3768,8 @@ export type ActivityType =
   | 'spotify.removed'
   | 'spotify.app_saved'
   | 'spotify.app_removed'
+  | 'todoist.linked'
+  | 'todoist.removed'
   | 'config.saved'
   | 'config.restored'
   | 'config.imported'

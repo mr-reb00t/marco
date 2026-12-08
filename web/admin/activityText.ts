@@ -80,6 +80,10 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       return { icon: 'music', text: t('App de Spotify guardada') };
     case 'spotify.app_removed':
       return { icon: 'music', text: t('App de Spotify quitada') };
+    case 'todoist.linked':
+      return { icon: 'checklist', text: d.name ? t('Cuenta de Todoist vinculada: {name}', { name: str(d.name) }) : t('Cuenta de Todoist vinculada') };
+    case 'todoist.removed':
+      return { icon: 'checklist', text: t('Cuenta de Todoist desvinculada') };
     case 'config.saved': {
       const secs: string[] = Array.isArray(d.sections) ? d.sections : [];
       const list = secs.slice(0, 4).map(sectionLabel).join(', ') + (secs.length > 4 ? ` +${secs.length - 4}` : '');

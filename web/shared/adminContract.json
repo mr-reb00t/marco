@@ -2170,6 +2170,7 @@
         "sources",
         "weather",
         "news",
+        "todo?",
         "displays",
         "uptime",
         "refreshAllAfter?",
@@ -2330,6 +2331,62 @@
         "bytes?",
         "warnings?",
         "previewUrl?"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/todoist",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "todoist"
+      ],
+      "request": null,
+      "response": "TodoistStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "name",
+        "email",
+        "replaced?",
+        "accountChanged?"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/todoist/projects",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "todoistProjects"
+      ],
+      "request": null,
+      "response": "TodoistProjectItem[]",
+      "responseArray": true,
+      "responseKeys": [
+        "id",
+        "name",
+        "inbox?",
+        "shared?"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/todoist/token",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "setTodoistToken"
+      ],
+      "request": "TodoistTokenRequest",
+      "response": "TodoistStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "name",
+        "email",
+        "replaced?",
+        "accountChanged?"
       ]
     },
     {

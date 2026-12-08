@@ -1,6 +1,6 @@
 // Custom message banner + to-do list cards (side panel).
 import type { DisplayConfig, TodoItem } from '../../shared/types';
-import { dateKeyInTz, diffDays, formatDatePattern, relativeDayLabel } from '../../shared/i18n';
+import { dateKeyInTz, diffDays, formatDatePattern, formatHM, formatTime, relativeDayLabel } from '../../shared/i18n';
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
 import { ICON } from '../icons';
@@ -17,7 +17,7 @@ export function renderMessage(root: HTMLElement, cfg: DisplayConfig = ctx.cfg): 
 }
 
 /**
- * The star and the due day of a Microsoft To Do task (TodoItem.important / due), as HTML after its title: today,
+ * The star and the due day of a To Do, Google Tasks or Todoist task (TodoItem.important / due), as HTML after its title: today,
  * tomorrow or a weekday within the coming week, else the day and month; an overdue day gets `late`.
  */
 export function todoMetaHtml(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): string {
@@ -28,12 +28,22 @@ export function todoMetaHtml(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): s
   return out;
 }
 
-/** The due day of a task as the list writes it, and whether it is late; null without one. */
+/**
+ * The due day of a task as the list writes it (with its time when it has one: Todoist), and whether it is late; null
+ * without one. A task due at a time today is late once that time has passed.
+ */
 export function todoDue(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): { label: string; late: boolean } | null {
   if (!i.due || !/^\d{4}-\d{2}-\d{2}$/.test(i.due)) return null;
   const dd = diffDays(today, i.due);
-  const label = dd >= -1 && dd <= 6 ? relativeDayLabel(ctx.lang, i.due, today) : formatDatePattern(ctx.lang, i.due, '{d} {mmm}');
-  return { label, late: dd < 0 && !i.done };
+  let label = dd >= -1 && dd <= 6 ? relativeDayLabel(ctx.lang, i.due, today) : formatDatePattern(ctx.lang, i.due, '{d} {mmm}');
+  const tm = typeof i.dueTime === 'string' ? /^(\d{2}):(\d{2})$/.exec(i.dueTime) : null;
+  let late = dd < 0;
+  if (tm) {
+    const dt = ctx.cfg?.datetime;
+    label += ` ${formatHM(+tm[1], +tm[2], dt?.format24 !== false, !!dt?.showAmPm)}`;
+    if (dd === 0) late = formatTime(now(), ctx.tz, true) > i.dueTime!;
+  }
+  return { label, late: late && !i.done };
 }
 
 /**

@@ -896,8 +896,9 @@ initTodoTaps({
     canvasView.onData('config');
   },
   send: async (id, done) => {
-    await api.todoToggle(id, done);
+    const r = await api.todoToggle(id, done);
     void fetchConfig();
+    return r;
   },
 });
 

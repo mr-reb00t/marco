@@ -34,6 +34,9 @@ import { testWidget } from '../widgets.js';
 import { getGridTariffs } from '../tariffs.js';
 import { gridCompany } from '../core/tariffsCore.js';
 import { testPrices, entsoeToken, entsoeTokenStatus, checkEntsoeToken, tokenChanged, ENTSOE_TOKEN_RE } from '../prices.js';
+import * as todoist from '../todoist.js';
+import { TODOIST_TOKEN_RE } from '../core/todoist.js';
+import { expireTodo, refreshTodo, todoStatus } from '../microsoftTodo.js';
 import { testCommute, commuteKey, commuteKeyInUse, checkCommuteKey, commuteKeyChanged, COMMUTE_KEY_RE } from '../commute.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -147,6 +150,49 @@ export function adminRouter({ onConfigSaved } = {}) {
       if (err.code === 'tasks_scope') return res.status(409).json({ error: 'microsoft_tasks_reconnect' });
       if (err.code === 'auth_failed') return res.status(409).json({ error: 'microsoft_reconnect' });
       res.status(502).json({ error: 'microsoft_unavailable' });
+    }
+  }));
+
+  // --- Todoist (#56, server/todoist.js): one account per household, linked with a personal API token. The token is
+  // write-only: it is tried at Todoist before it is stored, and the admin only hears whose it is.
+  r.get('/todoist', (req, res) => res.json(todoist.todoistStatus()));
+  r.put('/todoist/token', wrap(async (req, res) => {
+    const { token } = req.body || {};
+    if (typeof token !== 'string' || token.length > 4096) return res.status(400).json({ error: 'token must be a string' });
+    const k = token.trim();
+    if (k && !TODOIST_TOKEN_RE.test(k)) return res.status(400).json({ error: 'invalid_token' });
+    let user = null;
+    if (k) {
+      try {
+        user = await todoist.checkTodoistToken(k);
+      } catch (err) {
+        if (err.code === 'auth_failed') return res.status(400).json({ error: 'invalid_token' });
+        if (err.code === 'rate_limited') return res.status(429).json({ error: 'todoist_rate_limited' });
+        return res.status(502).json({ error: 'todoist_unavailable' });
+      }
+    }
+    const before = todoist.todoistStatus();
+    const beforeId = todoist.todoistAccountKey();
+    todoist.saveTodoistToken(k, user);
+    logActivity(k ? 'todoist.linked' : 'todoist.removed', { req, data: { ...(k ? { name: user?.name || '' } : {}) } });
+    // the projects that are picked are read again at once with the new token (or dropped from the screens), even
+    // those still waiting after a failure (the same account with a new token keeps the same cache keys)
+    expireTodo('todoist');
+    refreshTodo().catch(() => {});
+    // another account: the projects picked from the old one are not in it (the admin drops them from todo.lists)
+    const accountChanged = Boolean(k && before.set && beforeId !== todoist.todoistAccountKey());
+    res.json({ ...todoist.todoistStatus(), replaced: Boolean(k && before.set), accountChanged });
+  }));
+  // The projects of the linked account, for the To-do page. 404 todoist_not_linked, 409 todoist_reconnect: the token
+  // no longer works (revoked or reset in Todoist).
+  r.get('/todoist/projects', wrap(async (req, res) => {
+    if (!todoist.hasTodoistToken()) return res.status(404).json({ error: 'todoist_not_linked' });
+    try {
+      res.json(await todoist.listTodoistProjects());
+    } catch (err) {
+      if (err.code === 'auth_failed' || err.status === 403) return res.status(409).json({ error: 'todoist_reconnect' });
+      if (err.code === 'rate_limited') return res.status(429).json({ error: 'todoist_rate_limited' });
+      res.status(502).json({ error: 'todoist_unavailable' });
     }
   }));
 
@@ -511,6 +557,8 @@ export function adminRouter({ onConfigSaved } = {}) {
       refreshAllAfterSecs,
       weather: { ...weatherStatus },
       news: { ...newsStatus },
+      // Microsoft To Do, Google Tasks and Todoist lists that are read: tasks, last good read, last error code
+      todo: todoStatus(),
       displays: connectedCount(),
       uptime: Math.round(process.uptime()),
     });

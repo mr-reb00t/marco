@@ -6,7 +6,7 @@ see the keys.
 
 **Contents:**
 Calendars: [iCal / ICS feeds](#ical--ics-feeds) · [Vacation rentals](#vacation-rentals) ·
-[Google Calendar](#connecting-google-calendar) · [Google Tasks](#4-google-tasks-optional) ·
+[Google Calendar](#connecting-google-calendar) · [Google Tasks](#4-google-tasks-optional) · [Todoist](#todoist) ·
 [Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar)
 <br>
 Home: [Home Assistant](#home-assistant) · [Doorbell camera](#doorbell-camera) ·
@@ -125,6 +125,24 @@ typed ones, with their due date, and are read every 5 minutes. With **Allow tick
 task tapped on a touch screen is marked done in Google Tasks too. It needs the **Google Tasks API** enabled in the same
 Google Cloud project (step 1); the admin tells you when it is off. Marco Cloud offers it to everyone once Google has
 verified its access to the tasks scope; until then only to accounts it has turned it on for.
+
+## Todoist
+
+Optional, in every edition. **Admin → To-dos → Todoist** links one Todoist account with its personal API token:
+
+1. Open Todoist in the browser: **Settings → Integrations → Developer**.
+2. Click **Copy API token** and paste it into Marco, then **Link Todoist**.
+
+Marco tries the token at Todoist before it keeps it, and keeps it in `data/secrets.json` only: the admin shows whose
+it is, with **Replace** and **Remove**. Then tick the projects to show. Their open tasks show on the screen with the
+typed ones, with their date, their time when they have one, and a star for priority 1 (the *Important* filter). They
+are read every 5 minutes. With **Allow ticking by touching this screen** on, a task tapped on a touch screen is closed
+in Todoist too (a second tap reopens it). A repeating task is not ticked: it moves on to its next date at once, as in
+Todoist, and a second tap cannot bring it back. Use the account whose projects you want to see: projects shared with
+it show too. Resetting the token in Todoist stops Marco's access; the admin then asks for the new one. **Replace** with
+another account's token drops the projects picked from the old one. A picked project the account no longer has
+(deleted, archived or no longer shared with it) shows as *No longer in this account*: untick it. Microsoft To Do is being retired for personal accounts in June 2027: Todoist is a
+good place to move your lists to.
 
 ## Connecting Outlook, Hotmail or Microsoft 365
 
