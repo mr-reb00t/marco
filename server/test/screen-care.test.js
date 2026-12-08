@@ -174,7 +174,7 @@ test('the admin: a "Screen care" card in the screen settings, every text in the 
   const dict = read('web/admin/i18n-dict-care.ts');
   for (const f of ['web/admin/i18n-dict-care.ts', 'web/display/care.ts', 'server/core/careCore.js']) assert.equal(read(f).includes('\u2014'), false, f);
   for (const l of ['nl', 'da', 'pl', 'de', 'ca']) assert.match(read(`web/admin/i18n-dict-${l}.ts`), new RegExp(`\\.\\.\\.${l.toUpperCase()}_CARE,`));
-  assert.match(read('web/admin/i18n-dict.ts'), /\.\.\.ROWS_CARE\]/);
+  assert.match(read('web/admin/i18n-dict.ts'), /\.\.\.ROWS_CARE[,\]]/);
   assert.ok(dict.includes("'Screen care'"));
 });
 
