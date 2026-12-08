@@ -1001,8 +1001,56 @@ export interface HomeAssistantConfig {
   cameraLanOnly?: boolean;
 }
 
+/** config.cameras[]: one of Marco's own cameras (#57, server/core/cameraCore.js). */
+export type CameraType = 'snapshot' | 'mjpeg' | 'go2rtc';
+export interface CameraDef {
+  /** cam_… */
+  id: string;
+  name: string;
+  type: CameraType;
+  /** snapshot: a JPEG or PNG address; mjpeg: the stream's address; go2rtc: the go2rtc server */
+  url: string;
+  /** go2rtc: the stream name */
+  stream?: string;
+  /** a new still picture every 2..60 seconds */
+  refreshSec: number;
+}
+
+/** GET /api/admin/cameras/credentials: per camera id, never a password. */
+export type CameraCredentialsStatus = Record<string, { set: boolean; username: string; otherUrl: boolean }>;
+
+/** POST /api/admin/cameras/test */
+export interface TestCameraRequest {
+  type: CameraType;
+  url: string;
+  stream?: string;
+  /** a saved camera: its stored credentials are used when they were saved for this same address */
+  id?: string;
+  username?: string;
+  password?: string;
+}
+export interface TestCameraResponse {
+  ok: boolean;
+  type?: string;
+  bytes?: number;
+  width?: number | null;
+  height?: number | null;
+  /** invalid_type, invalid_url, invalid_stream, invalid_credentials, rate, timeout, unreachable, auth, not_found,
+   *  http_error, not_image, is_mjpeg, not_mjpeg, too_large, redirect */
+  error?: string;
+}
+
+/** A Marco camera as a Cámara card gets it (canvasCore projectCanvas, cameraCore displayCamera): no snapshot or MJPEG
+ *  address. */
+export interface DisplayCameraInfo {
+  name: string;
+  type: CameraType;
+  everySec: number;
+  live: boolean;
+}
+
 export interface DoorbellSettings {
-  /** camera.* entity whose picture is shown; '' = no picture, only the label and the chime */
+  /** camera.* entity or a Marco camera (cam_…) whose picture is shown; '' = no picture, only the label and the chime */
   camera: string;
   /** how long a ring stays on screen, 10..300 */
   seconds: number;
@@ -2473,6 +2521,12 @@ export interface Features {
   /** Notes of iCal, Google and Microsoft events on touch screens (#51) and the per-calendar switch for them
    *  (calendar.sources[].notes). Absent = off: the admin hides the switch. */
   eventNotes: boolean;
+  /** Marco's own cameras (#57): config.cameras, /api/admin/cameras/*, the Cámara card and the doorbell with them.
+   *  Absent = off. */
+  cameras: boolean;
+  /** Every camera type (MJPEG, go2rtc) and home network addresses. Absent = off: snapshot cameras on public https
+   *  addresses only (Marco Cloud). */
+  camerasLan: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -3287,6 +3341,8 @@ export interface StoredConfig {
   carousels?: { items: Carousel[] };
   /** images and web pages shown on screens (older servers leave it out) */
   widgets?: WidgetDef[];
+  /** Marco's own cameras (#57; servers without them leave it out) */
+  cameras?: CameraDef[];
   homeassistant: HomeAssistantConfig;
   immich: ImmichConfig;
   auth: AuthConfig;
@@ -3812,6 +3868,7 @@ export type ActivityType =
   | 'display.device_updated'
   | 'display.device_revoked'
   | 'display.doorbell'
+  | 'cameras.credentials'
   | 'display.kiosk_exit'
   | 'display.poweroff'
   | 'family.chore'

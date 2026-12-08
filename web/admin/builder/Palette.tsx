@@ -91,6 +91,8 @@ export function Palette(props: {
   kioskPower?: boolean;
   /** false: no video library on this server (no videos feature) */
   videos?: boolean;
+  /** Marco's own cameras (#57): the Cámara card without Home Assistant, Marco Cloud too */
+  cameras?: boolean;
   stage: { current: StageApi | null };
   /** add at the first free spot */
   onAdd: (spec: AddSpec) => void;
@@ -113,12 +115,12 @@ export function Palette(props: {
     {
       const name = 'Cambiar según Casa';
       const help = 'Dos tarjetas en el mismo hueco: se ve una u otra según Home Assistant. En cada una eliges cuándo se ve.';
-      out.push({ key: 'rot:ha', spec: { kind: 'rotator', props: haSwitch(), label: name }, name, help, icon: 'repeat', group: 'home', lock: lockOf('ha.camera', props) ?? lockOf('rotator', props), away: outOfEdition('ha.camera', props) });
+      out.push({ key: 'rot:ha', spec: { kind: 'rotator', props: haSwitch(), label: name }, name, help, icon: 'repeat', group: 'home', lock: lockOf('ha.camera', { ...props, cameras: false }) ?? lockOf('rotator', props), away: outOfEdition('ha.camera', { ...props, cameras: false }) });
     }
     {
       const name = 'Cambiar un espacio según Casa';
       const help = 'Una cámara y un grupo de tres tarjetas en el mismo hueco: la cámara cuando hay movimiento, las tres tarjetas cuando no.';
-      out.push({ key: 'rot:ha-space', spec: { kind: 'rotator', props: haSpace(), label: name }, name, help, icon: 'layout', group: 'home', lock: lockOf('ha.camera', props) ?? lockOf('rotator', props), away: outOfEdition('ha.camera', props) });
+      out.push({ key: 'rot:ha-space', spec: { kind: 'rotator', props: haSpace(), label: name }, name, help, icon: 'layout', group: 'home', lock: lockOf('ha.camera', { ...props, cameras: false }) ?? lockOf('rotator', props), away: outOfEdition('ha.camera', { ...props, cameras: false }) });
     }
     {
       const name = 'Grupo';

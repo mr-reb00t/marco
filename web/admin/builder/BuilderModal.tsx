@@ -95,7 +95,8 @@ const useMedia = (q: string) => {
 export function BuilderModal(props: SectionProps & { onClose: () => void; startWithTemplates: boolean; copyFrom: LayoutPreset | null }) {
   const { cfg, full, screenId } = props;
   const cloud = caps().edition === 'cloud';
-  const allowed = cloud ? CLOUD_CANVAS_KINDS : DEFAULT_CANVAS_KINDS;
+  // Marco Cloud with cameras of its own (#57): the Cámara card, with Marco cameras only
+  const allowed = cloud ? (has('cameras') ? [...CLOUD_CANVAS_KINDS, 'ha.camera'] : CLOUD_CANVAS_KINDS) : DEFAULT_CANVAS_KINDS;
   const screenName = full.screens.find((s) => s.id === screenId)?.name ?? '';
   const tenant = cloud ? hashOf(`${props.me.user?.email ?? ''}|${props.me.account?.household.name ?? ''}`) : 'local';
 
@@ -182,7 +183,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       ruleSourceIds: new Set(allSourceOptions(cfg).map((s) => s.id)),
     };
   }, [cfg, full]);
-  const opts = useMemo(() => ({ canvasKinds: allowed, haControls: !cloud, cameraLive: !cloud, immichAvailable: has('immich') }), [cloud]);
+  const opts = useMemo(() => ({ canvasKinds: allowed, haControls: !cloud, cameraLive: !cloud, haCameras: !cloud, immichAvailable: has('immich') }), [cloud]);
   // values pushed by POST /api/hooks/values: the Valor card's key picker and the frame's preview
   const hookValues = useHookValues(has('valueHooks'));
   const previewValues = useMemo(() => displayValues(hookValues), [hookValues]);
@@ -200,6 +201,8 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       go: (r: string) => goRef.current(r),
       ha: !cloud && !!full.homeassistant?.enabled,
       cloud,
+      // Marco's own cameras (#57), for the Cámara card
+      cameras: has('cameras') ? (full.cameras ?? []).map((c) => ({ id: c.id, name: c.name, type: c.type })) : [],
       commute: has('commute'),
       values: hookValues ?? [],
       allowed,
@@ -214,7 +217,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
     };
   }, [cfg, full, refs, hookValues]);
   // Home Assistant cards in the frame: states and points of the draft's entities (also for items not saved yet)
-  const haPv = useHaPreview(cv, fieldEnv.ha);
+  const haPv = useHaPreview(cv, fieldEnv.ha, fieldEnv.cameras.length > 0);
   const dataPv = useDataPreview(cv);
   // cards a condition hides right now, from the states and values the builder has (a badge on the stage)
   const condOff = useMemo(() => new Set(cv.items.filter((it) => condOffNow(it, haPv?.raw ?? {}, hookValues ?? []) === true).map((it) => it.id)), [cv, haPv, hookValues]);
@@ -830,6 +833,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
               commute={has('commute')}
               kioskPower={has('kioskPower')}
               videos={has('videos')}
+              cameras={has('cameras')}
               stage={stageApi}
               onAdd={addSpec}
               onPlace={(spec) => {

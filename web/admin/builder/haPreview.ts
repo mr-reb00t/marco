@@ -42,7 +42,9 @@ const CAMERA_MS = 10_000;
 /** One picture of a camera for the preview (null when it cannot be had now). */
 async function cameraBlob(entity: string): Promise<Blob | null> {
   try {
-    const r = await fetch(`/api/admin/homeassistant/camera?entity=${encodeURIComponent(entity)}`, { credentials: 'same-origin', cache: 'no-store' });
+    // a Marco camera (#57) has its own preview route
+    const url = entity.startsWith('cam_') ? `/api/admin/cameras/${encodeURIComponent(entity)}/frame` : `/api/admin/homeassistant/camera?entity=${encodeURIComponent(entity)}`;
+    const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
     if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(r.headers.get('content-type') || '')) return null;
     return await r.blob();
   } catch {
@@ -65,7 +67,8 @@ function chartsOf(cv: CanvasConfig) {
   return out;
 }
 
-export function useHaPreview(cv: CanvasConfig, enabled: boolean): HaPreview | null {
+/** `cameras`: Marco's own cameras can be previewed (#57), even without Home Assistant. */
+export function useHaPreview(cv: CanvasConfig, enabled: boolean, cameras = false): HaPreview | null {
   const aliases = useMemo(
     // the cards inside a Rotativa too (their own aliases; never touch controls)
     () => canvasCards(cv.items).flatMap((it) => {
@@ -100,12 +103,18 @@ export function useHaPreview(cv: CanvasConfig, enabled: boolean): HaPreview | nu
   const [frames, setFrames] = useState<Record<string, Blob>>({});
   // the camera cards of the draft: item id → entity (cards waiting for a sensor are shown too, dimmed)
   const cams = useMemo(
-    () => canvasCards(cv.items).filter((it) => it.kind === 'ha.camera' && !it.hidden && typeof (it.props as { entity?: unknown }).entity === 'string' && (it.props as { entity: string }).entity).map((it) => ({ id: it.id, entity: (it.props as { entity: string }).entity })),
-    [cv],
+    () => canvasCards(cv.items).flatMap((it) => {
+      if (it.kind !== 'ha.camera' || it.hidden) return [];
+      const p = it.props as { entity?: unknown; camera?: unknown };
+      // (a Marco camera goes by its id)
+      if (typeof p.camera === 'string' && p.camera) return cameras ? [{ id: it.id, entity: p.camera }] : [];
+      return enabled && typeof p.entity === 'string' && p.entity ? [{ id: it.id, entity: p.entity }] : [];
+    }),
+    [cv, enabled, cameras],
   );
   const camKey = JSON.stringify(cams);
   useEffect(() => {
-    if (!enabled || !cams.length) return;
+    if (!cams.length) return;
     let alive = true;
     const load = async () => {
       // one request per camera, even when several cards show it
@@ -124,7 +133,7 @@ export function useHaPreview(cv: CanvasConfig, enabled: boolean): HaPreview | nu
       alive = false;
       clearInterval(id);
     };
-  }, [camKey, enabled]);
+  }, [camKey]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -181,7 +190,8 @@ export function useHaPreview(cv: CanvasConfig, enabled: boolean): HaPreview | nu
   }, [skey, enabled, beat]);
 
   return useMemo(() => {
-    if (!enabled) return null;
+    // without Home Assistant, only the pictures of Marco's own cameras
+    if (!enabled) return cameras ? { states: {}, history: {}, frames, stats: {}, raw: {} } : null;
     const states: Record<string, HaState> = {};
     for (const a of aliases) {
       const s = slim[a.entity];
@@ -213,5 +223,5 @@ export function useHaPreview(cv: CanvasConfig, enabled: boolean): HaPreview | nu
       history[c.id] = { period: h.period, series: h.series.map((s, i) => ({ ...s, label: c.labels[i] || s.label || slim[c.entities[i]]?.n || '' })) };
     }
     return { states, history, frames, stats: statOut, raw };
-  }, [aliases, slim, points, charts, enabled, frames, stats, statItems]);
+  }, [aliases, slim, points, charts, enabled, cameras, frames, stats, statItems]);
 }

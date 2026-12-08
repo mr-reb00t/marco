@@ -338,6 +338,10 @@ html.lite #app.preset-canvas .cv-ha.is-pending > *, #app.preset-canvas.low-power
 #app.preset-canvas .cv-cam-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 #app.preset-canvas .cv-cam-stage.contain .cv-cam-img { object-fit: contain; }
 #app.preset-canvas .cv-cam-img.on { opacity: 1; }
+/* a go2rtc camera's live video (#57), over the still pictures once it plays */
+#app.preset-canvas .cv-cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; }
+#app.preset-canvas .cv-cam-stage.contain .cv-cam-video { object-fit: contain; }
+#app.preset-canvas .cv-cam-video[hidden] { display: none; }
 #app.preset-canvas .cv-cam-label, #app.preset-canvas .cv-cam-live {
   position: absolute; z-index: 1; max-width: calc(100% - 3.2rem); padding: 0.45rem 1.1rem; border-radius: 99rem;
   background: rgb(0 0 0 / 0.55); color: #fff; font-size: calc(1.5rem * var(--cv-scale, 1)); font-weight: 600;

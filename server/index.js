@@ -13,6 +13,7 @@ import { logActivity, changedSections } from './activity.js';
 import { setServerVersion, flushDisplays, reresolveDisplays, subscriptionFor } from './displays.js';
 import { pruneScreens } from './announce.js';
 import { pruneDoorbellScreens } from './doorbell.js';
+import { onCamerasConfig } from './cameras.js';
 import { flushTokenUsage } from './tokens.js';
 import { flushValues } from './values.js';
 import { logSetupHint } from './setup.js';
@@ -75,6 +76,7 @@ storeEvents.on('config', (cfg, prev, { reason, req } = {}) => {
   reresolveDisplays(cfg);
   pruneScreens(cfg);
   pruneDoorbellScreens(cfg);
+  onCamerasConfig(cfg);
   broadcast('config', { revision: cfg.revision });
   onPrivacyConfig();
   runRefresh().catch(() => {});

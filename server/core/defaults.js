@@ -204,7 +204,11 @@ export function defaultConfig() {
     // server/core/dataCore.js, the Divisas card's options; no url). Where each one
     // shows is chosen per screen (screen.widgets, layout.widgetId).
     widgets: [],
-    // doorbell: camera entity (camera.*), seconds on screen (10..300), screenIds ([] = all), door chime on/off
+    // Marco's own cameras (#57, core/cameraCore.js): { id: 'cam_…', name, type: 'snapshot' | 'mjpeg' | 'go2rtc', url,
+    // stream? (go2rtc), refreshSec }. User names and passwords live in secrets.json (secrets.cameras), never here.
+    cameras: [],
+    // doorbell: camera (a Home Assistant camera.* or a Marco camera cam_…), seconds on screen (10..300), screenIds
+    // ([] = all), door chime on/off
     homeassistant: {
       enabled: false, url: 'http://homeassistant.local:8123',
       doorbell: { camera: '', seconds: 60, screenIds: [], sound: true },

@@ -24,6 +24,15 @@ All notable changes to this project are documented here. The format is based on
   *Add a to-do* and *Rewards asked for*, so the everyday things are one tap away. The family cards show only while
   Family is on. *Done* saves it on the server, so Home is the same on your phone and your computer; *Reset* brings
   back the usual Home, which is also what you get until you change it.
+- Cameras without Home Assistant (#57): *Admin → Cameras* adds cameras with a name, a type and an address. *Photo*
+  takes a JPEG picture every 2 to 60 seconds, *MJPEG* shares one connection to the camera with every screen, and
+  *go2rtc* plays the video on the screen straight from go2rtc, which is also how RTSP cameras and UniFi Protect work.
+  An optional user name and password stay on the server and go only to that camera. *Test* checks the address. The
+  *Camera* card of Custom screens and the doorbell can use these cameras, also with Home Assistant off. Pictures are
+  only fetched while a screen shows them, never on a private screen, and by default only for screens on the home
+  network, live go2rtc video included. Marco Cloud takes *Photo* cameras on public `https` addresses. go2rtc needs
+  `api: origin: "*"` for screens to play its video; *Test* says when your browser cannot open it. Cameras that take
+  the password in the address (Reolink) keep it in the password field instead.
 
 ## [0.60.0] - 2026-12-08
 

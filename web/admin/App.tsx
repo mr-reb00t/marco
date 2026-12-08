@@ -52,6 +52,7 @@ import { MealsSection } from './sections/Meals';
 import { MessageSection, NewsSection, TodoSection } from './sections/News';
 import { PhotosSection } from './sections/Photos';
 import { VideosSection } from './sections/Videos';
+import { CamerasSection } from './sections/Cameras';
 import { ScreenSection, SecuritySection } from './sections/Screen';
 import { ScreensSection } from './sections/Screens';
 import { StatusSection } from './sections/Status';
@@ -87,6 +88,7 @@ const SECTIONS: Record<string, (p: SectionProps) => any> = {
   alerts: AlertsSection,
   photos: PhotosSection,
   videos: VideosSection,
+  cameras: CamerasSection,
   widgets: WidgetsSection,
   homeassistant: HomeAssistantSection,
   immich: ImmichSection,

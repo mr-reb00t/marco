@@ -19,11 +19,11 @@ import { frameFor, runDoorbell } from '../doorbell.js';
  */
 export function handleDoorbell(req, via) {
   const cfg = getConfig();
-  const v = sanitizeDoorbell(req.body, cfg.homeassistant.doorbell, (keys) => resolveScreenList(cfg, keys));
+  const v = sanitizeDoorbell(req.body, cfg.homeassistant.doorbell, (keys) => resolveScreenList(cfg, keys), { cameraIds: new Set((cfg.cameras ?? []).map((c) => c.id)) });
   if (!v.ok) return [400, { error: v.error, details: v.details }];
   const out = runDoorbell(v.value);
   const slugs = out.screenIds.map((id) => cfg.screens.find((s) => s.id === id)?.slug || id);
-  // One entry per ring or dismiss; the camera is a Home Assistant entity id, not a secret.
+  // One entry per ring or dismiss; the camera is a Home Assistant entity id or a Marco camera id, not a secret.
   logActivity('display.doorbell', {
     req,
     data: {

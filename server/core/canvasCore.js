@@ -10,6 +10,7 @@ import { defaultTodoView, sanitizeTodoView } from './todoCore.js';
 import { displayPhotoSource, sanitizePhotoSource } from './photoSource.js';
 import { COMMUTE_LOOKS, commuteSig, displayCommuteOptions, sanitizeCommuteOptions } from './commuteCore.js';
 import { VIDEO_DEFAULTS, sanitizeVideoSettings } from './videoCore.js';
+import { CAMERA_ID_RE, cameraHasLive, displayCamera } from './cameraCore.js';
 
 // ---- grid and sizes ----------------------------------------------------------------------------------------------
 
@@ -1128,12 +1129,27 @@ export const CANVAS_KINDS = {
     cat: 'home', sizes: ['s', 'm', 'l', 'xl', 'full'], def: 'l', cells: [2, 2, 12, 8], side: false, edition: 'local', feature: 'cameraWidgets', perScreen: 4, private: true,
     ha: { domains: DOMAINS.camera, max: 2 },
     defaults: () => ({ entity: '', mode: 'snapshot', everySec: 5, fit: 'cover', label: true, showWhen: null }),
-    props: (c, p, x, _refs, opts) => {
+    props: (c, p, x, refs, opts) => {
+      // a Marco camera (#57, core/cameraCore.js: config.cameras) or a Home Assistant one; a deleted camera is none
+      let camera = typeof x.camera === 'string' && CAMERA_ID_RE.test(x.camera) ? x.camera : '';
+      if (x.camera !== undefined && x.camera !== null && x.camera !== '' && !camera) c.err(`${p}.camera`, 'invalid camera id');
+      const cam = camera && refs?.cameras instanceof Map ? refs.cameras.get(camera) ?? null : null;
+      if (camera && refs?.cameras instanceof Map && !cam) camera = '';
       let mode = P.oneOf(c, `${p}.mode`, x.mode, 'snapshot', ['snapshot', 'live']);
       if (mode === 'live' && opts.cameraLive === false) mode = 'snapshot';
+      // a camera that only gives still pictures has no live picture
+      if (mode === 'live' && cam && !cameraHasLive(cam)) mode = 'snapshot';
       const sw = x.showWhen ? P.entity(c, `${p}.showWhen`, x.showWhen, ['binary_sensor']) : '';
+      // with a Marco camera there is no entity; a server without Home Assistant cameras (Marco Cloud) keeps none
+      let entity = camera ? '' : P.entity(c, `${p}.entity`, x.entity, DOMAINS.camera);
+      if (entity && opts.haCameras === false) {
+        c.err(`${p}.entity`, 'not available on this server');
+        entity = '';
+      }
       return {
-        entity: P.entity(c, `${p}.entity`, x.entity, DOMAINS.camera),
+        entity,
+        // kept only when set, so the cards of Home Assistant cameras stay as they were
+        ...(camera ? { camera } : {}),
         mode,
         everySec: P.num(c, `${p}.everySec`, x.everySec, 5, 2, 60),
         fit: P.oneOf(c, `${p}.fit`, x.fit, 'cover', ['cover', 'contain']),
@@ -2655,7 +2671,8 @@ export function itemAliases(item) {
  * pictures never leave the server (aliases instead); private screens get placeholders for HA, cameras, values,
  * per-person calendars and custom cards; kinds this server does not allow get disabled 'feature'. Pure: only the
  * config decides it (the admin preview runs it too).
- * `opts` = { isPrivate, canvasKinds, haControls, members: [{ id, calendarId }], screens: [{ id, name }], trusted }.
+ * `opts` = { isPrivate, canvasKinds, haControls, members: [{ id, calendarId }], screens: [{ id, name }], trusted,
+ * cameras (config.cameras) }.
  * `taps` (the navigation cards and the swipe) needs the screen's touch switch, not private, and `trusted` not false.
  */
 export function projectCanvas(screen, opts = {}) {
@@ -2672,6 +2689,7 @@ export function projectCanvas(screen, opts = {}) {
   const names = new Map((opts.screens ?? []).map((s) => [s.id, s.name]));
   const derived = cv.portraitAuto ? new Map(deriveCanvasPortrait(cv.items, cv.sidebar).placed.map((d) => [d.id, d.pos])) : null;
   const members = new Map((opts.members ?? []).map((m) => [m.id, m.calendarId ?? null]));
+  const cams = new Map((opts.cameras ?? []).map((x) => [x.id, x]));
   // the schedules decide at `now` in the screen's zone; the display asks again at the next change (`next`)
   const now = opts.now ?? new Date();
   const tz = opts.tz || 'UTC';
@@ -2696,6 +2714,12 @@ export function projectCanvas(screen, opts = {}) {
     // Trayectos: what the card draws (route ids, names, modes, the display options) and `sig`, never the addresses
     // or the schedules; the display asks GET /api/display/commute?item=<id>&v=<sig> and the server reads the routes
     if (it.kind === 'commute') props = { look: props.look ?? 'auto', ...displayCommuteOptions(props), sig: commuteSig(props) };
+    // a Marco camera (#57): its name, type and how it plays (core/cameraCore.js displayCamera), never a snapshot or
+    // MJPEG address; a camera this config does not have any more is none
+    if (it.kind === 'ha.camera' && props.camera) {
+      const cam = cams.get(props.camera);
+      props = cam ? { ...props, cam: displayCamera(cam) } : { ...props, camera: '' };
+    }
     return props;
   };
   /** Why the display draws a placeholder instead of a card ('feature', 'privacy'), or ''. */
@@ -2754,7 +2778,9 @@ export function projectCanvas(screen, opts = {}) {
   // the sidebar's own photo options, the same way as a photo card's
   if (out.sidebar?.photoSource) out.sidebar.photoSource = displayPhotoSource(out.sidebar.photoSource);
   if (nextMs !== null) out.next = new Date(nextMs).toISOString();
-  if (opts.haOff && items.some((it) => !it.disabled && (it.kind.startsWith('ha.') || (it.kind === 'rotator' && rotatorLeaves(it.props.cards).some((cd) => cd.kind.startsWith('ha.') && !cd.disabled))))) out.haOff = true;
+  // (a Cámara card of a Marco camera needs no Home Assistant)
+  const needsHa = (x) => x.kind.startsWith('ha.') && !x.disabled && !(x.kind === 'ha.camera' && x.props?.camera);
+  if (opts.haOff && items.some((it) => needsHa(it) || (it.kind === 'rotator' && rotatorLeaves(it.props.cards).some(needsHa)))) out.haOff = true;
   return out;
 }
 

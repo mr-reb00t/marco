@@ -41,7 +41,7 @@ async function copyText(text: string) {
   toast(t('Copiado'), 'ok', 1500);
 }
 
-function CodeBlock({ code, lang }: { code: string; lang?: string }) {
+export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   return (
     <div class="codeblock">
       <div class="codeblock__bar">

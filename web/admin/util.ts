@@ -5,6 +5,7 @@ import { findKeyword } from '../../server/lib/keywords.js';
 import { MAX_SURCHARGE, MAX_VAT, MIN_SURCHARGE, priceZone } from '../../server/core/pricesCore.js';
 import { gridCompany, MAX_BAND_PRICE, MIN_BAND_PRICE } from '../../server/core/tariffsCore.js';
 import { VALUE_KEY_RE } from '../../server/core/canvasCore.js';
+import { sanitizeCameras } from '../../server/core/cameraCore.js';
 import { caps as currentCaps, hasFeature, limitOf, type Caps, type LimitName } from './caps';
 
 export const uid = (prefix: string) =>
@@ -456,9 +457,32 @@ export function validateLimits(full: StoredConfig, caps: Caps = currentCaps()): 
   return e;
 }
 
+/** Server messages of sanitizeCameras (server/core/cameraCore.js) → the admin's text. */
+const CAMERA_ERRORS: Record<string, string> = {
+  required: 'Obligatorio',
+  'URL required': 'Obligatorio',
+  'invalid URL': 'URL no válida',
+  'credentials not allowed in URL': 'Sin usuario ni contraseña en la dirección: van en su propio campo',
+  'password not allowed in URL': 'Sin usuario ni contraseña en la dirección: van en su propio campo',
+  'address not allowed': 'Esa dirección no está permitida',
+  'https required': 'Debe empezar por https://',
+  'private address': 'Tiene que ser una dirección pública de internet',
+  'not available on this server': 'No disponible aquí',
+};
+
+/** The cameras (#57), checked here as the server does, so a camera without its address is marked before saving. */
+export function validateCameras(c: StoredConfig, lan: boolean): Errors {
+  const e: Errors = {};
+  sanitizeCameras(c.cameras ?? [], (path: string, msg: string) => {
+    if (e[path]) return;
+    e[path] = /\.stream$/.test(path) ? 'Escribe el nombre del stream de go2rtc' : CAMERA_ERRORS[msg] ?? 'Valor no válido';
+  }, { lan, newId: () => 'cam_new' });
+  return e;
+}
+
 /** Validate the whole stored config: every screen's flat view + the global lists + the limits. */
 export function validateAll(full: StoredConfig, caps: Caps = currentCaps()): AllErrors {
-  const global: Errors = { ...validateGlobal(full), ...validateLimits(full, caps) };
+  const global: Errors = { ...validateGlobal(full), ...validateLimits(full, caps), ...validateCameras(full, hasFeature(caps, 'camerasLan')) };
   const screens: Record<string, Errors> = {};
   for (const s of full.screens) {
     const errs = validateConfig(projectScreen(full, s.id), caps);
@@ -489,7 +513,7 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
     calendar: path.includes('iconRules') ? 'icons' : 'calendars',
     datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', localEvents: 'local', birthdays: 'birthdays',
     eventRules: 'filters', countdowns: 'countdowns', schedules: 'alerts', homeassistant: 'homeassistant', immich: 'immich', auth: 'security',
-    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', family: path.startsWith('family.meals') ? 'meals' : 'family',
+    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras', family: path.startsWith('family.meals') ? 'meals' : 'family',
   };
   return { screenIndex: null, section: map[top] ?? 'home' };
 }
@@ -508,6 +532,7 @@ export function sectionForError(key: string): string {
   if (key.startsWith('bday.')) return 'birthdays';
   if (key.startsWith('frule.')) return 'filters';
   if (key.startsWith('scr.')) return 'screens';
+  if (key.startsWith('cameras')) return 'cameras';
   if (key.startsWith('car.')) return 'carousels';
   if (key.startsWith('wdg.')) return 'widgets';
   if (key.startsWith('widgets.')) return 'layout';

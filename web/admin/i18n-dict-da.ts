@@ -21,6 +21,7 @@ import { DA_TOUCH } from './i18n-dict-touch';
 import { DA_VIDEO } from './i18n-dict-video';
 import { DA_CARE } from './i18n-dict-care';
 import { DA_HOME } from './i18n-dict-home';
+import { DA_CAMERAS } from './i18n-dict-cameras';
 import { DA_CHORES } from './i18n-dict-chores';
 import { DA_GOALS } from './i18n-dict-goals';
 import { DA_TODOIST } from './i18n-dict-todoist';
@@ -46,6 +47,7 @@ export const DA: Record<string, string> = {
   ...DA_VIDEO,
   ...DA_CARE,
   ...DA_HOME,
+  ...DA_CAMERAS,
   ...DA_CHORES,
   ...DA_GOALS,
   ...DA_TODOIST,

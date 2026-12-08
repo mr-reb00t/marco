@@ -21,6 +21,7 @@ import { NL_TOUCH } from './i18n-dict-touch';
 import { NL_VIDEO } from './i18n-dict-video';
 import { NL_CARE } from './i18n-dict-care';
 import { NL_HOME } from './i18n-dict-home';
+import { NL_CAMERAS } from './i18n-dict-cameras';
 import { NL_CHORES } from './i18n-dict-chores';
 import { NL_GOALS } from './i18n-dict-goals';
 import { NL_TODOIST } from './i18n-dict-todoist';
@@ -46,6 +47,7 @@ export const NL: Record<string, string> = {
   ...NL_VIDEO,
   ...NL_CARE,
   ...NL_HOME,
+  ...NL_CAMERAS,
   ...NL_CHORES,
   ...NL_GOALS,
   ...NL_TODOIST,

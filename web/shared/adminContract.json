@@ -466,6 +466,56 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/api/admin/cameras/:id/credentials",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "setCameraCredentials"
+      ],
+      "request": "{username, password}",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "username",
+        "otherUrl"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/cameras/credentials",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "cameraCredentials"
+      ],
+      "request": null,
+      "response": "CameraCredentialsStatus",
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/cameras/test",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "testCamera"
+      ],
+      "request": "TestCameraRequest",
+      "response": "TestCameraResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "type?",
+        "bytes?",
+        "width?",
+        "height?",
+        "error?"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/admin/commute/key",
       "query": [],
@@ -529,6 +579,7 @@
         "schedules",
         "carousels?",
         "widgets?",
+        "cameras?",
         "homeassistant",
         "immich",
         "auth",
@@ -565,6 +616,7 @@
         "schedules",
         "carousels?",
         "widgets?",
+        "cameras?",
         "homeassistant",
         "immich",
         "auth",
