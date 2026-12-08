@@ -2903,6 +2903,8 @@ export interface TodoistStatus {
   email: string;
   /** PUT only: a token was already stored and this one took its place */
   replaced?: boolean;
+  /** PUT only: the new token is of another Todoist account (the projects picked from the old one should go) */
+  accountChanged?: boolean;
 }
 /** PUT /api/admin/todoist/token: a new token ('' removes it). It is tried at Todoist first: 400 invalid_token when refused. */
 export interface TodoistTokenRequest {

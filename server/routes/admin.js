@@ -36,7 +36,7 @@ import { gridCompany } from '../core/tariffsCore.js';
 import { testPrices, entsoeToken, entsoeTokenStatus, checkEntsoeToken, tokenChanged, ENTSOE_TOKEN_RE } from '../prices.js';
 import * as todoist from '../todoist.js';
 import { TODOIST_TOKEN_RE } from '../core/todoist.js';
-import { refreshTodo, todoStatus } from '../microsoftTodo.js';
+import { expireTodo, refreshTodo, todoStatus } from '../microsoftTodo.js';
 import { testCommute, commuteKey, commuteKeyInUse, checkCommuteKey, commuteKeyChanged, COMMUTE_KEY_RE } from '../commute.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -172,11 +172,16 @@ export function adminRouter({ onConfigSaved } = {}) {
       }
     }
     const before = todoist.todoistStatus();
+    const beforeId = todoist.todoistAccountKey();
     todoist.saveTodoistToken(k, user);
     logActivity(k ? 'todoist.linked' : 'todoist.removed', { req, data: { ...(k ? { name: user?.name || '' } : {}) } });
-    // the projects that are picked are read again at once with the new token (or dropped from the screens)
+    // the projects that are picked are read again at once with the new token (or dropped from the screens), even
+    // those still waiting after a failure (the same account with a new token keeps the same cache keys)
+    expireTodo('todoist');
     refreshTodo().catch(() => {});
-    res.json({ ...todoist.todoistStatus(), replaced: Boolean(k && before.set) });
+    // another account: the projects picked from the old one are not in it (the admin drops them from todo.lists)
+    const accountChanged = Boolean(k && before.set && beforeId !== todoist.todoistAccountKey());
+    res.json({ ...todoist.todoistStatus(), replaced: Boolean(k && before.set), accountChanged });
   }));
   // The projects of the linked account, for the To-do page. 404 todoist_not_linked, 409 todoist_reconnect: the token
   // no longer works (revoked or reset in Todoist).
@@ -185,7 +190,7 @@ export function adminRouter({ onConfigSaved } = {}) {
     try {
       res.json(await todoist.listTodoistProjects());
     } catch (err) {
-      if (err.code === 'auth_failed') return res.status(409).json({ error: 'todoist_reconnect' });
+      if (err.code === 'auth_failed' || err.status === 403) return res.status(409).json({ error: 'todoist_reconnect' });
       if (err.code === 'rate_limited') return res.status(429).json({ error: 'todoist_rate_limited' });
       res.status(502).json({ error: 'todoist_unavailable' });
     }

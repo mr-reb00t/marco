@@ -174,9 +174,10 @@ interface TaskProvider {
   emptyText: string;
 }
 
-const TOUCH_MICROSOFT = 'Una tarea de To Do tocada en la pantalla se marca como hecha también en Microsoft. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.';
-const TOUCH_GOOGLE = 'Una tarea de Google Tasks tocada en la pantalla se marca como hecha también en Google. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.';
-const TOUCH_BOTH = 'Una tarea de To Do o de Google Tasks tocada en la pantalla se marca como hecha también allí. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.';
+// the "tick from the screen" hint, naming every source on the page (the setting sits on the Todoist card, always last)
+const TOUCH_TODOIST_MICROSOFT = 'Una tarea de To Do o de Todoist tocada en la pantalla se marca como hecha también allí. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.';
+const TOUCH_TODOIST_GOOGLE = 'Una tarea de Google Tasks o de Todoist tocada en la pantalla se marca como hecha también allí. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.';
+const TOUCH_ALL = 'Una tarea de To Do, Google Tasks o Todoist tocada en la pantalla se marca como hecha también allí. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.';
 
 const MICROSOFT_TASKS: TaskProvider = {
   type: 'microsoft',
@@ -227,10 +228,10 @@ const GOOGLE_TASKS: TaskProvider = {
 /**
  * Microsoft To Do or Google Tasks lists shown with the typed tasks: each linked account lists its task lists to pick
  * from, like its calendars. An account linked without access to its tasks offers to connect it again (a Google
- * account linked for its calendars only, a Microsoft one linked before Marco asked). `touchHint`: this card shows the
- * "tick from the screen" setting with this hint (only one card does when both are on the page).
+ * account linked for its calendars only, a Microsoft one linked before Marco asked). The "tick from the screen"
+ * setting is on the Todoist card, below these.
  */
-function TaskListsCard({ cfg, set, dirty, save, provider: p, touchHint }: SectionProps & { provider: TaskProvider; touchHint?: string }) {
+function TaskListsCard({ cfg, set, dirty, save, provider: p }: SectionProps & { provider: TaskProvider }) {
   const [accounts, setAccounts] = useState<TaskAccount[] | null>(null);
   const [lists, setLists] = useState<Record<string, ListsState>>({});
   const chosen = cfg.todo.lists ?? [];
@@ -363,15 +364,6 @@ function TaskListsCard({ cfg, set, dirty, save, provider: p, touchHint }: Sectio
           </Button>
         </div>
       )}
-      {touchHint && (
-        <ToggleRow
-          label={<>{t('Permitir marcar tocando esta pantalla')} <ScopeBadge scope="screen" /></>}
-          hint={t(cfg.screen.touch === true ? 'Activado con «Pantalla táctil» en los ajustes de la pantalla.' : touchHint)}
-          checked={!!cfg.family.touch || cfg.screen.touch === true}
-          disabled={cfg.screen.touch === true}
-          onChange={(v) => set((d) => void (d.family.touch = v))}
-        />
-      )}
     </Card>
   );
 }
@@ -428,9 +420,10 @@ export function TodoSection(props: SectionProps) {
           </Button>
         )}
       </Card>
-      {msTasks && <TaskListsCard {...props} provider={MICROSOFT_TASKS} touchHint={googleTasks ? undefined : TOUCH_MICROSOFT} />}
-      {googleTasks && <TaskListsCard {...props} provider={GOOGLE_TASKS} touchHint={msTasks ? TOUCH_BOTH : TOUCH_GOOGLE} />}
-      <TodoistCard {...props} touch={!msTasks && !googleTasks} />
+      {msTasks && <TaskListsCard {...props} provider={MICROSOFT_TASKS} />}
+      {googleTasks && <TaskListsCard {...props} provider={GOOGLE_TASKS} />}
+      {/* the one "tick from the screen" setting of the page: it ticks every source above too */}
+      <TodoistCard {...props} touchHint={msTasks && googleTasks ? TOUCH_ALL : msTasks ? TOUCH_TODOIST_MICROSOFT : googleTasks ? TOUCH_TODOIST_GOOGLE : undefined} />
       <Card scope="screen" id="todo-screen" title={t('En esta pantalla')} icon="checklist" desc={t('Qué listas y qué tareas muestra la lista de tareas de esta pantalla, con su título.')}>
         {cfg.layout.preset === 'canvas' ? (
           <p class="muted small">{t('En una pantalla Personalizado, cada tarjeta de tareas tiene estos ajustes en el editor. Puedes poner varias, por ejemplo «Compra» y «Casa».')}</p>

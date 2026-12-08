@@ -137,9 +137,11 @@ Marco tries the token at Todoist before it keeps it, and keeps it in `data/secre
 it is, with **Replace** and **Remove**. Then tick the projects to show. Their open tasks show on the screen with the
 typed ones, with their date, their time when they have one, and a star for priority 1 (the *Important* filter). They
 are read every 5 minutes. With **Allow ticking by touching this screen** on, a task tapped on a touch screen is closed
-in Todoist too (a second tap reopens it; a repeating task moves on to its next date, as in Todoist). Use the account
-whose projects you want to see: projects shared with it show too. Resetting the token in Todoist stops Marco's access;
-the admin then asks for the new one. Microsoft To Do is being retired for personal accounts in June 2027: Todoist is a
+in Todoist too (a second tap reopens it). A repeating task is not ticked: it moves on to its next date at once, as in
+Todoist, and a second tap cannot bring it back. Use the account whose projects you want to see: projects shared with
+it show too. Resetting the token in Todoist stops Marco's access; the admin then asks for the new one. **Replace** with
+another account's token drops the projects picked from the old one. A picked project the account no longer has
+(deleted, archived or no longer shared with it) shows as *No longer in this account*: untick it. Microsoft To Do is being retired for personal accounts in June 2027: Todoist is a
 good place to move your lists to.
 
 ## Connecting Outlook, Hotmail or Microsoft 365

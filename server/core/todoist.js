@@ -10,7 +10,7 @@
 //   GET  /projects?limit=200        the projects to pick from (cursor pages)
 //   GET  /tasks?project_id=&limit=200   the open tasks of one project (cursor pages)
 //   POST /tasks/{id}/close          ticked on a touch screen
-//   POST /tasks/{id}/reopen         unticked again
+//   POST /tasks/{id}/reopen         unticked again (a recurring task is not closed: it moves to its next date)
 
 export const TODOIST_API = 'https://api.todoist.com/api/v1';
 /** Where people find their token. */
@@ -93,8 +93,9 @@ export function todoistDue(due, tz) {
 }
 
 /**
- * A Todoist task as a cached task ({ taskId, text, due?, dueTime?, important? }), or null (done, deleted, no title).
- * Priority 4 is what the Todoist app calls p1 (red): it counts as important. The Todoist id stays on the server.
+ * A Todoist task as a cached task ({ taskId, text, due?, dueTime?, important?, recurring? }), or null (done, deleted,
+ * no title). Priority 4 is what the Todoist app calls p1 (red): it counts as important. `recurring` stays on the server
+ * (a tap moves such a task to its next date). The Todoist id stays on the server too.
  */
 export function todoistTaskItem(t, tz) {
   if (!t || (typeof t.id !== 'string' && typeof t.id !== 'number')) return null;
@@ -110,6 +111,7 @@ export function todoistTaskItem(t, tz) {
     if (due.time) item.dueTime = due.time;
   }
   if (t.priority === 4) item.important = true;
+  if (t.due?.is_recurring === true) item.recurring = true;
   return item;
 }
 

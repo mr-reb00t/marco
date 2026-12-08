@@ -119,7 +119,8 @@ export function publicRouter({ version }) {
 
   // A tap on a to-do: one of Marco's own, or a Microsoft To Do, Google Tasks or Todoist task (microsoftTodo.js). Only screens that show the to-do list with
   // their touch setting on, not private, from a display that may tap (the rules of routines ticked on a TV, family.js),
-  // and only a task this server shows right now. { id, done } → { ok } | 403 touch_off | 403 read_only | 404 not_found
+  // and only a task this server shows right now. { id, done } → { ok, moved? } (moved: a recurring Todoist task went
+  // on to its next date, it is not struck through) | 403 touch_off | 403 read_only | 404 not_found
   // | 409 microsoft_reconnect / google_reconnect / todoist_reconnect | 429 rate_limited
   // | 502 microsoft_unavailable / google_unavailable / todoist_unavailable
   r.post('/display/todo/toggle', jsonOnly, async (req, res, next) => {
@@ -135,7 +136,7 @@ export function publicRouter({ version }) {
       }
       const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
       const out = await toggleTask(cfg, b.id, b.done === true, { screen, req });
-      if (out.ok) return res.json({ ok: true });
+      if (out.ok) return res.json(out.moved ? { ok: true, moved: true } : { ok: true });
       if (out.provider === 'local') return res.status(500).json({ error: 'the change could not be saved', code: 'save_failed' });
       const who = { google: 'Google', todoist: 'Todoist' }[out.provider] || 'Microsoft';
       const fail = {

@@ -10,8 +10,13 @@ All notable changes to this project are documented here. The format is based on
   Todoist: *Settings > Integrations > Developer*, *Copy API token*), then pick the projects to show, on the screen's
   to-do list or on each *To-do* card. Their open tasks show with their date, their time and a star for priority 1
   (the *Important* filter). A touch screen that may tick to-dos closes the task in Todoist too, and a second tap
-  reopens it. The token stays on the server; the admin shows whose it is, with *Replace* and *Remove*. Microsoft To
-  Do is being retired for personal accounts in June 2027, so this is a place to move those lists to.
+  reopens it. A repeating task is not ticked: it moves to its next date right away, as in Todoist. The token stays on
+  the server; the admin shows whose it is, with *Replace* and *Remove*. Replacing it with another account's token drops
+  the old account's projects, and a picked project the account no longer has shows as *No longer in this account* so it
+  can be unticked. Microsoft To Do is being retired for personal accounts in June 2027, so this is a place to move
+  those lists to.
+- *To-dos*: *Allow ticking by touching this screen* now sits on the Todoist card, after the To Do and Google Tasks
+  cards, and its hint names every source on the page.
 - *Status* lists the Microsoft To Do, Google Tasks and Todoist lists that are read, with the last error of each.
 
 ## [0.60.0] - 2026-12-08

@@ -55,6 +55,8 @@ describe('Todoist in a browser', { skip: !chrome && 'no Chrome' }, () => {
   let dir, server, base, web, browser;
   const calls = [];
   let tasksStatus = 200;
+  // a recurring task, on the list only for its own test: closing it moves it a week on, as Todoist does
+  let bins = null;
   const tomorrow = addDays(localDate(new Date(), 'Europe/Madrid'), 1);
   before(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-todoist-ui-'));
@@ -75,8 +77,10 @@ describe('Todoist in a browser', { skip: !chrome && 'no Chrome' }, () => {
           { id: 'tMilk', content: 'Milk', priority: 1 },
           { id: 'tBread', content: 'Bread <b>fresh</b>', priority: 4, due: { date: `${tomorrow}T18:30:00` } },
         ];
+        if (bins) shop.push({ id: 'tBins', content: 'Bins', priority: 1, due: { date: bins, is_recurring: true } });
         return Response.json({ results: u.searchParams.get('project_id') === 'pShop' ? shop : [], next_cursor: null });
       }
+      if (bins && u.pathname.endsWith('/tasks/tBins/close')) bins = addDays(bins, 7);
       if (/\/tasks\/[^/]+\/(close|reopen)$/.test(u.pathname)) return new Response(null, { status: 204 });
       return Response.json({}, { status: 404 });
     };
@@ -209,6 +213,54 @@ describe('Todoist in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await shot(p, 'admin-status-todo');
     } finally {
       tasksStatus = 200;
+      await p.close();
+    }
+  });
+
+  test('a recurring task tapped on the screen moves to its next date, not struck through', async () => {
+    bins = tomorrow;
+    _resetTodo();
+    await refreshTodo();
+    const p = await browser.page(`${web.url}/?screen=living-room&lite=1`, { width: 1920, height: 1080 });
+    try {
+      await until(p, `[...document.querySelectorAll('#todo li')].some((li) => li.textContent.includes('Bins'))`);
+      const row = `[...document.querySelectorAll('#todo li')].find((li) => li.textContent.includes('Bins'))`;
+      assert.match(await p.eval(`${row}.querySelector('.td-due')?.textContent ?? ''`), /Tomorrow/);
+      const pt = await p.eval(`(() => { const b = ${row}.getBoundingClientRect(); return { x: b.left + 40, y: b.top + b.height / 2 }; })()`);
+      await p.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+      await p.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+      await until(p, `!/Tomorrow/.test(${row}?.querySelector('.td-due')?.textContent ?? 'Tomorrow')`);
+      assert.ok(calls.includes('POST /api/v1/tasks/tBins/close'));
+      // a moment later it is still there, on its new date, not done
+      await wait(600);
+      assert.equal(await p.eval(`${row}.classList.contains('done')`), false);
+      await shot(p, 'display-todoist-recurring');
+    } finally {
+      bins = null;
+      await p.close();
+    }
+  });
+
+  test('the To-do page: a picked project the account no longer lists can be unticked; the touch setting is here', async () => {
+    const r = store.updateConfig((c) => {
+      c.todo.lists = [
+        { id: 'tl_shop', type: 'todoist', todoistProjectId: 'pShop', name: 'Shopping', enabled: true },
+        { id: 'tl_gone', type: 'todoist', todoistProjectId: 'pGone', name: 'Old trip', enabled: true },
+      ];
+    });
+    assert.equal(r.ok, true, JSON.stringify(r.errors));
+    const p = await admin('#/todo');
+    try {
+      const card = '#todo-todoist';
+      await until(p, `document.querySelectorAll('${card} .gcal').length === 4`);
+      const gone = `[...document.querySelectorAll('${card} .gcal')].find((l) => l.textContent.includes('Old trip'))`;
+      assert.match(await p.eval(`${gone}.textContent`), /No longer in this account/);
+      assert.match(await p.eval(`document.querySelector('${card}').textContent`), /Allow ticking by touching this screen/);
+      await shot(p, 'admin-todoist-missing');
+      await p.eval(`${gone}.querySelector('input').click()`);
+      await until(p, `document.querySelectorAll('${card} .gcal').length === 3`);
+      assert.deepEqual(await p.eval(`[...document.querySelectorAll('${card} .gcal.is-on')].map((l) => l.textContent.trim())`), ['ShoppingShared']);
+    } finally {
       await p.close();
     }
   });

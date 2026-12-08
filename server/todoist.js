@@ -11,7 +11,10 @@ import {
 
 const TIMEOUT = 15_000;
 
-/** A failed call: `code` is auth_failed (token refused), rate_limited, not_found or unavailable. Never Todoist's text. */
+/**
+ * A failed call: `code` is auth_failed (401, token refused), rate_limited, not_found (404, or 403: no access to it) or
+ * unavailable. Never Todoist's text.
+ */
 export class TodoistError extends Error {
   constructor(code, status = 0, retryAfterMs = 0) {
     super(`Todoist: ${code}`);
@@ -48,7 +51,9 @@ async function call(url, { method = 'GET', token = savedToken() } = {}) {
   } catch (err) {
     throw new TodoistError('unavailable', err?.status || 0);
   }
-  if (res.status === 401 || res.status === 403) throw new TodoistError('auth_failed', res.status);
+  // 401: the token is refused. 403: a token that works but may not see this project or task (unshared from it)
+  if (res.status === 401) throw new TodoistError('auth_failed', 401);
+  if (res.status === 403) throw new TodoistError('not_found', 403);
   if (res.status === 429) {
     const secs = Number(res.headers?.['retry-after']);
     throw new TodoistError('rate_limited', 429, Number.isFinite(secs) && secs > 0 ? Math.min(secs, 3600) * 1000 : 0);
@@ -79,7 +84,15 @@ async function pages(urlOf, max, token) {
 
 /** Tries a token: who it belongs to ({ id, name, email }). Throws TodoistError (auth_failed when refused). */
 export async function checkTodoistToken(token) {
-  const u = todoistUser(await call(userUrl(), { token }));
+  let j;
+  try {
+    j = await call(userUrl(), { token });
+  } catch (err) {
+    // a token Todoist does not let read the account is no good either
+    if (err.status === 403) throw new TodoistError('auth_failed', 403);
+    throw err;
+  }
+  const u = todoistUser(j);
   if (!u) throw new TodoistError('unavailable');
   return u;
 }
@@ -103,7 +116,10 @@ export async function listTodoistTasks(projectId) {
   return todoistTaskItems(tasks, getConfig()?.datetime?.timezone);
 }
 
-/** Closes (done) or reopens (not done) one task. A recurring task closed moves on to its next date at Todoist. */
+/**
+ * Closes (done) or reopens (not done) one task. A recurring task closed is not done at Todoist: it moves on to its
+ * next date (microsoftTodo.js reads its list again rather than striking it through).
+ */
 export async function setTodoistTaskDone(taskId, done) {
   await call(taskDoneUrl(taskId, done), { method: 'POST' });
 }

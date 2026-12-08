@@ -4,6 +4,7 @@
 // is struck through), goes to the server, and is put back with a short note when the server says no. One tap per task
 // every 700 ms, as for routines (widgets/kids.ts ChoreTaps): a finger that bounces must not tick and untick. A second
 // tap while the task is still on screen puts it back (it leaves the list when the server reads the list again). A
+// recurring Todoist task is not struck through for long: the server moves it to its next date and says so. A
 // finger that moves away before it lifts (a swipe, taps.ts) ticks nothing.
 // While night mode dims the screen a tap does nothing here: main.ts wakes the screen.
 import type { DisplayConfig, TodoItem } from '../shared/types';
@@ -16,8 +17,8 @@ const NOTE_MS = 4_000;
 const SHOWN_MS = 10 * 60_000;
 
 interface Host {
-  /** send one tap; rejects when the server says no */
-  send(id: string, done: boolean): Promise<void>;
+  /** send one tap; rejects when the server says no. `moved`: a recurring task went on to its next date, not done */
+  send(id: string, done: boolean): Promise<{ moved?: boolean } | void>;
   /** draw the to-do lists again */
   redraw(): void;
   /** taps may go out now (online, not the admin's preview) */
@@ -71,7 +72,10 @@ function onTap(e: PointerEvent): void {
   shown.set(id, { done, at: now });
   notes.delete(id);
   host.redraw();
-  host.send(id, done).catch(() => {
+  host.send(id, done).then((r) => {
+    // the config on its way shows the task again with its next date: nothing struck through to keep
+    if (r && r.moved && shown.get(id)?.at === now) shown.delete(id);
+  }, () => {
     if (shown.get(id)?.at === now) shown.delete(id);
     notes.set(id, Date.now() + NOTE_MS);
     host?.redraw();

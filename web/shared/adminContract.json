@@ -2348,7 +2348,8 @@
         "set",
         "name",
         "email",
-        "replaced?"
+        "replaced?",
+        "accountChanged?"
       ]
     },
     {
@@ -2384,7 +2385,8 @@
         "set",
         "name",
         "email",
-        "replaced?"
+        "replaced?",
+        "accountChanged?"
       ]
     },
     {

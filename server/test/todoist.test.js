@@ -99,6 +99,9 @@ function fakeTodoist() {
     calls: [],
     closeStatus: 204,
     tasksStatus: 200,
+    userStatus: 200,
+    // projects the token may not see (a shared project the account was taken out of): 403
+    forbidden: new Set(),
     users: { [TOKEN]: { id: '101', full_name: 'Ana García', email: 'ana@todo.example' }, [OTHER]: { id: '202', full_name: 'Luis', email: 'luis@todo.example' } },
     projects: [
       { id: 'pInbox', name: 'Inbox', inbox_project: true },
@@ -123,19 +126,23 @@ function fakeTodoist() {
     fake.calls.push({ u, method: init.method || 'GET', token });
     if (!fake.users[token]) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const p = u.pathname.replace('/api/v1', '');
-    if (p === '/user') return Response.json(fake.users[token]);
+    if (p === '/user') return fake.userStatus === 200 ? Response.json(fake.users[token]) : Response.json({ error: 'Forbidden' }, { status: fake.userStatus });
     if (p === '/projects') {
       // two pages
       if (!u.searchParams.get('cursor')) return Response.json({ results: fake.projects.slice(0, 1), next_cursor: 'pg.2' });
       return Response.json({ results: fake.projects.slice(1), next_cursor: null });
     }
     if (p === '/tasks') {
+      if (fake.forbidden.has(u.searchParams.get('project_id'))) return Response.json({ error: 'Forbidden' }, { status: 403 });
       if (fake.tasksStatus !== 200) return new Response('slow down', { status: fake.tasksStatus, headers: { 'retry-after': '600' } });
       return Response.json({ results: fake.tasks[u.searchParams.get('project_id')] ?? [], next_cursor: null });
     }
     const m = /^\/tasks\/([^/]+)\/(close|reopen)$/.exec(p);
     if (m && init.method === 'POST') {
       if (fake.closeStatus !== 204) return Response.json({ error: 'no' }, { status: fake.closeStatus });
+      // like Todoist: a recurring task closed stays open, on its next date
+      const task = Object.values(fake.tasks).flat().find((t) => t.id === m[1]);
+      if (m[2] === 'close' && task?.due?.is_recurring) task.due = { ...task.due, date: task.due.next };
       return new Response(null, { status: 204 });
     }
     return Response.json({ error: 'not found' }, { status: 404 });
@@ -229,7 +236,7 @@ test('admin token: tried at Todoist before it is stored, write-only, needs a ses
     assert.equal(store.getSecrets().todoist, undefined);
     const ok = await call('PUT', '/api/admin/todoist/token', { cookie, body: { token: ` ${TOKEN} ` } });
     assert.equal(ok.status, 200, ok.text);
-    assert.deepEqual(ok.json, { set: true, name: 'Ana García', email: 'ana@todo.example', replaced: false });
+    assert.deepEqual(ok.json, { set: true, name: 'Ana García', email: 'ana@todo.example', replaced: false, accountChanged: false });
     assert.ok(!ok.text.includes(TOKEN));
     assert.ok(fake.calls.some((x) => x.u.pathname === '/api/v1/user' && x.token === TOKEN));
     assert.equal(store.getSecrets().todoist.token, TOKEN);
@@ -239,12 +246,19 @@ test('admin token: tried at Todoist before it is stored, write-only, needs a ses
     assert.ok(!(await call('GET', '/api/admin/todoist', { cookie })).text.includes(TOKEN));
     const replaced = await call('PUT', '/api/admin/todoist/token', { cookie, body: { token: OTHER } });
     assert.equal(replaced.json.replaced, true);
+    assert.equal(replaced.json.accountChanged, true, 'another account: the admin drops its old projects');
     assert.equal(replaced.json.name, 'Luis');
+    // the same account again (a token reset in Todoist): its projects stay
+    assert.equal((await call('PUT', '/api/admin/todoist/token', { cookie, body: { token: OTHER } })).json.accountChanged, false);
+    // a token Todoist does not let read the account is refused too
+    fake.userStatus = 403;
+    assert.equal((await call('PUT', '/api/admin/todoist/token', { cookie, body: { token: TOKEN } })).json.error, 'invalid_token');
+    fake.userStatus = 200;
     const entries = listActivity({}).items.filter((e) => e.type.startsWith('todoist.'));
     assert.ok(entries.length >= 2);
     assert.ok(!JSON.stringify(entries).includes(TOKEN) && !JSON.stringify(entries).includes(OTHER));
     const removed = await call('PUT', '/api/admin/todoist/token', { cookie, body: { token: '' } });
-    assert.deepEqual(removed.json, { set: false, name: '', email: '', replaced: false });
+    assert.deepEqual(removed.json, { set: false, name: '', email: '', replaced: false, accountChanged: false });
     assert.equal(store.getSecrets().todoist, undefined);
     assert.equal((await call('GET', '/api/admin/todoist/projects', { cookie })).json.error, 'todoist_not_linked');
   }, { token: '' });
@@ -341,5 +355,57 @@ test('refresh: a rate limit waits what Todoist asks and shows in the admin statu
     // no token: nothing is read, nothing shown
     store.updateSecrets((s) => { delete s.todoist; });
     assert.deepEqual(todoStatus(), []);
+  });
+});
+
+test('tap on a recurring Todoist task: it moves to its next date at once, never struck through, nothing to undo', async () => {
+  await withServer(async ({ call, fake }) => {
+    fake.tasks.pShop.push({ id: 'tBins', content: 'Bins', project_id: 'pShop', due: { date: '2026-12-08', is_recurring: true, next: '2026-12-15' } });
+    await refreshTodo();
+    setConfig((c) => { c.screens[0].family = { ...c.screens[0].family, touch: true }; });
+    const cfgOf = async () => (await call('GET', '/api/display/config?screen=living-room'));
+    const first = await cfgOf();
+    assert.ok(!first.text.includes('recurring'), 'stays on the server');
+    const bins = first.json.todo.items.find((i) => i.text === 'Bins');
+    assert.equal(bins.due, '2026-12-08');
+    const r = await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: bins.id, done: true } });
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.json, { ok: true, moved: true });
+    assert.ok(fake.calls.some((x) => x.u.pathname === '/api/v1/tasks/tBins/close'));
+    // its list was read again: the same task on its next date, not done
+    const after = (await cfgOf()).json.todo.items.find((i) => i.id === bins.id);
+    assert.equal(after.due, '2026-12-15');
+    assert.equal(after.done, false);
+    assert.equal(listActivity({ type: 'todo.task' }).items[0].data.task, 'Bins');
+    // a second tap does not reopen it at Todoist
+    const n = fake.calls.length;
+    const undo = await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: bins.id, done: false } });
+    assert.deepEqual(undo.json, { ok: true, moved: true });
+    assert.equal(fake.calls.length, n);
+    // a task that does not repeat is still struck through and can be put back
+    const milk = (await cfgOf()).json.todo.items.find((i) => i.text === 'Milk');
+    assert.deepEqual((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: milk.id, done: true } })).json, { ok: true });
+  });
+});
+
+test('a new token reads the failed lists again at once; a project the token may not see is "no longer exists"', async () => {
+  await withServer(async ({ call, login, fake }) => {
+    fake.tasksStatus = 429;
+    await refreshTodo();
+    assert.deepEqual(todoStatus().map((s) => s.error), ['rate_limited', 'rate_limited']);
+    fake.tasksStatus = 200;
+    fake.forbidden.add('pInbox');
+    const cookie = await login();
+    // the same account with a new token (same cache keys): not left waiting for Retry-After
+    fake.users[OTHER] = fake.users[TOKEN];
+    assert.equal((await call('PUT', '/api/admin/todoist/token', { cookie, body: { token: OTHER } })).json.accountChanged, false);
+    await refreshTodo();
+    assert.deepEqual(todoStatus().map((s) => [s.id, s.count, s.error]), [['tl_shop', 2, ''], ['tl_inbox', 0, 'not_found']]);
+    // a 403 on a task is not "link the account again"
+    const milk = (await call('GET', '/api/display/config?screen=living-room')).json.todo.items.find((i) => i.text === 'Milk');
+    setConfig((c) => { c.screens[0].family = { ...c.screens[0].family, touch: true }; });
+    fake.closeStatus = 403;
+    const tap = await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: milk.id, done: true } });
+    assert.equal(tap.json.code, 'todoist_unavailable');
   });
 });

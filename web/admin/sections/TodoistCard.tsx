@@ -30,8 +30,11 @@ function tokenErrorText(code: string): string {
   return t('Todoist no responde. Inténtalo más tarde.');
 }
 
-/** `touch`: this card shows the "tick from the screen" setting (when no other to-do card on the page does). */
-export function TodoistCard({ cfg, set, touch }: SectionProps & { touch: boolean }) {
+/**
+ * The page's "tick from the screen" setting is on this card (always the last source). `touchHint`: its hint when To Do
+ * or Google Tasks cards are on the page too (the same setting ticks them).
+ */
+export function TodoistCard({ cfg, set, touchHint }: SectionProps & { touchHint?: string }) {
   const [status, setStatus] = useState<TodoistStatus | null>(null);
   const [projects, setProjects] = useState<Projects>(undefined);
   const [token, setToken] = useState('');
@@ -58,6 +61,8 @@ export function TodoistCard({ cfg, set, touch }: SectionProps & { touch: boolean
     try {
       const st = await api.setTodoistToken({ token: value });
       setStatus(st);
+      // another account: the projects picked from the old one are not in it (saved with the save bar)
+      if (st.accountChanged) set((d) => void (d.todo.lists = (d.todo.lists ?? []).filter((l) => l.type !== 'todoist')));
       setToken('');
       setEditing(false);
       toast(value ? t('Cuenta de Todoist vinculada') : t('Cuenta de Todoist desvinculada'));
@@ -84,6 +89,8 @@ export function TodoistCard({ cfg, set, touch }: SectionProps & { touch: boolean
     set((d) => void (d.todo.lists = (d.todo.lists ?? []).filter((l) => l.type !== 'todoist')));
   };
 
+  // picked projects this account does not list any more (deleted, archived, unshared): shown so they can be unticked
+  const missing = Array.isArray(projects) ? chosen.filter((l) => l.type === 'todoist' && !projects.some((x) => x.id === l.todoistProjectId)) : [];
   const isOn = (id: string) => chosen.some((l) => l.type === 'todoist' && l.todoistProjectId === id);
   const toggle = (p: TodoistProjectItem, on: boolean) =>
     set((d) => {
@@ -168,7 +175,7 @@ export function TodoistCard({ cfg, set, touch }: SectionProps & { touch: boolean
                 {t('Reintentar')}
               </Button>
             </Callout>
-          ) : projects.length === 0 ? (
+          ) : projects.length === 0 && !missing.length ? (
             <p class="muted small">{t('Esta cuenta no tiene proyectos.')}</p>
           ) : (
             <ul class="gcal-list">
@@ -187,19 +194,29 @@ export function TodoistCard({ cfg, set, touch }: SectionProps & { touch: boolean
                   </li>
                 );
               })}
+              {missing.map((l) => (
+                <li>
+                  <label class="gcal is-on">
+                    <input type="checkbox" checked onChange={() => set((d) => void (d.todo.lists = (d.todo.lists ?? []).filter((x) => x.id !== l.id)))} />
+                    <span class="check-box">
+                      <Icon name="check" size={12} />
+                    </span>
+                    <span class="gcal__name">{l.name || 'Todoist'}</span>
+                    <span class="badge badge--soft">{t('Ya no está en esta cuenta')}</span>
+                  </label>
+                </li>
+              ))}
             </ul>
           )}
         </div>
       )}
-      {touch && (
-        <ToggleRow
-          label={<>{t('Permitir marcar tocando esta pantalla')} <ScopeBadge scope="screen" /></>}
-          hint={t(cfg.screen.touch === true ? 'Activado con «Pantalla táctil» en los ajustes de la pantalla.' : 'Una tarea de Todoist tocada en la pantalla se marca como hecha también en Todoist. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.')}
-          checked={!!cfg.family.touch || cfg.screen.touch === true}
-          disabled={cfg.screen.touch === true}
-          onChange={(v) => set((d) => void (d.family.touch = v))}
-        />
-      )}
+      <ToggleRow
+        label={<>{t('Permitir marcar tocando esta pantalla')} <ScopeBadge scope="screen" /></>}
+        hint={t(cfg.screen.touch === true ? 'Activado con «Pantalla táctil» en los ajustes de la pantalla.' : touchHint || 'Una tarea de Todoist tocada en la pantalla se marca como hecha también en Todoist. Es el mismo ajuste que el de las rutinas de Familia. No funciona en modo privado.')}
+        checked={!!cfg.family.touch || cfg.screen.touch === true}
+        disabled={cfg.screen.touch === true}
+        onChange={(v) => set((d) => void (d.family.touch = v))}
+      />
     </Card>
   );
 }

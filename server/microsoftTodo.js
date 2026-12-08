@@ -12,7 +12,8 @@
 // A touch screen may tick a task (POST /api/display/todo/toggle, routes/public.js): the id is looked up among the
 // tasks this server shows right now, and the task is marked done at Microsoft (Tasks.ReadWrite), Google (the tasks
 // scope) or Todoist (closed). It stays on screen,
-// struck through, until its list is read again (a second tap before that puts it back).
+// struck through, until its list is read again (a second tap before that puts it back). A recurring Todoist task is
+// not done when closed: Todoist moves it to its next date, so its list is read again at once and it shows that date.
 import crypto from 'node:crypto';
 import { getConfig, updateConfig } from './store.js';
 import * as microsoft from './microsoft.js';
@@ -155,7 +156,8 @@ export function refreshTodo() {
  * A tap on a task on a touch screen (the route checked the screen). `id`: the opaque id the display got. Marks the
  * task done (or not done again) at Microsoft, Google or Todoist, then in the cache, and tells every display.
  * `provider`: the list's kind ('microsoft' | 'google' | 'todoist'), for the route's error code.
- * @returns {Promise<{ ok: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
+ * `moved`: a recurring Todoist task went on to its next date (its list was read again), it is not struck through.
+ * @returns {Promise<{ ok: true, moved?: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
  */
 export async function toggleTask(cfg, id, done, { screen = null, req = null } = {}) {
   // one of Marco's own to-dos (#51): ticked in the config, like a phone adding one (no revision guard, no backup)
@@ -180,20 +182,29 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
   const p = providerOf(list);
   const provider = list.type;
   if (!p.writes(p.account(list))) return { error: 'read_only', provider };
+  // a recurring Todoist task never shows as done here, so there is nothing to put back
+  const moves = list.type === 'todoist' && it.recurring === true;
+  if (moves && !done) return { ok: true, moved: true };
   try {
     await p.set(p.account(list), p.listId(list), it.taskId, done);
   } catch (err) {
     console.warn(`[todo] ${p.name} task change failed:`, err.code || (err.status ? `HTTP ${err.status}` : 'error'));
     return { error: err.code === 'auth_failed' || err.code === 'tasks_scope' ? 'reconnect' : 'unavailable', provider };
   }
-  it.done = done;
+  if (moves) await readList(list, Date.now());
+  else it.done = done;
   // the same rule as routines ticked on a TV: the task's title and the list's name, never the account
   logActivity('todo.task', {
     req, actor: `display:${screen?.slug || ''}`,
     data: { task: it.text, list: list.name || '', done, ...(screen ? { screen: screen.slug } : {}) },
   });
   announce(cfg);
-  return { ok: true };
+  return moves ? { ok: true, moved: true } : { ok: true };
+}
+
+/** The lists of one kind are read at the next refresh, whatever they waited for (a new token for them). */
+export function expireTodo(type) {
+  for (const [k, e] of cache) if (k.startsWith(`${type}|`)) e.next = 0;
 }
 
 /** Tests only. */
