@@ -13,6 +13,7 @@ import { PL_MEALIE } from './i18n-dict-mealie';
 import { PL_TOUCH } from './i18n-dict-touch';
 import { PL_VIDEO } from './i18n-dict-video';
 import { PL_CARE } from './i18n-dict-care';
+import { PL_HOME } from './i18n-dict-home';
 import { PL_CHORES } from './i18n-dict-chores';
 import { PL_GOALS } from './i18n-dict-goals';
 import { PL_TODOIST } from './i18n-dict-todoist';
@@ -29,6 +30,7 @@ export const PL: Record<string, string> = {
   ...PL_TOUCH,
   ...PL_VIDEO,
   ...PL_CARE,
+  ...PL_HOME,
   ...PL_CHORES,
   ...PL_GOALS,
   ...PL_TODOIST,

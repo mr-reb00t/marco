@@ -98,6 +98,12 @@ The stored config has **global** sections shared by every screen and a list of *
                   "allowRedeemFromPhone": false, "privacy": "initials",
                   "meals": { "enabled": false, "slots": ["breakfast", "lunch", "dinner"], "useTemplate": true, "template": {}, "weeks": {} } }
                   // see "Familia" below
+  "admin":      { "home": { "cards": [{ "id": "todo", "width": "half", "hidden": false }, ...] } }
+                  // optional, the admin's own preferences (#58, core/homeCore.js), stored only when they differ from
+                  // the default and never sent to screens. home.cards: every Home card once, in order (quick, screens,
+                  // weather, events, health, activity, alerts, shortcuts, redeem, stars, todo, requests); width
+                  // half | full; shortcuts may have "sections": admin page ids (at most 12). Unknown ids are dropped,
+                  // missing ones go last, hidden. Half cards fill two columns in turn (homeRows); a full one breaks them.
 }
 ```
 

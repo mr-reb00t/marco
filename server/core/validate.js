@@ -31,6 +31,7 @@ import {
 } from './pricesCore.js';
 import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
+import { sanitizeAdminPrefs } from './homeCore.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -1247,6 +1248,9 @@ export function validateConfig(input, opts = {}) {
     version: CONFIG_VERSION, revision, defaultScreen, screens,
     calendar, datetime, weather, news, todo, localEvents, birthdays, eventRules, countdowns, schedules, carousels, widgets, homeassistant, immich, auth, security, family,
   };
+  // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
+  const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
+  if (admin) value.admin = admin;
   return { ok: ctx.errors.length === 0, errors: ctx.errors, warnings: ctx.warnings, value };
 }
 

@@ -219,6 +219,12 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
 
 - **Home dashboard:** connected screens, next events, calendar health, weather, active alerts, recent activity and
   quick actions (refresh, identify, night mode, send an alert).
+  **Customize** (at the bottom of Home) changes it: drag the cards by their handle (mouse or finger) or move them
+  with the arrows, make each one half or a full row, hide the ones you do not use and add new ones: **Shortcuts**
+  (big buttons to the pages you open most), **Redeem a reward**, **Give or take stars**, **Add a to-do** (Marco's
+  own list, saved at once) and **Rewards asked for** (approve or decline). The family cards show only while Family
+  is on. **Done** saves it on the server, so Home looks the same on your phone and your computer; **Reset** brings
+  back the usual Home.
 - **Calendars:** iCal/ICS URLs (including `webcal://` and self-signed HTTPS), **Google Calendar** through OAuth,
   **Outlook / Microsoft 365**, **Apple iCloud** (a guide to get the calendar's public link), public holiday presets,
   per-calendar colour, emoji, type (general / vacation rental / birthdays / holidays) and refresh rate. How to connect

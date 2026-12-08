@@ -533,7 +533,8 @@
         "immich",
         "auth",
         "security",
-        "family"
+        "family",
+        "admin?"
       ]
     },
     {
@@ -568,7 +569,8 @@
         "immich",
         "auth",
         "security",
-        "family"
+        "family",
+        "admin?"
       ]
     },
     {

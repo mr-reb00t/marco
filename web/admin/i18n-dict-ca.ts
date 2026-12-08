@@ -21,6 +21,7 @@ import { CA_MEALIE } from './i18n-dict-mealie';
 import { CA_TOUCH } from './i18n-dict-touch';
 import { CA_VIDEO } from './i18n-dict-video';
 import { CA_CARE } from './i18n-dict-care';
+import { CA_HOME } from './i18n-dict-home';
 import { CA_CHORES } from './i18n-dict-chores';
 import { CA_GOALS } from './i18n-dict-goals';
 import { CA_TODOIST } from './i18n-dict-todoist';
@@ -45,6 +46,7 @@ export const CA: Record<string, string> = {
   ...CA_TOUCH,
   ...CA_VIDEO,
   ...CA_CARE,
+  ...CA_HOME,
   ...CA_CHORES,
   ...CA_GOALS,
   ...CA_TODOIST,

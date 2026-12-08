@@ -3292,6 +3292,23 @@ export interface StoredConfig {
   auth: AuthConfig;
   security: SecurityConfig;
   family: FamilyConfig;
+  /** the admin's own preferences (#58), stored only when they differ from the default; never sent to screens */
+  admin?: AdminPrefs;
+}
+
+/** A card of the admin's Home page (#58, server/core/homeCore.js). */
+export type HomeCardId = 'quick' | 'screens' | 'weather' | 'events' | 'health' | 'activity' | 'alerts' | 'shortcuts' | 'redeem' | 'stars' | 'todo' | 'requests';
+export interface HomeCard {
+  id: HomeCardId;
+  /** half: one of two columns; full: the whole row */
+  width: 'half' | 'full';
+  hidden: boolean;
+  /** the Shortcuts card: admin pages (nav ids), at most 12 */
+  sections?: string[];
+}
+/** config.admin: the Home page's cards (every known card once, in order). */
+export interface AdminPrefs {
+  home?: { cards: HomeCard[] };
 }
 
 /** PUT /api/admin/config body: the whole config plus the revision the admin loaded it at. A stale `baseRevision`

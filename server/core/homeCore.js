@@ -1,0 +1,125 @@
+// The admin's Home page (#58): which cards it shows, in what order and how wide. Pure, shared by the validation
+// (server/core/validate.js) and the admin (web/admin/sections/Home.tsx), so Marco Cloud gets it with the shared core.
+//
+// Stored as config.admin.home = { cards: [{ id, width, hidden?, sections? }] }, the same on every phone and computer,
+// and only when it differs from the default (which is the Home page as it was before it could be changed). Every
+// known card is in the list once: unknown ids are dropped and a known card that is missing goes last, hidden, so a
+// stored layout never changes by itself when a new card comes along.
+
+/** Every card, in the default order. `width`: half (one of two columns) or full (the whole row). */
+export const HOME_CARDS = Object.freeze([
+  Object.freeze({ id: 'quick', width: 'full', hidden: false }),
+  Object.freeze({ id: 'screens', width: 'half', hidden: false }),
+  Object.freeze({ id: 'weather', width: 'half', hidden: false }),
+  Object.freeze({ id: 'events', width: 'half', hidden: false }),
+  Object.freeze({ id: 'health', width: 'half', hidden: false }),
+  Object.freeze({ id: 'activity', width: 'half', hidden: false }),
+  Object.freeze({ id: 'alerts', width: 'half', hidden: false }),
+  // added from Customize
+  Object.freeze({ id: 'shortcuts', width: 'full', hidden: true }),
+  Object.freeze({ id: 'redeem', width: 'half', hidden: true }),
+  Object.freeze({ id: 'stars', width: 'half', hidden: true }),
+  Object.freeze({ id: 'todo', width: 'half', hidden: true }),
+  Object.freeze({ id: 'requests', width: 'half', hidden: true }),
+]);
+export const HOME_CARD_IDS = HOME_CARDS.map((c) => c.id);
+export const HOME_WIDTHS = ['half', 'full'];
+/** The Shortcuts card: at most this many admin pages (nav ids such as 'family' or 'todo'). */
+export const MAX_HOME_SHORTCUTS = 12;
+const SECTION_RE = /^[a-z][a-zA-Z0-9-]{0,39}$/;
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** The default layout, as full card objects. */
+export function defaultHomeCards() {
+  return HOME_CARDS.map((c) => ({ id: c.id, width: c.width, hidden: c.hidden }));
+}
+
+/**
+ * Every card of a stored (or edited) layout, complete: known ids once each, in order, missing ones last and hidden.
+ * `raw` may be undefined (the default). Never throws.
+ */
+export function homeCards(raw) {
+  const list = isObj(raw) && Array.isArray(raw.cards) ? raw.cards : null;
+  if (!list) return defaultHomeCards();
+  const out = [];
+  const seen = new Set();
+  for (const c of list.slice(0, 50)) {
+    if (!isObj(c) || !HOME_CARD_IDS.includes(c.id) || seen.has(c.id)) continue;
+    seen.add(c.id);
+    const d = HOME_CARDS.find((x) => x.id === c.id);
+    const card = { id: c.id, width: HOME_WIDTHS.includes(c.width) ? c.width : d.width, hidden: c.hidden === true };
+    if (c.id === 'shortcuts' && Array.isArray(c.sections)) {
+      const s = [...new Set(c.sections.filter((x) => typeof x === 'string' && SECTION_RE.test(x)))].slice(0, MAX_HOME_SHORTCUTS);
+      if (s.length) card.sections = s;
+    }
+    out.push(card);
+  }
+  for (const d of HOME_CARDS) if (!seen.has(d.id)) out.push({ id: d.id, width: d.width, hidden: true });
+  return out;
+}
+
+/** Whether a complete card list is the default one. */
+export function isDefaultHome(cards) {
+  return JSON.stringify(cards) === JSON.stringify(defaultHomeCards());
+}
+
+/**
+ * config.admin.home as stored: { cards } or undefined (the default). `err(path, message)` hears values of the wrong
+ * type; unknown card ids and bad section names are dropped without an error.
+ */
+export function sanitizeHome(raw, err = () => {}, path = 'admin.home') {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isObj(raw)) {
+    err(path, 'expected object');
+    return undefined;
+  }
+  if (raw.cards !== undefined && !Array.isArray(raw.cards)) {
+    err(`${path}.cards`, 'expected array');
+    return undefined;
+  }
+  if (Array.isArray(raw.cards)) {
+    raw.cards.forEach((c, i) => {
+      if (!isObj(c)) err(`${path}.cards[${i}]`, 'expected object');
+      else if (c.width !== undefined && !HOME_WIDTHS.includes(c.width)) err(`${path}.cards[${i}].width`, `one of: ${HOME_WIDTHS.join(', ')}`);
+    });
+  }
+  const cards = homeCards(raw);
+  return isDefaultHome(cards) ? undefined : { cards };
+}
+
+/** config.admin as stored: only the parts that differ from the default (undefined when none does). */
+export function sanitizeAdminPrefs(raw, err = () => {}) {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isObj(raw)) {
+    err('admin', 'expected object');
+    return undefined;
+  }
+  const home = sanitizeHome(raw.home, err);
+  return home ? { home } : undefined;
+}
+
+/**
+ * Cards in rows for the page: a full card alone, and each run of half cards split in two columns (the first, third,
+ * fifth... on the left), so a short card never leaves a hole beside a tall one. `shown(id)` says whether a card can
+ * show at all (its feature on); hidden cards are left out.
+ */
+export function homeRows(cards, shown = () => true) {
+  const rows = [];
+  let run = null;
+  for (const c of cards) {
+    if (c.hidden || !shown(c.id)) continue;
+    if (c.width === 'full') {
+      run = null;
+      rows.push({ kind: 'full', card: c });
+    } else {
+      if (!run) {
+        run = { kind: 'pair', left: [], right: [], all: [] };
+        rows.push(run);
+      }
+      (run.all.length % 2 ? run.right : run.left).push(c);
+      run.all.push(c);
+    }
+  }
+  return rows;
+}

@@ -5,7 +5,7 @@ import { api, ApiError } from './api';
 import { BrandMark } from './components/BrandMark';
 import { CommandPalette, type PaletteItem } from './components/CommandPalette';
 import { choiceDialog, confirmDialog, DialogHost, toast, ToastHost } from './components/feedback';
-import { saveWithRevision, type ConflictChoice } from './configMerge';
+import { mergeOverwrite, saveWithRevision, type ConflictChoice } from './configMerge';
 import { Icon, type IconName } from './components/icons';
 import { ScreenSwitcher } from './components/ScreenSwitcher';
 import { LangMenu } from './components/LangMenu';
@@ -620,6 +620,26 @@ export function App() {
     }
   }, []);
 
+  /** One change saved at once (SectionProps.commit): on a conflict it is put on the newer config and sent again. */
+  const commit = useCallback(async (fn: (d: StoredConfig) => void): Promise<StoredConfig> => {
+    const start = savedRef.current;
+    if (!start) throw new ApiError(0, 'network');
+    let base = start;
+    for (let round = 0; ; round++) {
+      try {
+        const out = await api.saveConfig({ ...produce(base, fn), baseRevision: base.revision });
+        const d = draftRef.current;
+        setSaved(out);
+        // the draft keeps what it changed since `start` (other pages' unsaved edits) on top of the new saved config
+        setDraft(d && JSON.stringify(d) !== JSON.stringify(start) ? mergeOverwrite(start, produce(d, fn), out) : out);
+        return out;
+      } catch (e) {
+        if (!(e instanceof ApiError && e.status === 409 && e.code === 'conflict') || round >= 2) throw e;
+        base = await api.getConfig();
+      }
+    }
+  }, []);
+
   const discard = async () => {
     const ok = await confirmDialog({ title: t('¿Descartar los cambios?'), body: t('Se perderán los cambios que no has guardado.'), confirm: t('Descartar'), danger: true });
     if (ok && saved) {
@@ -887,6 +907,7 @@ export function App() {
     errors: visibleErrors,
     me,
     save,
+    commit,
     dirty,
     full: draft,
     setFull,
