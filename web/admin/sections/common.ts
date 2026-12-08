@@ -11,6 +11,11 @@ export interface SectionProps {
   me: AuthMeResponse;
   /** Save the draft immediately (used before leaving the page, e.g. Google connect). */
   save: () => Promise<boolean>;
+  /**
+   * Save one change at once on top of the saved config, without saving the rest of the draft (the Home page's
+   * layout, a to-do added from Home). The draft gets the change too and keeps its other edits. Throws ApiError.
+   */
+  commit: (fn: (d: StoredConfig) => void) => Promise<StoredConfig>;
   dirty: boolean;
   /** Full v2 draft (screens[], global lists). */
   full: StoredConfig;

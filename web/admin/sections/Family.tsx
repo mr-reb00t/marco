@@ -60,7 +60,7 @@ const EXAMPLE_REWARDS = [
 ];
 
 /** Readable text of a family API error. */
-function errorText(e: unknown): string {
+export function errorText(e: unknown): string {
   const err = e as ApiError;
   const code = (err?.body as { code?: string } | null)?.code ?? err?.message;
   const map: Record<string, string> = {

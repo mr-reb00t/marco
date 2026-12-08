@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- A Home page you can arrange (#58): *Customize* at the bottom of *Home* lets you drag the cards by their handle (with
+  a mouse or a finger), move them with the arrows, make each one half or a full row and hide the ones you never look
+  at. New cards to add: *Shortcuts* (big buttons to the pages you use most), *Redeem a reward*, *Give or take stars*,
+  *Add a to-do* and *Rewards asked for*, so the everyday things are one tap away. The family cards show only while
+  Family is on. *Done* saves it on the server, so Home is the same on your phone and your computer; *Reset* brings
+  back the usual Home, which is also what you get until you change it.
+
 ## [0.60.0] - 2026-12-08
 
 ### Added

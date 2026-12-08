@@ -20,6 +20,7 @@ import { DA_MEALIE } from './i18n-dict-mealie';
 import { DA_TOUCH } from './i18n-dict-touch';
 import { DA_VIDEO } from './i18n-dict-video';
 import { DA_CARE } from './i18n-dict-care';
+import { DA_HOME } from './i18n-dict-home';
 import { DA_CHORES } from './i18n-dict-chores';
 import { DA_GOALS } from './i18n-dict-goals';
 
@@ -43,6 +44,7 @@ export const DA: Record<string, string> = {
   ...DA_TOUCH,
   ...DA_VIDEO,
   ...DA_CARE,
+  ...DA_HOME,
   ...DA_CHORES,
   ...DA_GOALS,
   '(ninguno)': '(ingen)',
