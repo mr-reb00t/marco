@@ -14,6 +14,8 @@ export interface SectionProps {
   /**
    * Save one change at once on top of the saved config, without saving the rest of the draft (the Home page's
    * layout, a to-do added from Home). The draft gets the change too and keeps its other edits. Throws ApiError.
+   * `fn` runs more than once (on the saved config, on each retry after a conflict, on the draft), so it must give the
+   * same result each time: make new ids or timestamps before calling, not inside it.
    */
   commit: (fn: (d: StoredConfig) => void) => Promise<StoredConfig>;
   dirty: boolean;

@@ -261,6 +261,42 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
     }
   });
 
+  test('a to-do added from Home with unsaved edits elsewhere is saved once; a family load error is shown', async () => {
+    const p = await open(1280, 900);
+    try {
+      // an unsaved edit on the To-dos page brings up the save bar
+      await p.eval(`location.hash = '#/todo'`);
+      await until(p, `document.querySelector('.todo-list input.input--bare')`);
+      await p.eval(`(() => { const i = document.querySelector('.todo-list input.input--bare'); i.value = i.value + ' (2 l)'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await until(p, `document.querySelector('.savebar').classList.contains('is-visible')`);
+      await p.eval(`location.hash = '#/home'`);
+      await until(p, `document.querySelector('[data-home-card="todo"] input')`);
+      await setInput(p, '[data-home-card="todo"] input', 'Fix the tap');
+      await p.eval(`document.querySelector('[data-home-card="todo"] button[type=submit]').click()`);
+      await until(p, `[...document.querySelectorAll('.home-todo__text')].some((x) => x.textContent === 'Fix the tap')`);
+      assert.equal(store.getConfig().todo.items.filter((i) => i.text === 'Fix the tap').length, 1);
+      // saving the other edit does not bring a second copy of the task
+      await click(p, '.savebar .btn--primary', 'Save');
+      await until(p, `!document.querySelector('.savebar').classList.contains('is-visible')`);
+      const items = store.getConfig().todo.items;
+      assert.equal(items.filter((i) => i.text === 'Fix the tap').length, 1, 'one task, not two');
+      assert.ok(items.some((i) => i.text.endsWith(' (2 l)')), 'the other edit is saved');
+      // the family state cannot be loaded: the family cards say so
+      await p.eval(`location.hash = '#/todo'`);
+      await until(p, `!document.querySelector('.content--home')`);
+      await p.eval(`(() => { const f = window.fetch; window.fetch = (u, o) => (String(u).includes('/api/admin/family') ? Promise.reject(new TypeError('down')) : f(u, o)); })()`);
+      await p.eval(`location.hash = '#/home'`);
+      await until(p, `document.querySelector('[data-home-card="requests"] .callout--error')`);
+      for (const id of ['redeem', 'stars', 'requests']) {
+        assert.match(await p.eval(`document.querySelector('[data-home-card="${id}"]').textContent`), /No connection to the server\./, id);
+      }
+      assert.equal(await p.eval(`document.querySelector('[data-home-card="requests"] .skeleton')`), null);
+      await shot(p, 'home-family-error', true);
+    } finally {
+      await p.close();
+    }
+  });
+
   test('on a phone: a finger drags a tile by its grip, and Reset goes back to the default', async () => {
     const p = await open(390, 844);
     try {

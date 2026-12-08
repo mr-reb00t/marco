@@ -7,7 +7,7 @@ import { api, ApiError } from '../api';
 import { caps } from '../caps';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
-import { Button, Card, Modal, NumberInput, Segmented, Select, TextInput } from '../components/ui';
+import { Button, Callout, Card, Modal, NumberInput, Segmented, Select, TextInput } from '../components/ui';
 import { relTime, t } from '../i18n';
 import { accountNav, filterNav, NAV_ITEMS, type NavMeta } from '../navFilter';
 import { uid } from '../util';
@@ -23,6 +23,9 @@ export interface HomeFamily {
 
 const kidsOf = (saved: StoredConfig) => (saved.family?.members ?? []).filter((m) => m.kid);
 const starsOf = (fam: HomeFamily, id: string) => Math.max(0, fam.st?.points[id] ?? 0);
+/** The family state could not be loaded: say so instead of a form that cannot be used. */
+const famFailed = (fam: HomeFamily) => !fam.st && !!fam.err;
+const FamError = ({ fam }: { fam: HomeFamily }) => <Callout kind="error">{fam.err}</Callout>;
 
 /** Pages a shortcut may open: the admin's own nav, as the server offers it, without Home itself. */
 export function shortcutPages(): NavMeta[] {
@@ -175,6 +178,8 @@ export function RedeemCard({ saved, fam, go }: { saved: StoredConfig; fam: HomeF
     <Card title={t('Canjear un premio')} icon="star">
       {!kids.length ? (
         <NoKids go={go} />
+      ) : famFailed(fam) ? (
+        <FamError fam={fam} />
       ) : !rewards.length ? (
         <p class="muted small">{t('Añade premios y guarda primero.')}</p>
       ) : (
@@ -219,6 +224,8 @@ export function StarsQuickCard({ saved, fam, go }: { saved: StoredConfig; fam: H
     <Card title={t('Dar o quitar estrellas')} icon="star">
       {!kids.length ? (
         <NoKids go={go} />
+      ) : famFailed(fam) ? (
+        <FamError fam={fam} />
       ) : (
         <form class="home-form" onSubmit={submit}>
           <KidPicker kids={kids} value={m.id} onChange={setKid} fam={fam} />
@@ -274,7 +281,9 @@ export function RequestsQuickCard({ saved, fam, go }: { saved: StoredConfig; fam
         </Button>
       }
     >
-      {!fam.st ? (
+      {famFailed(fam) ? (
+        <FamError fam={fam} />
+      ) : !fam.st ? (
         <div class="skeleton" />
       ) : list.length === 0 ? (
         <p class="muted small">{t('Nadie ha pedido ningún premio.')}</p>
@@ -333,7 +342,9 @@ export function TodoQuickCard({ saved, commit, go }: { saved: StoredConfig; comm
     if (items.length >= TODO_MAX) return toast(t('La lista está llena: borra las completadas.'), 'error');
     setBusy('add');
     try {
-      await commit((d) => void d.todo.items.push({ id: uid('t'), text: v, done: false }));
+      // the id is made once: commit runs the change more than once (saved config, retries, the draft)
+      const id = uid('t');
+      await commit((d) => void d.todo.items.push({ id, text: v, done: false }));
       setText('');
       toast(t('Tarea añadida'));
     } catch (err) {
