@@ -12,6 +12,7 @@ import { WEATHER_PROVIDER_IDS, OPEN_METEO_MODEL_IDS, KEY_PROVIDERS } from './wea
 import { cleanPlace, configWeatherPlaces, countScreenPlaces, MAX_SCREEN_WEATHER_PLACES, MAX_WEATHER_PLACES } from './weatherPlaces.js';
 import { PRIVACY_MODES, MAX_PRIVACY_RULES, defaultSourcePrivacy } from './privacy.js';
 import { CAMERA_RE, DOORBELL_MIN_SEC, DOORBELL_MAX_SEC } from './doorbellCore.js';
+import { CAMERA_ID_RE, CAMERA_PREFIX, sanitizeCameras } from './cameraCore.js';
 import {
   CAROUSEL_PREFIX, MAX_CAROUSELS, MAX_CAROUSEL_STEPS, MIN_STEP_SEC, MAX_STEP_SEC, DEFAULT_STEP_SEC, CAROUSEL_TRANSITIONS, CAROUSEL_SPEEDS, DEFAULT_TRANSITION, DEFAULT_SPEED, CAROUSEL_DOTS, DEFAULT_DOTS, pruneCarousels,
 } from './carousels.js';
@@ -502,6 +503,7 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   const canvas = sanitizeCanvas(ctx, `${p}.canvas`, x.canvas, {
     sourceIds: pool ? new Set(pool) : null, widgets: canvasRefs.widgets ?? new Map(), memberIds: new Set(familyMemberIds),
     todoListIds: canvasRefs.todoListIds ?? null,
+    cameras: canvasRefs.cameras ?? null,
     // the calendars a photo card's own special backgrounds may name: every calendar, as the screen's Fondo rules
     ruleSourceIds: canvasRefs.sourceIds ?? null,
   }, opts);
@@ -973,6 +975,9 @@ export function migrateConfig(raw) {
  * Personalizado screens (core/canvasCore.js sanitizeCanvas): `opts.canvasKinds` (default every kind but the reserved
  * ones) refuses other kinds with 'not available on this server', `opts.haControls` false turns every touch control off
  * and `opts.cameraLive` false turns live cameras into snapshots. Marco Cloud passes CLOUD_CANVAS_KINDS, false, false.
+ * Cameras (#57, core/cameraCore.js): `opts.cameras` false refuses any camera; `opts.camerasLan` false allows only
+ * snapshot cameras on public https addresses; `opts.haCameras` false keeps Cámara cards to Marco's own cameras (no
+ * Home Assistant entity). Marco Cloud, once it has cameras: true, false, false (and 'ha.camera' in its canvasKinds).
  * Videos (the 'video' layout): `opts.videos` false refuses it; left out, it follows `opts.canvasKinds` (videosAllowed).
  * `opts.htmlOverlay` false refuses a screen's HTML overlays, `opts.htmlOverlayBytes` caps them (UTF-8 bytes, all
  * of a screen's together).
@@ -1123,7 +1128,7 @@ export function validateConfig(input, opts = {}) {
   const db = obj(ctx, 'homeassistant.doorbell', ha.doorbell);
   const DD = D.homeassistant.doorbell;
   let camera = str(ctx, 'homeassistant.doorbell.camera', db.camera, DD.camera, 255).trim();
-  if (camera && !CAMERA_RE.test(camera)) { ctx.err('homeassistant.doorbell.camera', 'must be a camera entity id (camera.…)'); camera = ''; }
+  if (camera && !CAMERA_RE.test(camera) && !CAMERA_ID_RE.test(camera)) { ctx.err('homeassistant.doorbell.camera', 'must be a camera entity id (camera.…) or a Marco camera id'); camera = ''; }
   const homeassistant = {
     enabled: bool(ctx, 'homeassistant.enabled', ha.enabled, D.homeassistant.enabled),
     url: haUrl,
@@ -1166,6 +1171,14 @@ export function validateConfig(input, opts = {}) {
   const family = sanitizeFamily(c.family, (path, m) => ctx.err(path, m), [...RESERVED_SOURCE_IDS, ...calendar.sources.map((s) => s.id)]);
   const familyMemberIds = family.members.map((m) => m.id);
 
+  // ---- Marco's own cameras (#57, core/cameraCore.js): before the screens, whose Cámara cards pick them.
+  // `opts.cameras` false: none at all on this server; `opts.camerasLan` false (Marco Cloud): snapshots from public
+  // https addresses only.
+  let cameras = sanitizeCameras(c.cameras, (path, m) => ctx.err(path, m), { lan: opts.camerasLan !== false, newId: () => randomId(CAMERA_PREFIX, 6) });
+  if (opts.cameras === false && cameras.length) { ctx.err('cameras', 'not available on this server'); cameras = []; }
+  // a doorbell camera that was deleted: none
+  if (CAMERA_ID_RE.test(homeassistant.doorbell.camera) && !cameras.some((x) => x.id === homeassistant.doorbell.camera)) homeassistant.doorbell.camera = '';
+
   // ---- widgets (global definitions; screens place them, so they come first)
   const widgetSeen = new Set();
   const widgets = arr(ctx, 'widgets', c.widgets, [], MAX_WIDGETS)
@@ -1176,6 +1189,8 @@ export function validateConfig(input, opts = {}) {
     widgets: new Map(widgets.map((w) => [w.id, w])),
     // the lists a to-do card or a screen's to-do part may pick (the typed tasks and every todo.lists entry)
     todoListIds: todoListIds({ todo }),
+    // the cameras a Cámara card may show (id → camera)
+    cameras: new Map(cameras.map((x) => [x.id, x])),
   };
 
   // ---- F1 screens
@@ -1232,7 +1247,7 @@ export function validateConfig(input, opts = {}) {
   const revision = Number.isInteger(c.revision) && c.revision > 0 ? c.revision : 1;
   const value = {
     version: CONFIG_VERSION, revision, defaultScreen, screens,
-    calendar, datetime, weather, news, todo, localEvents, birthdays, eventRules, countdowns, schedules, carousels, widgets, homeassistant, immich, auth, security, family,
+    calendar, datetime, weather, news, todo, localEvents, birthdays, eventRules, countdowns, schedules, carousels, widgets, cameras, homeassistant, immich, auth, security, family,
   };
   return { ok: ctx.errors.length === 0, errors: ctx.errors, warnings: ctx.warnings, value };
 }

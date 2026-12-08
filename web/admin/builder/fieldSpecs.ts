@@ -77,7 +77,9 @@ export type Spec =
   | { type: 'commuteKey' }
   | { type: 'commuteRoutes' }
   /** a Vídeo card's videos, order, fit and sound ("Sonido" with the volume; sections/Videos.tsx VideoSettingsFields) */
-  | { type: 'video' };
+  | { type: 'video' }
+  /** the Cámara card's camera: Home Assistant or one of Marco's own (#57, fields.tsx CameraSourceField) */
+  | { type: 'cameraSource' };
 
 /** A weather card's place: the screen's ("Igual que la pantalla") or one of its own (#11). */
 const PLACE: Spec = { k: 'place', type: 'place', label: 'Lugar' };
@@ -428,6 +430,7 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
   ],
   'ha.scene': [{ k: 'buttons', type: 'buttons', label: 'Botones' }],
   'ha.camera': [
+    { type: 'cameraSource' },
     { k: 'entity', type: 'entity', label: 'Cámara' },
     {
       k: 'mode', type: 'seg', label: 'Imagen', opts: [{ v: 'snapshot', l: 'Cada pocos segundos' }, { v: 'live', l: 'En directo' }],

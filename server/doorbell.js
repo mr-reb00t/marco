@@ -3,18 +3,26 @@
 // proxied from Home Assistant (/api/camera_proxy/<entity>) with the stored token, only to a display whose screen is
 // ringing right now, never written to disk, and shared between displays for FRAME_CACHE_MS so a house full of
 // screens asks Home Assistant for at most about two frames a second. The frames come from server/haCamera.js, which
-// the Cámara cards of Personalizado screens share. See docs/API.md and docs/ARCHITECTURE.md.
+// the Cámara cards of Personalizado screens share. The camera can also be one of Marco's own cameras (#57,
+// server/cameras.js): its pictures come from there. See docs/API.md and docs/ARCHITECTURE.md.
 import { getConfig } from './store.js';
 import { publish } from './pollHub.js';
 import { activeRing, dismiss, pruneRings, ring, ringPayload, targetScreens } from './core/doorbellCore.js';
 import { cameraFrame, pruneFrames, _resetHaCamera } from './haCamera.js';
+import { CAMERA_ID_RE, cameraRefreshMs, findCamera } from './core/cameraCore.js';
+import { cameraStill, _resetCameras } from './cameras.js';
 
 export { FRAME_CACHE_MS, FRAME_MAX_BYTES, FRAME_TIMEOUT_MS, cameraFrame } from './haCamera.js';
 
 /** { [screenId]: Ring } */
 let rings = {};
 
-const payloadFor = (r) => ringPayload(r);
+/** A Marco camera (#57) gives a new picture as often as it is set to (a Home Assistant one every 750 ms). */
+const payloadFor = (r) => {
+  if (!CAMERA_ID_RE.test(r.camera || '')) return ringPayload(r);
+  const cam = findCamera(getConfig().cameras, r.camera);
+  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam) });
+};
 
 /** The ring a display of `screenId` should show now (stream replay, poll reset, hello), or null. */
 export function ringFor(screenId, now = Date.now()) {
@@ -68,11 +76,14 @@ export async function frameFor(screenId, now = Date.now()) {
   if (!r) return [404, { error: 'no doorbell ring on this screen', code: 'no_ring' }];
   if (!r.camera) return [404, { error: 'no camera chosen', code: 'no_camera' }];
   try {
-    const f = await cameraFrame(r.camera, now);
+    // one of Marco's own cameras (server/cameras.js), or a Home Assistant one
+    const f = CAMERA_ID_RE.test(r.camera) ? await cameraStill(r.camera, now) : await cameraFrame(r.camera, now);
     // the ring may have been dismissed while Home Assistant answered
     if (!ringFor(screenId)) return [404, { error: 'no doorbell ring on this screen', code: 'no_ring' }];
     return [200, { type: f.type, body: f.body }];
   } catch (err) {
+    // a Marco camera: deleted, or it did not answer (its own reason stays on the server)
+    if (CAMERA_ID_RE.test(r.camera)) return err.code === 'no_camera' ? [404, { error: 'no camera chosen', code: 'no_camera' }] : [502, { error: 'camera unavailable', code: 'camera_unavailable' }];
     return [err.status || 502, { error: err.code === 'homeassistant_off' ? 'Home Assistant is not set up' : 'camera unavailable', code: err.code || 'camera_unavailable' }];
   }
 }
@@ -81,4 +92,5 @@ export async function frameFor(screenId, now = Date.now()) {
 export function _resetDoorbell() {
   rings = {};
   _resetHaCamera();
+  _resetCameras();
 }

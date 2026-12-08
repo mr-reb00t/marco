@@ -238,7 +238,7 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
     canvas: projectCanvas(screen, {
       isPrivate: priv.active, canvasKinds, haControls, tz: cfg.datetime?.timezone || 'UTC', haOff: !cfg.homeassistant?.enabled,
       members: (cfg.family?.members ?? []).map((m) => ({ id: m.id, calendarId: m.calendarId ?? null })),
-      screens: (cfg.screens ?? []).map((x) => ({ id: x.id, name: x.name })), trusted,
+      screens: (cfg.screens ?? []).map((x) => ({ id: x.id, name: x.name })), trusted, cameras: cfg.cameras ?? [],
     }),
     // what the display is bound to: this screen, or a carousel that shows it among others
     target: carousel

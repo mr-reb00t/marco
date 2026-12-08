@@ -1,14 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { canvasCards } from '../../../server/core/canvasCore.js';
 import { useEffect, useState } from 'preact/hooks';
-import type { HaLiveStatus, TestHomeAssistantResponse } from '../../shared/types';
+import type { CameraDef, HaLiveStatus, TestHomeAssistantResponse } from '../../shared/types';
 import { api, ApiError, doorbellWithImage } from '../api';
 import { fetchErrorText } from '../apiErrors';
 import { toast } from '../components/feedback';
 import { HaEntityPicker, invalidateHaEntities } from '../components/HaEntityPicker';
 import { Icon } from '../components/icons';
 import { ScreenTargets } from '../components/AnnounceForm';
-import { Button, Callout, Card, Field, NumberInput, PageHeader, StatusDot, TextInput, ToggleRow, NOT_A_LOGIN } from '../components/ui';
+import { Button, Callout, Card, Field, NumberInput, PageHeader, Segmented, Select, StatusDot, TextInput, ToggleRow, NOT_A_LOGIN } from '../components/ui';
 import { has } from '../caps';
 import { t } from '../i18n';
 import { withPollNote } from '../liveNote';
@@ -283,6 +283,39 @@ function LiveCard({ full, cfg, set }: SectionProps) {
 }
 
 /**
+ * The doorbell's camera: a Home Assistant camera (camera.*) or one of Marco's own (#57, the Cámaras page), or none.
+ */
+function DoorbellCameraField({ haOn, cams, value, error, onChange }: { haOn: boolean; cams: CameraDef[]; value: string; error?: string; onChange: (v: string) => void }) {
+  const marcoOn = has('cameras') && cams.length > 0;
+  const isMarco = value.startsWith('cam_');
+  const [src, setSrc] = useState<'ha' | 'marco'>(isMarco || (!haOn && marcoOn) ? 'marco' : 'ha');
+  const hint = t('Sin cámara, las pantallas muestran solo el aviso.');
+  return (
+    <Field label={t('Cámara')} error={error} hint={haOn || marcoOn ? hint : undefined}>
+      <div class="stack">
+        {haOn && marcoOn && (
+          <Segmented
+            full
+            size="sm"
+            value={src}
+            options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'marco', label: t('Cámaras de Marco') }]}
+            onChange={(v) => {
+              setSrc(v);
+              onChange('');
+            }}
+          />
+        )}
+        {src === 'marco' && marcoOn ? (
+          <Select value={isMarco ? value : ''} error={!!error} options={[{ value: '', label: t('Sin cámara') }, ...cams.map((c) => ({ value: c.id, label: c.name }))]} onChange={onChange} />
+        ) : (
+          <HaEntityPicker domain="camera" enabled={haOn} value={isMarco ? '' : value} error={!!error} onChange={onChange} />
+        )}
+      </div>
+    </Field>
+  );
+}
+
+/**
  * Doorbell camera: which camera, how long, which screens, sound, and a test button that rings with these values.
  * `snapshot`: a server without a live camera (features.doorbellLive off, Marco Cloud) shows the picture Home Assistant
  * sends with the ring. There is no camera to pick; the test can send a sample picture, and `example` (the Home
@@ -328,15 +361,15 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
       <p class="muted small">
         {snapshot
           ? t('Cuando llaman a la puerta, Home Assistant manda a Marco una foto de la cámara y las pantallas la muestran a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')
-          : t('Cuando llaman a la puerta, Home Assistant avisa a Marco y las pantallas muestran la cámara a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')}
+          : ha.enabled
+            ? t('Cuando llaman a la puerta, Home Assistant avisa a Marco y las pantallas muestran la cámara a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')
+            : t('Cuando llaman a la puerta, tu timbre o tu domótica avisa a Marco (POST /api/hooks/doorbell) y las pantallas muestran la cámara a pantalla completa durante unos segundos, con sonido de timbre.')}
       </p>
       {snapshot ? (
         timeField
       ) : (
         <div class="grid grid--2">
-          <Field label={t('Cámara (camera.*)')} error={errors['homeassistant.doorbell.camera']} hint={!ha.enabled ? undefined : t('Sin cámara, las pantallas muestran solo el aviso.')}>
-            <HaEntityPicker domain="camera" enabled={ha.enabled} value={db.camera} error={!!errors['homeassistant.doorbell.camera']} onChange={(v) => upd((d) => void (d.camera = v))} />
-          </Field>
+          <DoorbellCameraField haOn={ha.enabled} cams={full.cameras ?? []} value={db.camera} error={errors['homeassistant.doorbell.camera']} onChange={(v) => upd((d) => void (d.camera = v))} />
           {timeField}
         </div>
       )}

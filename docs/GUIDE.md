@@ -239,6 +239,9 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
 - **Doorbell camera:** when someone rings, Home Assistant tells Marco and the screens show the camera full screen for
   a while, with a door chime (it also wakes screens in night mode). See
   [Doorbell camera](INTEGRATIONS.md#doorbell-camera).
+- **Cameras without Home Assistant:** add IP cameras by their picture address, an MJPEG video or a go2rtc stream (for
+  RTSP and UniFi Protect) and show them on the *Camera* card or when someone rings. See
+  [Cameras without Home Assistant](INTEGRATIONS.md#cameras-without-home-assistant).
 - **Backups** (automatic, export/import with preview), **activity log**, **command palette** (Ctrl/Cmd + K),
   phone-friendly layout, English / Spanish / Portuguese / Dutch / Danish / Polish / German / Catalan (native speakers welcome to
   review, see [Adding a language](../CONTRIBUTING.md#adding-a-language)).

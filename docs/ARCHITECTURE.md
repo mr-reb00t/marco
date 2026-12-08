@@ -83,10 +83,11 @@ The stored config has **global** sections shared by every screen and a list of *
   "countdowns": { "items": [Countdown], "includeBirthdays": true, "birthdayDays": 30, "includeFlagged": true, "horizonDays": 365 },
   "schedules":  { "items": [ScheduledMessage] },
   "carousels":  { "items": [Carousel] },       // 0..6; see "Carousels" below
+  "cameras":    [Camera],                      // 0..12 Marco cameras (#57): { id: cam_…, name, type: snapshot|mjpeg|go2rtc, url, stream?, refreshSec 2..60 }; see "Cameras" below
   "widgets":    [Widget],                      // 0..20 images / web pages, placed per screen (screen.widgets, layout.widgetId); docs/API.md "Widgets"
   "homeassistant": { "enabled": false, "url": "http://homeassistant.local:8123",    // token in secrets.json
                   "doorbell": { "camera": "", "seconds": 60, "screenIds": [], "sound": true } },
-                  // doorbell: camera.* entity ('' = no picture), seconds 10..300, screenIds ([] = all; when every chosen
+                  // doorbell: camera.* entity or a Marco camera id (cam_…; '' = no picture), seconds 10..300, screenIds ([] = all; when every chosen
                   // screen is deleted it falls back to the default screen, never to all), door chime.
                   // cameraLanOnly: false (stored only when off) lets Cámara cards answer displays outside the home network.
                   // Camera pictures for the doorbell and the Cámara cards come from server/haCamera.js (one shared cache
@@ -971,6 +972,43 @@ photo routes, and the outbound address filter used by the unauthenticated setup 
 - **Testing the whole flow**: `MARCO_RELEASES_URL` (installer and `marco`, from `/etc/marco.conf` only) points at a
   server that answers like GitHub releases (`<url>/latest` redirects to `<url>/tag/v<x.y.z>`, packages at
   `<url>/download/v<x.y.z>/marco-<x.y.z>.tar.gz`).
+
+## Cameras
+
+Marco's own cameras (#57), for a home without Home Assistant. The routes and fields are in
+[API.md](API.md#cameras); this is how the pieces fit.
+
+- **Pure core** (`server/core/cameraCore.js`, shared with Marco Cloud): `sanitizeCameras` (the list in
+  `config.cameras`), `cameraUrlError(url, { lan })` (http/https, no `user:password@`, never a metadata address; with
+  `lan: false`, public `https` only, decided from the address text alone), `displayCamera` (what a screen learns:
+  name, type, refresh, whether it can play live and, for go2rtc, its server and stream; never a snapshot or MJPEG
+  address), the credentials helpers (`secrets.cameras[id] = { username, password, origin }`, used only while the
+  camera's address has that origin) and `pruneCameraSecrets`. `validateConfig` takes `{ cameras, camerasLan,
+  haCameras }` so Marco Cloud can accept Marco cameras on the Cámara card without Home Assistant ones.
+- **Card and doorbell**: the Cámara card (`ha.camera`) has `props.camera` (a Marco id) or `props.entity`.
+  `projectCanvas` adds `props.cam` for a Marco camera and clears a camera that no longer exists. The doorbell's
+  `camera` can be a Marco id (`sanitizeDoorbell(..., { cameraIds })`); `server/doorbell.js` then takes its frames from
+  `cameraStill` at the camera's refresh.
+- **Fetching** (`server/cameras.js`): stills are pulled, never polled in the background. `cameraStill(id)` keeps the
+  last picture for the camera's refresh time minus 250 ms and shares one pending fetch, so ten screens and the
+  doorbell cost one request. An MJPEG camera that is being watched live gives its stills from the live stream.
+  MJPEG live is one hub per camera (the `MultipartReader` and parts code of `server/haCamera.js`), fanned out to the
+  viewers and closed when the last one leaves; at most 4 hubs and 8 viewers. A viewer that cannot keep up skips
+  pictures. go2rtc stills come from `<url>/api/frame.jpeg?src=<stream>`; go2rtc live never touches the server.
+- **Limits on every fetch**: only saved addresses, 8 s, 4 MB, JPEG or PNG by their first bytes (`stillType`),
+  redirects followed by hand and only to the same origin, credentials sent only after a `401` (Basic, or Digest with
+  MD5 or SHA-256 and `qop=auth`). A change of address (`cameraChanged`, `onCamerasConfig` on every save) drops the
+  cached picture, closes the hub and makes stored credentials unusable until saved again.
+- **Display** (`web/display/widgets/canvas/camera.ts`): one adapter for both kinds. A Marco camera asks
+  `/api/display/camera/<card>` instead of the Home Assistant route and never shows the "Home Assistant is off" note.
+  Live: MJPEG through `/api/display/camera/<card>/live`, decoded the same way as Home Assistant's; go2rtc through
+  `web/display/widgets/canvas/go2rtc.ts` (MSE over go2rtc's WebSocket, else WebRTC with a POSTed offer), drawn over
+  the still picture, which shows again if the video stops. Not in the preview, lite mode or low power.
+- **Access**: a display names a card of its own screen, never a camera. Privacy, hidden cards, `showWhen` and
+  `homeassistant.cameraLanOnly` apply as for Home Assistant cameras; a live connection checks them again every 5 s.
+- **Admin**: `web/admin/sections/Cameras.tsx` (list, edit, Test, user name and password, the go2rtc help, the
+  doorbell card when Home Assistant is off); the builder offers Marco cameras on the Cámara card
+  (`CameraSourceField` in `builder/fields.tsx`) and previews them through `/api/admin/cameras/:id/frame`.
 
 ## Kiosk and power cards
 

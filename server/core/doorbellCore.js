@@ -2,6 +2,7 @@
 // dismiss, expiry) and the payload the displays get. server/doorbell.js keeps the state in memory, broadcasts it and
 // proxies the camera frames from Home Assistant. See docs/API.md (POST /api/hooks/doorbell).
 import { randomId } from './lib/text.js';
+import { CAMERA_ID_RE } from './cameraCore.js';
 
 export const DOORBELL_MIN_SEC = 10;
 export const DOORBELL_MAX_SEC = 300;
@@ -23,9 +24,10 @@ export function clampSeconds(v, fallback = DOORBELL_DEFAULT_SEC) {
  * (`homeassistant.doorbell`). `resolveScreens(keys)` → { ids } | { error, unknown } (as for announcements).
  * Returns { ok: true, value: { action, seconds, screenIds, screensGiven, camera, sound } } or { ok: false, error,
  * details }. Omitted fields take the stored settings; `seconds` is clamped to 10..300. `screensGiven` is false when the
- * request named no screens (a dismiss then ends every ring).
+ * request named no screens (a dismiss then ends every ring). `opts.cameraIds` (a Set): the Marco cameras a request may
+ * name (core/cameraCore.js); left out, any well-formed id passes.
  */
-export function sanitizeDoorbell(body, settings, resolveScreens) {
+export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   if (body === undefined || body === null) body = {};
   if (typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'invalid body' };
   const s = settings || {};
@@ -39,8 +41,11 @@ export function sanitizeDoorbell(body, settings, resolveScreens) {
   }
   let camera = typeof s.camera === 'string' ? s.camera : '';
   if (body.camera !== undefined && body.camera !== null && body.camera !== '') {
-    if (typeof body.camera !== 'string' || !CAMERA_RE.test(body.camera.trim())) details.push({ path: 'camera', message: 'must be a camera entity id (camera.…)' });
-    else camera = body.camera.trim();
+    const c = typeof body.camera === 'string' ? body.camera.trim() : '';
+    // a Home Assistant camera entity, or the id of one of Marco's own cameras (#57): never an address
+    if (!CAMERA_RE.test(c) && !CAMERA_ID_RE.test(c)) details.push({ path: 'camera', message: 'must be a camera entity id (camera.…) or a Marco camera id (cam_…)' });
+    else if (CAMERA_ID_RE.test(c) && opts.cameraIds && !opts.cameraIds.has(c)) details.push({ path: 'camera', message: 'unknown camera' });
+    else camera = c;
   }
   let sound = s.sound !== false;
   if (body.sound !== undefined) {

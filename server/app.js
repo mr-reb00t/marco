@@ -37,6 +37,7 @@ import { mealieMedia } from './mealie.js';
 import { galleryMedia, thumbMedia } from './photos.js';
 import { videoMedia, videoPosterMedia } from './videos.js';
 import { videosAdminRouter, videosDisplayRouter } from './routes/videos.js';
+import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -170,14 +171,14 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));
   // Pairing (unauthenticated, rate-limited), the family page (its own key, rate-limited), the phone dashboards of
   // family access (their own tokens, rate-limited) and the public (display) routers.
   app.use('/api', pairPublicRouter(), familyPublicRouter(), familyAccessMemberRouter());
-  app.use('/api', displayPublicRouter(), eventsPublicRouter(), doorbellPublicRouter(), familyDisplayRouter(), haDisplayRouter(), valuesDisplayRouter(), dataDisplayRouter(), spotifyDisplayRouter(), videosDisplayRouter());
+  app.use('/api', displayPublicRouter(), eventsPublicRouter(), doorbellPublicRouter(), familyDisplayRouter(), haDisplayRouter(), valuesDisplayRouter(), dataDisplayRouter(), spotifyDisplayRouter(), videosDisplayRouter(), camerasDisplayRouter());
   // "Salir del kiosko" and "Apagar": only from a browser on this computer (routes/power.js)
   app.use('/api', powerRouter(power));
   app.use('/api', publicRouter({ version }));

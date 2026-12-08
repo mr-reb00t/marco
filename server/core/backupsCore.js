@@ -8,6 +8,7 @@ import { countNoun, countChanged, summaryWord } from './lib/i18n.js';
 import { carouselList, targetInfo } from './carousels.js';
 import { IMMICH_KEY_RE } from './immichCore.js';
 import { MEALIE_TOKEN_RE, mealieUrlOk, normalizeMealieUrl } from './mealieCore.js';
+import { CAMERA_ID_RE, MAX_CAMERAS, cameraOrigin, sanitizeCameraCredentials } from './cameraCore.js';
 import { NOW_PLAYING_ACCOUNT_RE, NOW_PLAYING_MAX_ACCOUNTS, SPOTIFY_CLIENT_ID_RE, SPOTIFY_SECRET_RE } from './nowPlayingCore.js';
 import { FAMILY_KEY_RE } from './familyCore.js';
 import { exportAccessPeople, importAccessPeople } from './familyAccessCore.js';
@@ -33,6 +34,8 @@ export function exportSecrets(sec) {
     ...(sec.immich?.apiKey ? { immich: { apiKey: sec.immich.apiKey } } : {}),
     // The Mealie API token and the address it is for, only when one is stored.
     ...(sec.mealie?.token ? { mealie: { token: sec.mealie.token, url: sec.mealie.url || '' } } : {}),
+    // The user names and passwords of Marco's own cameras (#57), each with the address it was saved for.
+    ...(sec.cameras && typeof sec.cameras === 'object' && Object.keys(sec.cameras).length ? { cameras: sec.cameras } : {}),
     // The ENTSO-E token of the price widget, only when one is stored.
     ...(sec.prices?.entsoeToken ? { prices: { entsoeToken: sec.prices.entsoeToken } } : {}),
     // The Finnhub key of the stocks card, only when one is stored.
@@ -123,6 +126,15 @@ export function sanitizeImportedSecrets(s) {
   if (isObj(s.mealie) && typeof s.mealie.token === 'string' && MEALIE_TOKEN_RE.test(s.mealie.token)) {
     const url = normalizeMealieUrl(typeof s.mealie.url === 'string' ? s.mealie.url.slice(0, 512) : '');
     if (mealieUrlOk(url)) out.mealie = { token: s.mealie.token, url };
+  }
+  if (isObj(s.cameras)) {
+    const cams = {};
+    for (const [id, c] of Object.entries(s.cameras).slice(0, MAX_CAMERAS)) {
+      if (!CAMERA_ID_RE.test(id) || !isObj(c) || typeof c.origin !== 'string' || c.origin !== cameraOrigin(c.origin)) continue;
+      const v = sanitizeCameraCredentials({ username: c.username, password: c.password });
+      if (v.ok && (v.value.username || v.value.password)) cams[id] = { ...v.value, origin: c.origin };
+    }
+    if (Object.keys(cams).length) out.cameras = cams;
   }
   if (isObj(s.prices) && typeof s.prices.entsoeToken === 'string' && /^(?:[A-Za-z0-9-]{20,64})?$/.test(s.prices.entsoeToken)) {
     out.entsoeToken = s.prices.entsoeToken;
@@ -232,7 +244,7 @@ function listSummary(d, noun, l) {
 
 /** Top-level keys that make up a v2 config (except version/revision). */
 export const IMPORT_SECTIONS = ['screens', 'defaultScreen', 'calendar', 'datetime', 'weather', 'news', 'todo', 'localEvents',
-  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'homeassistant', 'immich', 'auth', 'family'];
+  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'auth', 'family'];
 
 /** Short localized summary of what changes per section (ImportPreview.sections); `l` = es | en | pt. */
 export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {
@@ -378,6 +390,8 @@ export function mergeImport(current, imported, sections, absent = new Set()) {
   if (take.has('screens') && !absent.has('carousels')) take.add('carousels');
   // the same for widgets: screens place them (a file without widgets keeps the current ones)
   if (take.has('screens') && !absent.has('widgets')) take.add('widgets');
+  // and the cameras their Cámara cards show (#57)
+  if (take.has('screens') && !absent.has('cameras')) take.add('cameras');
   const out = structuredClone(current);
   for (const k of take) out[k] = structuredClone(imported[k]);
   if (!out.screens.some((s) => s.id === out.defaultScreen)) out.defaultScreen = out.screens[0].id;

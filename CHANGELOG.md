@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Cameras without Home Assistant (#57): *Admin → Cameras* adds cameras with a name, a type and an address. *Photo*
+  takes a JPEG picture every 2 to 60 seconds, *MJPEG* shares one connection to the camera with every screen, and
+  *go2rtc* plays the video on the screen straight from go2rtc, which is also how RTSP cameras and UniFi Protect work.
+  An optional user name and password stay on the server and go only to that camera. *Test* checks the address. The
+  *Camera* card of Custom screens and the doorbell can use these cameras, also with Home Assistant off. Pictures are
+  only fetched while a screen shows them, never on a private screen, and by default only for screens on the home
+  network. Marco Cloud takes *Photo* cameras on public `https` addresses.
+
 ## [0.60.0] - 2026-12-08
 
 ### Added

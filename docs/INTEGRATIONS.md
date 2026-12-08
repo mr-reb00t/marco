@@ -206,9 +206,38 @@ card and webhooks work on both.
 When someone rings, Home Assistant tells Marco and the screens show the camera full screen for a few seconds, with a
 door chime. It also wakes screens in night mode while it lasts. Set it up in *Admin → Home Assistant → Doorbell and
 camera*: the camera (`camera.*`; without one the screens only show the notice), the time on screen (10 to 300
-seconds; ringing again makes it longer), which screens, the door chime, and a test button. Your Home Assistant
+seconds; ringing again makes it longer), which screens, the door chime, and a test button. The camera can also be
+one of [Marco's own cameras](#cameras-without-home-assistant); without Home Assistant the doorbell card is on
+*Admin → Cameras*, and any doorbell or script can ring. Your Home Assistant
 automation then calls `POST /api/hooks/doorbell` with an API token; the fields and examples are in
 [API.md](API.md#doorbell-camera).
+
+## Cameras without Home Assistant
+
+*Admin → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
+Each camera has a name, a type and an address:
+
+- **Photo**: an address that gives a JPEG picture (most IP cameras have one, often `/cgi-bin/snapshot.jpg` or
+  `/snapshot.jpg`). Marco takes a new one every 2 to 60 seconds, only while a screen shows it.
+- **MJPEG**: an MJPEG video address. With the card on *Live*, every screen shares one connection to the camera.
+- **go2rtc**: the address of your [go2rtc](https://github.com/AlexxIT/go2rtc) and the stream name. The screen plays
+  the video straight from go2rtc and Marco takes still pictures from it in the meantime.
+
+RTSP cameras, UniFi Protect included, go through go2rtc, because browsers cannot play RTSP. In UniFi Protect turn on
+RTSP for the camera (*Settings → Advanced*), copy its `rtsps://` address and add it to `go2rtc.yaml` as `rtspx://`
+on port 7441:
+
+```yaml
+streams:
+  door: rtspx://192.168.1.1:7441/XXXXXXXXXXXXXXXX
+  garden: rtsp://user:password@192.168.1.21:554/stream1
+```
+
+A user name and password, when the camera asks for them, are kept on the server, sent only to that camera's address
+and never to the screens. *Test* fetches one picture so you know the address works. Cameras never show on a private
+screen, and by default only on screens on your home network. If your screens use `https`, go2rtc needs `https` too.
+
+On Marco Cloud only *Photo* cameras on a public `https` address work; cameras at home need Marco installed at home.
 
 ## API tokens and webhooks
 

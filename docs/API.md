@@ -99,6 +99,8 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/display/ha/history/<itemId>` | `{ period, series: [{ label, unit, points: [[ms, value]] }] }` for a chart item (`1h`, `6h`, `24h` from the recorder history, `7d` from hourly statistics) or a sensor item with its curve (24 h). At most 200 points per series. Cached 2 min (15 min for 7 days) and shared by every screen. `404` for an item that is not one of these on this screen, `403 { error: "private" }`, `503 { error: "ha_off" }`, `502 { error: "ha_error" }` |
 | `POST /api/display/ha/action` | A tap on a Home Assistant control: `{ item, slot, control, value?, seq, confirm? }` (JSON, 2 KB at most). Answers `{ ok: true, seq }` or `{ ok: false, error, seq }`; see *Controls on a touch screen* under Home Assistant for every check and error |
 | `GET /api/display/ha/art/<itemId>` | The cover art of a media item: fetched only from Home Assistant's own `/api/media_player_proxy/<entity>` (an absolute `entity_picture` on another host is never fetched), JPEG, PNG, WebP or GIF up to 1 MB, cached 5 min, `Cache-Control: private, no-store`. Home network only by default, like the camera pictures (`403 { error: "lan_only" }`). `404 { error: "no_art" }`, `403`, `502` as above |
+| `GET /api/display/camera/<itemId>?n=` | One picture of a Cámara card set to one of Marco's own cameras (`props.camera`, see [Cameras](#cameras)). The display names the card, never the camera: the server fetches only the address saved for that camera. JPEG or PNG up to 4 MB, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`. `403 { error: "lan_only" }` (same rule as Home Assistant cameras: *Cameras only on the home network*), `404` for an item that is not a Marco camera card of this screen, `404 { error: "hidden" }` (schedule, condition or `showWhen` sensor), `403 { error: "private" }` while the screen is private, `502 { error: "camera_unavailable" \| "timeout" \| "auth" \| "not_image" \| "too_large" \| "redirect" }` |
+| `GET /api/display/camera/<itemId>/live` | The live picture of an MJPEG camera on a card with `mode: "live"` (`multipart/x-mixed-replace`, Marco's own boundary). One connection to the camera is shared by every screen and closed when the last one leaves. Never for the admin's preview (`403 { error: "preview" }`), 2 at once per display credential (`503 { error: "busy" }`), ended after 10 minutes (the display opens it again) or as soon as the card, the camera or privacy change. `404 { error: "not_live" }` for other cameras: a go2rtc camera plays straight from go2rtc (see [Cameras](#cameras)) |
 | `GET /api/display/ha/camera/<itemId>?n=` | One picture of a Cámara card, through Home Assistant's own `/api/camera_proxy/<entity>` (built from the card's camera entity, never from an `entity_picture`). One picture per camera is shared by every screen (and the doorbell) for 500 ms, and requests that arrive together share one fetch. JPEG, PNG, WebP or GIF up to 4 MB only, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`. `403 { error: "lan_only" }` for a request that does not come straight from the home network (see *Cameras* under Home Assistant), `404` for an item that is not a camera of this screen, `404 { error: "hidden" }` while its `showWhen` sensor is off, `403 { error: "private" }`, `503 { error: "ha_off" }`, `502 { error: "camera_unavailable" }` |
 | `GET /api/display/ha/camera/<itemId>/live` | The live picture of a Cámara card set to *En directo*: `multipart/x-mixed-replace; boundary=marcoframe`, each part with its `Content-Type` and `Content-Length`. The same rules as a picture, plus: never for an admin session (`403 { error: "preview" }`), `404 { error: "not_live" }` for a card that is not live, `503 { error: "busy" }` when the server already streams 4 cameras or has 8 viewers, or when this display already has 2 live pictures open. Ends after 10 minutes (the display opens it again), when the camera stops sending for 15 s, or as soon as the card may not show it any more |
 | `GET /api/display/values?screen=` | `ValuesSnapshot` of the values pushed by `POST /api/hooks/values` that this screen shows: `{ rev, full: true, screenId, values: { <key>: { v, u?, l?, at } \| null } }`. Only the keys of its Valor cards, of custom cards bound to a key (hidden items left out) and of the Value widgets placed on it; `null` when the server has no value for a key. `v` is a number, a string or `true`/`false`, `u` the unit, `l` the label, `at` when it was stored (ms). `{}` while the screen is private. `Cache-Control: no-store`. Displays on the poll channel ask every 30 s while such a card is on screen and the page is visible |
@@ -135,7 +137,10 @@ The admin and the display read these fields to decide which sections, actions an
   [Meal plan from Mealie](#meal-plan-from-mealie); Marco Cloud answers `false`), `videos` (the video library, the
   *Vídeos* layout and the *Vídeo* card, see [Videos](#videos); Marco Cloud answers `false`), `eventNotes` (the notes of
   iCal, Google and Microsoft events reach screens with *Touch screen* on, and each calendar has a switch for them,
-  `calendar.sources[].notes`; the admin hides the switch without it). A self-hosted server turns all of them on, except
+  `calendar.sources[].notes`; the admin hides the switch without it), `cameras` (Marco's own cameras: *Admin →
+  Cameras*, Marco cameras on the Cámara card and the doorbell, `/api/admin/cameras/*` and `/api/display/camera/*`, see
+  [Cameras](#cameras)) and `camerasLan` (MJPEG and go2rtc cameras and private addresses; without it only `snapshot`
+  cameras on public `https`). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -179,7 +184,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -1559,6 +1564,49 @@ sensor:
     scan_interval: 60
 ```
 
+### Cameras
+
+Marco's own cameras (#57), without Home Assistant: `config.cameras`, at most 12, edited on *Admin → Cameras*.
+
+| Field | Meaning |
+|---|---|
+| `id` | `cam_` and 1 to 40 letters, digits, `_` or `-` (made by the server for a new camera) |
+| `name` | 1 to 60 characters |
+| `type` | `"snapshot"` (a JPEG or PNG address the server fetches), `"mjpeg"` (an MJPEG stream the server proxies) or `"go2rtc"` (a go2rtc server) |
+| `url` | `http` or `https`, no `user:password@`, never a cloud metadata address. For go2rtc, the server's address (`http://192.168.1.10:1984`) |
+| `stream` | go2rtc only: the stream name in go2rtc's `streams:` (letters, digits, `_`, `-`, `.`, `:`, up to 64) |
+| `refreshSec` | 2 to 60 (default 5): how often a still picture is taken while some screen shows it |
+
+- A Cámara card (`ha.camera`) uses one with `props.camera: "cam_…"` instead of `props.entity`. The display config
+  then carries `props.cam: { name, type, everySec, live, go2rtc? }`, never the camera's address; `go2rtc` is
+  `{ url, src }` (the go2rtc server and stream) because the display plays it from there.
+- Stills: one fetch per camera shared by every screen (and the doorbell) for the camera's refresh time, nothing
+  fetched while no screen asks. MJPEG live: one connection per camera, at most 4 cameras and 8 viewers per server,
+  closed when the last viewer leaves. go2rtc: stills from `<url>/api/frame.jpeg?src=<stream>`; live from the
+  screen itself, MSE over `<url>/api/ws?src=<stream>`, else WebRTC (`POST <url>/api/webrtc?src=<stream>`), with the
+  still picture under it until the video plays and again if it stops. A screen on `https` needs go2rtc on `https`.
+- RTSP cameras, UniFi Protect's RTSPS included, go through go2rtc (browsers cannot play RTSP). UniFi Protect:
+  `rtspx://<nvr>:7441/<token>` in go2rtc.
+- The server only fetches saved addresses, with an 8 s time limit, 4 MB per picture, JPEG or PNG checked by their first
+  bytes (an SVG or a type that lies is refused), and redirects only to the same origin.
+- User name and password (Basic, or Digest with MD5 or SHA-256) live in `secrets.cameras[id]` with the camera's origin
+  and are sent only to that origin, only after the camera asks (`401`). Changing a camera's address drops them.
+  They are in backups' secrets, never in a response and never in a display config.
+- Cameras never show while a screen is private, and follow *Cameras only on the home network*
+  (`homeassistant.cameraLanOnly`, on by default).
+- `features.cameras` turns the page, the card's Marco cameras and the routes on; `features.camerasLan` allows MJPEG,
+  go2rtc and private addresses. Without it (Marco Cloud) only `snapshot` cameras on public `https` addresses are taken
+  (`cameraUrlError(url, { lan: false })` in `server/core/cameraCore.js`).
+
+Admin routes (session, CSRF, JSON):
+
+| Endpoint | Meaning |
+|---|---|
+| `GET /api/admin/cameras/credentials` | `{ [id]: { set, username, otherUrl } }`: which cameras have a user name and password saved (`otherUrl`: saved for an address the camera no longer has). Never a password |
+| `PUT /api/admin/cameras/:id/credentials` | `{ username, password }` for a saved camera; both empty removes them. `404 { error: "not_saved" }`. Logged as `cameras.credentials` (no password) |
+| `POST /api/admin/cameras/test` | `{ type, url, stream?, id?, username?, password? }` → `{ ok: true, type, bytes, width?, height? }` or `{ ok: false, error }` (`invalid_url`, `invalid_stream`, `timeout`, `auth`, `not_found`, `not_image`, `is_mjpeg`, `not_mjpeg`, `too_large`, `redirect`, `http_error`, `unreachable`). With `id` and no typed credentials, the saved ones are used when they belong to that address. 30 a minute (`429 { error: "rate" }`) |
+| `GET /api/admin/cameras/:id/frame` | One picture of a saved camera, for the admin's previews |
+
 ### Doorbell camera
 
 `POST /api/hooks/doorbell` puts the doorbell camera full screen on the screens for a while. Omitted fields take the
@@ -1569,7 +1617,7 @@ values of *Admin → Home Assistant → Doorbell and camera* (`homeassistant.doo
 | `action` | `"ring"` (default) or `"dismiss"` |
 | `seconds` | how long the picture stays, clamped to 10 to 300 (default: the setting, 60) |
 | `screens` | slugs or ids. Ring: omitted = the screens of the setting (all by default). Dismiss: omitted = every ringing screen |
-| `camera` | a `camera.*` entity for this ring only (default: the setting). Anything else is `400` |
+| `camera` | a `camera.*` entity, or the id of one of Marco's own cameras (`cam_…`, see [Cameras](#cameras)), for this ring only (default: the setting). Anything else is `400` (`unknown camera` for a `cam_…` id that is not saved) |
 | `sound` | door chime on the screens (default: the setting, on) |
 
 - A ring while the screen is already ringing keeps the same ring and moves its end to the later of the two times
@@ -1587,6 +1635,9 @@ values of *Admin → Home Assistant → Doorbell and camera* (`homeassistant.doo
   `--autoplay-policy=no-user-gesture-required`, so it plays without a tap; other browsers may stay silent until
   someone has touched the page once.
 - Without a camera (`camera: ""`) the screens show a bell and "Someone is at the door".
+- With one of Marco's own cameras (`cam_…`) the frames come from that camera (see [Cameras](#cameras)), with no Home
+  Assistant: one shared picture per camera, at the camera's own refresh (2 to 60 s). The doorbell setting can be a
+  Marco camera too, also when Home Assistant is off (*Admin → Cameras*).
 
 **Servers with snapshots instead of a live camera** (`features.doorbell` on, `features.doorbellLive` off: Marco Cloud,
 which cannot reach Home Assistant) take the picture with the ring. `POST /api/hooks/doorbell` then also accepts

@@ -89,6 +89,9 @@ import type {
   MealieStatus,
   MealieTokenStatus,
   TestMealieResponse,
+  CameraCredentialsStatus,
+  TestCameraRequest,
+  TestCameraResponse,
   TestIcsResponse,
   TestRssResponse,
   GoogleTaskListItem,
@@ -303,6 +306,12 @@ export const api = {
   setWeatherKey: (key: string) => request<WeatherKeyStatus>('PUT', '/api/admin/weather/key', { key }),
 
   photos: () => request<AdminPhoto[]>('GET', '/api/admin/photos'),
+  // Cámaras (#57, features.cameras): the password is write-only and tied to the camera's address
+  cameraCredentials: () => request<CameraCredentialsStatus>('GET', '/api/admin/cameras/credentials'),
+  /** '' and '' remove them */
+  setCameraCredentials: (id: string, username: string, password: string) =>
+    request<{ set: boolean; username: string; otherUrl: boolean }>('PUT', `/api/admin/cameras/${encodeURIComponent(id)}/credentials`, { username, password }),
+  testCamera: (body: TestCameraRequest) => request<TestCameraResponse>('POST', '/api/admin/cameras/test', body),
   // Vídeos (self-hosted only, features.videos)
   videos: () => request<AdminVideo[]>('GET', '/api/admin/videos'),
   deleteVideo: (name: string) => request<unknown>('DELETE', `/api/admin/videos/${encodeURIComponent(name)}`),

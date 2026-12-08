@@ -489,7 +489,7 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
     calendar: path.includes('iconRules') ? 'icons' : 'calendars',
     datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', localEvents: 'local', birthdays: 'birthdays',
     eventRules: 'filters', countdowns: 'countdowns', schedules: 'alerts', homeassistant: 'homeassistant', immich: 'immich', auth: 'security',
-    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', family: path.startsWith('family.meals') ? 'meals' : 'family',
+    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras', family: path.startsWith('family.meals') ? 'meals' : 'family',
   };
   return { screenIndex: null, section: map[top] ?? 'home' };
 }

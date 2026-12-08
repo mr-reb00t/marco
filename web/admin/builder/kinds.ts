@@ -127,13 +127,14 @@ export const AWAY_NOTE = 'Solo en la versión instalada en casa';
  * Whether a kind is not part of this edition at all (Marco Cloud: the Home Assistant cards, Trayectos and HTML propio): the
  * palette shows no tile for it, only its name muted with AWAY_NOTE, and a group with nothing else stays folded.
  */
-export const outOfEdition = (k: CanvasKind, env: { cloud: boolean }): boolean => env.cloud && CANVAS_KINDS[k]?.edition === 'local';
+export const outOfEdition = (k: CanvasKind, env: { cloud: boolean; cameras?: boolean }): boolean => env.cloud && CANVAS_KINDS[k]?.edition === 'local' && !(k === 'ha.camera' && env.cameras);
 
 /** Why a kind cannot be added here (null: it can). Spanish t() keys. */
-export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean; videos?: boolean }): string | null {
+export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean; videos?: boolean; cameras?: boolean }): string | null {
   const d = CANVAS_KINDS[k];
   if (!d) return 'No disponible en este servidor';
-  if (env.cloud && d.edition === 'local') return 'Solo en Marco instalado en casa';
+  // (the Cámara card: Marco Cloud shows Marco's own cameras in it, #57)
+  if (env.cloud && d.edition === 'local' && !(k === 'ha.camera' && env.cameras)) return 'Solo en Marco instalado en casa';
   if (!env.allowed.includes(k)) return 'No disponible en este servidor';
   // Bolsa needs a Finnhub key: a server that has none to offer (Marco Cloud without one) says so (feature stockQuotes)
   if (k === 'stocks' && env.stocks === false) return 'Bolsa necesita una clave de Finnhub que este servidor no tiene todavía.';

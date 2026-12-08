@@ -12,12 +12,17 @@
 // - `showWhen`: the card is shown only while that binary sensor is on (and asks for nothing while it is off). The
 //   admin's preview keeps it in view, dimmed, with a line that says why.
 // - Nothing is asked while the page is hidden. destroy() stops everything and revokes every object URL.
+// - A Marco camera (#57, props.camera with props.cam from the server) needs no Home Assistant: its pictures come from
+//   /api/display/camera/<item>, every cam.everySec seconds; "Directo" is the server's MJPEG stream for an MJPEG
+//   camera, or go2rtc itself for a go2rtc camera (go2rtc.ts: MSE or WebRTC from this page, on the home network), with
+//   the still picture under it until the video plays and again if it stops.
 import type { DisplayCanvasItem, HaState } from '../../../shared/types';
 import { ctx } from '../../ctx';
 import { authHeaders, isPreview, withScreen } from '../../identity';
 import { demoCameraFrame } from '../../mockHa';
 import { aliasOf } from '../ha/haui';
 import { el } from './ha';
+import { go2rtcPlayer, type Go2rtcPlayer } from './go2rtc';
 import type { AdapterEnv, CanvasAdapter } from './types';
 
 type Props = Record<string, any>;
@@ -107,10 +112,21 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   let liveWatch: ReturnType<typeof setInterval> | null = null;
   let decoding = false;
   let key = '';
+  let video: HTMLVideoElement | null = null;
+  let player: Go2rtcPlayer | null = null;
 
   const props = () => env.item().props as Props;
+  /** A Marco camera (#57): its name, type and how it plays; null for a Home Assistant camera. */
+  const marco = (): { name: string; type: string; everySec: number; live: boolean; go2rtc?: { url: string; src: string } } | null => {
+    const p = props();
+    return p.camera && p.cam && typeof p.cam === 'object' ? p.cam : null;
+  };
   const entity = () => aliasOf(props().entity);
-  const state = (): HaState | null => (entity() ? env.ha.state(entity()) : null);
+  /** The card has a camera to show. */
+  const hasCam = () => !!marco() || !!entity();
+  /** Home Assistant is off and the card needs it. */
+  const haOff = () => !marco() && env.ha.off();
+  const state = (): HaState | null => (!marco() && entity() ? env.ha.state(entity()) : null);
   /** The showWhen sensor keeps the card away now (off, or not known yet). */
   const gated = (): boolean => {
     const a = aliasOf(props().showWhen);
@@ -118,9 +134,11 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     const s = env.ha.state(a);
     return !(s && s.d === 'binary' && s.on);
   };
-  const period = () => Math.max(env.low() ? LOW_MIN_MS : MIN_MS, (Number(props().everySec) || 5) * 1000);
-  const wantLive = () => props().mode === 'live' && !env.low() && !isPreview && !env.ha.isDemo() && !document.hidden && Date.now() >= liveAfter;
-  const active = () => !dead && !!entity() && !gated() && !document.hidden && !env.ha.off();
+  const period = () => Math.max(env.low() ? LOW_MIN_MS : MIN_MS, (Number(marco()?.everySec ?? props().everySec) || 5) * 1000);
+  const wantLive = () => props().mode === 'live' && (!marco() || !!marco()!.live) && !env.low() && !isPreview && !env.ha.isDemo() && !document.hidden && Date.now() >= liveAfter;
+  const active = () => !dead && hasCam() && !gated() && !document.hidden && !haOff();
+  /** Where this card's pictures come from. */
+  const base = () => (marco() ? `/api/display/camera/${encodeURIComponent(item0.id)}` : `/api/display/ha/camera/${encodeURIComponent(item0.id)}`);
 
   const setUrl = (i: 0 | 1, url: string) => {
     if (urls[i]) URL.revokeObjectURL(urls[i]);
@@ -150,21 +168,21 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     if (!root) return;
     const p = props();
     const s = state();
-    const nosig = !!entity() && !lanBlocked && !env.ha.off() && (misses >= MISSES || s?.d === 'unavailable');
+    const nosig = hasCam() && !lanBlocked && !haOff() && (misses >= MISSES || s?.d === 'unavailable');
     root.classList.toggle('has-frame', hasFrame);
     root.classList.toggle('is-nosig', nosig);
     root.classList.toggle('is-live', liveOn);
     root.classList.toggle('is-gated', isPreview && gated());
     stage.classList.toggle('contain', p.fit === 'contain');
-    const name = p.label ? String(s?.n || '') : '';
+    const name = p.label ? String(marco()?.name || s?.n || '') : '';
     label.textContent = name;
     label.hidden = !name;
     badge.hidden = !liveOn;
     let text = '';
-    const off = env.ha.off();
+    const off = haOff();
     root.classList.toggle('is-ha-off', off);
     if (off) text = ctx.t(isPreview ? 'haOffTitle' : 'haOffTv');
-    else if (!entity()) text = ctx.t('cvSetup');
+    else if (!hasCam()) text = ctx.t('cvSetup');
     else if (lanBlocked) text = ctx.t('haCamLan');
     else if (nosig) text = ctx.t('haNoSignal');
     else if (isPreview && gated()) text = ctx.t('haCamGated');
@@ -182,6 +200,9 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     liveCtl?.abort();
     liveCtl = null;
     liveOn = false;
+    player?.stop();
+    player = null;
+    if (video) video.hidden = true;
     if (liveWatch) clearInterval(liveWatch);
     liveWatch = null;
   };
@@ -215,7 +236,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
       if (isPreview) blob = env.ha.previewFrame(id);
       else if (env.ha.isDemo()) blob = await demoCameraFrame(++n);
       else {
-        const r = await fetch(withScreen(`/api/display/ha/camera/${encodeURIComponent(id)}?n=${++n}`), { headers: authHeaders(), cache: 'no-store', signal: c.signal });
+        const r = await fetch(withScreen(`${base()}?n=${++n}`), { headers: authHeaders(), cache: 'no-store', signal: c.signal });
         const err = r.ok ? '' : String(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? '');
         lanBlocked = err === 'lan_only';
         if (lanBlocked) wait = LAN_RETRY_MS;
@@ -251,14 +272,49 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     schedule(failed ? 0 : 50);
   };
 
+  /** go2rtc: the video from go2rtc itself; the still picture stays under it until it plays. */
+  const openGo2rtc = async (g: { url: string; src: string }): Promise<void> => {
+    const c = new AbortController();
+    liveCtl = c;
+    if (!video) {
+      video = el('video', 'cv-cam-video') as HTMLVideoElement;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute('aria-hidden', 'true');
+      stage.append(video);
+    }
+    const v = video;
+    const opened = Date.now();
+    const pl = go2rtcPlayer(v, g.url, g.src, () => {
+      if (liveCtl !== c || dead) return;
+      // it played and stopped: back to pictures, live again soon (a long play counts as a good one)
+      liveDone(Date.now() - opened < LIVE_LONG_MS);
+    });
+    player = pl;
+    try {
+      await pl.play();
+      if (liveCtl !== c || dead) return pl.stop();
+      v.hidden = false;
+      liveOn = true;
+      liveFails = 0;
+      misses = 0;
+      paint();
+    } catch {
+      if (liveCtl !== c || dead) return;
+      liveDone(true);
+    }
+  };
+
   const openLive = async (): Promise<void> => {
+    const g = marco()?.go2rtc;
+    if (g) return openGo2rtc(g);
     const c = new AbortController();
     liveCtl = c;
     const opened = Date.now();
     liveLast = Date.now();
     let ok = false;
     try {
-      const r = await fetch(withScreen(`/api/display/ha/camera/${encodeURIComponent(item0.id)}/live`), { headers: authHeaders(), cache: 'no-store', signal: c.signal });
+      const r = await fetch(withScreen(`${base()}/live`), { headers: authHeaders(), cache: 'no-store', signal: c.signal });
       if (!r.ok || !r.body) {
         const err = String(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? '');
         lanBlocked = err === 'lan_only';
@@ -312,7 +368,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   const sync = () => {
     if (!root) return;
     const p = props();
-    const k = JSON.stringify([env.item().v, entity(), p.mode, p.everySec, env.low()]);
+    const k = JSON.stringify([env.item().v, entity(), p.camera ?? '', p.mode, p.everySec, env.low()]);
     if (k !== key) {
       // a new camera or mode: its own retries and counters
       key = k;
@@ -368,7 +424,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
       if (topic === 'ha' || topic === 'config') sync();
     },
     empty() {
-      return !isPreview && !!entity() && gated();
+      return !isPreview && hasCam() && gated();
     },
     destroy() {
       dead = true;

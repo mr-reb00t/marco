@@ -20,6 +20,7 @@ import { DE_MEALIE } from './i18n-dict-mealie';
 import { DE_TOUCH } from './i18n-dict-touch';
 import { DE_VIDEO } from './i18n-dict-video';
 import { DE_CARE } from './i18n-dict-care';
+import { DE_CAMERAS } from './i18n-dict-cameras';
 import { DE_CHORES } from './i18n-dict-chores';
 import { DE_GOALS } from './i18n-dict-goals';
 
@@ -43,6 +44,7 @@ export const DE: Record<string, string> = {
   ...DE_TOUCH,
   ...DE_VIDEO,
   ...DE_CARE,
+  ...DE_CAMERAS,
   ...DE_CHORES,
   ...DE_GOALS,
   '(ninguno)': '(keine)',

@@ -49,6 +49,8 @@ export interface FieldEnv {
   ha: boolean;
   /** Marco Cloud: no Home Assistant at all */
   cloud?: boolean;
+  /** Marco's own cameras (#57, the Cámaras page): the Cámara card picks one of them or a Home Assistant camera */
+  cameras?: { id: string; name: string; type: string }[];
   /** false: this server has no travel times (no commute feature): a Rotativa offers no Trayectos card */
   commute?: boolean;
   /** the states the builder fetched for the draft's Home Assistant bindings, by alias (the custom card's preview) */
@@ -411,19 +413,77 @@ function CommuteRoutesField({ item, put }: { item: CanvasItem; put: (k: string, 
   );
 }
 
+/**
+ * The Cámara card's camera (#57): a Home Assistant camera (the entity picker below) or one of Marco's own cameras
+ * (the Cámaras page). With only one kind there is no choice to make, only the list.
+ */
+function CameraSourceField({ item, env, put }: { item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void }) {
+  const cams = env.cameras ?? [];
+  const p = item.props as Record<string, any>;
+  const [src, setSrc] = useState<'ha' | 'marco'>(p.camera || !env.ha ? 'marco' : 'ha');
+  if (!cams.length) {
+    if (env.ha) return null;
+    return (
+      <p class="muted small bld-note">
+        {t('Añade una cámara en Cámaras, o activa Home Assistant.')}{' '}
+        <button type="button" class="link-btn" onClick={() => env.go('cameras')}>
+          {t('Ir a Cámaras')}
+        </button>
+      </p>
+    );
+  }
+  const gone = !!p.camera && !cams.some((c) => c.id === p.camera);
+  return (
+    <>
+      {env.ha && (
+        <Field label={t('Origen')}>
+          <Segmented
+            full
+            value={src}
+            options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'marco', label: t('Cámaras de Marco') }]}
+            onChange={(v) => {
+              setSrc(v);
+              if (v === 'ha') put('camera', undefined);
+              else put('entity', '');
+            }}
+          />
+        </Field>
+      )}
+      {src === 'marco' && (
+        <Field label={t('Cámara')} hint={gone ? t('Esa cámara ya no existe. Elige otra.') : t('Las cámaras se añaden en Cámaras.')}>
+          <Select
+            value={gone ? '' : String(p.camera ?? '')}
+            options={[{ value: '', label: t('Elige una cámara') }, ...cams.map((c) => ({ value: c.id, label: c.name }))]}
+            onChange={(v) => {
+              put('camera', v || undefined);
+              if (v) put('entity', '');
+            }}
+          />
+        </Field>
+      )}
+    </>
+  );
+}
+
 export function ContentFields({ item, env, put, nested = false }: { item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void; nested?: boolean }) {
   // (a lone group, #25: only its cards; it never turns)
   const specs: Spec[] = isLoneGroup(item) ? [{ type: 'rotatorCards' }] : FIELDS[item.kind] ?? [];
   const p = item.props as Record<string, any>;
   const domains: readonly string[] = (CANVAS_KINDS[item.kind] as { ha?: { domains: string[] } } | undefined)?.ha?.domains ?? [];
+  // a Cámara card can show one of Marco's own cameras (#57): then no entity, its own refresh, live only if it moves
+  const marcoCam = item.kind === 'ha.camera' ? (env.cameras ?? []).find((c) => c.id === p.camera) ?? null : null;
+  const camChoice = item.kind === 'ha.camera' && (!!marcoCam || (!env.ha && (env.cameras ?? []).length > 0));
   // a Home Assistant card while Home Assistant is off: one note with the way there, and no entity pickers
-  const haOff = item.kind.startsWith('ha.') && !env.ha;
+  const haOff = item.kind.startsWith('ha.') && !env.ha && !camChoice;
   const HA_ONLY = ['entity', 'rows', 'series', 'buttons', 'features'];
   return (
     <div class="stack">
       {haOff && <HaOffNote env={env} />}
       {specs.map((s) => {
         if (haOff && HA_ONLY.includes(s.type)) return null;
+        if (s.type === 'cameraSource') return <CameraSourceField item={item} env={env} put={put} />;
+        if (camChoice && s.type === 'entity' && (marcoCam || !env.ha)) return null;
+        if (marcoCam && 'k' in s && (s.k === 'everySec' || (s.k === 'mode' && marcoCam.type === 'snapshot'))) return null;
         if (s.type === 'html') return <HtmlEditor item={item} haOn={env.ha} states={env.haStates ?? {}} values={env.values ?? []} put={put} />;
         if (s.type === 'valueKey')
           return (
