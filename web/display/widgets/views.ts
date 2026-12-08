@@ -305,8 +305,10 @@ export function renderPeopleView(root: HTMLElement, d: ViewData, tick: Tick, cfg
   fitPeopleView(root);
 }
 
-/** Per person view: drop whole rows that do not fit their column. */
+/** Per person view: drop the shared chips that do not fit their line, and whole rows that do not fit their column. */
 export function fitPeopleView(root: HTMLElement): void {
+  const shared = root.querySelector<HTMLElement>('.pp-shared');
+  if (shared?.children.length) fitLine(shared);
   for (const [ci, col] of Array.from(root.querySelectorAll<HTMLElement>('.pp-col')).entries()) {
     const rows = Array.from(col.querySelectorAll<HTMLElement>('.pp-ev'));
     for (const r of rows) r.classList.remove('fit-hide');

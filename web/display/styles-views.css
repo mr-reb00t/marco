@@ -155,6 +155,9 @@
 .preset-people .weather .wx-meta, .preset-board .weather .wx-meta { display: none; }
 .view-people { gap: 1.8rem; padding: 0.4rem 0.8rem 1.6rem; }
 .pp-shared { flex: none; display: flex; align-items: center; gap: 0.8rem; overflow: hidden; }
+/* the chips that do not fit go whole (fitPeopleView); the last one left may shorten its title */
+.pp-shared > .pp-chip { flex: 0 1 auto; min-width: 0; }
+.pp-shared > .fit-hide { display: none !important; }
 .pp-who { flex: none; margin-right: 0.6rem; font-size: 1.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
 .pp-chip { background: rgb(var(--c) / 0.16); color: var(--fg); }
 .pp-chip em { color: var(--tint); opacity: 1; }

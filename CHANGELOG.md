@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.61.1] - 2026-12-08
+
+### Fixed
+- *Per person*: on a day with several holidays or birthdays, the shared line above the columns no longer runs past the
+  card's edge. The chips that do not fit are left out whole, and the last one shortens its title.
+
 ## [0.61.0] - 2026-12-08
 
 ### Added
