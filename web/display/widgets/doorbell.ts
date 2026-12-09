@@ -5,6 +5,11 @@
 // not know whether the server answers with a live camera frame (self-hosted, Home Assistant) or with the latest
 // uploaded snapshot: it shows whatever comes back, keeps the last good picture on an error, and stops asking when the
 // server says the ring is over (null).
+// A ring with one of Marco's cameras that moves (#57, ring.live) also plays it live while it rings, as the Cámara card
+// does: an MJPEG camera through the server (GET /api/display/doorbell/live, read with fetch and drawn in the same two
+// pictures), a go2rtc camera from go2rtc itself (go2rtc.ts, its address from GET /api/display/doorbell/go2rtc). The
+// still pictures stay until it plays and come back when it stops or cannot play (the home network rule, a camera
+// that stops sending); it is tried again a little later while the ring lasts, and stopped as soon as the ring ends.
 import type { DoorbellRing } from '../../shared/types';
 import { formatHM } from '../../shared/i18n';
 import { ctx } from '../ctx';
@@ -12,12 +17,37 @@ import { reducedMotion } from '../dom';
 import { current } from '../time';
 import { serverNow } from './alerts';
 import { doorChime } from './chime';
+import { LiveParts } from './canvas/camera';
+import { go2rtcPlayer, type Go2rtcPlayer } from './canvas/go2rtc';
 
 /**
  * One frame for request number `n`: an image Blob, or null when there is no picture to ask for (no ring on this
  * screen any more, no camera). Throws when the picture could not be read this time (the overlay retries).
  */
 export type FrameSource = (n: number, signal: AbortSignal) => Promise<Blob | null>;
+
+/**
+ * Live pictures for the ringing screen (main.ts). `on()`: this display plays live at all (not the admin's preview,
+ * the demo or ?lite=1). The two ask the server for this screen's ring; the server answers only while it rings.
+ */
+export interface DoorbellLive {
+  on(): boolean;
+  /** GET /api/display/doorbell/live: Marco's multipart stream of an MJPEG camera */
+  mjpeg(signal: AbortSignal): Promise<Response>;
+  /** GET /api/display/doorbell/go2rtc: { url, src } where a go2rtc camera plays */
+  go2rtc(signal: AbortSignal): Promise<Response>;
+}
+
+/** Live: no picture for this long and it has stopped (back to the still pictures). */
+const LIVE_STALE_MS = 5000;
+/** Live: the first picture may take this long (a slow camera, a sign-in round trip), as three missed ones on a card. */
+const LIVE_FIRST_MS = 15_000;
+/** Live: at most one picture drawn per this many ms. */
+const LIVE_MIN_GAP_MS = 100;
+/** Live failed: tried again after this long while the ring lasts (the last one again and again). */
+const LIVE_RETRY_MS = [5000, 15_000, 30_000];
+/** Server answers that will not change during a ring: live is not tried again for it. */
+const LIVE_NEVER = new Set(['lan_only', 'not_live', 'go2rtc_auth', 'preview', 'no_ring']);
 
 /** A failed frame is asked again after this long at the earliest. */
 const RETRY_MS = 2000;
@@ -43,8 +73,17 @@ export class DoorbellOverlay {
   private imgs: [HTMLImageElement, HTMLImageElement];
   private back: HTMLImageElement;
   private onChange: (on: boolean) => void;
+  // live (#57)
+  private liveCtl: AbortController | null = null;
+  private liveOn = false;
+  private liveFails = 0;
+  private liveAfter = 0;
+  private liveTimer: ReturnType<typeof setTimeout> | null = null;
+  private liveWatch: ReturnType<typeof setInterval> | null = null;
+  private player: Go2rtcPlayer | null = null;
+  private video: HTMLVideoElement | null = null;
 
-  constructor(private root: HTMLElement, private source: FrameSource, onChange: (on: boolean) => void = () => undefined) {
+  constructor(private root: HTMLElement, private source: FrameSource, onChange: (on: boolean) => void = () => undefined, private live: DoorbellLive | null = null) {
     this.onChange = onChange;
     // .db-back: the same picture blurred, filling the bands a picture of another shape leaves (portrait screens)
     root.innerHTML = `<div class="db-stage"><img class="db-back" alt=""><img class="db-frame" alt=""><img class="db-frame" alt=""></div>
@@ -54,7 +93,10 @@ export class DoorbellOverlay {
     this.imgs = [...root.querySelectorAll<HTMLImageElement>('.db-frame')] as [HTMLImageElement, HTMLImageElement];
     this.back = root.querySelector('.db-back') as HTMLImageElement;
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && this.ring && !this.stopped) this.schedule(0);
+      // hidden: nothing plays (live again when it shows)
+      if (document.hidden) return this.stopLive();
+      if (this.ring && !this.stopped) this.schedule(0);
+      this.maybeLive();
     });
   }
 
@@ -69,6 +111,13 @@ export class DoorbellOverlay {
     if (!Number.isFinite(expires) || expires - serverNow() <= 250) return;
     const same = this.ring?.id === r.id;
     if (this.ring && !same) this.reset();
+    // the same ring with another camera (a second press that names another one): its own live picture
+    // (or another camera of the same kind: a second press that names another MJPEG camera)
+    if (same && (this.ring!.live !== r.live || this.ring!.liveCam !== r.liveCam)) {
+      this.stopLive();
+      this.liveFails = 0;
+      this.liveAfter = 0;
+    }
     this.ring = { ...r };
     this.maybeChime(r);
     this.arm();
@@ -81,6 +130,7 @@ export class DoorbellOverlay {
         this.failed = false;
         this.schedule(0);
       }
+      this.maybeLive();
       return;
     }
     this.root.querySelector('.db-label')!.textContent = ctx.t('doorbell');
@@ -94,6 +144,7 @@ export class DoorbellOverlay {
     this.tickClock();
     this.clockTimer = setInterval(() => this.tickClock(), 1000);
     if (r.frames) this.schedule(0);
+    this.maybeLive();
   }
 
   /** End the ring `id` (null = whatever is on screen). */
@@ -130,6 +181,12 @@ export class DoorbellOverlay {
     this.timer = this.frameTimer = this.clockTimer = null;
     this.ctl?.abort();
     this.ctl = null;
+    // the ring is over: so is its live picture
+    this.stopLive();
+    if (this.liveTimer) clearTimeout(this.liveTimer);
+    this.liveTimer = null;
+    this.liveFails = 0;
+    this.liveAfter = 0;
   }
 
   private maybeChime(r: DoorbellRing): void {
@@ -190,7 +247,8 @@ export class DoorbellOverlay {
   private async next(): Promise<void> {
     this.frameTimer = null;
     const r = this.ring;
-    if (!r || this.stopped || this.ctl) return;
+    // (live: the still pictures wait; they start again when it stops)
+    if (!r || this.stopped || this.ctl || this.liveOn) return;
     if (document.hidden) return; // asked again on visibilitychange
     const ctl = new AbortController();
     this.ctl = ctl;
@@ -205,6 +263,8 @@ export class DoorbellOverlay {
         this.stopped = true;
         return;
       }
+      // live started meanwhile: its pictures win
+      if (this.liveOn) return;
       await this.swap(blob);
       if (this.ring !== r) return;
       this.lastFrameAt = Date.now();
@@ -221,6 +281,155 @@ export class DoorbellOverlay {
     this.tickClock();
     // the refresh interval counts from the start of the request, so a slow camera does not slow it down further
     this.schedule(Math.max(0, wait - (Date.now() - t0)));
+  }
+
+  /** Start the live picture when this ring has one and it may be tried now (else when it may, while it rings). */
+  private maybeLive(): void {
+    const r = this.ring;
+    if (!r || !r.frames || !r.live || !this.live?.on() || this.liveCtl || document.hidden) return;
+    const wait = this.liveAfter - Date.now();
+    if (wait > 0) {
+      if (Number.isFinite(wait) && !this.liveTimer) {
+        this.liveTimer = setTimeout(() => {
+          this.liveTimer = null;
+          this.maybeLive();
+        }, wait);
+      }
+      return;
+    }
+    void (r.live === 'go2rtc' ? this.openGo2rtc(r) : this.openMjpeg(r));
+  }
+
+  /** Live is on screen: the still pictures stop, the "live" dot is red. */
+  private liveStarted(): void {
+    this.liveOn = true;
+    this.liveFails = 0;
+    this.failed = false;
+    this.lastFrameAt = Date.now();
+    if (this.frameTimer) clearTimeout(this.frameTimer);
+    this.frameTimer = null;
+    this.paint();
+    this.tickClock();
+  }
+
+  private stopLive(): void {
+    this.liveCtl?.abort();
+    this.liveCtl = null;
+    this.liveOn = false;
+    this.player?.stop();
+    this.player = null;
+    if (this.video) this.video.hidden = true;
+    if (this.liveWatch) clearInterval(this.liveWatch);
+    this.liveWatch = null;
+  }
+
+  /**
+   * The live picture stopped or could not start (`why`: the server's answer, if any): back to the still pictures, and
+   * live again a little later while the ring lasts, unless the server said it cannot work for this ring.
+   */
+  private liveDone(c: AbortController, why = ''): void {
+    if (this.liveCtl !== c) return;
+    this.stopLive();
+    if (!this.ring) return;
+    this.liveAfter = LIVE_NEVER.has(why) ? Infinity : Date.now() + LIVE_RETRY_MS[Math.min(this.liveFails, LIVE_RETRY_MS.length - 1)];
+    this.liveFails++;
+    if (!this.stopped) this.schedule(0);
+    this.maybeLive();
+  }
+
+  /** MJPEG through the server: Marco's own multipart stream, drawn in the two pictures like the still ones. */
+  private async openMjpeg(r: DoorbellRing): Promise<void> {
+    const c = new AbortController();
+    this.liveCtl = c;
+    let last = Date.now();
+    /** a picture came: from then on the shorter wait */
+    let seen = false;
+    let why = '';
+    try {
+      const res = await this.live!.mjpeg(c.signal);
+      if (!res.ok || !res.body) {
+        why = String(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? '');
+        throw new Error(why || `HTTP ${res.status}`);
+      }
+      // the ring ended (or another camera came) while the server answered
+      if (this.liveCtl !== c) return;
+      // a camera that stops sending while the connection stays open would leave a still picture
+      last = Date.now();
+      this.liveWatch = setInterval(() => {
+        if (Date.now() - last >= (seen ? LIVE_STALE_MS : LIVE_FIRST_MS)) c.abort();
+      }, 1000);
+      const parts = new LiveParts();
+      const reader = res.body.getReader();
+      let shown = 0;
+      let decoding = false;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done || this.ring !== r || this.liveCtl !== c) break;
+        for (const part of parts.push(value)) {
+          last = Date.now();
+          seen = true;
+          if (!/^image\/(jpeg|png|webp|gif)$/.test(part.type)) continue;
+          // a picture still being decoded, or one drawn a moment ago: this one is skipped
+          if (decoding || Date.now() - shown < LIVE_MIN_GAP_MS) continue;
+          decoding = true;
+          shown = Date.now();
+          try {
+            await this.swap(new Blob([part.body as BlobPart], { type: part.type }));
+            if (this.liveCtl !== c) break;
+            if (!this.liveOn) this.liveStarted();
+            this.lastFrameAt = Date.now();
+          } catch { /* a picture that does not decode: the next one */ } finally {
+            decoding = false;
+          }
+        }
+      }
+    } catch {
+      /* failed, stopped or aborted */
+    }
+    if (this.liveCtl === c) this.liveDone(c, why);
+  }
+
+  /** go2rtc: asks the server where it plays (only while this screen rings with it), then plays from go2rtc. */
+  private async openGo2rtc(r: DoorbellRing): Promise<void> {
+    const c = new AbortController();
+    this.liveCtl = c;
+    let g: { url: string; src: string } | null = null;
+    let why = '';
+    try {
+      const res = await this.live!.go2rtc(c.signal);
+      const body = (await res.json().catch(() => null)) as { url?: unknown; src?: unknown; error?: unknown } | null;
+      if (res.ok && typeof body?.url === 'string' && /^https?:\/\//i.test(body.url) && typeof body.src === 'string') g = { url: body.url, src: body.src };
+      else why = String(body?.error ?? `HTTP ${res.status}`);
+    } catch {
+      why = 'unreachable';
+    }
+    if (this.liveCtl !== c || this.ring !== r) return;
+    if (!g) return this.liveDone(c, why);
+    if (!this.video) {
+      const v = document.createElement('video');
+      v.className = 'db-video';
+      v.muted = true;
+      v.playsInline = true;
+      v.hidden = true;
+      v.setAttribute('aria-hidden', 'true');
+      this.root.querySelector('.db-stage')!.append(v);
+      this.video = v;
+    }
+    const v = this.video;
+    const pl = go2rtcPlayer(v, g.url, g.src, () => this.liveDone(c));
+    this.player = pl;
+    try {
+      await pl.play();
+      if (this.liveCtl !== c || this.ring !== r) return pl.stop();
+      v.hidden = false;
+      this.liveStarted();
+      // the video plays without the overlay seeing its pictures: the "live" dot stays red while it does
+      this.liveWatch = setInterval(() => {
+        if (this.liveCtl === c && !v.paused) this.lastFrameAt = Date.now();
+      }, 1000);
+    } catch {
+      this.liveDone(c);
+    }
   }
 
   /** Decode the new frame off screen, then flip the two images, so the picture never flickers. */

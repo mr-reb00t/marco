@@ -15,7 +15,7 @@ import { validateConfig } from '../core/validate.js';
 import {
   cameraCredentials, cameraFetchUrl, cameraUrlError, credentialsStatus, displayCamera, go2rtcBase, go2rtcFrameUrl, isPrivateHost, pruneCameraSecrets, sanitizeCameras,
 } from '../core/cameraCore.js';
-import { sanitizeDoorbell } from '../core/doorbellCore.js';
+import { resolveDoorbellCamera, ringPayload, sanitizeDoorbell } from '../core/doorbellCore.js';
 import { exportSecrets, sanitizeImportedSecrets, mergeImport, IMPORT_SECTIONS } from '../core/backupsCore.js';
 import { selfHostedFeatures } from '../capabilities.js';
 import { ensurePassword, hashPassword } from '../auth.js';
@@ -27,7 +27,7 @@ import { _resetPairing } from '../pairing.js';
 import { syncDisplayKeys, listDisplayLinks, _resetDisplayAccess } from '../displayAccess.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetPrivacy } from '../privacy.js';
-import { _resetDoorbell } from '../doorbell.js';
+import { _resetDoorbell, ringPayloadFor } from '../doorbell.js';
 import { _resetCameraRoutes } from '../routes/cameras.js';
 import { _resetCameras, _setCameraLimits, cameraLiveStats, digestAuth, parseChallenge } from '../cameras.js';
 import { MultipartReader, LIVE_BOUNDARY } from '../haCamera.js';
@@ -217,6 +217,44 @@ test('capabilities: self-hosted has every camera type', () => {
   assert.equal(f.cameras, true);
   assert.equal(f.camerasLan, true);
 });
+test('doorbell: the webhook names a Marco camera by its name too (any case, spaces at the ends), an unknown one is explained', () => {
+  const resolve = () => ({ ids: [] });
+  const cameras = [{ id: 'cam_door', name: 'Front door', type: 'go2rtc', url: 'http://192.168.1.5:1984', stream: 'door' }, { id: 'cam_yard', name: 'Yard', type: 'snapshot', url: 'http://192.168.1.6/s.jpg' }];
+  const opts = { cameras };
+  assert.equal(sanitizeDoorbell({ camera: 'cam_door' }, {}, resolve, opts).value.camera, 'cam_door');
+  assert.equal(sanitizeDoorbell({ camera: ' front DOOR ' }, {}, resolve, opts).value.camera, 'cam_door');
+  assert.equal(sanitizeDoorbell({ camera: 'yard' }, {}, resolve, opts).value.camera, 'cam_yard');
+  assert.equal(sanitizeDoorbell({ camera: 'camera.front' }, {}, resolve, opts).value.camera, 'camera.front', 'Home Assistant entities still work');
+  const bad = sanitizeDoorbell({ action: 'ring', seconds: 60, camera: 'cam_cameraname' }, {}, resolve, opts);
+  assert.equal(bad.ok, false);
+  const msg = bad.details.find((d) => d.path === 'camera').message;
+  assert.match(msg, /unknown camera/);
+  assert.match(msg, /cam_door \(Front door\)/);
+  assert.match(msg, /cam_yard \(Yard\)/);
+  assert.equal(msg.includes('192.168'), false, 'no address in the error');
+  assert.equal(msg.includes('cam_cameraname'), false, 'what was sent is not echoed');
+  // two cameras with the same name: by id only
+  const twice = [...cameras, { id: 'cam_door2', name: 'front door', type: 'snapshot', url: 'http://192.168.1.7/s.jpg' }];
+  assert.match(sanitizeDoorbell({ camera: 'Front door' }, {}, resolve, { cameras: twice }).details[0].message, /cam_door, cam_door2/);
+  // no Marco cameras at all, a value that is not a string, one too long
+  assert.match(resolveDoorbellCamera('Front', { cameras: [] }).error, /no Marco cameras/);
+  assert.ok(resolveDoorbellCamera(42, opts).error);
+  assert.ok(resolveDoorbellCamera('x'.repeat(300), opts).error);
+  // the older option (ids only) still takes the ids
+  assert.equal(resolveDoorbellCamera('cam_door', { cameraIds: new Set(['cam_door']) }).camera, 'cam_door');
+  assert.match(resolveDoorbellCamera('Front door', { cameraIds: new Set(['cam_door']) }).error, /cam_door/);
+});
+
+test('ringPayload: `live` only for a camera that moves and has frames (Marco Cloud never passes it)', () => {
+  const r = { id: 'd_1', screenId: 's', camera: 'cam_x', sound: true, startedAt: 'a', updatedAt: 'a', expiresAt: 'b' };
+  assert.equal(ringPayload(r).live, undefined);
+  assert.equal(ringPayload(r, { live: 'mjpeg' }).live, 'mjpeg');
+  assert.equal(ringPayload(r, { live: 'mjpeg', liveCam: 'cam_x' }).liveCam, 'cam_x');
+  assert.equal(ringPayload(r, { liveCam: 'cam_x' }).liveCam, undefined, 'only with live');
+  assert.equal(ringPayload(r, { live: 'go2rtc' }).live, 'go2rtc');
+  assert.equal(ringPayload(r, { live: 'snapshot' }).live, undefined);
+  assert.equal(ringPayload(r, { frames: false, live: 'mjpeg' }).live, undefined);
+});
 
 // ------------------------------------------------------------------------------------------------ the app
 
@@ -311,7 +349,9 @@ async function withApp(fn, { mutate = () => {}, secrets = {} } = {}) {
   };
   const live = async (itemId, slug = 'main') => {
     const ctl = new AbortController();
-    const r = await realFetch(`${base}/api/display/camera/${itemId}/live`, { headers: { 'x-marco-key': key(slug) }, signal: ctl.signal });
+    // (a path: the doorbell's live picture)
+    const url = itemId.startsWith('/') ? itemId : `/api/display/camera/${itemId}/live`;
+    const r = await realFetch(`${base}${url}`, { headers: { 'x-marco-key': key(slug) }, signal: ctl.signal });
     const out = { status: r.status, headers: r.headers, parts: [], ended: false, close: () => ctl.abort() };
     if (r.status !== 200) {
       out.json = await r.json().catch(() => null);
@@ -532,6 +572,85 @@ test('doorbell: a Marco camera on the ring, its pictures only while ringing', as
     assert.deepEqual(f.buf, FAKE_JPEG);
     assert.equal((await display('/api/display/doorbell/frame')).status, 404, 'the screen that does not ring');
   }, { mutate: (c) => { c.homeassistant.doorbell.camera = 'cam_front'; } });
+});
+
+test('doorbell webhook: a Marco camera by name; an unknown one lists the ones it could use', async () => {
+  await withApp(async ({ call }) => {
+    const { token } = createToken('Doorbell test');
+    const auth = { authorization: `Bearer ${token}` };
+    const r = await call('POST', '/api/hooks/doorbell', { body: { action: 'ring', seconds: 60, screens: ['hall'], camera: ' door ' }, headers: auth });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(ringPayloadFor('s_hall').frames, true);
+    const bad = await call('POST', '/api/hooks/doorbell', { body: { action: 'ring', seconds: 60, screens: ['hall'], camera: 'cam_cameraname' }, headers: auth });
+    assert.equal(bad.status, 400);
+    const msg = bad.json.details.find((d) => d.path === 'camera').message;
+    assert.match(msg, /cam_door \(Door\)/);
+    assert.equal(msg.includes('127.0.0.1'), false, 'no camera address');
+  });
+});
+
+test('doorbell live: MJPEG and go2rtc only for the screen that rings, only while it rings, under the home network rule', async () => {
+  await withApp(async ({ call, display, login, live, cam }) => {
+    const { token } = createToken('Doorbell test');
+    const auth = { authorization: `Bearer ${token}` };
+    const ringWith = (camera) => call('POST', '/api/hooks/doorbell', { body: { action: 'ring', seconds: 60, screens: ['hall'], camera }, headers: auth });
+    // nothing rings: nothing plays
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'no_ring');
+    assert.equal((await live('/api/display/doorbell/live', 'hall')).status, 404);
+
+    // MJPEG
+    assert.equal((await ringWith('cam_garden')).status, 200);
+    assert.equal(ringPayloadFor('s_hall').live, 'mjpeg');
+    assert.equal(ringPayloadFor('s_hall').liveCam, 'cam_garden');
+    const a = await live('/api/display/doorbell/live', 'hall');
+    assert.equal(a.status, 200, JSON.stringify(a.json));
+    assert.match(a.headers.get('content-type'), new RegExp(`boundary=${LIVE_BOUNDARY}`));
+    await until(() => a.parts.length >= 2, 3000, 'pictures');
+    // a second viewer on the same key (two devices, a reconnect): still served; a third is busy
+    const a2 = await live('/api/display/doorbell/live', 'hall');
+    assert.equal(a2.status, 200);
+    const a3 = await live('/api/display/doorbell/live', 'hall');
+    assert.equal(a3.status, 503);
+    a2.close();
+    const other = await live('/api/display/doorbell/live', 'main');
+    assert.equal(other.status, 404, 'a screen that does not ring');
+    assert.equal(other.json.error, 'no_ring');
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'not_live', 'not a go2rtc camera');
+    // the ring ends: so does its live picture
+    assert.equal((await call('POST', '/api/hooks/doorbell', { body: { action: 'dismiss' }, headers: auth })).status, 200);
+    await until(() => a.ended, 8000, 'live picture ended');
+    await until(() => cameraLiveStats().clients === 0, 3000, 'no viewer left');
+
+    // go2rtc
+    assert.equal((await ringWith('cam_door')).status, 200);
+    assert.equal(ringPayloadFor('s_hall').live, 'go2rtc');
+    const g = await display('/api/display/doorbell/go2rtc', 'hall');
+    assert.equal(g.status, 200, g.text);
+    assert.deepEqual(g.json, { url: cam.url, src: 'door' });
+    assert.match(g.headers.get('cache-control'), /no-store/);
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'main')).status, 404, 'a screen that does not ring');
+    const out = await display('/api/display/doorbell/go2rtc', 'hall', { 'x-forwarded-for': '203.0.113.9' });
+    assert.equal(out.status, 403);
+    assert.equal(out.json.error, 'lan_only');
+    assert.equal((await live('/api/display/doorbell/live', 'hall')).status, 404, 'not an MJPEG camera');
+    const cookie = await login();
+    assert.equal((await call('GET', '/api/display/doorbell/go2rtc?screen=hall', { headers: { cookie } })).status, 403, 'never the admin preview');
+    // a go2rtc with its own sign-in cannot play on a screen
+    await call('PUT', '/api/admin/cameras/cam_door/credentials', { body: { username: CAM_USER, password: CAM_PASS }, headers: { cookie } });
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'go2rtc_auth');
+    await call('PUT', '/api/admin/cameras/cam_door/credentials', { body: { username: '', password: '' }, headers: { cookie } });
+
+    // a snapshot camera or a Home Assistant one: stills only, no live
+    assert.equal((await ringWith('cam_front')).status, 200);
+    assert.equal(ringPayloadFor('s_hall').live, undefined);
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'not_live');
+    assert.equal((await ringWith('camera.front_door')).status, 200);
+    assert.equal(ringPayloadFor('s_hall').live, undefined);
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'not_live');
+    // over: nothing
+    await call('POST', '/api/hooks/doorbell', { body: { action: 'dismiss' }, headers: auth });
+    assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'no_ring');
+  });
 });
 
 // the go2rtc address is asked right before playing, under the rules of the pictures (#57 review)

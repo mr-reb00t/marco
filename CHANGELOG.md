@@ -3,6 +3,22 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The *Camera* card's camera list in the screen editor (#57) now keeps the Marco camera you pick, on its own and inside
+  a *Rotating card*. Before, it went back to "Choose a camera". The same slip also lost the HTML and CSS of the *Own HTML*
+  card's examples.
+- The doorbell webhook (#57) takes a Marco camera by its name too (`"camera": "Front door"`, any case), not only by its
+  id. A camera it does not know gets an answer that lists the cameras it could use.
+
+### Changed
+- *Cameras* shows each camera's id, with a *Copy* button, for the doorbell webhook. The doorbell card shows the
+  `"camera"` value of the chosen camera, and *API & webhooks* has a doorbell example with it.
+- The doorbell plays an MJPEG or go2rtc Marco camera live on the screens that ring, while they ring, instead of a
+  picture every few seconds. The still pictures stay until the video starts and come back if it cannot play. Home
+  Assistant cameras and Marco Cloud keep the still pictures.
+
 ## [0.61.1] - 2026-12-08
 
 ### Fixed

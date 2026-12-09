@@ -19,7 +19,7 @@ import { frameFor, runDoorbell } from '../doorbell.js';
  */
 export function handleDoorbell(req, via) {
   const cfg = getConfig();
-  const v = sanitizeDoorbell(req.body, cfg.homeassistant.doorbell, (keys) => resolveScreenList(cfg, keys), { cameraIds: new Set((cfg.cameras ?? []).map((c) => c.id)) });
+  const v = sanitizeDoorbell(req.body, cfg.homeassistant.doorbell, (keys) => resolveScreenList(cfg, keys), { cameras: cfg.cameras ?? [] });
   if (!v.ok) return [400, { error: v.error, details: v.details }];
   const out = runDoorbell(v.value);
   const slugs = out.screenIds.map((id) => cfg.screens.find((s) => s.id === id)?.slug || id);

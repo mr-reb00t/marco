@@ -19,13 +19,45 @@ export function clampSeconds(v, fallback = DOORBELL_DEFAULT_SEC) {
   return Math.min(DOORBELL_MAX_SEC, Math.max(DOORBELL_MIN_SEC, Math.round(n)));
 }
 
+/** Longest camera name or id a request may send (a Marco camera's name is up to 40 characters). */
+const CAMERA_ARG_MAX = 255;
+
+/**
+ * The camera a doorbell request names (`body.camera`): a Home Assistant camera entity (camera.…), the id of one of
+ * Marco's own cameras (cam_…, #57) or, case and spaces at the ends aside, the name of one of them. `opts.cameras`:
+ * the Marco cameras ({ id, name }, config.cameras); `opts.cameraIds` (a Set) when only the ids are known. With
+ * neither, any well-formed id passes and a name cannot be found. Returns { camera } (an entity or a Marco camera id)
+ * or { error }: an unknown camera's error lists the ids and names that would work (nothing else of a camera).
+ */
+export function resolveDoorbellCamera(value, opts = {}) {
+  if (typeof value !== 'string') return { error: 'must be a camera entity id (camera.…), a Marco camera id (cam_…) or a Marco camera name' };
+  const c = value.trim();
+  if (!c || c.length > CAMERA_ARG_MAX) return { error: 'must be a camera entity id (camera.…), a Marco camera id (cam_…) or a Marco camera name' };
+  // a Home Assistant camera entity: never an address
+  if (CAMERA_RE.test(c)) return { camera: c };
+  const cams = Array.isArray(opts.cameras) ? opts.cameras.filter((x) => x && typeof x.id === 'string') : null;
+  const ids = cams ? new Set(cams.map((x) => x.id)) : opts.cameraIds instanceof Set ? opts.cameraIds : null;
+  if (CAMERA_ID_RE.test(c) && (!ids || ids.has(c))) return { camera: c };
+  // one of Marco's cameras by its name
+  const key = c.toLowerCase();
+  const byName = (cams ?? []).filter((x) => typeof x.name === 'string' && x.name.trim().toLowerCase() === key);
+  if (byName.length === 1) return { camera: byName[0].id };
+  if (byName.length > 1) return { error: `more than one Marco camera is called that: use its id (${byName.map((x) => x.id).join(', ')})` };
+  const known = cams ? cams.map((x) => `${x.id} (${String(x.name ?? '').trim()})`) : ids ? [...ids] : [];
+  return {
+    error: known.length
+      ? `unknown camera. Use a Home Assistant camera entity (camera.…) or one of these Marco cameras, by id or name: ${known.join(', ')}`
+      : 'unknown camera. Use a Home Assistant camera entity (camera.…); there are no Marco cameras',
+  };
+}
+
 /**
  * Validate a doorbell request (webhook or the admin's test button) against the stored settings
  * (`homeassistant.doorbell`). `resolveScreens(keys)` → { ids } | { error, unknown } (as for announcements).
  * Returns { ok: true, value: { action, seconds, screenIds, screensGiven, camera, sound } } or { ok: false, error,
  * details }. Omitted fields take the stored settings; `seconds` is clamped to 10..300. `screensGiven` is false when the
- * request named no screens (a dismiss then ends every ring). `opts.cameraIds` (a Set): the Marco cameras a request may
- * name (core/cameraCore.js); left out, any well-formed id passes.
+ * request named no screens (a dismiss then ends every ring). `opts.cameras` (config.cameras) or `opts.cameraIds` (a
+ * Set): the Marco cameras a request may name, by id or name (resolveDoorbellCamera).
  */
 export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   if (body === undefined || body === null) body = {};
@@ -41,11 +73,9 @@ export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   }
   let camera = typeof s.camera === 'string' ? s.camera : '';
   if (body.camera !== undefined && body.camera !== null && body.camera !== '') {
-    const c = typeof body.camera === 'string' ? body.camera.trim() : '';
-    // a Home Assistant camera entity, or the id of one of Marco's own cameras (#57): never an address
-    if (!CAMERA_RE.test(c) && !CAMERA_ID_RE.test(c)) details.push({ path: 'camera', message: 'must be a camera entity id (camera.…) or a Marco camera id (cam_…)' });
-    else if (CAMERA_ID_RE.test(c) && opts.cameraIds && !opts.cameraIds.has(c)) details.push({ path: 'camera', message: 'unknown camera' });
-    else camera = c;
+    const c = resolveDoorbellCamera(body.camera, opts);
+    if (c.error) details.push({ path: 'camera', message: c.error });
+    else camera = c.camera;
   }
   let sound = s.sound !== false;
   if (body.sound !== undefined) {
@@ -130,11 +160,19 @@ export function dismiss(rings, screenIds, now = Date.now()) {
  * What a display gets in the `doorbell` event. No camera entity id and no Home Assistant address: the display asks
  * Marco for frames (GET /api/display/doorbell/frame) and Marco knows which camera to use. `frames: false` means there
  * is no picture to show (no camera chosen); `refreshMs` is how often to ask for a new frame (a server that only has
- * an uploaded snapshot can send a longer one).
+ * an uploaded snapshot can send a longer one). `live` ('mjpeg' or 'go2rtc', a self-hosted server only): the display
+ * may also play the camera live, with the frames as the picture until it plays and whenever it cannot.
  */
-export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_REFRESH_MS } = {}) {
+export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_REFRESH_MS, live, liveCam } = {}) {
   // screenId: the screen that rings (a display on a carousel asks for that screen's frames)
-  return { id: r.id, screenId: r.screenId, startedAt: r.startedAt, updatedAt: r.updatedAt, expiresAt: r.expiresAt, sound: r.sound, frames, refreshMs };
+  const out = { id: r.id, screenId: r.screenId, startedAt: r.startedAt, updatedAt: r.updatedAt, expiresAt: r.expiresAt, sound: r.sound, frames, refreshMs };
+  // `live` ('mjpeg' | 'go2rtc'): the camera moves and this server can play it (never on Marco Cloud: no LAN cameras)
+  // `liveCam`: which camera (a Marco camera id), so a display restarts its video when a ring names another one
+  if (frames && (live === 'mjpeg' || live === 'go2rtc')) {
+    out.live = live;
+    if (typeof liveCam === 'string' && liveCam) out.liveCam = liveCam;
+  }
+  return out;
 }
 
 /** Image types accepted from a camera (anything else is refused, never passed through). */

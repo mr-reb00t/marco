@@ -265,6 +265,9 @@ export function ApiSection(props: SectionProps) {
   const priv = has('privacy');
   // servers without a live camera (Marco Cloud): the ring carries a snapshot, and the doorbell card lives here
   const snapshotBell = hooksOn && has('doorbell') && !has('doorbellLive');
+  // a server with a live doorbell camera: the ring names its camera (the one chosen for the doorbell, by its real id)
+  const liveBell = hooksOn && has('doorbell') && has('doorbellLive');
+  const bellCam = full.homeassistant?.doorbell?.camera || '';
   const yaml = `# ${t('configuration.yaml de Home Assistant')}
 rest_command:
   marco_alert:
@@ -332,7 +335,12 @@ curl -X POST ${base}/api/hooks/privacy \\
 # ${t('Valores para las tarjetas Valor')}
 curl -X POST ${base}/api/hooks/values \\
   -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" \\
-  -d '{"values":[{"key":"solar.today","value":12.6,"unit":"kWh"},{"key":"washer","value":"${t('Terminado').replace(/'/g, '')}"}]}'` : ''}${snapshotBell ? `
+  -d '{"values":[{"key":"solar.today","value":12.6,"unit":"kWh"},{"key":"washer","value":"${t('Terminado').replace(/'/g, '')}"}]}'` : ''}${liveBell ? `
+
+# ${t('Timbre')}
+curl -X POST ${base}/api/hooks/doorbell \\
+  -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" \\
+  -d '{"action":"ring","seconds":60${slugs.length > 1 ? `,"screens":["${slugs[0]}"]` : ''}${bellCam ? `,"camera":"${bellCam}"` : ''}}'` : ''}${snapshotBell ? `
 
 # ${t('Timbre con la foto de la cámara')} (JPEG, PNG, WebP; 2 MB)
 curl -X POST ${base}/api/hooks/doorbell \\
@@ -486,7 +494,7 @@ automation:
                       <code>{'{ action: ring|dismiss, seconds?: 10..300, screens?: [slug], sound? }'}</code> · {t('la foto como campo image (multipart) o como cuerpo image/jpeg con los campos en la URL')}
                     </>
                   ) : (
-                    <code>{'{ action: ring|dismiss, seconds?: 10..300, screens?: [slug], camera?: camera.x }'}</code>
+                    <code>{'{ action: ring|dismiss, seconds?: 10..300, screens?: [slug], camera?: camera.x | cam_… | name }'}</code>
                   )}
                 </li>
               )}

@@ -9,6 +9,8 @@
 //     GET /display/camera/:item/live  → its live picture, for an MJPEG camera (multipart/x-mixed-replace, Marco's own
 //                                      boundary)
 //     GET /display/camera/:item/go2rtc → { url, src } where a go2rtc camera of a live card plays, under the same rules
+//     GET /display/doorbell/live      → the live picture of the MJPEG camera this screen rings with, while it rings
+//     GET /display/doorbell/go2rtc    → { url, src } of the go2rtc camera this screen rings with, while it rings
 // Displays name a card, never a camera address; the server fetches only the addresses saved in config.cameras.
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
@@ -26,6 +28,7 @@ import {
   sanitizeCameraCredentials,
 } from '../core/cameraCore.js';
 import { cameraChanged, cameraSig, cameraStill, cameraUnchanged, testCamera, watchCamera } from '../cameras.js';
+import { ringFor } from '../doorbell.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -171,6 +174,87 @@ function liveStillAllowed(screenId, itemId, camId, sig) {
   return !screenPrivacy(cfg, screen).active;
 }
 
+/**
+ * The Marco camera of type `type` the requesting screen rings with now (the doorbell), or null (the answer is sent):
+ * the home network rule, never the admin's preview, a ring on this screen, a Marco camera of that type.
+ */
+function ringCamera(req, res, type) {
+  if (lanBlocked(req)) {
+    res.status(403).json({ error: 'lan_only' });
+    return null;
+  }
+  if (req.displayAccess?.via === 'session') {
+    res.status(403).json({ error: 'preview' });
+    return null;
+  }
+  const cfg = getConfig();
+  const { screen } = requestScreen(cfg, req);
+  const ring = ringFor(screen.id);
+  if (!ring) {
+    res.status(404).json({ error: 'no_ring' });
+    return null;
+  }
+  const cam = findCamera(cfg.cameras, ring.camera);
+  if (!cam || cam.type !== type) {
+    res.status(404).json({ error: 'not_live' });
+    return null;
+  }
+  return { cam, screen };
+}
+
+/**
+ * Send the live picture of the MJPEG camera `cam` on `res` (multipart/x-mixed-replace, Marco's own boundary). `slot`
+ * and `max`: how many of these one display credential may hold open at once. `allowed()` is asked every few seconds;
+ * the picture ends when it says no, after CAMERA_LIVE_CONN_MS, or when the display goes.
+ */
+function pipeLive(req, res, cam, { slot, max, allowed }) {
+  const cred = `${req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`}|${slot}`;
+  if ((liveByCred.get(cred) ?? 0) >= max) return res.status(503).json({ error: 'busy' });
+  let ended = false;
+  let w = null;
+  let counted = false;
+  let maxTimer = null;
+  let checkTimer = null;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(maxTimer);
+    clearInterval(checkTimer);
+    w?.leave();
+    if (counted) {
+      counted = false;
+      const n = (liveByCred.get(cred) ?? 1) - 1;
+      if (n > 0) liveByCred.set(cred, n);
+      else liveByCred.delete(cred);
+    }
+    if (!res.writableEnded) res.end();
+  };
+  w = watchCamera(cam.id, {
+    frame(bytes) {
+      // a viewer that cannot keep up skips pictures instead of piling them up in memory
+      if (ended || res.writableNeedDrain) return;
+      res.write(bytes);
+    },
+    end,
+  });
+  if (!w.ok) {
+    ended = true;
+    return res.status(503).json({ error: w.error });
+  }
+  liveByCred.set(cred, (liveByCred.get(cred) ?? 0) + 1);
+  counted = true;
+  res.status(200);
+  res.set('content-type', `multipart/x-mixed-replace; boundary=${LIVE_BOUNDARY}`);
+  res.set('x-content-type-options', 'nosniff');
+  res.set('x-accel-buffering', 'no');
+  res.flushHeaders();
+  maxTimer = setTimeout(end, CAMERA_LIVE_CONN_MS);
+  checkTimer = setInterval(() => {
+    if (!allowed()) end();
+  }, LIVE_CHECK_MS);
+  res.on('close', end);
+}
+
 export function camerasDisplayRouter() {
   const r = Router();
 
@@ -212,52 +296,32 @@ export function camerasDisplayRouter() {
     if (!hit) return;
     const { item, cam, screen } = hit;
     if (item.props?.mode !== 'live' || cam.type !== 'mjpeg') return res.status(404).json({ error: 'not_live' });
-    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
-    if ((liveByCred.get(cred) ?? 0) >= LIVE_PER_CREDENTIAL) return res.status(503).json({ error: 'busy' });
     const sig = cameraSig(cam.id);
-    let ended = false;
-    let w = null;
-    let counted = false;
-    let maxTimer = null;
-    let checkTimer = null;
-    const end = () => {
-      if (ended) return;
-      ended = true;
-      clearTimeout(maxTimer);
-      clearInterval(checkTimer);
-      w?.leave();
-      if (counted) {
-        counted = false;
-        const n = (liveByCred.get(cred) ?? 1) - 1;
-        if (n > 0) liveByCred.set(cred, n);
-        else liveByCred.delete(cred);
-      }
-      if (!res.writableEnded) res.end();
-    };
-    w = watchCamera(cam.id, {
-      frame(bytes) {
-        // a viewer that cannot keep up skips pictures instead of piling them up in memory
-        if (ended || res.writableNeedDrain) return;
-        res.write(bytes);
-      },
-      end,
-    });
-    if (!w.ok) {
-      ended = true;
-      return res.status(503).json({ error: w.error });
-    }
-    liveByCred.set(cred, (liveByCred.get(cred) ?? 0) + 1);
-    counted = true;
-    res.status(200);
-    res.set('content-type', `multipart/x-mixed-replace; boundary=${LIVE_BOUNDARY}`);
-    res.set('x-content-type-options', 'nosniff');
-    res.set('x-accel-buffering', 'no');
-    res.flushHeaders();
-    maxTimer = setTimeout(end, CAMERA_LIVE_CONN_MS);
-    checkTimer = setInterval(() => {
-      if (!liveStillAllowed(screen.id, item.id, cam.id, sig)) end();
-    }, LIVE_CHECK_MS);
-    res.on('close', end);
+    pipeLive(req, res, cam, { slot: 'card', max: LIVE_PER_CREDENTIAL, allowed: () => liveStillAllowed(screen.id, item.id, cam.id, sig) });
+  });
+
+  // The doorbell (#57): while this screen rings with one of Marco's cameras that moves, its live picture, under the
+  // same rules as a live card (the home network rule, never the admin's preview, the server's limits), and only for
+  // as long as the ring lasts with that camera. Without it (or when it fails) the overlay keeps the still pictures
+  // of GET /display/doorbell/frame.
+  r.get('/display/doorbell/live', (req, res) => {
+    res.set('cache-control', 'private, no-store, max-age=0');
+    const hit = ringCamera(req, res, 'mjpeg');
+    if (!hit) return;
+    const { cam, screen } = hit;
+    const sig = cameraSig(cam.id);
+    // its own slot per screen: a ring plays even when the screen's cards use theirs; two (two devices on one key, a
+    // proxy in open mode, a reconnect before the old one has closed)
+    pipeLive(req, res, cam, { slot: `doorbell:${screen.id}`, max: 2, allowed: () => ringFor(screen.id)?.camera === cam.id && cameraUnchanged(cam.id, sig) });
+  });
+
+  // where the go2rtc camera of the ring on this screen plays, under the same rules (see /display/camera/:item/go2rtc)
+  r.get('/display/doorbell/go2rtc', (req, res) => {
+    res.set('cache-control', 'private, no-store, max-age=0');
+    const hit = ringCamera(req, res, 'go2rtc');
+    if (!hit) return;
+    if (cameraCredentials(getSecrets(), hit.cam)) return res.status(409).json({ error: 'go2rtc_auth' });
+    res.json({ url: go2rtcBase(hit.cam.url), src: hit.cam.stream });
   });
   return r;
 }

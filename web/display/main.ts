@@ -51,7 +51,7 @@ import { Agenda } from './widgets/agenda';
 import { Announcements, IdentifyOverlay, ScheduleBanners, serverNow, setServerNow } from './widgets/alerts';
 import { AccessCodeOverlay } from './widgets/accessCode';
 import { Countdowns } from './widgets/countdowns';
-import { DoorbellOverlay, type FrameSource } from './widgets/doorbell';
+import { DoorbellOverlay, type DoorbellLive, type FrameSource } from './widgets/doorbell';
 import { mockDoorbellFrame, mockDoorbellRing } from './mockDoorbell';
 import { MonthCalendar } from './widgets/calendar';
 import { AUTO_WEEKS_MAX } from './cards';
@@ -148,10 +148,16 @@ const doorbellFrames: FrameSource = async (n, signal) => {
   if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) throw new Error(`frame: HTTP ${r.status}`);
   return r.blob();
 };
+/** The live picture of a Marco camera that moves (#57), for the screen that rings; never in the preview or the demo. */
+const doorbellLive: DoorbellLive = {
+  on: () => !state.demo && !isPreview && params.get('lite') !== '1',
+  mjpeg: (signal) => fetch(withScreen('/api/display/doorbell/live', doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
+  go2rtc: (signal) => fetch(withScreen('/api/display/doorbell/go2rtc', doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
+};
 // a ring that ends lets a carousel held by it move on right away
 const doorbell = new DoorbellOverlay($('#doorbell'), doorbellFrames, (on) => {
   if (!on) carousel?.tick();
-});
+}, doorbellLive);
 const views = new Views($('#view'));
 // touch (#51): a tap on the photo of the Photo frame layout (not on its clock or events) opens it whole
 $('#view').addEventListener('pointerup', (e) => {

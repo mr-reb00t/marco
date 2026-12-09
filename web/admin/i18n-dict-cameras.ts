@@ -266,6 +266,28 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
   ['Esa dirección no está permitida', 'That address is not allowed', 'Esse endereço não é permitido', 'Dat adres is niet toegestaan', 'Den adresse er ikke tilladt', 'Ten adres jest niedozwolony', 'Diese Adresse ist nicht erlaubt', 'Aquesta adreça no està permesa'],
   ['Tiene que ser una dirección pública de internet', 'It has to be a public internet address', 'Tem de ser um endereço público da internet', 'Het moet een openbaar internetadres zijn', 'Det skal være en offentlig internetadresse', 'Musi to być publiczny adres internetowy', 'Es muss eine öffentliche Internetadresse sein', "Ha de ser una adreça pública d'internet"],
   ['Valor no válido', 'Invalid value', 'Valor inválido', 'Ongeldige waarde', 'Ugyldig værdi', 'Nieprawidłowa wartość', 'Ungültiger Wert', 'Valor no vàlid'],
+  ['Id', 'Id', 'Id', 'Id', 'Id', 'Id', 'Id', 'Id'],
+  [
+    'Para el webhook del timbre: "camera": "{id}" (también vale su nombre).',
+    'For the doorbell webhook: "camera": "{id}" (its name works too).',
+    'Para o webhook da campainha: "camera": "{id}" (o nome também serve).',
+    'Voor de deurbel-webhook: "camera": "{id}" (de naam werkt ook).',
+    'Til dørklokkens webhook: "camera": "{id}" (navnet virker også).',
+    'Do webhooka dzwonka: "camera": "{id}" (nazwa też działa).',
+    'Für den Türklingel-Webhook: "camera": "{id}" (der Name geht auch).',
+    'Per al webhook del timbre: "camera": "{id}" (també serveix el nom).',
+  ],
+  ['Copiar el id de {name}', 'Copy the id of {name}', 'Copiar o id de {name}', 'Id van {name} kopiëren', 'Kopiér id for {name}', 'Kopiuj id kamery {name}', 'Id von {name} kopieren', "Copia l'id de {name}"],
+  [
+    'Para usar esta cámara en un timbre por webhook, añade al cuerpo:',
+    'To use this camera when the doorbell rings through the webhook, add to the body:',
+    'Para usar esta câmara numa campainha por webhook, adicione ao corpo:',
+    'Om deze camera te gebruiken bij een deurbel via de webhook, voeg toe aan de body:',
+    'For at bruge dette kamera, når dørklokken ringer via webhook, tilføj i body:',
+    'Aby użyć tej kamery przy dzwonku przez webhook, dodaj do treści:',
+    'Um diese Kamera bei einer Türklingel per Webhook zu nutzen, ergänze im Body:',
+    'Per fer servir aquesta càmera en un timbre per webhook, afegeix al cos:',
+  ],
 ];
 
 export const ROWS_CAMERAS: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

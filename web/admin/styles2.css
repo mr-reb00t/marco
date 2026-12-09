@@ -6292,6 +6292,8 @@ button.immich-album:hover {
 .cam-row__text .mono {
   overflow-wrap: anywhere;
 }
+.cam-row__id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.cam-row__id code { font-size: 12px; user-select: all; }
 .cam-row__body {
   margin-top: 12px;
   padding-top: 12px;

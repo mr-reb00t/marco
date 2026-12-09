@@ -6,6 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { CameraCredentialsStatus, CameraDef, CameraType, StoredConfig, TestCameraResponse } from '../../shared/types';
 import { api, ApiError } from '../api';
 import { toast } from '../components/feedback';
+import { copyText } from '../components/share';
 import { Icon } from '../components/icons';
 import { Button, Callout, Card, Field, NumberInput, PageHeader, Segmented, TextInput, ToggleRow } from '../components/ui';
 import { has } from '../caps';
@@ -294,6 +295,21 @@ function CameraRow({
           <strong>{cam.name || t('Sin nombre')}</strong>
           <span class="muted small">
             <span class="badge badge--soft">{t(TYPE_LABEL[cam.type])}</span> <span class="mono">{cam.type === 'go2rtc' ? `${cam.url} · ${cam.stream ?? ''}` : cam.url}</span>
+          </span>
+          {/* the id the doorbell webhook takes ("camera": "cam_…"; its name works too) */}
+          <span class="cam-row__id muted small" title={t('Para el webhook del timbre: "camera": "{id}" (también vale su nombre).', { id: cam.id })}>
+            <span>{t('Id')}</span> <code class="mono">{cam.id}</code>
+            <button
+              type="button"
+              class="link-btn"
+              aria-label={t('Copiar el id de {name}', { name: cam.name || cam.id })}
+              onClick={async () => {
+                if (await copyText(cam.id)) toast(t('Copiado'), 'ok', 1500);
+                else toast(cam.id, 'info', 6000);
+              }}
+            >
+              {t('Copiar')}
+            </button>
           </span>
         </div>
         <div class="row-actions">

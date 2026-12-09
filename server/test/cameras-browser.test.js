@@ -21,7 +21,8 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess, listDisplayLinks, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
-import { _resetCameras } from '../cameras.js';
+import { _resetCameras, cameraLiveStats } from '../cameras.js';
+import { _resetDoorbell, runDoorbell } from '../doorbell.js';
 import { _resetCameraRoutes } from '../routes/cameras.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
@@ -95,6 +96,15 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     globalThis.fetch = (url, opts) => (/^https?:\/\/127\.0\.0\.1[:/]/.test(String(url)) ? realFetch(url, opts) : Promise.reject(new Error('offline test')));
     cam = http.createServer((req, res) => {
       camHits++;
+      if (req.url.startsWith('/mjpeg')) {
+        // an MJPEG camera (the doorbell's live picture): a PNG part every 200 ms
+        res.writeHead(200, { 'content-type': 'multipart/x-mixed-replace; boundary=camframe' });
+        const part = () => res.write(Buffer.concat([Buffer.from(`--camframe\r\nContent-Type: image/png\r\nContent-Length: ${PIC.length}\r\n\r\n`), PIC, Buffer.from('\r\n')]));
+        part();
+        const timer = setInterval(part, 200);
+        res.on('close', () => clearInterval(timer));
+        return;
+      }
       res.writeHead(200, { 'content-type': 'image/png', 'content-length': PIC.length });
       res.end(PIC);
     });
@@ -109,6 +119,7 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     c.cameras = [
       { id: 'cam_front', name: 'Puerta', type: 'snapshot', url: camUrl, refreshSec: 5 },
       { id: 'cam_garden', name: 'Jardín', type: 'go2rtc', url: 'http://127.0.0.1:1984', stream: 'garden', refreshSec: 10 },
+      { id: 'cam_mjpeg', name: 'Entrada', type: 'mjpeg', url: camUrl.replace('/snap.png', '/mjpeg'), refreshSec: 5 },
     ];
     const s = c.screens[0];
     s.layout.preset = 'canvas';
@@ -125,6 +136,20 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       items: [{ id: 'cv_cam00002', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera'), camera: 'cam_garden', mode: 'live' } }],
     };
     c.screens.push(g);
+    // the builder (#57): a Cámara card with no camera yet, and one inside a Rotativa
+    const b = structuredClone(s);
+    Object.assign(b, { id: 's_bld', slug: 'bld', name: 'Builder' });
+    b.canvas = {
+      ...defaultCanvas(),
+      items: [
+        { id: 'cv_cam00003', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera') } },
+        {
+          id: 'cv_rot00001', kind: 'rotator', pos: { zone: 'main', x: 12, y: 0, size: 'l' }, style: defaultItemStyle(),
+          props: { ...canvasDefaults('rotator'), cards: [{ id: 'cv_rotcam01', kind: 'ha.camera', props: { ...canvasDefaults('ha.camera') } }, { id: 'cv_rotclk01', kind: 'clock', props: canvasDefaults('clock') }] },
+        },
+      ],
+    };
+    c.screens.push(b);
     const v = validateConfig(c);
     assert.deepEqual(v.errors ?? [], []);
     assert.equal(v.value.screens[0].canvas.items[0].props.camera, 'cam_front');
@@ -216,9 +241,9 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
         location.hash = '#/cameras';
         location.reload();
       })()`).catch(() => {});
-      await until(p, `document.querySelectorAll('.cam-row').length === 2`);
+      await until(p, `document.querySelectorAll('.cam-row').length === 3`);
       await p.eval(`[...document.querySelectorAll('button')].find((b) => /Añadir cámara/.test(b.textContent)).click()`);
-      await until(p, `document.querySelectorAll('.cam-row').length === 3 && !!document.querySelector('.cam-row.is-invalid')`);
+      await until(p, `document.querySelectorAll('.cam-row').length === 4 && !!document.querySelector('.cam-row.is-invalid')`);
       const st = await p.eval(`(() => {
         const row = document.querySelector('.cam-row.is-invalid');
         return { open: row.classList.contains('is-open'), errors: [...row.querySelectorAll('.field__error')].map((e) => e.textContent.trim()), text: document.body.innerText };
@@ -244,25 +269,130 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
         location.hash = '#/cameras';
         location.reload();
       })()`).catch(() => {});
-      await until(p, `document.querySelectorAll('.cam-row').length === 2`);
+      await until(p, `document.querySelectorAll('.cam-row').length === 3`);
       const text = await p.eval(`document.querySelector('main')?.innerText || document.body.innerText`);
       assert.match(text, /Puerta/);
       assert.match(text, /Jardín/);
+      // each camera's id, for the doorbell webhook (#57)
+      assert.match(text, /cam_front/);
+      assert.match(text, /cam_mjpeg/);
       assert.match(text, /RTSP y UniFi Protect/);
       assert.ok(!/secret-pass-123/.test(text));
       await shot(p, 'admin-cameras');
       // in English
       await p.eval(`(() => { localStorage.setItem('calendar-admin.lang', 'en'); location.reload(); })()`).catch(() => {});
-      await until(p, `document.querySelectorAll('.cam-row').length === 2 && /RTSP and UniFi Protect/.test(document.body.innerText)`);
+      await until(p, `document.querySelectorAll('.cam-row').length === 3 && /RTSP and UniFi Protect/.test(document.body.innerText)`);
       await shot(p, 'admin-cameras-en');
       // open the go2rtc one: its address, stream and refresh, and no password ever filled in
-      await p.eval(`[...document.querySelectorAll('.cam-row')][1].querySelector('.cam-row__head button').click()`);
+      await p.eval(`[...document.querySelectorAll('.cam-row')][1].querySelector('.cam-row__head .row-actions button').click()`);
       await until(p, `!!document.querySelector('.cam-row input[type="password"]')`);
       assert.equal(await p.eval(`document.querySelector('.cam-row input[type="password"]').value`), '');
       await p.eval(`document.querySelectorAll('.cam-row')[1].scrollIntoView()`);
       await shot(p, 'admin-camera-edit-en');
     } finally {
       await p.close();
+    }
+  });
+
+  /** A real mouse click in the middle of `sel` (the builder picks a card on pointer down and up). */
+  const click = async (p, sel) => {
+    const r = await p.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
+  };
+  /** The camera <select> of the inspector (the one that offers "Elige una cámara"), chosen as a person would. */
+  const pickCamera = (p, value) => p.eval(`(() => {
+    const s = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.textContent === 'Elige una cámara') && x.offsetParent);
+    s.value = ${JSON.stringify(value)};
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  const cameraSelect = `[...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.textContent === 'Elige una cámara') && x.offsetParent)`;
+
+  test('the builder: a Marco camera picked in a Cámara card stays picked and is saved (on its own and inside a Rotativa)', async () => {
+    const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
+    try {
+      await p.eval(`(async () => {
+        localStorage.setItem('calendar-admin.lang', 'es');
+        localStorage.setItem('calendar-admin.screen', 's_bld');
+        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        location.hash = '#/layout';
+        location.reload();
+      })()`).catch(() => {});
+      await until(p, `[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Abrir editor')`);
+      await p.eval(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Abrir editor').click()`);
+      await until(p, `!!document.querySelector('.bld-it[data-id="cv_cam00003"]')`);
+
+      // the card on its own
+      await click(p, '.bld-it[data-id="cv_cam00003"]');
+      await until(p, `!!(${cameraSelect})`);
+      await pickCamera(p, 'cam_front');
+      await wait(300);
+      assert.equal(await p.eval(`(${cameraSelect})?.value`), 'cam_front', 'the camera stays picked');
+
+      // a card inside a Rotativa
+      await click(p, '.bld-it[data-id="cv_rot00001"]');
+      await until(p, `[...document.querySelectorAll('.bld-rot__name')].some((b) => /Cámara/.test(b.textContent))`);
+      await p.eval(`[...document.querySelectorAll('.bld-rot__name')].find((b) => /Cámara/.test(b.textContent)).click()`);
+      await until(p, `!!(${cameraSelect})`);
+      await pickCamera(p, 'cam_mjpeg');
+      await wait(300);
+      assert.equal(await p.eval(`(${cameraSelect})?.value`), 'cam_mjpeg', 'the camera of the Rotativa card stays picked');
+      await shot(p, 'admin-builder-camera-picked');
+
+      // saved
+      await p.eval(`[...document.querySelectorAll('.bld-bar__end button')].find((b) => b.textContent.trim() === 'Guardar').click()`);
+      const saved = () => store.getConfig().screens.find((x) => x.id === 's_bld').canvas.items;
+      const end = Date.now() + 15000;
+      while (saved().find((x) => x.id === 'cv_cam00003').props.camera !== 'cam_front' && Date.now() < end) await wait(150);
+      const items = saved();
+      const own = items.find((x) => x.id === 'cv_cam00003').props;
+      assert.equal(own.camera, 'cam_front');
+      assert.equal(own.entity || '', '', 'no Home Assistant entity next to it');
+      const inRot = items.find((x) => x.id === 'cv_rot00001').props.cards.find((x) => x.id === 'cv_rotcam01').props;
+      assert.equal(inRot.camera, 'cam_mjpeg');
+      assert.equal(inRot.entity || '', '');
+      const errs = p.errors().map((e) => JSON.stringify(e.params).slice(0, 300)).filter((e) => !/\[vite\]|Vite server/.test(e));
+      assert.deepEqual(errs, []);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('the doorbell plays an MJPEG camera live while it rings, and stops when the ring ends', async () => {
+    const key = listDisplayLinks()[0].key;
+    const sid = store.getConfig().screens[0].id;
+    _resetDoorbell();
+    const p = await browser.page(`${web.url}/d/${key}?lang=es`, { width: 1280, height: 720 });
+    try {
+      // the display is on and listening
+      await until(p, `(() => { const i = document.querySelector('.cv-item[data-kind="ha.camera"] .cv-cam-img.on'); return i && i.naturalWidth === 640; })()`);
+      await wait(800);
+      assert.equal(cameraLiveStats().clients, 0);
+      runDoorbell({ action: 'ring', screenIds: [sid], screensGiven: true, seconds: 60, camera: 'cam_mjpeg', sound: false });
+      await until(p, `document.querySelector('#doorbell').classList.contains('show')`);
+      await until(p, `(() => { const i = document.querySelector('#doorbell .db-frame.on'); return !!i && i.naturalWidth === 640 && !!document.querySelector('#doorbell .db-live.on'); })()`);
+      const end = Date.now() + 10000;
+      while (cameraLiveStats().clients < 1 && Date.now() < end) await wait(100);
+      assert.equal(cameraLiveStats().clients, 1, 'the overlay reads the live picture');
+      await shot(p, 'display-doorbell-live');
+      // the ring ends: the overlay goes and so does the live picture
+      runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+      await until(p, `!document.querySelector('#doorbell').classList.contains('show')`);
+      const end2 = Date.now() + 4000;
+      while (cameraLiveStats().clients > 0 && Date.now() < end2) await wait(100);
+      assert.equal(cameraLiveStats().clients, 0, 'closed with the ring, not seconds later');
+
+      // a go2rtc camera nobody answers on: it asks where go2rtc is, then stays on the still pictures
+      runDoorbell({ action: 'ring', screenIds: [sid], screensGiven: true, seconds: 60, camera: 'cam_garden', sound: false });
+      await until(p, `document.querySelector('#doorbell').classList.contains('show')`);
+      await until(p, `performance.getEntriesByType('resource').some((e) => /\\/api\\/display\\/doorbell\\/go2rtc/.test(e.name))`);
+      // (nothing plays: no video shown, the bell or the still pictures stay)
+      await wait(1500);
+      assert.equal(await p.eval(`!!document.querySelector('#doorbell .db-video:not([hidden])')`), false);
+      runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+      await until(p, `!document.querySelector('#doorbell').classList.contains('show')`);
+    } finally {
+      await p.close();
+      _resetDoorbell();
     }
   });
 });
