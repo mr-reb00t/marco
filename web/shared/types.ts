@@ -1431,7 +1431,7 @@ export type RotatorPlainMember = Omit<RotatorCard, 'when'>;
 export interface RotatorNested {
   id: string;
   kind: 'rotator';
-  props: { cards: RotatorCard[]; everySec: number; dots: boolean };
+  props: { cards: RotatorCard[]; everySec: number; dots: boolean; transition?: 'fade' | 'slide' | 'none'; swipeOnly?: boolean };
 }
 /** A card of a Rotativa's group: a plain card or a small Rotativa. */
 export type RotatorMember = RotatorPlainMember | RotatorNested;
@@ -1454,6 +1454,11 @@ export interface RotatorProps {
   dots: boolean;
   /** (#21) a crossfade (the default), the new card sliding in from the right, or a cut */
   transition?: 'fade' | 'slide' | 'none';
+  /**
+   * (#59) "Cambiar solo al deslizar": on a touch screen (screen.touch) it never changes on its own, only by a swipe or
+   * a tap on a dot. A screen without touch keeps the timer, so it never stays on one card. Absent: off.
+   */
+  swipeOnly?: boolean;
 }
 /** A Rotativa card as the display gets it (props projected like an item's; a placeholder where it may not show). */
 export interface DisplayRotatorCard {
@@ -1469,7 +1474,7 @@ export interface DisplayRotatorCard {
 export interface DisplayRotatorNested {
   id: string;
   kind: 'rotator';
-  props: { cards: DisplayRotatorCard[]; everySec: number; dots: boolean };
+  props: { cards: DisplayRotatorCard[]; everySec: number; dots: boolean; transition?: 'fade' | 'slide' | 'none'; swipeOnly?: boolean };
   v: string;
   when?: undefined;
   disabled?: undefined;

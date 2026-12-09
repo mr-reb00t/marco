@@ -18,6 +18,7 @@ import { DE_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DE_SINGULAR_VCARD, DE_VCARD } from './i18n-dict-vcard';
 import { DE_MEALIE } from './i18n-dict-mealie';
 import { DE_TOUCH } from './i18n-dict-touch';
+import { DE_SWIPE } from './i18n-dict-swipe';
 import { DE_VIDEO } from './i18n-dict-video';
 import { DE_CARE } from './i18n-dict-care';
 import { DE_HOME } from './i18n-dict-home';
@@ -44,6 +45,7 @@ export const DE: Record<string, string> = {
   ...DE_VCARD,
   ...DE_MEALIE,
   ...DE_TOUCH,
+  ...DE_SWIPE,
   ...DE_VIDEO,
   ...DE_CARE,
   ...DE_HOME,

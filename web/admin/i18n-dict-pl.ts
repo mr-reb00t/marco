@@ -11,6 +11,7 @@ import { PL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { PL_FEW_VCARD, PL_SINGULAR_VCARD, PL_VCARD } from './i18n-dict-vcard';
 import { PL_MEALIE } from './i18n-dict-mealie';
 import { PL_TOUCH } from './i18n-dict-touch';
+import { PL_SWIPE } from './i18n-dict-swipe';
 import { PL_VIDEO } from './i18n-dict-video';
 import { PL_CARE } from './i18n-dict-care';
 import { PL_HOME } from './i18n-dict-home';
@@ -29,6 +30,7 @@ export const PL: Record<string, string> = {
   ...PL_VCARD,
   ...PL_MEALIE,
   ...PL_TOUCH,
+  ...PL_SWIPE,
   ...PL_VIDEO,
   ...PL_CARE,
   ...PL_HOME,
@@ -3018,7 +3020,6 @@ export const PL: Record<string, string> = {
   'Densidad': 'Gęstość',
   'Compacta junta más las tarjetas y deja menos margen dentro de ellas.': 'Tryb kompaktowy zbliża karty i zostawia mniej marginesu w ich środku.',
   'Rotativa': 'Karta rotująca',
-  'Varias tarjetas en un mismo hueco, una tras otra cada pocos segundos.': 'Kilka kart w jednym miejscu, jedna po drugiej co kilka sekund.',
   'Se ven una tras otra en el mismo hueco, de {min} a {max}. No hace falta tocar la pantalla.': 'Pojawiają się jedna po drugiej w tym samym miejscu, od {min} do {max}. Nie trzeba dotykać ekranu.',
   'Una Rotativa tiene al menos {n} tarjetas.': 'Karta rotująca ma co najmniej {n} kart.',
   'Añadir una tarjeta': 'Dodaj kartę',

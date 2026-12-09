@@ -92,7 +92,7 @@ import { demoValues } from './mockCanvas';
 import { HaTouch } from './widgets/canvas/touch';
 import { CANVAS_KINDS, canvasCards, SIDEBAR_SHARE } from '../../server/core/canvasCore.js';
 import { eventsWindow, nightViewOf } from '../../server/core/bootstrap.js';
-import { rotatorPins } from './widgets/canvas/rotator';
+import { rotatorPins, rotatorTakes } from './widgets/canvas/rotator';
 import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calTouch';
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
@@ -2360,7 +2360,8 @@ document.addEventListener('pointerdown', (e) => {
   carGesture.down({ id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType, skip: gestureSkip(e.target) });
 }, { capture: true, passive: true });
 document.addEventListener('pointermove', (e) => carGesture.move({ id: e.pointerId, x: e.clientX, y: e.clientY }), { capture: true, passive: true });
-document.addEventListener('pointerup', (e) => carGesture.up({ id: e.pointerId, x: e.clientX, y: e.clientY }, window.innerWidth), { capture: true, passive: true });
+// (a stroke a Rotativa took, #59, is its own: the carousel does not step with it)
+document.addEventListener('pointerup', (e) => (rotatorTakes(e.pointerId) ? carGesture.cancel() : carGesture.up({ id: e.pointerId, x: e.clientX, y: e.clientY }, window.innerWidth)), { capture: true, passive: true });
 // the browser took the stroke (a vertical scroll) or the finger left: no step, a hold ends
 document.addEventListener('pointercancel', () => carGesture.cancel(), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => {

@@ -1856,15 +1856,7 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'Compacta ajunta més les targetes i deixa menys marge dins seu.',
   ],
   ['Rotativa', 'Rotating card', 'Rotativo', 'Wisselkaart', 'Skiftekort', 'Wechselkarte', 'Rotativa'],
-  [
-    'Varias tarjetas en un mismo hueco, una tras otra cada pocos segundos.',
-    'Several cards in one spot, one after another every few seconds.',
-    'Vários cartões no mesmo espaço, um após outro a cada poucos segundos.',
-    'Meerdere kaarten op één plek, na elkaar om de paar seconden.',
-    'Flere kort på samme plads, det ene efter det andet med få sekunders mellemrum.',
-    'Mehrere Karten an einer Stelle, eine nach der anderen alle paar Sekunden.',
-    "Diverses targetes en un mateix espai, una darrere l'altra cada pocs segons.",
-  ],
+  // (its palette help: i18n-dict-swipe.ts, #59)
   [
     'Se ven una tras otra en el mismo hueco, de {min} a {max}. No hace falta tocar la pantalla.',
     'They show one after another in the same spot, {min} to {max} of them. No touch needed.',

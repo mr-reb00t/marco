@@ -181,7 +181,8 @@ the other lists of events work like this:
   lists are back at the top. *Back by itself after*, under *Touch screen*, changes the 2 minutes to 1, 5 or 10. A carousel holds the screen while an event is open, the calendar shows another month or
   a list is scrolled.
 
-A swipe still moves a carousel and never opens an event. The night view (*Bedside*) takes no taps: a tap only wakes
+A swipe still moves a carousel and never opens an event. A swipe on a Custom *Rotating card* changes its card
+instead (see [Custom screens](#custom-screens)). The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not
 there to open. Without *Touch screen*, the switches of the *Family* section, the to-do list and a Custom screen
 still turn on only their own part, for a screen that should take some taps and not others.
@@ -458,7 +459,12 @@ A few things worth knowing:
 - Each calendar card picks which of the screen's calendars it shows, so one screen can have the school calendar on
   the left and the family's on the right.
 - **Rotating card:** one spot that shows 2 to 6 cards in turn, every few seconds, with a soft fade. Any card can go
-  in it; the next days and the next hours sharing one box is where it starts.
+  in it; the next days and the next hours sharing one box is where it starts. On a touch screen it can also be swiped
+  left or right with a finger (or dragged with a mouse) to the next or previous card, and a tap on one of its dots
+  goes to that card. Up and down still scrolls a list inside it, and a tap on a card still does what it does. After a
+  swipe the card stays for the *Back by itself after* time, then it carries on. *Change only by swiping* leaves the
+  timer out, so a to-do list, the birthdays and the message can share one spot and change only when someone swipes.
+  A screen without *Touch screen* keeps the timer, so it never gets stuck on one card.
 - **Weather in several places:** each screen can show the weather of its own place (*Weather → Location of this
   screen*), each weather card can have a place of its own, and the *Weather in several cities* card shows 2 to 8
   places at once, as a list, a grid or a single row. Every place is fetched once and shared by all the screens.

@@ -3,9 +3,18 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.62.0] - 2026-12-09
+
+### Added
+- Swipe a *Rotating card* on a touch screen (#59). With *Touch screen* on, a finger (or a mouse) moves it left or
+  right to the next or previous card, and a tap on a dot goes to that card. Lists inside it still scroll up and down,
+  and taps on the cards work as before. A swipe pauses the timer for the *Back by itself after* time. The new *Change
+  only by swiping* option drops the timer, so a to-do list, the birthdays and the message can share one spot and change
+  only when someone swipes. On a screen without touch nothing changes, and the timer stays.
 
 ### Fixed
+- *Per person*: on a day with several holidays or birthdays, the shared line above the columns no longer runs past the
+  card's edge. The chips that do not fit are left out whole, and the last one shortens its title.
 - The *Camera* card's camera list in the screen editor (#57) now keeps the Marco camera you pick, on its own and inside
   a *Rotating card*. Before, it went back to "Choose a camera". The same slip also lost the HTML and CSS of the *Own HTML*
   card's examples.
@@ -18,12 +27,6 @@ All notable changes to this project are documented here. The format is based on
 - The doorbell plays an MJPEG or go2rtc Marco camera live on the screens that ring, while they ring, instead of a
   picture every few seconds. The still pictures stay until the video starts and come back if it cannot play. Home
   Assistant cameras and Marco Cloud keep the still pictures.
-
-## [0.61.1] - 2026-12-08
-
-### Fixed
-- *Per person*: on a day with several holidays or birthdays, the shared line above the columns no longer runs past the
-  card's edge. The chips that do not fit are left out whole, and the last one shortens its title.
 
 ## [0.61.0] - 2026-12-08
 

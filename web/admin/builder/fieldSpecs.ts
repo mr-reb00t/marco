@@ -66,6 +66,8 @@ export type Spec =
   | { type: 'group'; label: string }
   /** a Rotativa's cards: each with its own kind and options (RotatorFields.tsx) */
   | { type: 'rotatorCards' }
+  /** a Rotativa's "Cambiar solo al deslizar" (#59), with what it does on a screen without touch (RotatorFields.tsx) */
+  | { type: 'rotatorSwipe' }
   /** a to-do card's lists, title, icon and which tasks (components/TodoViewFields.tsx, core todoCore.js) */
   | { type: 'todoView' }
   /** the Spotify account a Sonando ahora card shows (sections/Spotify.tsx SpotifyAccountSelect) */
@@ -291,6 +293,7 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
   rotator: [
     { type: 'rotatorCards' },
     { k: 'everySec', type: 'num', label: 'Cambiar cada', min: 5, max: 120, step: 5, unit: 'sec' },
+    { type: 'rotatorSwipe' },
     { k: 'dots', type: 'bool', label: 'Mostrar puntos', hint: 'Unos puntos pequeños abajo dicen qué tarjeta se ve.' },
     // (#21) canvasCore ROTATOR_TRANSITIONS
     { k: 'transition', type: 'seg', label: 'Transición', opts: [{ v: 'fade', l: 'Fundido' }, { v: 'slide', l: 'Deslizar' }, { v: 'none', l: 'Ninguna' }], hint: 'Con Ahorro, en modo ligero o si el aparato pide menos movimiento, cambia de golpe.' },

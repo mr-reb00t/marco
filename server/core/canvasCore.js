@@ -1167,7 +1167,8 @@ export const CANVAS_KINDS = {
       buttons: P.list(c, `${p}.buttons`, x.buttons, 6, (b, q) => ({ entity: P.entity(c, `${q}.entity`, b.entity, DOMAINS.scene), label: P.str(c, `${q}.label`, b.label, '', 40), icon: P.str(c, `${q}.icon`, b.icon, '', 8) })),
     }),
   },
-  // "Rotativa": one slot that shows its cards one after another (a card carousel, no touch needed). Each card is a
+  // "Rotativa": one slot that shows its cards one after another (a card carousel, no touch needed; on a touch screen
+  // it can also be swiped, #59). Each card is a
   // kind of its own with its own props (ROTATOR_KINDS); sanitizeCanvas gives them ids and counts them like items.
   rotator: {
     cat: 'content', sizes: ['xs', 's', 'm', 'w', 't', 'l', 'xl'], def: 'w', cells: [2, 2, 12, 8], side: true, edition: 'all', perScreen: 8,
@@ -1186,6 +1187,9 @@ export const CANVAS_KINDS = {
       everySec: P.num(c, `${p}.everySec`, x.everySec, ROTATOR_EVERY_DEFAULT, ROTATOR_EVERY_MIN, ROTATOR_EVERY_MAX),
       dots: P.bool(c, `${p}.dots`, x.dots, true),
       transition: P.oneOf(c, `${p}.transition`, x.transition, 'fade', ROTATOR_TRANSITIONS),
+      // (#59) "Cambiar solo al deslizar": no timer on a touch screen (absent: off; the display keeps the timer
+      // where the screen has no touch)
+      ...(P.bool(c, `${p}.swipeOnly`, x.swipeOnly, false) ? { swipeOnly: true } : {}),
     }),
   },
   // ---- Avanzado
@@ -1265,7 +1269,7 @@ export const GROUP_DIRS = ['rows', 'cols'];
 export const isRotatorGroup = (cd) => isObj(cd) && cd.kind === ROTATOR_GROUP;
 /**
  * A small Rotativa inside a group (#19): one card of a group that shows its own cards one after another
- * ({ id, kind: 'rotator', props: { cards, everySec, dots, transition } }). Its cards are plain cards (never a group or another
+ * ({ id, kind: 'rotator', props: { cards, everySec, dots, transition, swipeOnly? } }). Its cards are plain cards (never a group or another
  * Rotativa), each with its own condition; the group's condition decides for it as for any card of the group. The
  * depth stops there: Rotativa > group > Rotativa > cards.
  */
@@ -1372,6 +1376,7 @@ function rotatorCards(c, p, v, refs, opts) {
         everySec: P.num(c, `${r}.props.everySec`, g.everySec, ROTATOR_EVERY_DEFAULT, ROTATOR_EVERY_MIN, ROTATOR_EVERY_MAX),
         dots: P.bool(c, `${r}.props.dots`, g.dots, true),
         transition: P.oneOf(c, `${r}.props.transition`, g.transition, 'fade', ROTATOR_TRANSITIONS),
+        ...(P.bool(c, `${r}.props.swipeOnly`, g.swipeOnly, false) ? { swipeOnly: true } : {}),
       },
     };
   };
@@ -2749,10 +2754,10 @@ export function projectCanvas(screen, opts = {}) {
         x.v = fnv(JSON.stringify([x.kind, x.props, x.disabled ?? '', ...(x.when ? [x.when.src] : [])]));
         return x;
       };
-      // (a small Rotativa of a group: { id, kind: 'rotator', props: { cards, everySec, dots, transition }, v }, its cards as above)
+      // (a small Rotativa of a group: { id, kind: 'rotator', props: { cards, everySec, dots, transition, swipeOnly? }, v }, its cards as above)
       const member = (m) => {
         if (!isNestedRotator(m)) return card(m);
-        const x = { id: m.id, kind: 'rotator', props: { everySec: m.props.everySec, dots: m.props.dots, transition: m.props.transition ?? 'fade', cards: (m.props.cards ?? []).map((y) => cond(y, card(y))) } };
+        const x = { id: m.id, kind: 'rotator', props: { everySec: m.props.everySec, dots: m.props.dots, transition: m.props.transition ?? 'fade', ...(m.props.swipeOnly === true ? { swipeOnly: true } : {}), cards: (m.props.cards ?? []).map((y) => cond(y, card(y))) } };
         x.v = fnv(JSON.stringify([x.kind, x.props]));
         return x;
       };

@@ -251,10 +251,10 @@ function cutCount(body: HTMLElement): number {
 
 /**
  * What a card takes a tap for itself (#51): events, days and countdowns, to-dos and routines that tick, the filter and
- * the times of day, rewards to redeem, Home Assistant controls, forecast days, the news, photos, buttons. A tap there
- * never opens the card large.
+ * the times of day, rewards to redeem, Home Assistant controls, forecast days, the news, photos, buttons, a
+ * Rotativa's dots (#59). A tap there never opens the card large.
  */
-const TAKEN = '[data-eid], [data-tday], [data-tcd], [data-task], [data-chore], [data-pick], [data-kfilter], [data-tab-to], [data-reward], [data-ctl], [data-slide], [data-d], [data-wday], [data-photo-tap], .news-tap, .cal-touch, .k-picker, button, a, input, select, textarea';
+const TAKEN = '[data-eid], [data-tday], [data-tcd], [data-task], [data-chore], [data-pick], [data-kfilter], [data-tab-to], [data-reward], [data-ctl], [data-slide], [data-d], [data-wday], [data-photo-tap], .news-tap, .cal-touch, .k-picker, .cv-rot-dots, button, a, input, select, textarea';
 
 /**
  * The card leaves something out (#51): rows it dropped or hid, a "+N more", a list that scrolls, text cut with … or
