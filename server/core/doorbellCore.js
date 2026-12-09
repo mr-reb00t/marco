@@ -163,11 +163,15 @@ export function dismiss(rings, screenIds, now = Date.now()) {
  * an uploaded snapshot can send a longer one). `live` ('mjpeg' or 'go2rtc', a self-hosted server only): the display
  * may also play the camera live, with the frames as the picture until it plays and whenever it cannot.
  */
-export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_REFRESH_MS, live } = {}) {
+export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_REFRESH_MS, live, liveCam } = {}) {
   // screenId: the screen that rings (a display on a carousel asks for that screen's frames)
   const out = { id: r.id, screenId: r.screenId, startedAt: r.startedAt, updatedAt: r.updatedAt, expiresAt: r.expiresAt, sound: r.sound, frames, refreshMs };
   // `live` ('mjpeg' | 'go2rtc'): the camera moves and this server can play it (never on Marco Cloud: no LAN cameras)
-  if (frames && (live === 'mjpeg' || live === 'go2rtc')) out.live = live;
+  // `liveCam`: which camera (a Marco camera id), so a display restarts its video when a ring names another one
+  if (frames && (live === 'mjpeg' || live === 'go2rtc')) {
+    out.live = live;
+    if (typeof liveCam === 'string' && liveCam) out.liveCam = liveCam;
+  }
   return out;
 }
 

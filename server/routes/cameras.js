@@ -310,8 +310,9 @@ export function camerasDisplayRouter() {
     if (!hit) return;
     const { cam, screen } = hit;
     const sig = cameraSig(cam.id);
-    // its own slot: a ring plays even when the screen's cards already use theirs
-    pipeLive(req, res, cam, { slot: 'doorbell', max: 1, allowed: () => ringFor(screen.id)?.camera === cam.id && cameraUnchanged(cam.id, sig) });
+    // its own slot per screen: a ring plays even when the screen's cards use theirs; two (two devices on one key, a
+    // proxy in open mode, a reconnect before the old one has closed)
+    pipeLive(req, res, cam, { slot: `doorbell:${screen.id}`, max: 2, allowed: () => ringFor(screen.id)?.camera === cam.id && cameraUnchanged(cam.id, sig) });
   });
 
   // where the go2rtc camera of the ring on this screen plays, under the same rules (see /display/camera/:item/go2rtc)

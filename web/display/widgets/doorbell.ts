@@ -40,6 +40,8 @@ export interface DoorbellLive {
 
 /** Live: no picture for this long and it has stopped (back to the still pictures). */
 const LIVE_STALE_MS = 5000;
+/** Live: the first picture may take this long (a slow camera, a sign-in round trip), as three missed ones on a card. */
+const LIVE_FIRST_MS = 15_000;
 /** Live: at most one picture drawn per this many ms. */
 const LIVE_MIN_GAP_MS = 100;
 /** Live failed: tried again after this long while the ring lasts (the last one again and again). */
@@ -110,7 +112,8 @@ export class DoorbellOverlay {
     const same = this.ring?.id === r.id;
     if (this.ring && !same) this.reset();
     // the same ring with another camera (a second press that names another one): its own live picture
-    if (same && this.ring!.live !== r.live) {
+    // (or another camera of the same kind: a second press that names another MJPEG camera)
+    if (same && (this.ring!.live !== r.live || this.ring!.liveCam !== r.liveCam)) {
       this.stopLive();
       this.liveFails = 0;
       this.liveAfter = 0;
@@ -339,6 +342,8 @@ export class DoorbellOverlay {
     const c = new AbortController();
     this.liveCtl = c;
     let last = Date.now();
+    /** a picture came: from then on the shorter wait */
+    let seen = false;
     let why = '';
     try {
       const res = await this.live!.mjpeg(c.signal);
@@ -346,9 +351,12 @@ export class DoorbellOverlay {
         why = String(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? '');
         throw new Error(why || `HTTP ${res.status}`);
       }
+      // the ring ended (or another camera came) while the server answered
+      if (this.liveCtl !== c) return;
       // a camera that stops sending while the connection stays open would leave a still picture
+      last = Date.now();
       this.liveWatch = setInterval(() => {
-        if (Date.now() - last >= LIVE_STALE_MS) c.abort();
+        if (Date.now() - last >= (seen ? LIVE_STALE_MS : LIVE_FIRST_MS)) c.abort();
       }, 1000);
       const parts = new LiveParts();
       const reader = res.body.getReader();
@@ -359,6 +367,7 @@ export class DoorbellOverlay {
         if (done || this.ring !== r || this.liveCtl !== c) break;
         for (const part of parts.push(value)) {
           last = Date.now();
+          seen = true;
           if (!/^image\/(jpeg|png|webp|gif)$/.test(part.type)) continue;
           // a picture still being decoded, or one drawn a moment ago: this one is skipped
           if (decoding || Date.now() - shown < LIVE_MIN_GAP_MS) continue;

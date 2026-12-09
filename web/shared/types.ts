@@ -3612,6 +3612,8 @@ export interface DoorbellRing {
    * /api/display/doorbell/go2rtc for go2rtc), with the frames until it plays and whenever it cannot. Absent: frames only
    */
   live?: 'mjpeg' | 'go2rtc';
+  /** with `live`: which Marco camera (its id, not a secret), so a ring that names another one restarts the video */
+  liveCam?: string;
 }
 
 /** POST /api/hooks/doorbell, POST /api/admin/doorbell. Omitted fields take homeassistant.doorbell. */

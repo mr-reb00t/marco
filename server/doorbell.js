@@ -25,7 +25,7 @@ let rings = {};
 const payloadFor = (r) => {
   if (!CAMERA_ID_RE.test(r.camera || '')) return ringPayload(r);
   const cam = findCamera(getConfig().cameras, r.camera);
-  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam), live: cameraHasLive(cam) ? cam.type : undefined });
+  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam), live: cameraHasLive(cam) ? cam.type : undefined, liveCam: cam?.id });
 };
 
 /** The ring a display of `screenId` should show now (stream replay, poll reset, hello), or null. */

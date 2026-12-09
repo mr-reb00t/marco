@@ -249,6 +249,8 @@ test('ringPayload: `live` only for a camera that moves and has frames (Marco Clo
   const r = { id: 'd_1', screenId: 's', camera: 'cam_x', sound: true, startedAt: 'a', updatedAt: 'a', expiresAt: 'b' };
   assert.equal(ringPayload(r).live, undefined);
   assert.equal(ringPayload(r, { live: 'mjpeg' }).live, 'mjpeg');
+  assert.equal(ringPayload(r, { live: 'mjpeg', liveCam: 'cam_x' }).liveCam, 'cam_x');
+  assert.equal(ringPayload(r, { liveCam: 'cam_x' }).liveCam, undefined, 'only with live');
   assert.equal(ringPayload(r, { live: 'go2rtc' }).live, 'go2rtc');
   assert.equal(ringPayload(r, { live: 'snapshot' }).live, undefined);
   assert.equal(ringPayload(r, { frames: false, live: 'mjpeg' }).live, undefined);
@@ -599,10 +601,17 @@ test('doorbell live: MJPEG and go2rtc only for the screen that rings, only while
     // MJPEG
     assert.equal((await ringWith('cam_garden')).status, 200);
     assert.equal(ringPayloadFor('s_hall').live, 'mjpeg');
+    assert.equal(ringPayloadFor('s_hall').liveCam, 'cam_garden');
     const a = await live('/api/display/doorbell/live', 'hall');
     assert.equal(a.status, 200, JSON.stringify(a.json));
     assert.match(a.headers.get('content-type'), new RegExp(`boundary=${LIVE_BOUNDARY}`));
     await until(() => a.parts.length >= 2, 3000, 'pictures');
+    // a second viewer on the same key (two devices, a reconnect): still served; a third is busy
+    const a2 = await live('/api/display/doorbell/live', 'hall');
+    assert.equal(a2.status, 200);
+    const a3 = await live('/api/display/doorbell/live', 'hall');
+    assert.equal(a3.status, 503);
+    a2.close();
     const other = await live('/api/display/doorbell/live', 'main');
     assert.equal(other.status, 404, 'a screen that does not ring');
     assert.equal(other.json.error, 'no_ring');
