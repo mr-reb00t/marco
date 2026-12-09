@@ -9,7 +9,7 @@ import { getConfig } from './store.js';
 import { publish } from './pollHub.js';
 import { activeRing, dismiss, pruneRings, ring, ringPayload, targetScreens } from './core/doorbellCore.js';
 import { cameraFrame, pruneFrames, _resetHaCamera } from './haCamera.js';
-import { CAMERA_ID_RE, cameraRefreshMs, findCamera } from './core/cameraCore.js';
+import { CAMERA_ID_RE, cameraHasLive, cameraRefreshMs, findCamera } from './core/cameraCore.js';
 import { cameraStill, _resetCameras } from './cameras.js';
 
 export { FRAME_CACHE_MS, FRAME_MAX_BYTES, FRAME_TIMEOUT_MS, cameraFrame } from './haCamera.js';
@@ -17,11 +17,15 @@ export { FRAME_CACHE_MS, FRAME_MAX_BYTES, FRAME_TIMEOUT_MS, cameraFrame } from '
 /** { [screenId]: Ring } */
 let rings = {};
 
-/** A Marco camera (#57) gives a new picture as often as it is set to (a Home Assistant one every 750 ms). */
+/**
+ * A Marco camera (#57) gives a new picture as often as it is set to (a Home Assistant one every 750 ms). One that
+ * moves (MJPEG, go2rtc) says so: the display plays it live (GET /api/display/doorbell/live or /go2rtc, routes/
+ * cameras.js) with the still pictures until it plays and whenever it cannot.
+ */
 const payloadFor = (r) => {
   if (!CAMERA_ID_RE.test(r.camera || '')) return ringPayload(r);
   const cam = findCamera(getConfig().cameras, r.camera);
-  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam) });
+  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam), live: cameraHasLive(cam) ? cam.type : undefined });
 };
 
 /** The ring a display of `screenId` should show now (stream replay, poll reset, hello), or null. */

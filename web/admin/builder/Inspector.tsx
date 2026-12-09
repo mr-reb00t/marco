@@ -9,7 +9,7 @@ import { Button, Callout, ColorPicker, Field, Segmented, Select, Slider, TextInp
 import { t } from '../i18n';
 import { has } from '../caps';
 import { GlassPreview } from '../sections/Layout';
-import { ContentFields, type FieldEnv } from './fields';
+import { ContentFields, setProps, type FieldEnv } from './fields';
 import { photoSourceText } from './photoText';
 import { PhotoSourceFields } from './PhotoSourceFields';
 import { HaControlsPanel } from './HaControlsPanel';
@@ -564,7 +564,7 @@ function ItemPanel(p: InspectorProps & { item: CanvasItem }) {
               </Button>
             </Callout>
           )}
-          <ContentFields item={item} env={{ ...p.env, haStates: p.haStates, haRaw: p.haRaw }} put={(k, v, merge) => (item.kind === 'rotator' && k === 'cards' ? putCards(v, merge) : upd((x) => void (x.props[k] = v), merge))} />
+          <ContentFields item={item} env={{ ...p.env, haStates: p.haStates, haRaw: p.haRaw }} patch={(o, merge) => (item.kind === 'rotator' && 'cards' in o ? putCards(o.cards, merge) : upd((x) => setProps(x.props, o), merge))} />
           {p.env.ha && <HaControlsPanel item={item} cv={cv} states={p.haStates} openMode={p.openMode} upd={upd} />}
           <ConditionField item={item} ha={p.env.ha} values={p.env.values ?? []} raw={p.haRaw} upd={upd} />
           <ScheduleField item={item} upd={upd} />

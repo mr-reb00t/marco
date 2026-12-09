@@ -373,6 +373,11 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
           {timeField}
         </div>
       )}
+      {!snapshot && db.camera && (
+        <p class="muted small">
+          {t('Para usar esta cámara en un timbre por webhook, añade al cuerpo:')} <code class="mono">{`"camera": "${db.camera}"`}</code>
+        </p>
+      )}
       <Field label={t('Pantallas')}>
         <ScreenTargets screens={full.screens} value={db.screenIds} onChange={(v) => upd((d) => void (d.screenIds = v))} />
       </Field>

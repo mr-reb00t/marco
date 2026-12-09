@@ -94,7 +94,8 @@ function previewValue(b: Bind | undefined, s: HaState | null, field: string, val
   }
 }
 
-export function HtmlEditor({ item, haOn, states, values, put }: { item: CanvasItem; haOn: boolean; states: Record<string, HaState>; values: HookValueInfo[]; put: (k: string, v: unknown, merge?: string) => void }) {
+export function HtmlEditor({ item, haOn, states, values, patch }: { item: CanvasItem; haOn: boolean; states: Record<string, HaState>; values: HookValueInfo[]; patch: (props: Record<string, unknown>, merge?: string) => void }) {
+  const put = (k: string, v: unknown, merge?: string) => patch({ [k]: v }, merge);
   const p = item.props as { html?: string; css?: string; bind?: Bind[]; refreshSec?: number };
   const html = p.html ?? '';
   const css = p.css ?? '';
@@ -135,9 +136,8 @@ export function HtmlEditor({ item, haOn, states, values, put }: { item: CanvasIt
     const sn = cardSnippets(t('Lo mejor de la casa es quien la habita.')).find((x) => x.id === id)!;
     // the bindings the example needs, keeping the entities already chosen under the same name
     const keep = new Map(binds.map((b) => [b.name, b]));
-    put('html', sn.html);
-    put('css', sn.css);
-    putBinds(sn.bind.map((b) => keep.get(b.name) ?? (b.builtin ? { name: b.name, builtin: b.builtin } : { name: b.name, entity: '' })));
+    // (one edit: the three in a row would each start from the card as it was)
+    patch({ html: sn.html, css: sn.css, bind: sn.bind.map((b) => keep.get(b.name) ?? (b.builtin ? { name: b.name, builtin: b.builtin } : { name: b.name, entity: '' })) });
   };
 
   const freeName = () => {

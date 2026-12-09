@@ -15,7 +15,7 @@ import { Icon } from '../components/icons';
 import { Field, Segmented, Select } from '../components/ui';
 import { t } from '../i18n';
 import { ConditionField } from './ConditionField';
-import { ContentFields, type FieldEnv } from './fields';
+import { ContentFields, setProps, type FieldEnv } from './fields';
 import { GROUPS, KIND_META, groupOf, kindName } from './kinds';
 
 /** The kinds a Rotativa may show here, in the palette's category order. */
@@ -172,7 +172,7 @@ export function RotatorCards({ item, env, put }: { item: CanvasItem; env: FieldE
                       nested
                       item={{ ...item, id: c.id, kind: c.kind, props: c.props }}
                       env={env}
-                      put={(k, v, merge) => set(cards.map((x) => (x.id === c.id ? ({ ...x, props: { ...x.props, [k]: v } } as RotatorCard) : x)), merge)}
+                      patch={(o, merge) => set(cards.map((x) => (x.id === c.id ? ({ ...x, props: setProps({ ...x.props }, o) } as RotatorCard) : x)), merge)}
                     />
                     {condition(c, 'Ahora la Rotativa se salta esta tarjeta: no se cumple la condición.')}
                   </>
@@ -268,7 +268,7 @@ function GroupCards(p: { item: CanvasItem; env: FieldEnv; group: RotatorGroup; t
                 nested
                 item={{ ...item, id: m.id, kind: m.kind, props: m.props }}
                 env={m.kind === 'rotator' ? { ...env, pinCard: undefined, nest: { taken } } : env}
-                put={(k, v, merge) => setM(members.map((x) => (x.id === m.id ? ({ ...x, props: { ...x.props, [k]: v } } as RotatorMember) : x)), merge)}
+                patch={(o, merge) => setM(members.map((x) => (x.id === m.id ? ({ ...x, props: setProps({ ...x.props }, o) } as RotatorMember) : x)), merge)}
               />
             </CardRow>
           ))}

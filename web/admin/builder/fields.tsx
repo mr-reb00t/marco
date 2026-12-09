@@ -417,8 +417,8 @@ function CommuteRoutesField({ item, put }: { item: CanvasItem; put: (k: string, 
  * The Cámara card's camera (#57): a Home Assistant camera (the entity picker below) or one of Marco's own cameras
  * (the Cámaras page). With only one kind there is no choice to make, only the list.
  */
-function CameraSourceField({ item, env, put, src, setSrc }: {
-  item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void; src: 'ha' | 'marco'; setSrc: (v: 'ha' | 'marco') => void;
+function CameraSourceField({ item, env, patch, src, setSrc }: {
+  item: CanvasItem; env: FieldEnv; patch: PatchProps; src: 'ha' | 'marco'; setSrc: (v: 'ha' | 'marco') => void;
 }) {
   const cams = env.cameras ?? [];
   const p = item.props as Record<string, any>;
@@ -444,8 +444,7 @@ function CameraSourceField({ item, env, put, src, setSrc }: {
             options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'marco', label: t('Cámaras de Marco') }]}
             onChange={(v) => {
               setSrc(v);
-              if (v === 'ha') put('camera', undefined);
-              else put('entity', '');
+              patch(v === 'ha' ? { camera: undefined } : { entity: '' });
             }}
           />
         </Field>
@@ -455,10 +454,7 @@ function CameraSourceField({ item, env, put, src, setSrc }: {
           <Select
             value={gone ? '' : String(p.camera ?? '')}
             options={[{ value: '', label: t('Elige una cámara') }, ...cams.map((c) => ({ value: c.id, label: c.name }))]}
-            onChange={(v) => {
-              put('camera', v || undefined);
-              if (v) put('entity', '');
-            }}
+            onChange={(v) => patch(v ? { camera: v, entity: '' } : { camera: undefined })}
           />
         </Field>
       )}
@@ -466,7 +462,24 @@ function CameraSourceField({ item, env, put, src, setSrc }: {
   );
 }
 
-export function ContentFields({ item, env, put, nested = false }: { item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void; nested?: boolean }) {
+/**
+ * Changes several props of a card in one edit (`undefined`: the prop goes). The caller builds the next card from the
+ * props it has now and these, so two changes in a row from one click never undo each other.
+ */
+export type PatchProps = (props: Record<string, unknown>, merge?: string) => void;
+
+/** Writes `patch` into `props` (an `undefined` value deletes the prop) and returns `props`. */
+export function setProps<T extends Record<string, unknown>>(props: T, patch: Record<string, unknown>): T {
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) delete (props as Record<string, unknown>)[k];
+    else (props as Record<string, unknown>)[k] = v;
+  }
+  return props;
+}
+
+export function ContentFields({ item, env, patch, nested = false }: { item: CanvasItem; env: FieldEnv; patch: PatchProps; nested?: boolean }) {
+  /** one prop (`merge`: a key for undo to merge typing) */
+  const put = (k: string, v: unknown, merge?: string) => patch({ [k]: v }, merge);
   // (a lone group, #25: only its cards; it never turns)
   const specs: Spec[] = isLoneGroup(item) ? [{ type: 'rotatorCards' }] : FIELDS[item.kind] ?? [];
   const p = item.props as Record<string, any>;
@@ -487,7 +500,7 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
       {haOff && <HaOffNote env={env} />}
       {specs.map((s) => {
         if (haOff && HA_ONLY.includes(s.type)) return null;
-        if (s.type === 'cameraSource') return <CameraSourceField item={item} env={env} put={put} src={camSrc} setSrc={(v) => setPicked({ id: item.id, v })} />;
+        if (s.type === 'cameraSource') return <CameraSourceField item={item} env={env} patch={patch} src={camSrc} setSrc={(v) => setPicked({ id: item.id, v })} />;
         // a Marco camera: no Home Assistant camera to pick. "Mostrar solo cuando" stays: it reads a Home Assistant
         // sensor, so with Home Assistant off a value set before is shown with a way to clear it
         if (marcoSrc && s.type === 'entity' && s.k === 'entity') return null;
@@ -503,7 +516,7 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
           );
         }
         if (marcoCam && 'k' in s && (s.k === 'everySec' || (s.k === 'mode' && marcoCam.type === 'snapshot'))) return null;
-        if (s.type === 'html') return <HtmlEditor item={item} haOn={env.ha} states={env.haStates ?? {}} values={env.values ?? []} put={put} />;
+        if (s.type === 'html') return <HtmlEditor item={item} haOn={env.ha} states={env.haStates ?? {}} values={env.values ?? []} patch={patch} />;
         if (s.type === 'valueKey')
           return (
             <Field label={t(s.label)}>
@@ -517,7 +530,9 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
             <VideoSettingsFields
               value={p as unknown as VideoSettings}
               onChange={(v) => {
-                for (const k of ['source', 'files', 'immichAlbumIds', 'order', 'sound', 'volume', 'fit'] as const) if (JSON.stringify(v[k]) !== JSON.stringify(p[k])) put(k, v[k]);
+                const next: Record<string, unknown> = {};
+                for (const k of ['source', 'files', 'immichAlbumIds', 'order', 'sound', 'volume', 'fit'] as const) if (JSON.stringify(v[k]) !== JSON.stringify(p[k])) next[k] = v[k];
+                if (Object.keys(next).length) patch(next);
               }}
             />
           );

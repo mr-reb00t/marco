@@ -1493,6 +1493,8 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
 .db-back:not([src]) { display: none; }
 .lite .db-back { display: none; }
 .db-frame.on { opacity: 1; }
+.db-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+.db-video[hidden] { display: none; }
 #doorbell.db-failed .db-frame.on { filter: grayscale(0.6) brightness(0.7); }
 .db-empty {
   position: absolute;

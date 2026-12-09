@@ -3607,6 +3607,11 @@ export interface DoorbellRing {
   refreshMs: number;
   /** the screen that rings (a display on a carousel asks for that screen's frames); older servers: absent */
   screenId?: string;
+  /**
+   * one of Marco's cameras that moves (#57): the display may play it live (GET /api/display/doorbell/live for MJPEG,
+   * /api/display/doorbell/go2rtc for go2rtc), with the frames until it plays and whenever it cannot. Absent: frames only
+   */
+  live?: 'mjpeg' | 'go2rtc';
 }
 
 /** POST /api/hooks/doorbell, POST /api/admin/doorbell. Omitted fields take homeassistant.doorbell. */
@@ -3616,7 +3621,7 @@ export interface DoorbellRequest {
   seconds?: number;
   /** slugs or ids; omitted = the configured screens (ring) or every ringing screen (dismiss) */
   screens?: string[];
-  /** camera.* entity for this ring only */
+  /** for this ring only: a camera.* entity, or one of Marco's cameras by id (cam_…) or name */
   camera?: string;
   sound?: boolean;
 }

@@ -230,6 +230,19 @@ one of [Marco's own cameras](#cameras-without-home-assistant); without Home Assi
 automation then calls `POST /api/hooks/doorbell` with an API token; the fields and examples are in
 [API.md](API.md#doorbell-camera).
 
+To pick one of Marco's cameras for a single ring, send its id (`"camera": "cam_…"`, shown with a *Copy* button on
+*Admin → Cameras*) or its name (`"camera": "Front door"`, any case):
+
+```bash
+curl -X POST http://marco.local:3000/api/hooks/doorbell \
+  -H "Authorization: Bearer cs_XXXX" -H "Content-Type: application/json" \
+  -d '{"action":"ring","seconds":60,"screens":["hall"],"camera":"Front door"}'
+```
+
+An MJPEG or go2rtc camera plays live on the screens that ring, with still pictures until the video starts and if it
+cannot play (for example from outside the home network). A *Photo* camera or a Home Assistant camera shows still
+pictures, refreshed every few seconds.
+
 ## Cameras without Home Assistant
 
 *Admin → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
