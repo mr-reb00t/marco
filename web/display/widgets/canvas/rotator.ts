@@ -33,7 +33,22 @@ export const rotatorPins = new Map<string, string>();
 
 /** The pointers a Rotativa is swiping now: the carousel's own swipe (main.ts) leaves those strokes alone. */
 const taking = new Set<number>();
-export const rotatorTakes = (pointerId: number): boolean => taking.has(pointerId);
+/**
+ * Pointers of a stroke a Rotativa took and that was destroyed before the finger lifted (a new config): still not the
+ * carousel's, until their pointerup or pointercancel (or a while, if that is lost).
+ */
+const orphans = new Map<number, ReturnType<typeof setTimeout>>();
+export const rotatorTakes = (pointerId: number): boolean => taking.has(pointerId) || orphans.has(pointerId);
+const forget = (id: number): void => {
+  const t = orphans.get(id);
+  if (t === undefined) return;
+  clearTimeout(t);
+  orphans.delete(id);
+};
+if (typeof document !== 'undefined') {
+  // (bubble phase: after main.ts's capture listener has asked rotatorTakes)
+  for (const type of ['pointerup', 'pointercancel'] as const) document.addEventListener(type, (e) => forget(e.pointerId), { passive: true });
+}
 
 /** A stroke that starts on these is not a swipe of the Rotativa. */
 const NO_SWIPE = '[data-slide], input, select, textarea, #cal-sheet, .cv-rot-dots';
@@ -231,13 +246,27 @@ class Rotator implements CanvasAdapter {
     }
   }
 
+  /**
+   * Every slide back where its classes put it, with no transition: the inline styles go while .is-drag still turns
+   * the transitions off, the style is flushed, then .is-drag goes (else the card that went out would come back to the
+   * middle and fade out over the new one).
+   */
+  private rest(): void {
+    this.unplace();
+    if (!this.root.classList.contains('is-drag') && !this.root.classList.contains('is-settle')) return;
+    this.root.classList.add('is-drag');
+    this.root.classList.remove('is-settle');
+    void getComputedStyle(this.root.querySelector('.cv-rot-slide') ?? this.root).opacity;
+    void this.root.offsetWidth;
+    this.root.classList.remove('is-drag');
+  }
+
   /** The finger is gone, or the card on show went away under it: back to rest at once. */
   private unDrag(): void {
     if (this.drag) taking.delete(this.drag.id);
     this.drag = null;
     this.finishSettle();
-    this.unplace();
-    this.root.classList.remove('is-drag', 'is-settle');
+    this.rest();
   }
 
   private finishSettle(): void {
@@ -260,7 +289,9 @@ class Rotator implements CanvasAdapter {
   }
 
   private onDown = (e: PointerEvent): void => {
-    if (this.drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !this.swipes()) return;
+    // (a stroke that never decided and whose lift was lost, a mouse let go outside: forgotten)
+    if (this.drag?.on || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !this.swipes()) return;
+    this.drag = null;
     const t = e.target as Element | null;
     // a small Rotativa inside this one that swipes takes its own strokes; a slider, a field or a dot is not a swipe
     if (!t || t.closest('.cv-rot.is-swipe') !== this.root || t.closest(NO_SWIPE)) return;
@@ -273,6 +304,12 @@ class Rotator implements CanvasAdapter {
   private onMove = (e: PointerEvent): void => {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
+    // a mouse whose button is up again (let go outside the Rotativa): the stroke is over
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      if (d.on) this.unDrag();
+      else this.drag = null;
+      return;
+    }
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     if (!d.on) {
@@ -326,11 +363,7 @@ class Rotator implements CanvasAdapter {
     this.place(to ? -dir * w : 0, dir);
     this.settled = () => {
       if (to) this.goTo(to, 'drag');
-      this.unplace();
-      this.root.classList.remove('is-settle');
-      requestAnimationFrame(() => {
-        if (!this.drag && !this.settling) this.root.classList.remove('is-drag');
-      });
+      this.rest();
     };
     this.settling = setTimeout(() => this.finishSettle(), SETTLE_MS);
   };
@@ -359,6 +392,9 @@ class Rotator implements CanvasAdapter {
   };
 
   destroy(): void {
+    // a stroke it took goes on being nobody's until the finger lifts
+    const id = this.drag?.on ? this.drag.id : null;
+    if (id !== null) orphans.set(id, setTimeout(() => orphans.delete(id), 10_000));
     this.unDrag();
     this.root.removeEventListener('pointerdown', this.onDown);
     this.root.removeEventListener('pointermove', this.onMove);

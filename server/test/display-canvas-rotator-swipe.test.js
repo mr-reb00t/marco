@@ -80,6 +80,9 @@ const HELPERS = `(() => {
       dots: dots.hidden ? null : [...dots.children].map((d) => d.classList.contains('is-on')),
       dotsTake: getComputedStyle(dots).pointerEvents,
       styled: slides.filter((s) => s.style.transform || s.style.opacity).length,
+      // the cards not on show that can be seen now (a fade that runs, say)
+      ghosts: slides.filter((s) => s !== on && Number(getComputedStyle(s).opacity) > 0.02).length,
+      drag: r.classList.contains('is-drag') || r.classList.contains('is-settle'),
     };
   };
   let pid = 10;
@@ -108,6 +111,19 @@ const HELPERS = `(() => {
     // (a tap: the click a browser sends after it)
     if (Math.hypot(dx, dy) < 5) at.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x + dx, clientY: y + dy }));
     return { mid: mid[0] ?? null, target: at.className };
+  };
+  /** A pointer down (and up, unless \`up\` is false) on the middle of the i-th Rotativa, not moving. */
+  window.__press = (i, { type = 'touch', up = true, move = 0 } = {}) => {
+    const r = rots()[i];
+    const b = r.getBoundingClientRect();
+    const x = b.left + b.width / 2;
+    const y = b.top + b.height / 2;
+    const at = document.elementFromPoint(x, y);
+    const id = ++pid;
+    const ev = (kind, cx) => new PointerEvent(kind, { bubbles: true, cancelable: true, pointerId: id, pointerType: type, isPrimary: true, button: kind === 'pointermove' ? -1 : 0, buttons: kind === 'pointerup' ? 0 : 1, clientX: cx, clientY: y });
+    at.dispatchEvent(ev('pointerdown', x));
+    if (move) at.dispatchEvent(ev('pointermove', x + move));
+    if (up) at.dispatchEvent(ev('pointerup', x + move));
   };
   window.__tapDot = (i, n) => {
     const d = rots()[i].querySelector(':scope > .cv-rot-dots').children[n];
@@ -155,9 +171,13 @@ describe('a Rotativa swiped on a touch screen (#59), in a browser', { skip: !chr
       const st = await p.eval('__swipe(0, -220)');
       assert.equal(st.mid.styled, 2, 'two slides follow the finger');
       assert.ok(Math.abs(st.mid.moved - st.mid.finger) < 2, JSON.stringify(st.mid));
-      await p.eval(wait(450));
+      // settled (0.26 s) and 0.1 s later: with the fade (the default) the card that went out does not come back to
+      // fade out over the new one
+      await p.eval(wait(360));
       s = await p.eval('__rot(0)');
       assert.equal(s.on, s.order[1]);
+      assert.equal(s.ghosts, 0, 'no card but the one on show can be seen');
+      assert.equal(s.drag, false);
       assert.deepEqual(s.dots, [false, true, false]);
       assert.equal(s.styled, 0, 'at rest again');
       // to the right: back
@@ -183,6 +203,28 @@ describe('a Rotativa swiped on a touch screen (#59), in a browser', { skip: !chr
       await p.eval('__swipe(0, -240, 0, { mouse: true })');
       await p.eval(wait(450));
       assert.equal((await p.eval('__rot(0)')).on, s.order[1]);
+      // a tap while a swipe settles: the swipe ends where it went and nothing stays in the drag state (the timer's
+      // changes keep their fade)
+      const before = (await p.eval('__rot(0)')).on;
+      await p.eval('__swipe(0, -220)');
+      await p.eval(wait(80));
+      await p.eval('__press(0)');
+      await p.eval(wait(100));
+      s = await p.eval('__rot(0)');
+      assert.notEqual(s.on, before);
+      assert.deepEqual([s.drag, s.styled, s.ghosts], [false, 0, 0]);
+      // a mouse pressed and let go outside before it decided: the next stroke still swipes
+      await p.eval("__press(0, { type: 'mouse', up: false, move: 4 })");
+      await p.eval('__swipe(0, -220)');
+      await p.eval(wait(450));
+      assert.notEqual((await p.eval('__rot(0)')).on, s.on);
+      // touch-action: pan-y on the Rotativa, not forced on what is in it: a slider keeps its own 'none', a list that
+      // scrolls says pan-y itself
+      assert.deepEqual(await p.eval(`(() => {
+        const slide = document.querySelector('.cv-item[data-kind="rotator"] .cv-rot-slide.is-on');
+        const add = (cls) => { const e = document.createElement('div'); e.className = cls; slide.appendChild(e); const v = getComputedStyle(e).touchAction; e.remove(); return v; };
+        return [add('cv-slider'), add('cv-ha-shutter'), add('t-scroll'), add('plain')];
+      })()`), ['none', 'none', 'pan-y', 'auto']);
       // a tap on a dot goes to that card
       await p.eval('__tapDot(0, 2)');
       await p.eval(wait(100));
