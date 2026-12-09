@@ -6,13 +6,14 @@
 // #19): 2 to 4 cards in the box of one, in rows or columns, each with its own options; the group has the "Mostrar".
 // A card of a group can be a small Rotativa ("Añadir una Rotativa al grupo"): this same editor for its cards (env.nest),
 // without groups, its preview not held. A "Grupo" on its own (#25, kinds isLoneGroup: a Rotativa whose only card is a
-// group) shows only that group's options (LoneGroupCards).
+// group) shows only that group's options (LoneGroupCards). On a touch screen a Rotativa can be swiped (#59), and
+// "Cambiar solo al deslizar" (RotatorSwipe) leaves the timer out there.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { CanvasItem, CanvasKind, RotatorCard, RotatorEntry, RotatorGroup, RotatorMember, RotatorNested } from '../../shared/types';
 import { CANVAS_CATEGORIES, CANVAS_KINDS, DEFAULT_CANVAS_KINDS, GROUP_MAX, GROUP_MIN, ROTATOR_MAX, ROTATOR_MIN, canvasDefaults, groupDefaults, isRotatorGroup, newCanvasId, rotatorKindOk, rotatorLeaves, rotatorNodes } from '../../../server/core/canvasCore.js';
 import { Icon } from '../components/icons';
-import { Field, Segmented, Select } from '../components/ui';
+import { Field, Segmented, Select, ToggleRow } from '../components/ui';
 import { t } from '../i18n';
 import { ConditionField } from './ConditionField';
 import { ContentFields, type FieldEnv } from './fields';
@@ -311,4 +312,24 @@ export function LoneGroupCards({ item, env, put }: { item: CanvasItem; env: Fiel
 /** The kinds a card may be, under their palette groups (the "Añadir" lists). */
 function kindOptions(kinds: CanvasKind[]): { value: string; label: string; group: string }[] {
   return kinds.map((k) => ({ value: k, label: t(kindName(k)), group: t(GROUPS.find((g) => g.id === groupOf(k))?.name ?? '') }));
+}
+
+/**
+ * "Cambiar solo al deslizar" (#59, props.swipeOnly): no timer on a touch screen, only a swipe or a tap on a dot. A
+ * screen without touch keeps the timer (the display does), which the note says while it is on there.
+ */
+export function RotatorSwipe({ item, env, put }: { item: CanvasItem; env: FieldEnv; put: (k: string, v: unknown, merge?: string) => void }) {
+  const on = item.props.swipeOnly === true;
+  return (
+    <>
+      <ToggleRow
+        label={t('Cambiar solo al deslizar')}
+        hint={t('Sin tiempo: cambia de tarjeta solo cuando alguien la desliza con el dedo o toca uno de los puntos. Solo en pantallas táctiles.')}
+        checked={on}
+        onChange={(v) => put('swipeOnly', v)}
+      />
+      {on && !env.touch && <p class="muted small">{t('Esta pantalla no es táctil, así que la Rotativa sigue cambiando sola para no quedarse siempre en la misma tarjeta. Activa «Pantalla táctil» en los ajustes de la pantalla.')}</p>}
+      {!on && env.touch && <p class="muted small">{t('En esta pantalla táctil la Rotativa también se pasa con el dedo, a un lado o al otro, y tocando sus puntos.')}</p>}
+    </>
+  );
 }

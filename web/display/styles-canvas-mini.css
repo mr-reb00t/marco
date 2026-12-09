@@ -294,6 +294,7 @@
 #app.preset-canvas .cv-rot.has-dots[data-mini][data-mh='1'] > .cv-rot-slide { bottom: 0; right: 1.2rem; }
 #app.preset-canvas .cv-rot[data-mini][data-mh='1'] > .cv-rot-dots { left: auto; top: 0; bottom: 0; right: 0.7rem; flex-direction: column; align-items: center; gap: 0.35rem; }
 #app.preset-canvas .cv-rot[data-mini][data-mh='1'] > .cv-rot-dots i { width: 0.5rem; height: 0.5rem; }
+#app.preset-canvas .cv-rot.is-swipe[data-mini][data-mh='1'] > .cv-rot-dots i.is-on { width: 0.5rem; height: 1rem; border-radius: 0.25rem; }
 
 /* ---- Casa (Home Assistant) ---- */
 /* the line two cells wide (haTile.ts fitTile): the name over the state, the icon beside them while the name keeps a

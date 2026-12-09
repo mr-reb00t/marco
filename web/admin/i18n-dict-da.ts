@@ -18,6 +18,7 @@ import { DA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DA_SINGULAR_VCARD, DA_VCARD } from './i18n-dict-vcard';
 import { DA_MEALIE } from './i18n-dict-mealie';
 import { DA_TOUCH } from './i18n-dict-touch';
+import { DA_SWIPE } from './i18n-dict-swipe';
 import { DA_VIDEO } from './i18n-dict-video';
 import { DA_CARE } from './i18n-dict-care';
 import { DA_HOME } from './i18n-dict-home';
@@ -44,6 +45,7 @@ export const DA: Record<string, string> = {
   ...DA_VCARD,
   ...DA_MEALIE,
   ...DA_TOUCH,
+  ...DA_SWIPE,
   ...DA_VIDEO,
   ...DA_CARE,
   ...DA_HOME,

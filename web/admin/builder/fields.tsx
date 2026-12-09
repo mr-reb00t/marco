@@ -2,7 +2,7 @@
 import type { VideoSettings } from '../../shared/types';
 import { VideoSettingsFields } from '../sections/Videos';
 import { useState } from 'preact/hooks';
-import { LoneGroupCards, RotatorCards } from './RotatorFields';
+import { LoneGroupCards, RotatorCards, RotatorSwipe } from './RotatorFields';
 import type { CanvasItem, CommuteRoute, FamilyMember, HaState, HookValueInfo, TileFeature, TodoList, WidgetDef } from '../../shared/types';
 import { ColorPicker, EmojiPicker, Field, NumberInput, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
 import { HaEntitySelect } from '../components/HaEntityPicker';
@@ -61,6 +61,8 @@ export interface FieldEnv {
   haRaw?: Record<string, string>;
   /** a photo card's own photos (#41): the screen's Fondo and the calendars a special background may read */
   photos?: PhotoSourceEnv;
+  /** the screen is a touch screen (screen.touch): a Rotativa can be swiped there (#59) */
+  touch?: boolean;
 }
 
 const fmt = (unit: string | undefined, v: number) =>
@@ -511,6 +513,7 @@ export function ContentFields({ item, env, put, nested = false }: { item: Canvas
             </Field>
           );
         if (s.type === 'group') return <h4 class="bld-h">{t(s.label)}</h4>;
+        if (s.type === 'rotatorSwipe') return <RotatorSwipe item={item} env={env} put={put} />;
         if (s.type === 'rotatorCards') return isLoneGroup(item) ? <LoneGroupCards item={item} env={env} put={put} /> : <RotatorCards item={item} env={env} put={put} />;
         if (s.type === 'video')
           return (

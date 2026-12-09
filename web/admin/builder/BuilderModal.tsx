@@ -204,6 +204,8 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       // Marco's own cameras (#57), for the Cámara card
       cameras: has('cameras') ? (full.cameras ?? []).map((c) => ({ id: c.id, name: c.name, type: c.type })) : [],
       commute: has('commute'),
+      // (#59) a Rotativa can be swiped on a touch screen
+      touch: cfg.screen.touch === true,
       values: hookValues ?? [],
       allowed,
       pinCard: (item: string, card: string | null) => setPin((p) => (card ? { item, card } : p?.item === item ? null : p)),

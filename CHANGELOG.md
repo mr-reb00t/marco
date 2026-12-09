@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Swipe a *Rotating card* on a touch screen (#59). With *Touch screen* on, a finger (or a mouse) moves it left or
+  right to the next or previous card, and a tap on a dot goes to that card. Lists inside it still scroll up and down,
+  and taps on the cards work as before. A swipe pauses the timer for the *Back by itself after* time. The new *Change
+  only by swiping* option drops the timer, so a to-do list, the birthdays and the message can share one spot and change
+  only when someone swipes. On a screen without touch nothing changes, and the timer stays.
+
 ## [0.61.1] - 2026-12-08
 
 ### Fixed

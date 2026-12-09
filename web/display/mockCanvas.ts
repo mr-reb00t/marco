@@ -1,6 +1,6 @@
 // Demo layouts of the Personalizado screen (?demo=1&preset=canvas). &shot=<fixture> picks one (the screenshots and
 // the welcome flow use them): starter (default), todos, kinds, sidebar, portrait, flex, dense, home, ha, controls, features, tiles, smallest, binary, words, lights, data, confirm, cameras, clocks, calendars, media, html, family, nowplaying,
-// household, look, values, ink, places, motion, motion-group, motion-nest, groups, vehicles, vehicles-small, stocks, commute, power,
+// household, look, values, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
 // commuteLines, commutePortrait, commuteSide, commuteStates, commuteSurfaces, empty. Each goes through the same validation and projection as a saved screen (server/core/canvasCore.js),
 // so the demo shows what a server sends. Positions are in cells of the grid (24×16, 16×24).
 import type { CanvasConfig, CanvasItem, DisplayCanvas, DisplayConfig, DisplayValue } from '../shared/types';
@@ -617,6 +617,26 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
     items: [
       { kind: 'clock.digital', pos: M(0, 0, 'm') },
       { kind: 'rotator', pos: B(8, 0, 6, 6), props: { everySec: 5, cards: motionNest() } },
+    ],
+  },
+  // a Rotativa to swipe (#59, with &touch=1): the issue's to-do list, birthdays and the message in one card, every
+  // 8 s; a second one with "Cambiar solo al deslizar" (the agenda, the forecast, the countdowns) and slide
+  swipe: {
+    canvas: { background: 'ambient' },
+    items: [
+      { kind: 'clock.digital', pos: B(0, 0, 8, 4) },
+      { kind: 'rotator', pos: B(0, 4, 8, 12), props: { everySec: 8, cards: [
+        { id: '', kind: 'todo', props: { ...canvasDefaults('todo'), maxRows: 8 } },
+        { id: '', kind: 'birthdays', props: canvasDefaults('birthdays') },
+        { id: '', kind: 'message', props: canvasDefaults('message') },
+      ] } },
+      { kind: 'rotator', pos: B(8, 0, 8, 10), props: { everySec: 5, swipeOnly: true, transition: 'slide', cards: [
+        { id: '', kind: 'calendar.agenda', props: canvasDefaults('calendar.agenda') },
+        { id: '', kind: 'weather.forecast', props: canvasDefaults('weather.forecast') },
+        { id: '', kind: 'countdowns', props: canvasDefaults('countdowns') },
+      ] } },
+      { kind: 'calendar.month', pos: B(16, 0, 8, 16) },
+      { kind: 'weather.now', pos: B(8, 10, 8, 6) },
     ],
   },
   // cameras with a chart: a snapshot card with its name, one set to live (the demo shows snapshots), one that waits
