@@ -100,7 +100,8 @@ const HELPERS = `(() => {
     const mid = [];
     for (let k = 1; k <= steps; k++) {
       at.dispatchEvent(ev('pointermove', x + (dx * k) / steps, y + (dy * k) / steps));
-      await new Promise((res) => setTimeout(res, opts.stepMs ?? 30));
+      // (stepMs 0: the whole stroke at once, a flick however busy the machine is)
+      if (opts.stepMs !== 0) await new Promise((res) => setTimeout(res, opts.stepMs ?? 30));
       if (k === Math.ceil(steps / 2)) {
         const on = [...r.children].find((e) => e.classList.contains('is-on'));
         // (how far the card on show moved, against how far the finger did)
@@ -196,7 +197,7 @@ describe('a Rotativa swiped on a touch screen (#59), in a browser', { skip: !chr
       await p.eval(wait(450));
       assert.equal((await p.eval('__rot(0)')).on, s.order[2]);
       // a quick flick goes, even if short
-      await p.eval('__swipe(0, -36, 0, { steps: 2, stepMs: 10 })');
+      await p.eval('__swipe(0, -36, 0, { steps: 2, stepMs: 0 })');
       await p.eval(wait(450));
       assert.equal((await p.eval('__rot(0)')).on, s.order[0]);
       // a mouse drags it too
