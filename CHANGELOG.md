@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.62.2] - 2026-12-10
+
+### Fixed
+- *Rotating card* on a touch screen (#59): a quick tap right after a swipe, while the cards were still sliding, could
+  open a row of the card that was leaving the screen, mostly on slower TVs and tablets. A tap during the slide now only
+  finishes it.
+
 ## [0.62.1] - 2026-12-10
 
 ### Fixed
