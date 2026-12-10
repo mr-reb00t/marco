@@ -14,6 +14,9 @@
 // scope) or Todoist (closed). It stays on screen,
 // struck through, until its list is read again (a second tap before that puts it back). A recurring Todoist task is
 // not done when closed: Todoist moves it to its next date, so its list is read again at once and it shows that date.
+// Subtasks (#60): a Todoist or Google task under another one carries its parent's opaque id (`parent`), and the
+// displays draw it indented under it. Closing a Todoist task closes its subtasks at Todoist, so they are struck
+// through with it here too (and reopening one reopens its parents) until the list is read again.
 import crypto from 'node:crypto';
 import { getConfig, updateConfig } from './store.js';
 import * as microsoft from './microsoft.js';
@@ -25,6 +28,7 @@ import { displayTodoItem, enabledTodoLists, TODO_REFRESH_MS, TODO_RETRY_MS } fro
 import { enabledGoogleTaskLists } from './core/googleTasks.js';
 import * as todoist from './todoist.js';
 import { enabledTodoistLists } from './core/todoist.js';
+import { todoAncestors, todoDescendants } from './core/todoCore.js';
 
 /**
  * Where each kind of list lives: its account and list id in the config entry, the prefix of its tasks' opaque ids,
@@ -95,13 +99,26 @@ export function todoStatus(cfg = getConfig()) {
   });
 }
 
+/**
+ * The tasks of one list as cached, each with its opaque id and, for a subtask (#60, Todoist and Google Tasks), the
+ * opaque id of its parent when the parent is in the list too (a display nests by it, core/todoCore.js todoNested).
+ */
+function withParents(l, tasks) {
+  const ids = new Set(tasks.map((t) => t.taskId));
+  return tasks.map((t) => {
+    const it = { ...t, id: opaqueId(l, t.taskId) };
+    if (t.parentTaskId && t.parentTaskId !== t.taskId && ids.has(t.parentTaskId)) it.parent = opaqueId(l, t.parentTaskId);
+    return it;
+  });
+}
+
 async function readList(l, now) {
   const k = keyOf(l);
   const prev = cache.get(k);
   const p = providerOf(l);
   try {
     const tasks = await p.read(p.account(l), p.listId(l));
-    cache.set(k, { items: tasks.map((t) => ({ ...t, id: opaqueId(l, t.taskId) })), okAt: now, error: '', next: now + TODO_REFRESH_MS });
+    cache.set(k, { items: withParents(l, tasks), okAt: now, error: '', next: now + TODO_REFRESH_MS });
   } catch (err) {
     // Only a short code: never a token or the provider's description.
     const code = err.code || (err.status ? `HTTP ${err.status}` : 'error');
@@ -192,7 +209,15 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
     return { error: err.code === 'auth_failed' || err.code === 'tasks_scope' ? 'reconnect' : 'unavailable', provider };
   }
   if (moves) await readList(list, Date.now());
-  else it.done = done;
+  else {
+    it.done = done;
+    // Todoist closes a task's subtasks with it and reopens its parents with it (#60): the same here until the next read
+    if (list.type === 'todoist') {
+      const items = cache.get(keyOf(list))?.items ?? [];
+      const ids = new Set(done ? todoDescendants(items, it.id) : todoAncestors(items, it.id));
+      for (const x of items) if (ids.has(x.id)) x.done = done;
+    }
+  }
   // the same rule as routines ticked on a TV: the task's title and the list's name, never the account
   logActivity('todo.task', {
     req, actor: `display:${screen?.slug || ''}`,

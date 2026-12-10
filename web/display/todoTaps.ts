@@ -9,6 +9,7 @@
 // While night mode dims the screen a tap does nothing here: main.ts wakes the screen.
 import type { DisplayConfig, TodoItem } from '../shared/types';
 import { isTap } from './taps';
+import { todoAncestors, todoDescendants } from '../../server/core/todoCore.js';
 
 const TAP_LOCK_MS = 700;
 /** How long the "did not work" note stays on a task. */
@@ -38,8 +39,22 @@ export function todoTapsOn(cfg: DisplayConfig): boolean {
   return !!cfg.todo?.touch && !!host?.allowed();
 }
 
-/** The items with the taps not confirmed yet laid over them (a tap the config already shows is forgotten). */
+/**
+ * The items with the taps not confirmed yet laid over them (a tap the config already shows is forgotten). A Todoist
+ * task ticked here closes its subtasks at Todoist (#60), so they show struck through with it at once (and a task
+ * unticked reopens its parents), before the server says so.
+ */
 export function todoView(items: TodoItem[]): TodoItem[] {
+  const out = laidOver(items);
+  const family = new Map<string, boolean>();
+  for (const [id, s] of shown) {
+    if (!id.startsWith('td_')) continue;
+    for (const f of s.done ? todoDescendants(out, id) : todoAncestors(out, id)) if (!shown.has(f)) family.set(f, s.done);
+  }
+  return family.size ? out.map((it) => (family.has(it.id) && it.done !== family.get(it.id) ? { ...it, done: family.get(it.id)! } : it)) : out;
+}
+
+function laidOver(items: TodoItem[]): TodoItem[] {
   const now = Date.now();
   return items.map((it) => {
     const s = shown.get(it.id);

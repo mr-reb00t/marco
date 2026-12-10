@@ -11,6 +11,10 @@
 //   GET  /tasks?project_id=&limit=200   the open tasks of one project (cursor pages)
 //   POST /tasks/{id}/close          ticked on a touch screen
 //   POST /tasks/{id}/reopen         unticked again (a recurring task is not closed: it moves to its next date)
+//
+// Subtasks (#60): a task's `parent_id` and `child_order` put it under its parent (core/todoCore.js todoTree), in
+// Todoist's own order. Closing a task at Todoist closes its subtasks too; reopening one reopens its parents.
+import { todoTree } from './todoCore.js';
 
 export const TODOIST_API = 'https://api.todoist.com/api/v1';
 /** Where people find their token. */
@@ -93,9 +97,11 @@ export function todoistDue(due, tz) {
 }
 
 /**
- * A Todoist task as a cached task ({ taskId, text, due?, dueTime?, important?, recurring? }), or null (done, deleted,
- * no title). Priority 4 is what the Todoist app calls p1 (red): it counts as important. `recurring` stays on the server
- * (a tap moves such a task to its next date). The Todoist id stays on the server too.
+ * A Todoist task as a cached task ({ taskId, text, due?, dueTime?, important?, recurring?, parentTaskId?, order? }), or
+ * null (done, deleted, no title). Priority 4 is what the Todoist app calls p1 (red): it counts as important.
+ * `recurring` stays on the server (a tap moves such a task to its next date). The Todoist ids stay on the server too
+ * (`parentTaskId`, the parent's id, becomes the parent's opaque id for a display: server/microsoftTodo.js), and so does
+ * `order` (child_order, the place among its parent's subtasks).
  */
 export function todoistTaskItem(t, tz) {
   if (!t || (typeof t.id !== 'string' && typeof t.id !== 'number')) return null;
@@ -112,19 +118,29 @@ export function todoistTaskItem(t, tz) {
   }
   if (t.priority === 4) item.important = true;
   if (t.due?.is_recurring === true) item.recurring = true;
+  const parent = t.parent_id === undefined || t.parent_id === null ? '' : String(t.parent_id);
+  if (parent && parent !== taskId && TODOIST_ID_RE.test(parent)) item.parentTaskId = parent;
+  if (Number.isFinite(t.child_order)) item.order = t.child_order;
   return item;
 }
 
 const dueKey = (it) => `${it.due}T${it.dueTime || '99:99'}`;
 
-/** Todoist tasks as cached tasks: open ones, those with a due date first (soonest first), at most TASKS_PER_LIST. */
+/**
+ * Todoist tasks as cached tasks: open ones, those with a due date first (soonest first), each one followed by its
+ * subtasks in Todoist's order (#60), at most TASKS_PER_LIST (a parent always comes before its subtasks, so the limit
+ * never keeps a subtask without its parent).
+ */
 export function todoistTaskItems(tasks, tz) {
   const items = (Array.isArray(tasks) ? tasks : []).map((t) => todoistTaskItem(t, tz)).filter(Boolean);
   const seen = new Set();
   const unique = items.filter((it) => !seen.has(it.taskId) && seen.add(it.taskId));
   const dated = unique.filter((it) => it.due).sort((a, b) => (dueKey(a) < dueKey(b) ? -1 : dueKey(a) > dueKey(b) ? 1 : 0));
-  return [...dated, ...unique.filter((it) => !it.due)].slice(0, TASKS_PER_LIST);
+  return subtasksInPlace([...dated, ...unique.filter((it) => !it.due)]).slice(0, TASKS_PER_LIST);
 }
+
+/** Cached tasks (taskId, parentTaskId, order) with each one's subtasks right after it, in their order (core todoTree). */
+export const subtasksInPlace = (items) => todoTree(items, { idOf: (i) => i.taskId, parentOf: (i) => i.parentTaskId, orderOf: (i) => i.order }).map((x) => x.item);
 
 /** The Todoist projects of a config that are on (todo.lists). */
 export const enabledTodoistLists = (cfg) => (Array.isArray(cfg?.todo?.lists) ? cfg.todo.lists : []).filter((l) => l && l.enabled !== false && l.type === 'todoist');

@@ -307,7 +307,7 @@ export function todoItems(tasks) {
 }
 
 /**
- * A cached task as the display sees it: { id, text, done, due?, dueTime?, important?, tick?, list? }. `id` is the opaque id the
+ * A cached task as the display sees it: { id, text, done, due?, dueTime?, important?, tick?, list?, parent? }. `id` is the opaque id the
  * server made for it (ms_...), `tick` that a touch screen may mark it done (the account granted Tasks.ReadWrite),
  * `list` the id of its todo.lists entry (tl_..., a Marco id: the to-do cards pick their lists by it, core/todoCore.js).
  */
@@ -318,6 +318,8 @@ export function displayTodoItem(it, id, tick, list = '') {
   if (it.important) out.important = true;
   if (tick) out.tick = true;
   if (list) out.list = list;
+  // a subtask (#60): the opaque id of its parent, when the parent is shown too (server/microsoftTodo.js)
+  if (typeof it.parent === 'string' && /^(?:ms|gt|td)_[A-Za-z0-9_-]{1,40}$/.test(it.parent) && it.parent !== id) out.parent = it.parent;
   return out;
 }
 

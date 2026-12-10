@@ -89,4 +89,31 @@ describe('to-do cards with their own settings, in a browser', { skip: !chrome &&
     assert.deepEqual(board.errors, []);
     assert.deepEqual(board.value, [{ head: '✅Starred', rows: ['Milk', 'Fix the bathroom shelf'] }]);
   });
+
+  test('subtasks (#60): indented under their parent, deeper ones further; one whose parent the filter hides is not', async () => {
+    const SUBS = `[...document.querySelectorAll('.cv-item[data-kind="todo"]:not([hidden])')].map((e) => {
+      const b = e.querySelector('.cv-body');
+      const br = b.getBoundingClientRect();
+      return [...b.querySelectorAll('li:not([hidden])')].map((li) => {
+        const s = li.querySelector('span');
+        const r = s.getBoundingClientRect();
+        return { text: s.textContent.trim(), x: Math.round(li.querySelector('svg').getBoundingClientRect().left), sub: li.classList.contains('todo-sub'), cut: r.bottom > br.bottom + 1 || r.right > br.right + 1 };
+      });
+    })`;
+    const { value: cards, errors } = await open('preset=canvas&shot=todos&lang=en&todosubs=1', SUBS);
+    assert.deepEqual(errors, []);
+    const shop = cards[0];
+    assert.deepEqual(shop.map((r) => r.text), ['Milk', 'Bread', 'Coffee beans', 'Sell:', 'Bike', 'Bell', 'Booster Seat']);
+    const x = Object.fromEntries(shop.map((r) => [r.text, r.x]));
+    assert.equal(x.Milk, x['Sell:'], 'a top level task is not indented');
+    assert.ok(x.Bike > x['Sell:'] + 15, `a subtask is indented (${x.Bike} vs ${x['Sell:']})`);
+    assert.equal(x['Booster Seat'], x.Bike, 'subtasks of one parent line up');
+    assert.ok(x.Bell > x.Bike + 15, 'a subtask of a subtask goes further in');
+    assert.deepEqual(shop.filter((r) => r.cut).map((r) => r.text), []);
+    // the starred card shows Booster Seat without its parent: at the top level
+    const starred = cards[3];
+    assert.deepEqual(starred.map((r) => r.text), ['Milk', 'Fix the bathroom shelf', 'Booster Seat']);
+    assert.equal(starred.some((r) => r.sub), false);
+    assert.equal(new Set(starred.map((r) => r.x)).size, 1);
+  });
 });

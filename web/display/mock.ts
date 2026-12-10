@@ -86,6 +86,16 @@ function addDemoTodoLists(cfg: DisplayConfig): void {
     { id: 'ms_demo_6', list: home, text: L('Fix the bathroom shelf', 'Arreglar la balda del baño', 'Arranjar a prateleira da casa de banho'), done: false, important: true },
   ];
   cfg.todo.listNames = { [shop]: L('Shopping', 'Compra', 'Compras'), [home]: L('Chores', 'Casa', 'Casa') };
+  // &todosubs=1 (#60): a task with subtasks, two levels deep, as the server sends a Todoist project (each parent
+  // followed by its subtasks, with its opaque id in `parent`)
+  if (new URLSearchParams(location.search).get('todosubs') === '1') {
+    cfg.todo.items.push(
+      { id: 'td_demo_sell', list: shop, text: L('Sell:', 'Vender:', 'Vender:'), done: false },
+      { id: 'td_demo_bike', list: shop, text: L('Bike', 'Bici', 'Bicicleta'), done: false, parent: 'td_demo_sell' },
+      { id: 'td_demo_bell', list: shop, text: L('Bell', 'Timbre', 'Campainha'), done: false, parent: 'td_demo_bike' },
+      { id: 'td_demo_seat', list: shop, text: L('Booster Seat', 'Alzador', 'Assento elevatório'), done: false, important: true, parent: 'td_demo_sell' },
+    );
+  }
 }
 
 /** The demo screen; `show`: that showcase screen (a step of the showcase carousel) instead of &preset= and &shot=. */

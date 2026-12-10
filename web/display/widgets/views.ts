@@ -18,7 +18,7 @@ import { Agenda } from './agenda';
 import { MonthCalendar } from './calendar';
 import { Clock } from './clock';
 import { upcomingCountdowns } from './countdowns';
-import { todoHeadOf, todoItemsOf, todoMetaHtml } from './extras';
+import { todoHeadOf, todoItemsOf, todoMetaHtml, todoSub } from './extras';
 
 export const VIEW_PRESETS = ['today', 'people', 'photoFrame', 'board', 'bedside'];
 
@@ -588,7 +588,7 @@ export class Views {
     const sorted = todoItemsOf(cfg);
     if (cfg.todo.enabled && sorted.length) {
       const open = sorted.filter((i) => !i.done).length;
-      const rows = sorted.map((i) => `<div class="bd-row bd-task${i.done ? ' done' : ''}"><span class="bd-check">${i.done ? '✓' : ''}</span><span class="bd-tt">${esc(i.text)}</span>${todoMetaHtml(i)}</div>`);
+      const rows = sorted.map((i) => `<div class="bd-row bd-task${i.done ? ' done' : ''}${todoSub(i).cls}"${todoSub(i).style}><span class="bd-check">${i.done ? '✓' : ''}</span><span class="bd-tt">${esc(i.text)}</span>${todoMetaHtml(i)}</div>`);
       if (!open) rows.unshift(`<div class="bd-none">${esc(t('allDone'))} 🎉</div>`);
       const head = todoHeadOf(cfg, t('todo'));
       card('todo', esc(head.icon), head.title, rowsHtml(rows), 1 + rows.length);

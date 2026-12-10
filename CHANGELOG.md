@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Todoist subtasks now show under their parent task on the to-do lists, indented one step per level (#60). Google
+  Tasks subtasks are nested the same way. A subtask whose parent is not shown (for example with the *Important* filter)
+  shows as a normal task. Ticking a Todoist task on a touch screen also strikes through its subtasks, as Todoist closes
+  them too.
+
 ## [0.62.0] - 2026-12-09
 
 ### Added

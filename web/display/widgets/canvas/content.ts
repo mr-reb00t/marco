@@ -139,7 +139,7 @@ function todo(): CanvasAdapter {
         title: head.title,
         rows: items.slice(0, BIG_MAX).map((i) => {
           const due = todoDue(i);
-          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label, tone: due?.late ? 'late' as const : undefined };
+          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label, tone: due?.late ? 'late' as const : undefined, depth: i.depth };
         }),
         more: items.length > max,
       };

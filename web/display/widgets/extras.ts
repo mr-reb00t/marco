@@ -6,7 +6,7 @@ import { esc, setHTML } from '../dom';
 import { ICON } from '../icons';
 import { now } from '../time';
 import { todoFailed, todoTapsOn, todoView } from '../todoTaps';
-import { todoShown, todoTitle } from '../../../server/core/todoCore.js';
+import { todoNested, todoShown, todoTitle } from '../../../server/core/todoCore.js';
 
 export function renderMessage(root: HTMLElement, cfg: DisplayConfig = ctx.cfg): void {
   const m = cfg.message;
@@ -49,10 +49,18 @@ export function todoDue(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): { labe
 /**
  * The items `cfg.todo` shows: of its lists and by its filter (a to-do card's settings, or the screen's; core
  * todoCore.js), with the taps not confirmed yet laid over them, open ones first. Items without text are left out.
+ * Subtasks (#60) follow their parent with their `depth`, open ones first among them too; one whose parent is not
+ * shown (the filter left it out) is a top level item.
  */
 export function todoItemsOf(cfg: DisplayConfig = ctx.cfg, today = dateKeyInTz(now(), ctx.tz)): TodoItem[] {
   const items = todoShown(todoView(cfg.todo?.items || []), cfg.todo, today).filter((i) => i.text?.trim());
-  return [...items.filter((i) => !i.done), ...items.filter((i) => i.done)];
+  return todoNested([...items.filter((i) => !i.done), ...items.filter((i) => i.done)]);
+}
+
+/** A subtask's indent (#60): its class and its depth for the CSS (`--td-d`), or nothing for a top level item. */
+export function todoSub(i: TodoItem): { cls: string; style: string } {
+  const d = Math.min(4, Math.max(0, Math.floor(Number(i.depth) || 0)));
+  return d ? { cls: ' todo-sub', style: ` style="--td-d:${d}"` } : { cls: '', style: '' };
 }
 
 /** The heading of `cfg.todo`: its icon (`icon` when it has none) and its title (`fallback`: the usual words). */
@@ -80,9 +88,10 @@ export function renderTodo(root: HTMLElement, cfg: DisplayConfig = ctx.cfg, opts
       .map((i) => {
         const tap = taps && i.tick;
         const failed = tap && todoFailed(i.id);
-        const cls = [i.done ? 'done' : '', tap ? 'tap' : '', failed ? 'tap-fail' : ''].filter(Boolean).join(' ');
+        const sub = todoSub(i);
+        const cls = [i.done ? 'done' : '', tap ? 'tap' : '', failed ? 'tap-fail' : '', sub.cls.trim()].filter(Boolean).join(' ');
         const attrs = tap ? ` data-task="${esc(i.id)}" data-done="${i.done ? 1 : 0}" role="button"` : '';
-        return `<li class="${cls}"${attrs}>${i.done ? ICON.check : ICON.circle}<span>${esc(i.text)}</span>${todoMetaHtml(i, today)}${
+        return `<li class="${cls}"${sub.style}${attrs}>${i.done ? ICON.check : ICON.circle}<span>${esc(i.text)}</span>${todoMetaHtml(i, today)}${
           failed ? `<em class="td-err">${esc(ctx.t('haErrFailed'))}</em>` : ''
         }</li>`;
       })
