@@ -68,6 +68,8 @@ interface Drag {
   follow: boolean;
   /** this stroke only woke a dimmed screen: it changes nothing */
   dead: boolean;
+  /** it went down while the slides still settled: as a tap it only stopped them */
+  stops: boolean;
 }
 
 class Rotator implements CanvasAdapter {
@@ -101,6 +103,7 @@ class Rotator implements CanvasAdapter {
     root.addEventListener('pointerdown', this.onDown);
     root.addEventListener('pointermove', this.onMove);
     root.addEventListener('pointerup', this.onUp);
+    root.addEventListener('pointerup', this.onUpFirst, true);
     root.addEventListener('pointercancel', this.onCancel);
     // a stroke the Rotativa took is no click on what it started on
     root.addEventListener('click', this.onClick, true);
@@ -296,9 +299,10 @@ class Rotator implements CanvasAdapter {
     // a small Rotativa inside this one that swipes takes its own strokes; a slider, a field or a dot is not a swipe
     if (!t || t.closest('.cv-rot.is-swipe') !== this.root || t.closest(NO_SWIPE)) return;
     // a swipe that comes while the last one settles: that one ends where it was going
+    const stops = !!this.settling;
     this.finishSettle();
     const follow = !this.env.calm() && !reduced();
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), on: false, follow, dead: false };
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), on: false, follow, dead: false, stops };
   };
 
   private onMove = (e: PointerEvent): void => {
@@ -368,6 +372,19 @@ class Rotator implements CanvasAdapter {
     this.settling = setTimeout(() => this.finishSettle(), SETTLE_MS);
   };
 
+  /**
+   * A tap that went down while the slides settled only stopped them: it is no tap on what was under it (picked when
+   * it went down, so maybe a row of the card that was going out, on a slow device all the more). Before the cards
+   * under it hear the lift (capture), and its click is eaten.
+   */
+  private onUpFirst = (e: PointerEvent): void => {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id || d.on || !d.stops) return;
+    this.drag = null;
+    e.stopPropagation();
+    this.tookAt = Date.now();
+  };
+
   private onCancel = (e: PointerEvent): void => {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
@@ -399,6 +416,7 @@ class Rotator implements CanvasAdapter {
     this.root.removeEventListener('pointerdown', this.onDown);
     this.root.removeEventListener('pointermove', this.onMove);
     this.root.removeEventListener('pointerup', this.onUp);
+    this.root.removeEventListener('pointerup', this.onUpFirst, true);
     this.root.removeEventListener('pointercancel', this.onCancel);
     this.root.removeEventListener('click', this.onClick, true);
     this.dots?.remove();
