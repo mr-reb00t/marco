@@ -86,6 +86,17 @@ function addDemoTodoLists(cfg: DisplayConfig): void {
     { id: 'ms_demo_6', list: home, text: L('Fix the bathroom shelf', 'Arreglar la balda del baño', 'Arranjar a prateleira da casa de banho'), done: false, important: true },
   ];
   cfg.todo.listNames = { [shop]: L('Shopping', 'Compra', 'Compras'), [home]: L('Chores', 'Casa', 'Casa') };
+  // &todosubs=1 (#60): a task with subtasks, two levels deep, as the server sends a Todoist project (each parent
+  // followed by its subtasks, with its opaque id in `parent`); &todosubs=done: the parent ticked, its subtasks open
+  const subs = new URLSearchParams(location.search).get('todosubs');
+  if (subs === '1' || subs === 'done') {
+    cfg.todo.items.push(
+      { id: 'td_demo_sell', list: shop, text: L('Sell:', 'Vender:', 'Vender:'), done: subs === 'done' },
+      { id: 'td_demo_bike', list: shop, text: L('Bike', 'Bici', 'Bicicleta'), done: false, parent: 'td_demo_sell' },
+      { id: 'td_demo_bell', list: shop, text: L('Bell', 'Timbre', 'Campainha'), done: false, parent: 'td_demo_bike' },
+      { id: 'td_demo_seat', list: shop, text: L('Booster Seat', 'Alzador', 'Assento elevatório'), done: false, important: true, parent: 'td_demo_sell' },
+    );
+  }
 }
 
 /** The demo screen; `show`: that showcase screen (a step of the showcase carousel) instead of &preset= and &shot=. */
@@ -249,6 +260,11 @@ export function mockConfig(show?: string): DisplayConfig {
     if (rottr) for (const it of cfg.canvas.items) if (it.kind === 'rotator') it.props = { ...it.props, transition: rottr };
     // &touch=0 (or a private screen): no taps on the navigation cards, no swipe (as the server would send it)
     if (q.get('touch') === '0' || PRIVATE) cfg.canvas = { ...cfg.canvas, touch: false, taps: false, swipe: false };
+    // &todomax=N: every to-do card shows at most N rows (the large view of a to-do card, display-todo-cards.test.js)
+    const tmax = Number(q.get('todomax'));
+    if (tmax >= 1 && tmax <= 12) for (const it of cfg.canvas.items) if (it.kind === 'todo') it.props = { ...it.props, maxRows: tmax };
+    // &todoshowdone=0: no to-do card shows the done tasks
+    if (q.get('todoshowdone') === '0') for (const it of cfg.canvas.items) if (it.kind === 'todo') it.props = { ...it.props, showDone: false };
     if (q.get('todo') !== '0') cfg.todo.enabled = true;
     if (shot === 'todos') addDemoTodoLists(cfg);
     if (q.get('msg') !== '0') cfg.message.enabled = true;

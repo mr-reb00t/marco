@@ -4,6 +4,10 @@
 // Scope: https://www.googleapis.com/auth/tasks, asked for only when an account is linked from the To-do page (the
 // calendars keep calendar.readonly alone). It reads the account's task lists and marks a task done from a touch
 // screen; an account that granted tasks.readonly only (a server setup outside Marco) shows its lists without ticking.
+//
+// Subtasks (#60): a task's `parent` and `position` put it under its parent, in the order of the Tasks app (core
+// todoist.js subtasksInPlace, core/todoCore.js todoTree).
+import { subtasksInPlace } from './todoist.js';
 
 export const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
 export const GOOGLE_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
@@ -42,9 +46,10 @@ export function taskListItem(l) {
 }
 
 /**
- * A Google task as a cached task ({ taskId, text, due? }), or null (completed, deleted, hidden, no title). Google
- * keeps only the day of a due date, sent as midnight UTC, so the day is the date part. The Google id stays on the
- * server: a display gets an opaque id instead (core/microsoftGraph.js displayTodoItem).
+ * A Google task as a cached task ({ taskId, text, due?, parentTaskId?, order? }), or null (completed, deleted, hidden,
+ * no title). Google keeps only the day of a due date, sent as midnight UTC, so the day is the date part. The Google
+ * ids stay on the server: a display gets opaque ones instead (core/microsoftGraph.js displayTodoItem). `order` is the
+ * task's `position` among its siblings (a string Google sorts by).
  */
 export function googleTaskItem(t) {
   if (!t || typeof t.id !== 'string' || !t.id || t.id.length > 512) return null;
@@ -54,16 +59,33 @@ export function googleTaskItem(t) {
   const item = { taskId: t.id, text };
   const due = typeof t.due === 'string' && /^\d{4}-\d{2}-\d{2}/.test(t.due) ? t.due.slice(0, 10) : null;
   if (due) item.due = due;
+  if (typeof t.parent === 'string' && t.parent && t.parent !== t.id && t.parent.length <= 512) item.parentTaskId = t.parent;
+  if (typeof t.position === 'string' && t.position.length <= 64) item.order = t.position;
   return item;
 }
 
-/** Google tasks as cached tasks: open ones only, those with a due date first (soonest first), at most TASKS_PER_LIST. */
-export function googleTaskItems(tasks) {
+/**
+ * Google tasks as cached tasks: open ones only, those with a due date first (soonest first, a task with its subtasks
+ * by the soonest of them), each one followed by its subtasks in the app's order (#60), at most TASKS_PER_LIST.
+ *
+ * Google does not complete the subtasks of a task completed (the API leaves them needsAction), but the Tasks app
+ * shows them done with it. The list is read without completed and hidden tasks, so a subtask whose parent is not
+ * among the open tasks belongs to a completed (or cleared) one: it is left out, as done, with its own subtasks.
+ * `complete`: every page was read (else a missing parent may just be on a page not read, and its subtasks stay).
+ */
+export function googleTaskItems(tasks, { complete = true } = {}) {
   const items = (Array.isArray(tasks) ? tasks : []).map(googleTaskItem).filter(Boolean);
   const seen = new Set();
-  const unique = items.filter((it) => !seen.has(it.taskId) && seen.add(it.taskId));
-  const dated = unique.filter((it) => it.due).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
-  return [...dated, ...unique.filter((it) => !it.due)].slice(0, TASKS_PER_LIST);
+  let unique = items.filter((it) => !seen.has(it.taskId) && seen.add(it.taskId));
+  if (complete) {
+    for (let gone = true; gone;) {
+      const ids = new Set(unique.map((it) => it.taskId));
+      const kept = unique.filter((it) => !it.parentTaskId || ids.has(it.parentTaskId));
+      gone = kept.length < unique.length;
+      unique = kept;
+    }
+  }
+  return subtasksInPlace(unique, (it) => it.due || '').slice(0, TASKS_PER_LIST);
 }
 
 /** The Google Tasks lists of a config that are on (todo.lists). */

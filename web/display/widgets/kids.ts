@@ -9,7 +9,7 @@ import type { ChoreSlot, DisplayConfig, FamilyChoreView, FamilyDisplayState, Fam
 import { addDays, formatDateLine, formatTime, relativeDayLabel, weekdayName } from '../../shared/i18n';
 import { qrSvg } from '../../shared/qr';
 import { chipColors } from '../color';
-import { todoHeadOf, todoItemsOf, todoMetaHtml } from './extras';
+import { todoHeadOf, todoItemsOf, todoMetaHtml, todoSub } from './extras';
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
 import { isTap } from '../taps';
@@ -991,7 +991,7 @@ export class Kids {
     }
     const sorted = todoItemsOf(ctx.cfg);
     if (ctx.cfg.todo.enabled && sorted.length) {
-      const rows = sorted.map((i) => `<div class="kf-task${i.done ? ' is-done' : ''}"><span class="k-check">${i.done ? CHECK : ''}</span><span>${esc(i.text)}</span>${todoMetaHtml(i)}</div>`);
+      const rows = sorted.map((i) => `<div class="kf-task${i.done ? ' is-done' : ''}${todoSub(i).cls}"${todoSub(i).style}><span class="k-check">${i.done ? CHECK : ''}</span><span>${esc(i.text)}</span>${todoMetaHtml(i)}</div>`);
       const head = todoHeadOf(ctx.cfg, t('kidsTasks'));
       side.push(card('kf-tasks', esc(head.icon), head.title, `<div class="kf-list">${rows.join('')}</div><div class="kf-more"></div>`));
     }

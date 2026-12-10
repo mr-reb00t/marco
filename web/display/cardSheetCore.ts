@@ -24,6 +24,8 @@ export interface BigRow {
   tone?: 'up' | 'down' | 'late';
   /** a tap on the row opens this (an event, a countdown) */
   open?: () => void;
+  /** a subtask (#60): indented this many steps (1 to 4) under the row before it */
+  depth?: number;
 }
 
 export interface BigView {
@@ -57,12 +59,14 @@ function rowHtml(r: BigRow, i: number): string {
     return `<div class="cs-bhead"><span>${escH(r.text)}</span>${r.meta ? `<small>${escH(r.meta)}</small>` : ''}</div>`;
   }
   const c = rgb(r.color);
-  const cls = `cs-row cs-brow${r.done ? ' is-done' : ''}${r.past ? ' is-past' : ''}${r.open ? '' : ' is-still'}${c ? '' : ' no-bar'}`;
+  const d = Math.min(4, Math.max(0, Math.floor(Number(r.depth) || 0)));
+  const cls = `cs-row cs-brow${r.done ? ' is-done' : ''}${r.past ? ' is-past' : ''}${r.open ? '' : ' is-still'}${c ? '' : ' no-bar'}${d ? ' todo-sub' : ''}`;
   const inner = `${c ? '<i></i>' : ''}${r.em ? `<span class="em">${escH(r.em)}</span>` : ''}`
     + `<span class="cs-rt">${escH(r.text)}${r.sub ? `<small>${escH(r.sub)}</small>` : ''}</span>`
     + `${r.meta ? `<span class="cs-rm${r.tone ? ` is-${r.tone}` : ''}">${escH(r.meta)}</span>` : ''}`
     + `${r.done ? `<span class="cs-bcheck">${CHECK}</span>` : ''}`;
-  const style = c ? ` style="--c:${c}"` : '';
+  const vars = [c ? `--c:${c}` : '', d ? `--td-d:${d}` : ''].filter(Boolean).join(';');
+  const style = vars ? ` style="${vars}"` : '';
   return r.open ? `<button type="button" class="${cls}" data-big="${i}"${style}>${inner}</button>` : `<div class="${cls}"${style}>${inner}</div>`;
 }
 

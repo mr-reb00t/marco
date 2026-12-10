@@ -114,3 +114,96 @@ export function todoListNames(cfg, views) {
   }
   return out;
 }
+
+/** How deep a subtask is drawn (#60): one deeper still follows its parent, at this depth. */
+export const TODO_DEPTH_MAX = 4;
+
+const cmpOrder = (a, b) => (a === b ? 0 : a === undefined || a === null ? 1 : b === undefined || b === null ? -1 : a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Items in the order of their tree (#60, subtasks): each one followed by its subtasks, and theirs, as
+ * `[{ item, depth }]` (depth 0 for a top level item, at most TODO_DEPTH_MAX). `parentOf(item)` is the id (`idOf`) of
+ * its parent. An item whose parent is not among `items` (closed, left out by a filter, past a limit) is a top level
+ * one, where it stands. Top level items keep the order of `items`; subtasks follow theirs, or `orderOf` (numbers or
+ * strings, stable) when given. A loop of parents puts its items at the top level. Run it after any filter, so a
+ * filter never leaves a subtask indented under nothing.
+ */
+export function todoTree(items, { idOf = (i) => i?.id, parentOf = (i) => i?.parent, orderOf = null } = {}) {
+  const list = (Array.isArray(items) ? items : []).filter((i) => i && typeof i === 'object');
+  const byId = new Map();
+  for (const it of list) {
+    const id = idOf(it);
+    if (id !== undefined && id !== null && id !== '' && !byId.has(id)) byId.set(id, it);
+  }
+  const kids = new Map();
+  const roots = [];
+  for (const it of list) {
+    const p = parentOf(it);
+    const parent = p !== undefined && p !== null && p !== '' ? byId.get(p) : undefined;
+    if (parent && parent !== it) {
+      if (!kids.has(parent)) kids.set(parent, []);
+      kids.get(parent).push(it);
+    } else roots.push(it);
+  }
+  if (orderOf) for (const k of kids.values()) k.sort((a, b) => cmpOrder(orderOf(a), orderOf(b)));
+  const out = [];
+  const seen = new Set();
+  // a list, not recursion: a long chain of subtasks cannot run out of stack
+  const walk = (top) => {
+    const stack = [[top, 0]];
+    while (stack.length) {
+      const [it, depth] = stack.pop();
+      if (seen.has(it)) continue;
+      seen.add(it);
+      out.push({ item: it, depth: Math.min(depth, TODO_DEPTH_MAX) });
+      const k = kids.get(it) ?? [];
+      for (let i = k.length - 1; i >= 0; i--) stack.push([k[i], depth + 1]);
+    }
+  };
+  for (const r of roots) walk(r);
+  for (const it of list) if (!seen.has(it)) walk(it);
+  return out;
+}
+
+/**
+ * Display to-do items with their subtasks under them (todoTree on `id` and `parent`): a subtask gets `depth` (1 to
+ * TODO_DEPTH_MAX), a top level item none.
+ */
+export function todoNested(items) {
+  return todoTree(items).map(({ item, depth }) => {
+    if (depth) return { ...item, depth };
+    if (item.depth === undefined) return item;
+    const rest = { ...item };
+    delete rest.depth;
+    return rest;
+  });
+}
+
+/** The ids of every subtask under the item `id` (`parent` links), however deep: closing a Todoist task closes them too. */
+export function todoDescendants(items, id) {
+  const list = Array.isArray(items) ? items.filter(Boolean) : [];
+  const out = new Set();
+  const todo = [id];
+  while (todo.length) {
+    const p = todo.pop();
+    for (const it of list) {
+      if (it.parent === p && typeof it.id === 'string' && it.id !== id && !out.has(it.id)) {
+        out.add(it.id);
+        todo.push(it.id);
+      }
+    }
+  }
+  return [...out];
+}
+
+/** The ids of the parents of the item `id`, up to the top: reopening a Todoist task reopens them too. */
+export function todoAncestors(items, id) {
+  const byId = new Map((Array.isArray(items) ? items : []).filter(Boolean).map((i) => [i.id, i]));
+  const out = [];
+  let p = byId.get(id)?.parent;
+  while (typeof p === 'string' && byId.has(p) && p !== id && !out.includes(p)) {
+    out.push(p);
+    p = byId.get(p).parent;
+  }
+  return out;
+}

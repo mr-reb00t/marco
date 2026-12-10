@@ -130,7 +130,7 @@ function todo(): CanvasAdapter {
       const cfg = env.cfg();
       const p = env.item().props as Props;
       if (!cfg.todo?.enabled) return null;
-      const items = todoItemsOf(cfg).filter((i) => p.showDone !== false || !i.done);
+      const items = todoItemsOf(cfg, undefined, { showDone: p.showDone !== false });
       if (!items.length) return null;
       const head = todoHeadOf(cfg);
       const max = Math.min(12, Math.max(1, Number(p.maxRows) || 6));
@@ -139,7 +139,7 @@ function todo(): CanvasAdapter {
         title: head.title,
         rows: items.slice(0, BIG_MAX).map((i) => {
           const due = todoDue(i);
-          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label, tone: due?.late ? 'late' as const : undefined };
+          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label, tone: due?.late ? 'late' as const : undefined, depth: i.depth };
         }),
         more: items.length > max,
       };

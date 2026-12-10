@@ -222,7 +222,8 @@ export async function listGoogleTasks(email, listId) {
   } catch (err) {
     throw tasksFailure(err);
   }
-  return googleTaskItems(tasks);
+  // a page left unread (pageToken): a subtask whose parent is not here may have it there
+  return googleTaskItems(tasks, { complete: !pageToken });
 }
 
 /** Marks one task done (completed) or not done (needsAction). Throws 'tasks_scope' without write access. */

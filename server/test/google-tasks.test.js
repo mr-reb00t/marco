@@ -326,3 +326,44 @@ test('a read-only Google list is shown without ticking', async () => {
     assert.ok(read.every((i) => !i.tick));
   }, { mut: (c) => { c.todo.lists = [{ id: 'tl_read', type: 'google', googleAccount: READ, googleListId: 'g-list-shop', name: 'Read only', enabled: true }]; } });
 });
+
+test('subtasks (#60): a Google subtask comes under its parent, with the parent opaque id; ticking a parent is its own', async () => {
+  await withServer(async ({ call, fake }) => {
+    fake.tasks['g-list-shop'].push(
+      { id: 'g-task-trip', title: 'Trip', status: 'needsAction', position: '00000000000000000005' },
+      { id: 'g-task-tix', title: 'Tickets', status: 'needsAction', parent: 'g-task-trip', position: '00000000000000000002' },
+      { id: 'g-task-pass', title: 'Passports', status: 'needsAction', parent: 'g-task-trip', position: '00000000000000000001' },
+    );
+    await refreshTodo();
+    const r = await call('GET', '/api/display/config?screen=living-room');
+    const items = r.json.todo.items.filter((i) => i.list === 'tl_shop');
+    assert.deepEqual(items.map((i) => i.text), ['Bread', 'Milk', 'Trip', 'Passports', 'Tickets']);
+    const trip = items.find((i) => i.text === 'Trip');
+    assert.equal(items.find((i) => i.text === 'Passports').parent, trip.id);
+    assert.equal(items.find((i) => i.text === 'Tickets').parent, trip.id);
+    assert.equal(trip.parent, undefined);
+    assert.ok(!r.text.includes('g-task-trip') && !r.text.includes('position'));
+    // Google leaves the subtasks open, but the Tasks app counts them done with their parent: struck through here,
+    // only the parent sent to Google
+    setConfig((c) => { c.screens[0].family = { ...c.screens[0].family, touch: true }; });
+    const patches = fake.patches.length;
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: trip.id, done: true } })).status, 200);
+    assert.deepEqual(fake.patches.slice(patches).map((p) => p.task), ['g-task-trip']);
+    const cfgItems = async () => (await call('GET', '/api/display/config?screen=living-room')).json.todo.items;
+    let now = await cfgItems();
+    assert.deepEqual(['Trip', 'Passports', 'Tickets'].map((t) => now.find((i) => i.text === t).done), [true, true, true]);
+    // unticked again: they come back with it
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: trip.id, done: false } })).status, 200);
+    now = await cfgItems();
+    assert.deepEqual(['Trip', 'Passports', 'Tickets'].map((t) => now.find((i) => i.text === t).done), [false, false, false]);
+    assert.deepEqual(fake.patches.slice(patches).map((p) => p.task), ['g-task-trip', 'g-task-trip']);
+
+    // the next read: Google sends the subtasks open without their completed parent (showCompleted=false), so they are
+    // left out, as the Tasks app shows them done
+    fake.tasks['g-list-shop'] = fake.tasks['g-list-shop'].filter((t) => t.id !== 'g-task-trip');
+    _resetTodo();
+    await refreshTodo();
+    now = await cfgItems();
+    assert.deepEqual(now.filter((i) => i.list === 'tl_shop').map((i) => i.text), ['Bread', 'Milk']);
+  });
+});

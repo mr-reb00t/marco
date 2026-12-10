@@ -838,6 +838,14 @@ export interface TodoItem {
   tick?: boolean;
   /** Display config only: the list it comes from, 'local' (typed in Marco) or a todo.lists id (tl_...) */
   list?: string;
+  /**
+   * Display config only (#60): a subtask of a Todoist or Google Tasks task, the opaque id of its parent (another item of
+   * the same list). Sent only when the parent is in the list too; the items come with each parent followed by its
+   * subtasks.
+   */
+  parent?: string;
+  /** Display only, never in a config: how deep the display draws it under its parents (core todoCore.js todoNested, 1 to 4) */
+  depth?: number;
 }
 
 /** Which tasks a to-do surface shows (server/core/todoCore.js): all, the starred ones, the ones due today or before. */

@@ -409,3 +409,39 @@ test('a new token reads the failed lists again at once; a project the token may 
     assert.equal(tap.json.code, 'todoist_unavailable');
   });
 });
+
+test('subtasks (#60): under their parent with its opaque id; closing the parent strikes them, reopening one its parents', async () => {
+  await withServer(async ({ call, fake }) => {
+    fake.tasks.pShop.push(
+      { id: 'tSell', content: 'Sell:', project_id: 'pShop', child_order: 3 },
+      { id: 'tSeat', content: 'Booster Seat', project_id: 'pShop', parent_id: 'tSell', child_order: 2 },
+      { id: 'tBike', content: 'Bike', project_id: 'pShop', parent_id: 'tSell', child_order: 1 },
+      { id: 'tBell', content: 'Bell', project_id: 'pShop', parent_id: 'tBike', child_order: 1 },
+      { id: 'tLone', content: 'Lone', project_id: 'pShop', parent_id: 'tClosed', child_order: 1 },
+    );
+    await refreshTodo();
+    setConfig((c) => { c.screens[0].family = { ...c.screens[0].family, touch: true }; });
+    const cfgOf = async () => (await call('GET', '/api/display/config?screen=living-room'));
+    const first = await cfgOf();
+    for (const secret of ['tSell', 'tSeat', 'tClosed', 'child_order', 'parentTaskId']) assert.ok(!first.text.includes(secret), secret);
+    const items = first.json.todo.items.filter((i) => i.list === 'tl_shop');
+    assert.deepEqual(items.map((i) => i.text), ['Bread', 'Milk', 'Sell:', 'Bike', 'Bell', 'Booster Seat', 'Lone']);
+    const by = (t) => items.find((i) => i.text === t);
+    assert.equal(by('Bike').parent, by('Sell:').id);
+    assert.equal(by('Booster Seat').parent, by('Sell:').id);
+    assert.equal(by('Bell').parent, by('Bike').id);
+    assert.equal(by('Sell:').parent, undefined);
+    assert.equal(by('Lone').parent, undefined, 'its parent is not in the list');
+
+    // ticking the parent: Todoist closes the subtasks with it, and so does the cache until the next read
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: by('Sell:').id, done: true } })).status, 200);
+    let now = (await cfgOf()).json.todo.items;
+    assert.deepEqual(now.filter((i) => ['Sell:', 'Bike', 'Bell', 'Booster Seat'].includes(i.text)).map((i) => i.done), [true, true, true, true]);
+    assert.equal(now.find((i) => i.text === 'Milk').done, false);
+    // reopening a subtask reopens its parents at Todoist: here too
+    assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: by('Bell').id, done: false } })).status, 200);
+    assert.equal(fake.calls.at(-1).u.pathname, '/api/v1/tasks/tBell/reopen');
+    now = (await cfgOf()).json.todo.items;
+    assert.deepEqual(['Sell:', 'Bike', 'Bell', 'Booster Seat'].map((t) => now.find((i) => i.text === t).done), [false, false, false, true]);
+  });
+});

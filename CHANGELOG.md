@@ -3,13 +3,17 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.62.1] - 2026-12-10
 
 ### Fixed
 - Doorbell *Test* button (#57): the screens did play the camera live, but the admin's preview next to the button
   rang too and showed still pictures with no word, so the test looked broken. The preview never plays a ring live:
   it now says the screens play this camera live and it shows still pictures, and so does the doorbell card when its
   camera is MJPEG or go2rtc.
+- Todoist subtasks now show under their parent task on the to-do lists, indented one step per level (#60). Google
+  Tasks subtasks are nested the same way. A subtask whose parent is not shown (for example with the *Important* filter)
+  shows as a normal task. Ticking a task on a touch screen also strikes through its subtasks, as Todoist and the Google
+  Tasks app do, and the subtasks of a completed Google task no longer show as open.
 
 ## [0.62.0] - 2026-12-09
 
