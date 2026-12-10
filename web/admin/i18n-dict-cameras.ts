@@ -288,6 +288,16 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
     'Um diese Kamera bei einer Türklingel per Webhook zu nutzen, ergänze im Body:',
     'Per fer servir aquesta càmera en un timbre per webhook, afegeix al cos:',
   ],
+  [
+    'Las pantallas muestran esta cámara en directo. La vista previa de esta página muestra solo fotos.',
+    'The screens play this camera live. The preview on this page shows still pictures only.',
+    'Os ecrãs mostram esta câmara em direto. A pré-visualização desta página mostra só fotos.',
+    "De schermen tonen deze camera live. De voorvertoning op deze pagina toont alleen foto's.",
+    'Skærmene viser dette kamera live. Forhåndsvisningen på denne side viser kun stillbilleder.',
+    'Ekrany pokazują tę kamerę na żywo. Podgląd na tej stronie pokazuje tylko zdjęcia.',
+    'Die Bildschirme zeigen diese Kamera live. Die Vorschau auf dieser Seite zeigt nur Standbilder.',
+    "Les pantalles mostren aquesta càmera en directe. La vista prèvia d'aquesta pàgina només mostra fotos.",
+  ],
 ];
 
 export const ROWS_CAMERAS: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

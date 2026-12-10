@@ -129,6 +129,8 @@ const es: Dict = {
   doorbell: 'Puerta',
   doorbellRinging: 'Llaman a la puerta',
   doorbellNoPicture: 'Cámara no disponible',
+  // the admin's preview (#57): it never plays a ringing camera live, the screens do
+  doorbellPreviewLive: 'Las pantallas muestran la cámara en directo. Esta vista previa, solo fotos.',
   until: 'hasta las {t}',
   nightOn: 'Modo noche',
   // kids layouts (web/display/widgets/kids.ts)
@@ -521,6 +523,7 @@ const en: Dict = {
   doorbell: 'Door',
   doorbellRinging: 'Someone is at the door',
   doorbellNoPicture: 'Camera unavailable',
+  doorbellPreviewLive: 'The screens play this camera live. This preview shows still pictures.',
   until: 'until {t}',
   nightOn: 'Night mode',
   // kids layouts (web/display/widgets/kids.ts)
@@ -913,6 +916,7 @@ const pt: Dict = {
   doorbell: 'Porta',
   doorbellRinging: 'Está alguém à porta',
   doorbellNoPicture: 'Câmara indisponível',
+  doorbellPreviewLive: 'Os ecrãs mostram a câmara em direto. Esta pré-visualização, só fotos.',
   until: 'até às {t}',
   nightOn: 'Modo noite',
   // kids layouts (web/display/widgets/kids.ts)
@@ -1305,6 +1309,7 @@ const nl: Dict = {
   doorbell: 'Deur',
   doorbellRinging: 'Er staat iemand voor de deur',
   doorbellNoPicture: 'Camera niet beschikbaar',
+  doorbellPreviewLive: "De schermen tonen deze camera live. Deze voorvertoning toont alleen foto's.",
   until: 'tot {t}',
   nightOn: 'Nachtmodus',
   // kids layouts (web/display/widgets/kids.ts)
@@ -1697,6 +1702,7 @@ const da: Dict = {
   doorbell: 'Dør',
   doorbellRinging: 'Der er nogen ved døren',
   doorbellNoPicture: 'Intet kamerabillede',
+  doorbellPreviewLive: 'Skærmene viser kameraet live. Denne forhåndsvisning viser kun stillbilleder.',
   until: 'til kl. {t}',
   nightOn: 'Nattilstand',
   // kids layouts (web/display/widgets/kids.ts)
@@ -2088,6 +2094,7 @@ const pl: Dict = {
   doorbell: 'Drzwi',
   doorbellRinging: 'Ktoś jest przy drzwiach',
   doorbellNoPicture: 'Kamera niedostępna',
+  doorbellPreviewLive: 'Ekrany pokazują kamerę na żywo. Ten podgląd pokazuje tylko zdjęcia.',
   until: 'do {t}',
   nightOn: 'Tryb nocny',
   // kids layouts (web/display/widgets/kids.ts)
@@ -2486,6 +2493,7 @@ const de: Dict = {
   doorbell: 'Tür',
   doorbellRinging: 'Jemand ist an der Tür',
   doorbellNoPicture: 'Kein Kamerabild',
+  doorbellPreviewLive: 'Die Bildschirme zeigen die Kamera live. Diese Vorschau zeigt nur Standbilder.',
   until: 'bis {t}',
   nightOn: 'Nachtmodus',
   // kids layouts (web/display/widgets/kids.ts)
@@ -2876,6 +2884,7 @@ const ca: Dict = {
   doorbell: 'Porta',
   doorbellRinging: 'Truquen a la porta',
   doorbellNoPicture: 'Càmera no disponible',
+  doorbellPreviewLive: 'Les pantalles mostren la càmera en directe. Aquesta vista prèvia, només fotos.',
   until: 'fins a les {t}',
   nightOn: 'Mode nit',
   kidsMorning: 'Matí',

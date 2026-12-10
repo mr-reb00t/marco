@@ -32,6 +32,12 @@ export type FrameSource = (n: number, signal: AbortSignal) => Promise<Blob | nul
  */
 export interface DoorbellLive {
   on(): boolean;
+  /**
+   * The admin's preview: it never plays a ring live (it would take one of the live pictures the screen's own
+   * credential may hold open), so a ring that plays live on the screens says so there instead of showing still
+   * pictures with no word (#57: the Test button rings in the preview right next to it).
+   */
+  preview(): boolean;
   /** GET /api/display/doorbell/live: Marco's multipart stream of an MJPEG camera */
   mjpeg(signal: AbortSignal): Promise<Response>;
   /** GET /api/display/doorbell/go2rtc: { url, src } where a go2rtc camera plays */
@@ -89,6 +95,7 @@ export class DoorbellOverlay {
     root.innerHTML = `<div class="db-stage"><img class="db-back" alt=""><img class="db-frame" alt=""><img class="db-frame" alt=""></div>
       <div class="db-empty"><div class="db-bell">🔔</div><div class="db-msg"></div></div>
       <div class="db-top"><span class="db-pill"><span class="db-ic">🔔</span><b class="db-label"></b><span class="db-time"></span><span class="db-live"></span></span></div>
+      <div class="db-note" hidden></div>
       <div class="db-bar"><i></i></div>`;
     this.imgs = [...root.querySelectorAll<HTMLImageElement>('.db-frame')] as [HTMLImageElement, HTMLImageElement];
     this.back = root.querySelector('.db-back') as HTMLImageElement;
@@ -123,6 +130,7 @@ export class DoorbellOverlay {
     this.arm();
     this.progress();
     if (same) {
+      this.paint();
       // A server that serves uploaded snapshots can get the first picture after the ring started: the same ring
       // comes again with frames on, and the overlay starts asking for it.
       if (r.frames && this.stopped) {
@@ -232,6 +240,10 @@ export class DoorbellOverlay {
 
   /** Picture or the bell card (no camera, or no picture yet after an error). */
   private paint(): void {
+    const note = this.root.querySelector('.db-note') as HTMLElement;
+    const previewLive = !!(this.ring?.frames && this.ring.live && this.live?.preview());
+    note.hidden = !previewLive;
+    note.textContent = previewLive ? ctx.t('doorbellPreviewLive') : '';
     const has = this.lastFrameAt > 0;
     this.root.classList.toggle('has-frame', has);
     const msg = this.root.querySelector('.db-msg')!;

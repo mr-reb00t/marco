@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Doorbell *Test* button (#57): the screens did play the camera live, but the admin's preview next to the button
+  rang too and showed still pictures with no word, so the test looked broken. The preview never plays a ring live:
+  it now says the screens play this camera live and it shows still pictures, and so does the doorbell card when its
+  camera is MJPEG or go2rtc.
+
 ## [0.62.0] - 2026-12-09
 
 ### Added

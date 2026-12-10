@@ -325,6 +325,8 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
   const ha = cfg.homeassistant;
   const db = ha.doorbell ?? { camera: '', seconds: 60, screenIds: [], sound: true };
   const [busy, setBusy] = useState<'' | 'ring' | 'sample' | 'dismiss'>('');
+  // one of Marco's cameras that moves: the screens play it live, the admin's preview never does (#57)
+  const liveCam = !snapshot && (full.cameras ?? []).some((c) => c.id === db.camera && (c.type === 'mjpeg' || c.type === 'go2rtc'));
   const upd = (fn: (d: typeof db) => void) => set((d) => {
     d.homeassistant.doorbell ??= { camera: '', seconds: 60, screenIds: [], sound: true };
     fn(d.homeassistant.doorbell);
@@ -395,6 +397,7 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
           {t('Quitar de las pantallas')}
         </Button>
       </div>
+      {liveCam && <p class="muted small db-live-note">{t('Las pantallas muestran esta cámara en directo. La vista previa de esta página muestra solo fotos.')}</p>}
       <Callout>
         {snapshot
           ? t('Desde Home Assistant: POST /api/hooks/doorbell con un token de API y la foto de la cámara (JPEG, PNG o WebP, 2 MB como mucho). Marco guarda solo la última foto mientras suena el timbre, 10 minutos como mucho, y luego la borra. Solo la ven las pantallas que están sonando.')
