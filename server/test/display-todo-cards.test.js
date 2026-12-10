@@ -131,7 +131,10 @@ describe('to-do cards with their own settings, in a browser', { skip: !chrome &&
 
   test('subtasks (#60): the side panel short of room (.fit-2, done rows hidden) does not indent under a hidden row', async () => {
     const { value, errors } = await open('todo=1&todolists=1&todosubs=done&lang=en&todoids=tl_demo_shop', `(async () => {
-      document.getElementById('app').classList.add('fit-2');
+      // (exactly this step: with some fonts the demo's side panel is already a step further, which hides the list)
+      const app = document.getElementById('app');
+      app.classList.remove('fit-3');
+      app.classList.add('fit-1', 'fit-2');
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       return [...document.querySelectorAll('#todo li')].filter((li) => li.offsetParent).map((li) => ({ text: li.querySelector('span').textContent.trim(), x: Math.round(li.querySelector('svg').getBoundingClientRect().left), guide: getComputedStyle(li, '::before').display !== 'none' && getComputedStyle(li, '::before').content !== 'none' }));
     })()`);
