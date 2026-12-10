@@ -151,6 +151,7 @@ const doorbellFrames: FrameSource = async (n, signal) => {
 /** The live picture of a Marco camera that moves (#57), for the screen that rings; never in the preview or the demo. */
 const doorbellLive: DoorbellLive = {
   on: () => !state.demo && !isPreview && params.get('lite') !== '1',
+  preview: () => isPreview,
   mjpeg: (signal) => fetch(withScreen('/api/display/doorbell/live', doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
   go2rtc: (signal) => fetch(withScreen('/api/display/doorbell/go2rtc', doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
 };

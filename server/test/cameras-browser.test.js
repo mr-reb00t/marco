@@ -116,6 +116,8 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     c.security.displayAccess = 'private';
     // the browser reaches the server through Vite's proxy, which looks like a relayed request
     c.homeassistant.cameraLanOnly = false;
+    // the doorbell rings with the MJPEG camera (the admin's Test button, Cámaras page without Home Assistant)
+    c.homeassistant.doorbell = { camera: 'cam_mjpeg', seconds: 60, screenIds: [], sound: false };
     c.cameras = [
       { id: 'cam_front', name: 'Puerta', type: 'snapshot', url: camUrl, refreshSec: 5 },
       { id: 'cam_garden', name: 'Jardín', type: 'go2rtc', url: 'http://127.0.0.1:1984', stream: 'garden', refreshSec: 10 },
@@ -392,6 +394,54 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await until(p, `!document.querySelector('#doorbell').classList.contains('show')`);
     } finally {
       await p.close();
+      _resetDoorbell();
+    }
+  });
+
+  // #57: the Test button seemed not to play live. It does on the screens; what showed still pictures was the admin's
+  // own preview next to the button, which never plays a ring live. The preview and the doorbell card now say so.
+  test("the doorbell's Test button: the screen plays live, the admin's preview says it shows still pictures", async () => {
+    const key = listDisplayLinks()[0].key;
+    _resetDoorbell();
+    // the admin in its own browser, so the screen's tab stays on screen (a hidden page plays nothing)
+    const admin = await launchChrome(chrome);
+    const p = await browser.page(`${web.url}/d/${key}?lang=es`, { width: 1280, height: 720 });
+    let a = null;
+    try {
+      await until(p, `!!document.querySelector('.cv-item[data-kind="ha.camera"]')`);
+      // wide enough for the preview at the side of every admin page
+      a = await admin.page(`${web.url}/admin/`, { width: 1600, height: 1000 });
+      await a.eval(`(async () => {
+        localStorage.setItem('calendar-admin.lang', 'es');
+        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        location.hash = '#/cameras';
+        location.reload();
+      })()`).catch(() => {});
+      const probar = `[...document.querySelectorAll('#ha-doorbell button')].find((b) => /^\\s*Probar\\s*$/.test(b.textContent))`;
+      await until(a, `!!${probar} && !!document.querySelector('.preview-col iframe')?.contentDocument?.querySelector('#doorbell')`, 60000);
+      // the card says where the camera plays live before anyone presses Test
+      assert.match(await until(a, `document.querySelector('#ha-doorbell .db-live-note')?.textContent`, 10000), /en directo/);
+      await a.eval(`${probar}.click()`);
+      // the screen: rings and plays the camera live
+      await until(p, `document.querySelector('#doorbell').classList.contains('show')`);
+      const end = Date.now() + 10000;
+      while (cameraLiveStats().clients < 1 && Date.now() < end) await wait(100);
+      assert.equal(cameraLiveStats().clients, 1, 'the screen plays the ring of the Test button live');
+      assert.equal(await p.eval(`document.querySelector('#doorbell .db-note').hidden`), true, 'no preview note on a screen');
+      // the preview next to the button: the same ring, still pictures, and a line that says why
+      const pv = `document.querySelector('.preview-col iframe').contentDocument`;
+      await until(a, `${pv}.querySelector('#doorbell').classList.contains('show')`);
+      const note = await until(a, `(() => { const n = ${pv}.querySelector('#doorbell .db-note'); return n && !n.hidden && n.textContent; })()`);
+      // (in the screen's language: the preview takes the server's, not ?lang)
+      assert.match(note, /en directo|play this camera live/);
+      assert.equal(cameraLiveStats().clients, 1, 'the preview opens no live picture');
+      await shot(a, 'admin-doorbell-test-preview');
+      runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+      await until(p, `!document.querySelector('#doorbell').classList.contains('show')`);
+    } finally {
+      await a?.close();
+      await p.close();
+      await admin.close();
       _resetDoorbell();
     }
   });
