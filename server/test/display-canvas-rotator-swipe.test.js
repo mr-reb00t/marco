@@ -113,13 +113,16 @@ const HELPERS = `(() => {
     if (Math.hypot(dx, dy) < 5) at.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x + dx, clientY: y + dy }));
     return { mid: mid[0] ?? null, target: at.className };
   };
-  /** A pointer down (and up, unless \`up\` is false) on the middle of the i-th Rotativa, not moving. */
-  window.__press = (i, { type = 'touch', up = true, move = 0 } = {}) => {
+  /**
+   * A pointer down (and up, unless \`up\` is false) on the middle of the i-th Rotativa (or on \`target\` in it, as the
+   * screen would find it while the slides move), not moving.
+   */
+  window.__press = (i, { type = 'touch', up = true, move = 0, target = '' } = {}) => {
     const r = rots()[i];
     const b = r.getBoundingClientRect();
     const x = b.left + b.width / 2;
     const y = b.top + b.height / 2;
-    const at = document.elementFromPoint(x, y);
+    const at = target ? r.querySelector(target) : document.elementFromPoint(x, y);
     const id = ++pid;
     const ev = (kind, cx) => new PointerEvent(kind, { bubbles: true, cancelable: true, pointerId: id, pointerType: type, isPrimary: true, button: kind === 'pointermove' ? -1 : 0, buttons: kind === 'pointerup' ? 0 : 1, clientX: cx, clientY: y });
     at.dispatchEvent(ev('pointerdown', x));
@@ -205,15 +208,19 @@ describe('a Rotativa swiped on a touch screen (#59), in a browser', { skip: !chr
       await p.eval(wait(450));
       assert.equal((await p.eval('__rot(0)')).on, s.order[1]);
       // a tap while a swipe settles: the swipe ends where it went and nothing stays in the drag state (the timer's
-      // changes keep their fade)
+      // changes keep their fade). The tap only stops the slides: what was under the finger when it went down (a row
+      // of the card going out, a birthday that opens a sheet; on a slow device the slides have hardly moved yet) does
+      // not get it. (In one go in the page, so the tap comes 80 ms after the lift whatever the machine, inside the
+      // 260 ms settle.)
       const before = (await p.eval('__rot(0)')).on;
-      await p.eval('__swipe(0, -220)');
-      await p.eval(wait(80));
-      await p.eval('__press(0)');
+      const outRow = JSON.stringify(`.cv-rot-slide[data-card="${before}"] [data-tcd], .cv-rot-slide[data-card="${before}"] [data-eid]`);
+      assert.ok(await p.eval(`!!document.querySelector(${outRow})`), 'a row on the card going out');
+      await p.eval(`__swipe(0, -220).then(() => ${wait(80)}).then(() => __press(0, { target: ${outRow} }))`);
       await p.eval(wait(100));
       s = await p.eval('__rot(0)');
       assert.notEqual(s.on, before);
       assert.deepEqual([s.drag, s.styled, s.ghosts], [false, 0, 0]);
+      assert.equal(await p.eval('!!document.querySelector("#cal-sheet.show, #cal-sheet.open")'), false, 'the tap opened nothing');
       // a mouse pressed and let go outside before it decided: the next stroke still swipes
       await p.eval("__press(0, { type: 'mouse', up: false, move: 4 })");
       await p.eval('__swipe(0, -220)');

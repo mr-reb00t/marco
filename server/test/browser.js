@@ -146,6 +146,9 @@ export async function launchChrome(bin = findChrome()) {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    // a slow device (or a busy CI runner): MARCO_TEST_CPU_THROTTLE=6 runs every page 6 times slower
+    const throttle = Number(process.env.MARCO_TEST_CPU_THROTTLE);
+    if (throttle > 1) await send('Emulation.setCPUThrottlingRate', { rate: throttle });
     const loaded = once('Page.loadEventFired');
     await send('Page.navigate', { url });
     await loaded;

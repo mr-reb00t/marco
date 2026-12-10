@@ -113,6 +113,12 @@ describe('every kind follows its text size on screen', { skip: !chrome && 'no Ch
     return max ? { px: max, cramped: card.classList.contains('is-cramped') } : null;
   })()`;
 
+  // two animation frames ran while the page was in front (false when it was hidden, and so ran none, for a second)
+  const FRAMES = `Promise.race([
+    new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(document.visibilityState === 'visible')))),
+    new Promise((r) => setTimeout(() => r(false), 1000)),
+  ])`;
+
   // A background tab is hidden and runs no animation frames, so a card fitted in a frame (canvas.ts relayoutSoon, the
   // demo announcement that arrives late) would never grow there: each page is brought to the front while it settles
   // and is measured, one page at a time (the pages still load side by side).
@@ -132,15 +138,21 @@ describe('every kind follows its text size on screen', { skip: !chrome && 'no Ch
       await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1200)))');
       return await inFront(p, async () => {
         // measured once the card has settled: on a slow machine its data (the demo's announcement) can arrive after the
-        // first second, and the card is fitted to its box again then; two equal readings half a second apart
-        let last = await p.eval(MEASURE(kind));
+        // first second, and the card is fitted to its box again then (in a frame); two equal readings half a second
+        // apart, each one after two frames that ran in front. A tab another worker opens meanwhile comes to the front
+        // and hides this one: no frame runs, the card is not fitted to what came, and a reading then is no reading.
+        const read = async () => {
+          await p.send('Page.bringToFront');
+          return (await p.eval(FRAMES)) ? p.eval(MEASURE(kind)) : undefined;
+        };
+        let last = await read();
         for (let i = 0; i < 30; i++) {
           await new Promise((r) => setTimeout(r, 500));
-          const now = await p.eval(MEASURE(kind));
+          const now = await read();
           if (now && last && now.px === last.px && now.cramped === last.cramped) return now;
           last = now;
         }
-        return last;
+        return last ?? null;
       });
     } finally {
       await p.close();
