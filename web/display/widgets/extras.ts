@@ -50,17 +50,26 @@ export function todoDue(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): { labe
  * The items `cfg.todo` shows: of its lists and by its filter (a to-do card's settings, or the screen's; core
  * todoCore.js), with the taps not confirmed yet laid over them, open ones first. Items without text are left out.
  * Subtasks (#60) follow their parent with their `depth`, open ones first among them too; one whose parent is not
- * shown (the filter left it out) is a top level item.
+ * shown (the filter left it out, or `showDone: false` a done one) is a top level item.
  */
-export function todoItemsOf(cfg: DisplayConfig = ctx.cfg, today = dateKeyInTz(now(), ctx.tz)): TodoItem[] {
-  const items = todoShown(todoView(cfg.todo?.items || []), cfg.todo, today).filter((i) => i.text?.trim());
+export function todoItemsOf(cfg: DisplayConfig = ctx.cfg, today = dateKeyInTz(now(), ctx.tz), opts: { showDone?: boolean } = {}): TodoItem[] {
+  // every filter first (the done ones too), so no subtask stays indented under a row that is not drawn
+  const items = todoShown(todoView(cfg.todo?.items || []), cfg.todo, today).filter((i) => i.text?.trim() && (opts.showDone !== false || !i.done));
   return todoNested([...items.filter((i) => !i.done), ...items.filter((i) => i.done)]);
 }
 
-/** A subtask's indent (#60): its class and its depth for the CSS (`--td-d`), or nothing for a top level item. */
-export function todoSub(i: TodoItem): { cls: string; style: string } {
-  const d = Math.min(4, Math.max(0, Math.floor(Number(i.depth) || 0)));
-  return d ? { cls: ' todo-sub', style: ` style="--td-d:${d}"` } : { cls: '', style: '' };
+const depthOf = (v: unknown): number => Math.min(4, Math.max(0, Math.floor(Number(v) || 0)));
+
+/**
+ * A subtask's indent (#60): its class and its depth for the CSS (`--td-d`), or nothing for a top level item.
+ * `open`: its depth among the open items only (the side panel hides the done ones when short of room, styles.css
+ * .fit-2): `--td-o`, and `todo-o0` when it is a top level item there.
+ */
+export function todoSub(i: TodoItem, open?: number): { cls: string; style: string } {
+  const d = depthOf(i.depth);
+  if (!d) return { cls: '', style: '' };
+  const o = open === undefined ? d : depthOf(open);
+  return o === d ? { cls: ' todo-sub', style: ` style="--td-d:${d}"` } : { cls: ` todo-sub${o ? '' : ' todo-o0'}`, style: ` style="--td-d:${d};--td-o:${o}"` };
 }
 
 /** The heading of `cfg.todo`: its icon (`icon` when it has none) and its title (`fallback`: the usual words). */
@@ -75,11 +84,13 @@ export function todoHeadOf(cfg: DisplayConfig = ctx.cfg, fallback = ctx.t('todo'
 export function renderTodo(root: HTMLElement, cfg: DisplayConfig = ctx.cfg, opts: { max?: number; showDone?: boolean } = {}): void {
   const td = cfg.todo;
   const today = dateKeyInTz(now(), ctx.tz);
-  const items = todoItemsOf(cfg, today).filter((i) => opts.showDone !== false || !i.done);
+  const items = todoItemsOf(cfg, today, { showDone: opts.showDone });
   const on = td.enabled && items.length > 0;
   root.style.display = on ? '' : 'none';
   if (!on) return;
   const sorted = items.slice(0, opts.max ?? 6);
+  // the depth of each open subtask when the done rows are hidden (.fit-2)
+  const openDepth = new Map(todoNested(items.filter((i) => !i.done)).map((i) => [i.id, i.depth || 0]));
   const taps = todoTapsOn(cfg);
   const head = todoHeadOf(cfg);
   setHTML(
@@ -88,7 +99,7 @@ export function renderTodo(root: HTMLElement, cfg: DisplayConfig = ctx.cfg, opts
       .map((i) => {
         const tap = taps && i.tick;
         const failed = tap && todoFailed(i.id);
-        const sub = todoSub(i);
+        const sub = todoSub(i, i.done ? undefined : openDepth.get(i.id));
         const cls = [i.done ? 'done' : '', tap ? 'tap' : '', failed ? 'tap-fail' : '', sub.cls.trim()].filter(Boolean).join(' ');
         const attrs = tap ? ` data-task="${esc(i.id)}" data-done="${i.done ? 1 : 0}" role="button"` : '';
         return `<li class="${cls}"${sub.style}${attrs}>${i.done ? ICON.check : ICON.circle}<span>${esc(i.text)}</span>${todoMetaHtml(i, today)}${

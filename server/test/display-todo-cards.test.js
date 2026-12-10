@@ -116,4 +116,52 @@ describe('to-do cards with their own settings, in a browser', { skip: !chrome &&
     assert.equal(starred.some((r) => r.sub), false);
     assert.equal(new Set(starred.map((r) => r.x)).size, 1);
   });
+
+  const SHOP_ROWS = `[...document.querySelector('.cv-item[data-kind="todo"] .cv-body').querySelectorAll('li:not([hidden])')].map((li) => ({ text: li.querySelector('span').textContent.trim(), x: Math.round(li.querySelector('svg').getBoundingClientRect().left) }))`;
+
+  test('subtasks (#60): a card without the done tasks draws the open subtasks of a done task at its level', async () => {
+    const { value: rows, errors } = await open('preset=canvas&shot=todos&lang=en&todosubs=done&todoshowdone=0', SHOP_ROWS);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(rows.map((r) => r.text), ['Milk', 'Bread', 'Coffee beans', 'Bike', 'Bell', 'Booster Seat']);
+    const x = Object.fromEntries(rows.map((r) => [r.text, r.x]));
+    assert.equal(x.Bike, x.Milk, 'its parent is not drawn: not indented');
+    assert.equal(x['Booster Seat'], x.Milk);
+    assert.ok(x.Bell > x.Bike + 15, 'still under Bike');
+  });
+
+  test('subtasks (#60): the side panel short of room (.fit-2, done rows hidden) does not indent under a hidden row', async () => {
+    const { value, errors } = await open('todo=1&todolists=1&todosubs=done&lang=en&todoids=tl_demo_shop', `(async () => {
+      document.getElementById('app').classList.add('fit-2');
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return [...document.querySelectorAll('#todo li')].filter((li) => li.offsetParent).map((li) => ({ text: li.querySelector('span').textContent.trim(), x: Math.round(li.querySelector('svg').getBoundingClientRect().left), guide: getComputedStyle(li, '::before').display !== 'none' && getComputedStyle(li, '::before').content !== 'none' }));
+    })()`);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(value.map((r) => r.text), ['Milk', 'Bread', 'Coffee beans', 'Bike', 'Bell']);
+    const x = Object.fromEntries(value.map((r) => [r.text, r.x]));
+    assert.equal(x.Bike, x.Milk);
+    assert.equal(value.find((r) => r.text === 'Bike').guide, false, 'no guide line on a row at the top level');
+    assert.ok(x.Bell > x.Bike + 15);
+  });
+
+  test('subtasks (#60): the large view of a to-do card indents them inside the sheet, nothing cut', async () => {
+    const { value, errors } = await open('preset=canvas&shot=todos&lang=en&todosubs=1&todomax=3&touch=1', `(async () => {
+      document.querySelector('.cv-item[data-kind="todo"] .cv-body').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 400));
+      const s = document.querySelector('#cal-sheet');
+      if (!s?.classList.contains('show')) return null;
+      const box = s.querySelector('.cs-list').getBoundingClientRect();
+      return [...s.querySelectorAll('.cs-brow')].map((r) => {
+        const b = r.getBoundingClientRect();
+        const t = r.querySelector('.cs-rt').getBoundingClientRect();
+        const m = r.querySelector('.cs-rm')?.getBoundingClientRect();
+        return { text: r.querySelector('.cs-rt').textContent.trim(), left: Math.round(b.left), inside: b.left >= box.left - 1 && b.right <= box.right + 1 && t.right <= box.right + 1 && (!m || m.right <= b.right + 1), sub: r.classList.contains('todo-sub') };
+      });
+    })()`);
+    assert.deepEqual(errors, []);
+    assert.ok(value, 'the large view opened');
+    assert.deepEqual(value.map((r) => r.text), ['Milk', 'Bread', 'Coffee beans', 'Sell:', 'Bike', 'Bell', 'Booster Seat']);
+    const left = Object.fromEntries(value.map((r) => [r.text, r.left]));
+    assert.ok(left.Bike > left['Sell:'] + 15 && left.Bell > left.Bike + 15, JSON.stringify(left));
+    assert.deepEqual(value.filter((r) => !r.inside).map((r) => r.text), [], 'every row inside the sheet');
+  });
 });

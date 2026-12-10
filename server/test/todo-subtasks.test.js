@@ -98,6 +98,36 @@ test('Google Tasks: parent and position put subtasks under their parent, in the 
     { id: 'g5', title: 'Done child', parent: 'g1', status: 'completed' },
   ]);
   assert.deepEqual(items.map((i) => i.taskId), ['g4', 'g1', 'g2', 'g3']);
+  // Google sends the subtasks of a completed (or cleared) parent as open (needsAction) without their parent; the
+  // Tasks app shows them done with it, so they are left out, with theirs
+  const open = [
+    { id: 'a', title: 'Open parent' },
+    { id: 'a1', title: 'Its subtask', parent: 'a' },
+    { id: 'b1', title: 'Of a completed parent', parent: 'b-done' },
+    { id: 'b1x', title: 'Under that one', parent: 'b1' },
+  ];
+  assert.deepEqual(googleTaskItems(open).map((i) => i.taskId), ['a', 'a1']);
+  // a read cut short (a page left unread): the parent may be there, so they stay, at the top level
+  assert.deepEqual(googleTaskItems(open, { complete: false }).map((i) => i.taskId), ['a', 'a1', 'b1', 'b1x']);
+});
+
+test('family by date (#60): an overdue subtask brings its undated parent up with it', () => {
+  const td = todoistTaskItems([
+    { id: 'u', content: 'Undated' },
+    { id: 'p', content: 'Parent, no date', child_order: 1 },
+    { id: 'p1', content: 'Late subtask', parent_id: 'p', child_order: 2, due: { date: '2026-12-01' } },
+    { id: 'p0', content: 'First subtask', parent_id: 'p', child_order: 1 },
+    { id: 'd', content: 'Dated', due: { date: '2026-12-05' } },
+    { id: 'e', content: 'Earlier', due: { date: '2026-11-30T09:00:00' } },
+  ], 'UTC');
+  assert.deepEqual(td.map((i) => i.taskId), ['e', 'p', 'p0', 'p1', 'd', 'u']);
+  const g = googleTaskItems([
+    { id: 'u', title: 'Undated' },
+    { id: 'p', title: 'Parent' },
+    { id: 'p1', title: 'Late subtask', parent: 'p', due: '2026-12-01T00:00:00.000Z' },
+    { id: 'd', title: 'Dated', due: '2026-12-05T00:00:00.000Z' },
+  ]);
+  assert.deepEqual(g.map((i) => i.taskId), ['p', 'p1', 'd', 'u']);
 });
 
 test('display item: the parent opaque id only, well formed', () => {

@@ -16,7 +16,9 @@
 // not done when closed: Todoist moves it to its next date, so its list is read again at once and it shows that date.
 // Subtasks (#60): a Todoist or Google task under another one carries its parent's opaque id (`parent`), and the
 // displays draw it indented under it. Closing a Todoist task closes its subtasks at Todoist, so they are struck
-// through with it here too (and reopening one reopens its parents) until the list is read again.
+// through with it here too (and reopening one reopens its parents) until the list is read again. Google leaves
+// them open, but its Tasks app counts them done with their parent: so does Marco (core googleTasks.js), without
+// telling Google.
 import crypto from 'node:crypto';
 import { getConfig, updateConfig } from './store.js';
 import * as microsoft from './microsoft.js';
@@ -211,11 +213,26 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
   if (moves) await readList(list, Date.now());
   else {
     it.done = done;
-    // Todoist closes a task's subtasks with it and reopens its parents with it (#60): the same here until the next read
+    delete it.doneWithParent;
+    const items = cache.get(keyOf(list))?.items ?? [];
     if (list.type === 'todoist') {
-      const items = cache.get(keyOf(list))?.items ?? [];
+      // Todoist closes a task's subtasks with it and reopens its parents with it (#60): the same here until the next read
       const ids = new Set(done ? todoDescendants(items, it.id) : todoAncestors(items, it.id));
       for (const x of items) if (ids.has(x.id)) x.done = done;
+    } else if (list.type === 'google') {
+      // Google leaves the subtasks open, but the Tasks app (and the next read, core googleTaskItems) counts them done
+      // with their parent: struck through here, nothing sent to Google for them. Unticked again, they come back.
+      const ids = new Set(todoDescendants(items, it.id));
+      for (const x of items) {
+        if (!ids.has(x.id)) continue;
+        if (done && !x.done) {
+          x.done = true;
+          x.doneWithParent = true;
+        } else if (!done && x.doneWithParent) {
+          x.done = false;
+          delete x.doneWithParent;
+        }
+      }
     }
   }
   // the same rule as routines ticked on a TV: the task's title and the list's name, never the account

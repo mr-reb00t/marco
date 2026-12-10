@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format is based on
 ### Fixed
 - Todoist subtasks now show under their parent task on the to-do lists, indented one step per level (#60). Google
   Tasks subtasks are nested the same way. A subtask whose parent is not shown (for example with the *Important* filter)
-  shows as a normal task. Ticking a Todoist task on a touch screen also strikes through its subtasks, as Todoist closes
-  them too.
+  shows as a normal task. Ticking a task on a touch screen also strikes through its subtasks, as Todoist and the Google
+  Tasks app do, and the subtasks of a completed Google task no longer show as open.
 
 ## [0.62.0] - 2026-12-09
 

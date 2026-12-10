@@ -127,20 +127,37 @@ export function todoistTaskItem(t, tz) {
 const dueKey = (it) => `${it.due}T${it.dueTime || '99:99'}`;
 
 /**
- * Todoist tasks as cached tasks: open ones, those with a due date first (soonest first), each one followed by its
- * subtasks in Todoist's order (#60), at most TASKS_PER_LIST (a parent always comes before its subtasks, so the limit
+ * Todoist tasks as cached tasks: open ones, those with a due date first (soonest first, a task with its subtasks by
+ * the soonest of them), each one followed by its subtasks in Todoist's order (#60), at most TASKS_PER_LIST (a parent always comes before its subtasks, so the limit
  * never keeps a subtask without its parent).
  */
 export function todoistTaskItems(tasks, tz) {
   const items = (Array.isArray(tasks) ? tasks : []).map((t) => todoistTaskItem(t, tz)).filter(Boolean);
   const seen = new Set();
   const unique = items.filter((it) => !seen.has(it.taskId) && seen.add(it.taskId));
-  const dated = unique.filter((it) => it.due).sort((a, b) => (dueKey(a) < dueKey(b) ? -1 : dueKey(a) > dueKey(b) ? 1 : 0));
-  return subtasksInPlace([...dated, ...unique.filter((it) => !it.due)]).slice(0, TASKS_PER_LIST);
+  return subtasksInPlace(unique, (it) => (it.due ? dueKey(it) : '')).slice(0, TASKS_PER_LIST);
 }
 
-/** Cached tasks (taskId, parentTaskId, order) with each one's subtasks right after it, in their order (core todoTree). */
-export const subtasksInPlace = (items) => todoTree(items, { idOf: (i) => i.taskId, parentOf: (i) => i.parentTaskId, orderOf: (i) => i.order }).map((x) => x.item);
+/**
+ * Cached tasks (taskId, parentTaskId, order) by family (#60): each top level task followed by its subtasks, in their
+ * order (core todoTree). Families with a due date come first, soonest first, by the earliest date in the family (an
+ * overdue subtask brings its parent up with it); the others keep their order. `keyOf`: a task's due key to sort by,
+ * '' without one.
+ */
+export function subtasksInPlace(items, keyOf = (i) => i.due || '') {
+  const fams = [];
+  for (const { item, depth } of todoTree(items, { idOf: (i) => i.taskId, parentOf: (i) => i.parentTaskId, orderOf: (i) => i.order })) {
+    const k = keyOf(item) || '';
+    const f = depth && fams.length ? fams[fams.length - 1] : null;
+    if (!f) fams.push({ items: [item], key: k });
+    else {
+      f.items.push(item);
+      if (k && (!f.key || k < f.key)) f.key = k;
+    }
+  }
+  const dated = fams.filter((f) => f.key).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return [...dated, ...fams.filter((f) => !f.key)].flatMap((f) => f.items);
+}
 
 /** The Todoist projects of a config that are on (todo.lists). */
 export const enabledTodoistLists = (cfg) => (Array.isArray(cfg?.todo?.lists) ? cfg.todo.lists : []).filter((l) => l && l.enabled !== false && l.type === 'todoist');

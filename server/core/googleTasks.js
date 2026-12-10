@@ -65,15 +65,27 @@ export function googleTaskItem(t) {
 }
 
 /**
- * Google tasks as cached tasks: open ones only, those with a due date first (soonest first), each one followed by its
- * subtasks in the app's order (#60), at most TASKS_PER_LIST.
+ * Google tasks as cached tasks: open ones only, those with a due date first (soonest first, a task with its subtasks
+ * by the soonest of them), each one followed by its subtasks in the app's order (#60), at most TASKS_PER_LIST.
+ *
+ * Google does not complete the subtasks of a task completed (the API leaves them needsAction), but the Tasks app
+ * shows them done with it. The list is read without completed and hidden tasks, so a subtask whose parent is not
+ * among the open tasks belongs to a completed (or cleared) one: it is left out, as done, with its own subtasks.
+ * `complete`: every page was read (else a missing parent may just be on a page not read, and its subtasks stay).
  */
-export function googleTaskItems(tasks) {
+export function googleTaskItems(tasks, { complete = true } = {}) {
   const items = (Array.isArray(tasks) ? tasks : []).map(googleTaskItem).filter(Boolean);
   const seen = new Set();
-  const unique = items.filter((it) => !seen.has(it.taskId) && seen.add(it.taskId));
-  const dated = unique.filter((it) => it.due).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
-  return subtasksInPlace([...dated, ...unique.filter((it) => !it.due)]).slice(0, TASKS_PER_LIST);
+  let unique = items.filter((it) => !seen.has(it.taskId) && seen.add(it.taskId));
+  if (complete) {
+    for (let gone = true; gone;) {
+      const ids = new Set(unique.map((it) => it.taskId));
+      const kept = unique.filter((it) => !it.parentTaskId || ids.has(it.parentTaskId));
+      gone = kept.length < unique.length;
+      unique = kept;
+    }
+  }
+  return subtasksInPlace(unique, (it) => it.due || '').slice(0, TASKS_PER_LIST);
 }
 
 /** The Google Tasks lists of a config that are on (todo.lists). */

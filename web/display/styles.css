@@ -2270,7 +2270,12 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .todo li.tap.is-pressed { transform: scale(0.98); opacity: 0.8; }
 .todo li.tap-fail .td-err { flex: none; font-size: 0.65em; font-style: normal; color: #ff8a7a; }
 /* a subtask (#60): under its parent, one step in per level (--td-d, 1 to 4), with a faint line where it hangs from */
-.todo li.todo-sub, .bd-task.todo-sub, .kf-task.todo-sub, .cs-brow.todo-sub { position: relative; margin-left: calc(var(--td-d, 1) * 1.2em); }
+.todo li.todo-sub, .bd-task.todo-sub, .kf-task.todo-sub { position: relative; margin-left: calc(var(--td-d, 1) * 1.2em); }
+/* the large card view: its rows are 100% wide, so the indent comes off the width */
+.cs-brow.todo-sub { margin-left: calc(var(--td-d, 1) * 1.2em); width: calc(100% - var(--td-d, 1) * 1.2em); }
+/* the side panel short of room hides the done rows (.fit-2): an open subtask of a done task takes its open depth */
+.fit-2 .todo li.todo-sub { margin-left: calc(var(--td-o, var(--td-d, 1)) * 1.2em); }
+.fit-2 .todo li.todo-o0::before { display: none; }
 .todo li.todo-sub::before, .bd-task.todo-sub::before, .kf-task.todo-sub::before {
   content: ''; position: absolute; left: -0.62em; top: 0.15em; bottom: 0.15em; width: 0.1em; border-radius: 0.1em; background: currentColor; opacity: 0.22;
 }
