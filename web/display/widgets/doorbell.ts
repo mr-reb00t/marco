@@ -63,11 +63,19 @@ const RETRY_MS = 2000;
 const CHIME_FRESH_MS = 15_000;
 /** The "live" dot goes grey when the last good frame is older than this. */
 const STALE_MS = 4000;
+/** An alert's priority (#62): the one it was sent with, else its kind's default (ring 10, motion 5). */
+export const alertPriority = (r: DoorbellRing): number => (Number.isInteger(r.priority) ? (r.priority as number) : r.kind === 'motion' ? 5 : 10);
+
 /** Icon of a motion alert: a dot with waves (fixed markup, nothing from the request). */
 const MOTION_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M8 8.5a5 5 0 0 0 0 7M16 8.5a5 5 0 0 1 0 7M5 5.5a9.2 9.2 0 0 0 0 13M19 5.5a9.2 9.2 0 0 1 0 13"/></svg>';
 
 export class DoorbellOverlay {
   private ring: DoorbellRing | null = null;
+  /**
+   * The latest alert of each screen (by screenId; a carousel's display gets those of all its member screens, #62):
+   * when the one on screen ends, the most important other one still running shows.
+   */
+  private known = new Map<string, DoorbellRing>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private frameTimer: ReturnType<typeof setTimeout> | null = null;
   private clockTimer: ReturnType<typeof setInterval> | null = null;
@@ -115,11 +123,23 @@ export class DoorbellOverlay {
     return this.ring !== null;
   }
 
-  /** Show a ring, or extend the one on screen (same id). Rings that are already over are ignored. */
+  /** The screen whose alert is on screen ('' when none, or a server that does not say). */
+  get screenId(): string {
+    return this.ring?.screenId ?? '';
+  }
+
+  /**
+   * Show a ring, or extend the one on screen (same id). Rings that are already over are ignored. Another alert with a
+   * lower priority than the one on screen (another member screen of a carousel, #62) waits: it shows if it still runs
+   * when the one on screen ends.
+   */
   show(r: DoorbellRing): void {
     if (!r || typeof r.id !== 'string') return;
     const expires = Date.parse(r.expiresAt);
     if (!Number.isFinite(expires) || expires - serverNow() <= 250) return;
+    this.known.set(r.screenId || r.id, { ...r });
+    for (const [k, v] of this.known) if (Date.parse(v.expiresAt) <= serverNow()) this.known.delete(k);
+    if (this.ring && this.ring.id !== r.id && alertPriority(r) < alertPriority(this.ring)) return;
     const same = this.ring?.id === r.id;
     if (this.ring && !same) this.reset();
     // the same ring with another camera (a second press that names another one): its own live picture
@@ -167,16 +187,28 @@ export class DoorbellOverlay {
     this.maybeLive();
   }
 
-  /** End the ring `id` (null = whatever is on screen). */
+  /** End the ring `id` (null = whatever is on screen); another member screen's alert that still runs shows then. */
   end(id: string | null): void {
+    for (const [k, v] of this.known) if (id === null || v.id === id) this.known.delete(k);
     if (!this.ring || (id !== null && id !== this.ring.id)) return;
     this.hide();
+    this.showBest();
   }
 
   /** The server says which ring this screen has now (hello, poll reset): anything else on screen is over. */
   sync(id: string | null | undefined): void {
     if (id === undefined) return;
+    for (const [k, v] of this.known) if (v.id !== id) this.known.delete(k);
     if (this.ring && this.ring.id !== id) this.hide();
+  }
+
+  /** The most important alert still running (the latest of those), if any, on screen. */
+  private showBest(): void {
+    const now = serverNow();
+    const best = [...this.known.values()]
+      .filter((v) => Date.parse(v.expiresAt) - now > 250)
+      .sort((a, b) => alertPriority(b) - alertPriority(a) || Date.parse(b.updatedAt || b.startedAt) - Date.parse(a.updatedAt || a.startedAt))[0];
+    if (best) this.show(best);
   }
 
   hide(): void {
@@ -214,7 +246,8 @@ export class DoorbellOverlay {
     const motion = r.kind === 'motion';
     const was = this.root.classList.contains('db-motion');
     this.root.classList.toggle('db-motion', motion);
-    const label = typeof r.label === 'string' ? r.label.trim().slice(0, 40) : '';
+    // (long labels end with an ellipsis, CSS)
+    const label = typeof r.label === 'string' ? r.label.trim() : '';
     const kindText = ctx.t(motion ? 'doorbellMotion' : 'doorbell');
     this.root.querySelector('.db-label')!.textContent = label ? `${kindText} · ${label}` : kindText;
     if (was === motion) return;
@@ -242,7 +275,12 @@ export class DoorbellOverlay {
   private arm(): void {
     if (this.timer) clearTimeout(this.timer);
     const remaining = Date.parse(this.ring!.expiresAt) - serverNow();
-    this.timer = setTimeout(() => this.hide(), Math.min(Math.max(0, remaining), 10 * 60_000));
+    this.timer = setTimeout(() => {
+      const id = this.ring?.id ?? null;
+      for (const [k, v] of this.known) if (v.id === id) this.known.delete(k);
+      this.hide();
+      this.showBest();
+    }, Math.min(Math.max(0, remaining), 10 * 60_000));
   }
 
   /** Bar from the remaining share of the whole ring down to 0. */

@@ -332,6 +332,26 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
     'Die Bildschirme zeigen schon einen wichtigeren Hinweis',
     'Les pantalles ja mostren un avís més important',
   ],
+  [
+    'Movimiento enviado. Pantallas conectadas: {n}',
+    'Motion sent. Connected screens: {n}',
+    'Movimento enviado. Ecrãs ligados: {n}',
+    'Beweging verstuurd. Verbonden schermen: {n}',
+    'Bevægelse sendt. Forbundne skærme: {n}',
+    'Ruch wysłany. Połączone ekrany: {n}',
+    'Bewegung gesendet. Verbundene Bildschirme: {n}',
+    'Moviment enviat. Pantalles connectades: {n}',
+  ],
+  [
+    'Movimiento enviado, pero no hay ninguna pantalla conectada',
+    'Motion sent, but no screen is connected',
+    'Movimento enviado, mas nenhum ecrã está ligado',
+    'Beweging verstuurd, maar er is geen scherm verbonden',
+    'Bevægelse sendt, men ingen skærm er forbundet',
+    'Ruch wysłany, ale żaden ekran nie jest połączony',
+    'Bewegung gesendet, aber kein Bildschirm ist verbunden',
+    'Moviment enviat, però no hi ha cap pantalla connectada',
+  ],
 ];
 
 export const ROWS_CAMERAS: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

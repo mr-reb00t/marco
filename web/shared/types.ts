@@ -3631,6 +3631,8 @@ export interface DoorbellRing {
   kind?: 'ring' | 'motion';
   /** plain text shown next to the kind (the request's label, or the Marco camera's name for motion), at most 40 characters */
   label?: string;
+  /** 0..100, only when not the default of its kind (ring 10, motion 5): a display on a carousel keeps the more important alert */
+  priority?: number;
 }
 
 /** POST /api/hooks/doorbell, POST /api/admin/doorbell. Omitted fields take homeassistant.doorbell. */

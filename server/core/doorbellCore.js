@@ -89,6 +89,8 @@ export function cleanLabel(v) {
  * MOTION_DEFAULT_SEC unless it sets `seconds` (the stored sound and time are the doorbell's). `priority` 0..100
  * (default KIND_PRIORITY): a screen showing an alert of a higher priority keeps it (ring()). `kindGiven`: the request
  * named its kind (a dismiss with a kind ends only that kind). `label`: up to 40 characters of plain text.
+ * `opts.motion === false` (a server whose doorbell route does not pass them on yet): `kind`, `priority` and `label`
+ * are refused with 'not available on this server'.
  */
 export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   if (body === undefined || body === null) body = {};
@@ -97,6 +99,13 @@ export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   const details = [];
   const action = body.action === undefined ? 'ring' : body.action;
   if (action !== 'ring' && action !== 'dismiss') details.push({ path: 'action', message: 'must be ring or dismiss' });
+  // a server that does not show motion alerts yet (opts.motion === false): the new fields are refused, never ignored
+  // (a dismiss of only motion alerts would otherwise end a doorbell ring)
+  if (opts.motion === false) {
+    for (const f of ['kind', 'priority', 'label']) {
+      if (body[f] !== undefined && body[f] !== null) details.push({ path: f, message: 'not available on this server' });
+    }
+  }
   const kindGiven = body.kind !== undefined && body.kind !== null;
   const kind = kindGiven ? body.kind : 'ring';
   if (!DOORBELL_KINDS.includes(kind)) details.push({ path: 'kind', message: 'must be ring or motion' });
@@ -232,10 +241,14 @@ export function dismiss(rings, screenIds, now = Date.now(), kind = undefined) {
 export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_REFRESH_MS, live, liveCam, camName } = {}) {
   // screenId: the screen that rings (a display on a carousel asks for that screen's frames)
   const out = { id: r.id, screenId: r.screenId, startedAt: r.startedAt, updatedAt: r.updatedAt, expiresAt: r.expiresAt, sound: r.sound, frames, refreshMs };
-  // kind (#62): 'ring' or 'motion'; label: the request's own, else for a motion alert the name of the Marco camera
-  // (`camName`, never an address or a Home Assistant entity id)
-  out.kind = ringKind(r);
-  const label = (typeof r.label === 'string' && r.label) || (out.kind === 'motion' && typeof camName === 'string' ? camName.trim().slice(0, LABEL_MAX) : '');
+  // #62, only when they say something (a doorbell ring of the default priority is sent as before): kind 'motion';
+  // priority when not its kind's default (a display on a carousel keeps the more important alert); label: the
+  // request's own, else for a motion alert the name of the Marco camera (`camName`, never an address or an entity id)
+  const kind = ringKind(r);
+  if (kind === 'motion') out.kind = kind;
+  const pri = ringPriority(r);
+  if (pri !== KIND_PRIORITY[kind]) out.priority = pri;
+  const label = (typeof r.label === 'string' && r.label) || (kind === 'motion' && typeof camName === 'string' ? [...camName.trim()].slice(0, LABEL_MAX).join('').trim() : '');
   if (label) out.label = label;
   // `live` ('mjpeg' | 'go2rtc'): the camera moves and this server can play it (never on Marco Cloud: no LAN cameras)
   // `liveCam`: which camera (a Marco camera id), so a display restarts its video when a ring names another one

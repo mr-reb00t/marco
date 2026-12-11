@@ -383,8 +383,11 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
         r = await api.doorbell({ action: 'ring', kind: 'motion', screens: db.screenIds, ...(db.camera ? { camera: db.camera } : {}) });
       } else r = await api.doorbell(!snapshot && db.camera ? { ...ring, camera: db.camera } : ring);
       if (action === 'dismiss') toast(t('Timbre quitado de las pantallas'));
-      else if (r.skipped?.length && !r.delivered) toast(t('Las pantallas ya muestran un aviso más importante'), 'info');
-      else toast(r.delivered ? withPollNote(t('Timbre enviado a {n} pantallas', { n: r.delivered })) : t('Timbre enviado, pero no hay ninguna pantalla conectada'), r.delivered ? 'ok' : 'info');
+      // every screen kept an alert of a higher priority (#62)
+      else if (!r.screens.length && r.skipped?.length) toast(t('Las pantallas ya muestran un aviso más importante'), 'info');
+      else if (action === 'motion') {
+        toast(r.delivered ? withPollNote(t('Movimiento enviado. Pantallas conectadas: {n}', { n: r.delivered })) : t('Movimiento enviado, pero no hay ninguna pantalla conectada'), r.delivered ? 'ok' : 'info');
+      } else toast(r.delivered ? withPollNote(t('Timbre enviado a {n} pantallas', { n: r.delivered })) : t('Timbre enviado, pero no hay ninguna pantalla conectada'), r.delivered ? 'ok' : 'info');
     } catch (e) {
       toast(fetchErrorText((e as ApiError).message) || t('No se pudo enviar'), 'error');
     } finally {

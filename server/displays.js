@@ -8,6 +8,7 @@ import { publish, recordIdentify, readSince, trackPoller, isPolling, nextDelay, 
 import { logActivityThrottled } from './activity.js';
 import { activeFor } from './announce.js';
 import { ringPayloadFor } from './doorbell.js';
+import { KIND_PRIORITY } from './core/doorbellCore.js';
 import { bareScreenRequest, deviceName, isLoopbackClient, requestScreen } from './displayAccess.js';
 import { carouselMembers, findTarget, isCarouselId, isTargetId, targetInfo, targetMembers } from './core/carousels.js';
 import { ipBucket } from './lib/net.js';
@@ -172,13 +173,22 @@ function activeOn(cfg, ids) {
   return out;
 }
 
-/** The doorbell ring on the first of `ids` that rings, or null. */
-function ringOn(ids) {
+/** A doorbell payload's priority (absent: its kind's default). */
+const alertPriority = (p) => (Number.isInteger(p.priority) ? p.priority : KIND_PRIORITY[p.kind === 'motion' ? 'motion' : 'ring']);
+
+/**
+ * The alert a display of `ids` shows (a carousel has several member screens): the most important one (#62), then
+ * the latest; null when none rings.
+ */
+export function ringOn(ids) {
+  let best = null;
   for (const id of ids) {
     const r = ringPayloadFor(id);
-    if (r) return r;
+    if (!r) continue;
+    const pri = alertPriority(r);
+    if (!best || pri > best.pri || (pri === best.pri && (r.updatedAt || '') > (best.r.updatedAt || ''))) best = { r, pri };
   }
-  return null;
+  return best ? best.r : null;
 }
 
 function blankEntry(clientId, now) {
