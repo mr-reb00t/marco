@@ -11,7 +11,7 @@ All notable changes to this project are documented here. The format is based on
   chime and for 20 seconds unless you say otherwise. Each alert has a priority (doorbell 10, motion 5, or your own
   `priority` from 0 to 100): a screen already showing a more important alert keeps it, and the answer lists that screen
   in `skipped`. A `dismiss` with a `kind` ends only that kind. The doorbell card has a *Test motion* button and a Home
-  Assistant example.
+  Assistant example. Self-hosted only for now: Marco Cloud answers these fields with a 400.
 
 ### Fixed
 - *Rotating card* on a touch screen (#59): a quick tap right after a swipe, while the cards were still sliding, could
