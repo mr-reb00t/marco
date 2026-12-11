@@ -1347,6 +1347,11 @@ export interface CanvasItemStyle {
   showTitle: boolean;
   /** text size, 0.7..1.5 */
   scale: number;
+  /**
+   * "Tamaño de letra fijo" (#63): the big value sized from the card's box alone, never from its text (what does not
+   * fit ends in "…"). Only for canvasCore FIXED_TEXT_KINDS (and a Rotativa holding one); absent = off.
+   */
+  fixedText?: boolean;
 }
 
 export interface CanvasItem {

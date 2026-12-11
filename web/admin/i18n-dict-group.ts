@@ -1,4 +1,4 @@
-// A "Grupo" on its own in the builder (#25), the "Icono" of a Home Assistant card (#26) and an Entidad's second sensor (#28), the Bolsa card's currency and labels, the calendar's grid lines (#29), past events (#32), manual calendar downloads (#37), the days a calendar grid shows (#39) and what night mode does (#38), the photo card behind the cards and in the sidebar (#36, #41). Admin text keyed by the
+// A "Grupo" on its own in the builder (#25), a card's "Tamaño de letra fijo" (#63), the "Icono" of a Home Assistant card (#26) and an Entidad's second sensor (#28), the Bolsa card's currency and labels, the calendar's grid lines (#29), past events (#32), manual calendar downloads (#37), the days a calendar grid shows (#39) and what night mode does (#38), the photo card behind the cards and in the sidebar (#36, #41). Admin text keyed by the
 // Spanish string t() takes. Each row is [es, en, pt, nl, da, pl, de, ca]. ROWS_GROUP feeds EN and PT (i18n-dict.ts); NL_GROUP, DA_GROUP and PL_GROUP are spread into
 // NL, DA and PL.
 const ROWS: [string, string, string, string, string, string, string, string][] = [
@@ -451,6 +451,18 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
     'Aby widzieć go tylko w nocy, zostaw inny układ i wybierz Widok przy łóżku w Ekran, Tryb nocny.',
     'Um sie nur nachts zu sehen, behalte ein anderes Layout und wähle Nachttisch-Ansicht unter Bildschirm, Nachtmodus.',
     'Per veure-la només de nit, deixa un altre disseny i tria Vista de tauleta de nit a Pantalla, Mode nit.',
+  ],
+  // "Tamaño de letra fijo" of a card whose value is sized to its text (#63)
+  ['Tamaño de letra fijo', 'Fixed text size', 'Tamanho de letra fixo', 'Vaste tekstgrootte', 'Fast tekststørrelse', 'Stały rozmiar tekstu', 'Feste Textgröße', 'Mida de lletra fixa'],
+  [
+    'La letra no cambia con el texto; lo que no cabe se corta con …',
+    'The text keeps its size whatever it says; what does not fit ends in …',
+    'A letra não muda com o texto; o que não cabe é cortado com …',
+    'De letters veranderen niet met de tekst; wat niet past, wordt afgekapt met …',
+    'Skriften ændrer sig ikke med teksten; det, der ikke er plads til, afkortes med …',
+    'Litery nie zmieniają się razem z tekstem; to, co się nie mieści, kończy się na …',
+    'Die Schrift ändert sich nicht mit dem Text; was nicht passt, endet mit …',
+    'La lletra no canvia amb el text; el que no hi cap es talla amb …',
   ],
 ];
 

@@ -8,7 +8,7 @@ import type { DisplayCanvasItem, HaState, HaStatistic, TileFeature } from '../..
 import { ctx } from '../../ctx';
 import { sizeCells } from '../../../../server/core/canvasCore.js';
 import { ago, aliasOf, ctlButton, ctlChips, ctlSlider, fmtNum, modeName, ownStateText, stateText, stepDecimals, svgEl, stateTone, tone } from '../ha/haui';
-import { bigType, fitWidth, typeCap } from './clock';
+import { bigType, fitWidth, fixedText, typeCap } from './clock';
 import { el, entityIcon, haAdapter, icon, live, miniLine, nameOf, tappable } from './ha';
 import { climateState, colorRow, ctChips, fitSwatches, kelvinRgb } from './haControls';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
@@ -357,6 +357,9 @@ export function fitTile(root: HTMLElement, box: AdapterBox, env: AdapterEnv): vo
     : bigType(root, box, nominal, scaleOf(env), tall ? 12 : box.size === 'xs' ? 11 : box.size === 'row' ? (narrow ? 11 : 22) : 24, typeCap(root));
   const over = () => root.scrollHeight > root.clientHeight + 1;
   if (!root.clientHeight) return;
+  // "Tamaño de letra fijo" (#63): the rows still give way to the box, but nothing measured on the name or the state
+  // changes the type (a state too long ends in …)
+  const fixed = fixedText(root, env);
   const wk0 = wk;
   const smaller = (floor: number) => {
     for (let i = 0; i < 4 && over() && wk > floor; i++) {
@@ -390,7 +393,7 @@ export function fitTile(root: HTMLElement, box: AdapterBox, env: AdapterEnv): vo
   smaller(0.5);
   // a state line with a second value (#28) is often longer than the name: on two lines at the slash when the card is
   // more than a line high, else smaller type until it reads whole (a line first goes under the name, stackLine)
-  const st2 = aliasOf((env.item().props as Props).entity2) ? root.querySelector<HTMLElement>('.cv-ha-tile .cv-ha-state') : null;
+  const st2 = !fixed && aliasOf((env.item().props as Props).entity2) ? root.querySelector<HTMLElement>('.cv-ha-tile .cv-ha-state') : null;
   st2?.classList.remove('is-wrap');
   const fitSecond = () => {
     const cut = () => !!st2 && st2.scrollWidth > st2.clientWidth + 1;
@@ -436,13 +439,15 @@ export function fitTile(root: HTMLElement, box: AdapterBox, env: AdapterEnv): vo
       smaller(0.5);
     }
   } else if (box.size === 'row') {
-    stackLine(root, () => smaller(0.5));
+    // (with a fixed size the name stays beside the state: over it, a longer state would take the type down)
+    if (fixed) root.classList.remove('is-stack');
+    else stackLine(root, () => smaller(0.5));
     fitSecond();
   }
   // a narrow box of its own (two cells of a wide sidebar): the type a little smaller until the name reads, since
   // the icon beside it grows with the type and leaves the name a letter or two
-  else if (narrowName(root, wk)) return;
-  growToFill(root, root.dataset.room !== undefined ? 2.2 : 1.4, scaleOf(env));
+  else if (!fixed && narrowName(root, wk)) return;
+  growToFill(root, root.dataset.room !== undefined ? 2.2 : 1.4, scaleOf(env), !fixed);
 }
 
 /**
@@ -502,7 +507,7 @@ function stackLine(root: HTMLElement, refit: () => void): void {
  * and no state line gets cut that was whole. Cards that already fill their box (Persiana Pequeño) do not change.
  * A smaller Tamaño del texto (`scale` under 1) lowers that limit as much, so the growth never undoes it.
  */
-export function growToFill(root: HTMLElement, max = 1.4, scale = 1): void {
+export function growToFill(root: HTMLElement, max = 1.4, scale = 1, keepWhole = true): void {
   root.style.removeProperty('--cv-grow');
   max *= Math.min(1, scale);
   const wk0 = 1;
@@ -530,7 +535,8 @@ export function growToFill(root: HTMLElement, max = 1.4, scale = 1): void {
     return r.getBoundingClientRect().width;
   };
   const cut = (n: HTMLElement) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1 || textW(n) > n.getBoundingClientRect().width + 0.5;
-  const whole = names.filter((n) => !cut(n));
+  // ("Tamaño de letra fijo", #63: not measured on the text, so a longer state never makes the card's type smaller)
+  const whole = keepWhole ? names.filter((n) => !cut(n)) : [];
   const set = (k: number) => root.style.setProperty('--cv-grow', k.toFixed(3));
   let wk = wk0;
   for (let i = 0; i < 8; i++) {
@@ -558,6 +564,8 @@ function fitNumberLine(root: HTMLElement, box: AdapterBox, env: AdapterEnv): voi
   // the number's line box is 5.6rem × --wk high
   let wk = Math.min(1.2, (h * 0.66) / (5.6 * box.rem)) * Math.min(1, scaleOf(env));
   root.style.setProperty('--wk', wk.toFixed(3));
+  // "Tamaño de letra fijo" (#63): the height's size, a number too wide ends in … (.is-fixtext)
+  if (fixedText(root, env)) return;
   const big = root.querySelector<HTMLElement>('.cv-ha-big');
   let bw = big?.getBoundingClientRect().width ?? 0;
   // an Indicador's second value (#28) is left out before the number gets much smaller for it
@@ -585,9 +593,11 @@ function fitGaugeNarrow(root: HTMLElement, box: AdapterBox, env: AdapterEnv): vo
   // the number's line box is 5.6rem × --wk high; the bar and the gap over it take about 1rem
   const wk0 = Math.max(0.25, Math.min(1.2, ((h - (root.querySelector('.cv-ha-gaugebar') ? box.rem : 0)) * 0.82) / (5.6 * box.rem)) * Math.min(1, scaleOf(env)));
   const big = root.querySelector<HTMLElement>('.cv-ha-big');
-  /** --wk for the number as high as the line, narrower than the card */
+  const fixed = fixedText(root, env);
+  /** --wk for the number as high as the line, narrower than the card ("Tamaño de letra fijo", #63: as high only) */
   const fitBig = (): number => {
     root.style.setProperty('--wk', wk0.toFixed(3));
+    if (fixed) return wk0;
     const bw = big?.getBoundingClientRect().width ?? 0;
     const wk = bw > w ? Math.max(0.25, (wk0 * w) / bw) : wk0;
     root.style.setProperty('--wk', wk.toFixed(3));
@@ -703,7 +713,7 @@ function statisticAdapter(): CanvasAdapter {
   }, (root, box, env) => {
     if (miniLine(root)) return fitNumberLine(root, box, env);
     const wk = bigType(root, box, 11.5, scaleOf(env), 14, typeCap(root));
-    fitWidth(root, root.querySelector('.cv-ha-big'), wk);
+    if (!fixedText(root, env)) fitWidth(root, root.querySelector('.cv-ha-big'), wk);
   });
   return {
     ...base,
@@ -736,7 +746,7 @@ export const HA_TILE_ADAPTERS: Record<string, (item: DisplayCanvasItem) => Canva
     if (miniLine(root) && (root.dataset.mw === '2' || root.dataset.mw === '3')) return fitGaugeNarrow(root, box, env);
     if (miniLine(root)) return fitNumberLine(root, box, env);
     const wk = bigType(root, box, box.size === 'xs' ? 11.5 : 13, scaleOf(env), 14, typeCap(root));
-    fitWidth(root, root.querySelector('.cv-ha-big'), wk);
+    if (!fixedText(root, env)) fitWidth(root, root.querySelector('.cv-ha-big'), wk);
   }),
   'ha.statistic': () => statisticAdapter(),
 };

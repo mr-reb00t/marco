@@ -1,6 +1,6 @@
 // Demo layouts of the Personalizado screen (?demo=1&preset=canvas). &shot=<fixture> picks one (the screenshots and
 // the welcome flow use them): starter (default), todos, kinds, sidebar, portrait, flex, dense, home, ha, controls, features, tiles, smallest, binary, words, lights, data, confirm, cameras, clocks, calendars, media, html, family, nowplaying,
-// household, look, values, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
+// household, look, values, fixed, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
 // commuteLines, commutePortrait, commuteSide, commuteStates, commuteSurfaces, empty. Each goes through the same validation and projection as a saved screen (server/core/canvasCore.js),
 // so the demo shows what a server sends. Positions are in cells of the grid (24×16, 16×24).
 import type { CanvasConfig, CanvasItem, DisplayCanvas, DisplayConfig, DisplayValue } from '../shared/types';
@@ -938,6 +938,20 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'clock.digital', pos: M(8, 10, 'm') },
     ],
   },
+  // "Tamaño de letra fijo" (#63): sensors and values (Pequeño) of one size with a short and a long value, the
+  // left half as they always were (the type follows the value), the right half with the option on (the type the box
+  // gives, a value too wide ends in …); numbers on top, words under them
+  fixed: {
+    canvas: { background: 'ambient' },
+    items: [
+      ...(['sensor.fx_short', 'sensor.fx_long', 'sensor.fx_word', 'sensor.fx_words'] as const).flatMap((entity, i) => [false, true].map((on) => ({
+        kind: 'ha.sensor' as const, pos: M((on ? 12 : 0) + (i % 2) * 6, i < 2 ? 0 : 8, 's'), props: { entity, decimals: 2, sparkline: false }, style: on ? { fixedText: true } : {},
+      }))),
+      ...(['pv.short', 'pv.long', 'pv.word', 'pv.words'] as const).flatMap((key, i) => [false, true].map((on) => ({
+        kind: 'value' as const, pos: M((on ? 12 : 0) + (i % 2) * 6, i < 2 ? 4 : 12, 's'), props: { key, label: 'Placas', unit: 'kW', decimals: 2, icon: '☀️' }, style: on ? { fixedText: true } : {},
+      }))),
+    ],
+  },
   empty: { canvas: {}, items: [] },
   ...SHOWCASE,
   // weather of several places (#11), made-up places: the screen's own, a card with a place of its own, the cities card
@@ -1002,6 +1016,11 @@ export function demoValues(cfg: DisplayConfig | null): Record<string, DisplayVal
     // two car batteries (the Value widget of ?vw=, #34): the second one not heard from for two hours
     'car.one': { v: 43, u: '%', at: now - 3 * 60_000 },
     'car.two': { v: 23, u: '%', at: now - 2 * 3600_000 },
+    // the fixed type of &shot=fixed (#63): a short and a long number, a short and a long word
+    'pv.short': { v: 1.2, u: 'kW', at: now - 60_000 },
+    'pv.long': { v: 12345.67, u: 'kW', at: now - 60_000 },
+    'pv.word': { v: 'Carga', at: now - 60_000 },
+    'pv.words': { v: 'No carga, batería llena', at: now - 60_000 },
   };
   const keys = new Set<string>();
   for (const w of cfg?.widgets ?? []) if (w.type === 'value') for (const x of w.value?.items ?? []) keys.add(x.key);

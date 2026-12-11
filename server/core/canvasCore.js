@@ -1827,9 +1827,22 @@ export function firstFree(occ, w, h) {
   return null;
 }
 
+/**
+ * "Tamaño de letra fijo" (#63, style.fixedText): kinds whose big value is sized to its text (the width it takes), so
+ * "Cargando" and "No carga" or "1,2 kW" and "12,45 kW" come out at different sizes. With the option on, the type
+ * comes from the card's box alone and what does not fit ends in "…" (web/display/widgets/canvas: ha.ts, haTile.ts,
+ * content.ts). A Rotativa takes it for the cards of these kinds inside it.
+ */
+export const FIXED_TEXT_KINDS = new Set(['ha.sensor', 'ha.tile', 'ha.gauge', 'ha.statistic', 'value']);
+/** True when "Tamaño de letra fijo" means something for a card of `kind` with `props` (a Rotativa: one of its cards). */
+export function fixedTextApplies(kind, props) {
+  if (FIXED_TEXT_KINDS.has(kind)) return true;
+  return kind === 'rotator' && rotatorNodes(props?.cards).some((m) => FIXED_TEXT_KINDS.has(m.kind));
+}
+
 // ---- validation --------------------------------------------------------------------------------------------------
 
-function sanitizeStyle(c, p, raw) {
+function sanitizeStyle(c, p, raw, kind, props) {
   const D = defaultItemStyle();
   const x = isObj(raw) ? raw : {};
   if (raw !== undefined && !isObj(raw)) c.err(p, 'expected object');
@@ -1846,6 +1859,8 @@ function sanitizeStyle(c, p, raw) {
     icon: P.str(c, `${p}.icon`, x.icon, '', 8),
     showTitle: P.bool(c, `${p}.showTitle`, x.showTitle, false),
     scale: Math.round(P.num(c, `${p}.scale`, x.scale, 1, 0.7, 1.5, false) * 20) / 20,
+    // kept only when on and only for the kinds it is for, so every other card saves as before
+    ...(P.bool(c, `${p}.fixedText`, x.fixedText, false) && fixedTextApplies(kind, props) ? { fixedText: true } : {}),
   };
 }
 
@@ -2207,7 +2222,7 @@ export function sanitizeCanvas(c, p, raw, refs = {}, opts = {}) {
         }
       }
     }
-    const item = { id, kind: x.kind, pos: null, style: sanitizeStyle(c, `${q}.style`, x.style), props };
+    const item = { id, kind: x.kind, pos: null, style: sanitizeStyle(c, `${q}.style`, x.style, x.kind, props), props };
     if (k.controls) item.interactive = haControls ? P.bool(c, `${q}.interactive`, x.interactive, true) : false;
     if (k.controls) {
       // an entity that looks like a door: two taps always, and it works only once the owner ticked that anyone in
