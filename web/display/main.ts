@@ -139,11 +139,14 @@ const identify = new IdentifyOverlay($('#identify'));
 const accessCode = new AccessCodeOverlay($('#access-code'));
 /** Doorbell frames: GET /api/display/doorbell/frame (a counter keeps every answer fresh), drawn ones in the demo.
  *  404 and lost access mean there is nothing more to show for this ring. */
-/** Screen that rings (a display on a carousel asks for that screen's frames, whichever screen is on display). */
-let doorbellScreen = '';
+/**
+ * Screen whose ring is on screen (a display on a carousel asks for that screen's frames, whichever screen is on
+ * display). It follows the overlay: a less important alert of another member screen does not take over (#62).
+ */
+const doorbellScreen = (): string => doorbell?.screenId ?? '';
 const doorbellFrames: FrameSource = async (n, signal) => {
   if (state.demo) return mockDoorbellFrame(n);
-  const r = await fetch(withScreen(`/api/display/doorbell/frame?n=${n}`, doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal });
+  const r = await fetch(withScreen(`/api/display/doorbell/frame?n=${n}`, doorbellScreen() || undefined), { headers: authHeaders(), cache: 'no-store', signal });
   if (r.status === 404 || r.status === 401 || r.status === 403) return null;
   if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) throw new Error(`frame: HTTP ${r.status}`);
   return r.blob();
@@ -152,8 +155,8 @@ const doorbellFrames: FrameSource = async (n, signal) => {
 const doorbellLive: DoorbellLive = {
   on: () => !state.demo && !isPreview && params.get('lite') !== '1',
   preview: () => isPreview,
-  mjpeg: (signal) => fetch(withScreen('/api/display/doorbell/live', doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
-  go2rtc: (signal) => fetch(withScreen('/api/display/doorbell/go2rtc', doorbellScreen || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
+  mjpeg: (signal) => fetch(withScreen('/api/display/doorbell/live', doorbellScreen() || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
+  go2rtc: (signal) => fetch(withScreen('/api/display/doorbell/go2rtc', doorbellScreen() || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
 };
 // a ring that ends lets a carousel held by it move on right away
 const doorbell = new DoorbellOverlay($('#doorbell'), doorbellFrames, (on) => {
@@ -2886,10 +2889,7 @@ const liveHandlers: StreamHandlers = {
     refreshForPrivacy();
   },
   // Doorbell: full screen above the night layer while it lasts (it wakes a dimmed screen, see widgets/doorbell.ts).
-  doorbell: (d) => {
-    doorbellScreen = typeof d.screenId === 'string' ? d.screenId : '';
-    doorbell.show(d);
-  },
+  doorbell: (d) => doorbell.show(d),
   doorbellEnd: (d) => doorbell.end(d.id),
   // Link regenerated / device revoked → "no longer valid"; switched to private without a key → pairing.
   revoked: (d) => denyAccess(d.code === 'key_required' ? 401 : 403),

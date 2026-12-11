@@ -1,5 +1,5 @@
 // Doorbell camera routes. See docs/API.md.
-//   POST /api/hooks/doorbell             (bearer token, mounted by hooks.js)  → { ok, action, delivered, screens, expiresAt? }
+//   POST /api/hooks/doorbell             (bearer token, mounted by hooks.js)  → { ok, action, delivered, screens, kind?, expiresAt?, skipped? }
 //   POST /api/admin/doorbell             (admin session: the "Test" button)   → same answer
 //   GET  /api/display/doorbell/frame     (display credential)                 → the camera picture, only while ringing
 import { Router } from 'express';
@@ -22,17 +22,28 @@ export function handleDoorbell(req, via) {
   const v = sanitizeDoorbell(req.body, cfg.homeassistant.doorbell, (keys) => resolveScreenList(cfg, keys), { cameras: cfg.cameras ?? [] });
   if (!v.ok) return [400, { error: v.error, details: v.details }];
   const out = runDoorbell(v.value);
-  const slugs = out.screenIds.map((id) => cfg.screens.find((s) => s.id === id)?.slug || id);
+  const slugOf = (id) => cfg.screens.find((s) => s.id === id)?.slug || id;
+  const slugs = out.screenIds.map(slugOf);
+  // screens that kept an alert of a higher priority (#62)
+  const skipped = out.skipped.map(slugOf);
   // One entry per ring or dismiss; the camera is a Home Assistant entity id or a Marco camera id, not a secret.
   logActivity('display.doorbell', {
     req,
     data: {
       action: out.action, screens: slugs, delivered: out.delivered, via,
-      ...(out.action === 'ring' ? { seconds: v.value.seconds, camera: v.value.camera || null, extended: out.rings.some((r) => r.rings > 1) } : {}),
+      ...(out.action === 'ring'
+        ? {
+            kind: v.value.kind, priority: v.value.priority, seconds: v.value.seconds, camera: v.value.camera || null,
+            extended: out.rings.some((r) => r.rings > 1), ...(skipped.length ? { skipped } : {}),
+          }
+        : v.value.kindGiven ? { kind: v.value.kind } : {}),
     },
   });
   const expiresAt = out.rings.length ? out.rings.map((r) => r.expiresAt).sort().at(-1) : null;
-  return [200, { ok: true, action: out.action, delivered: out.delivered, screens: slugs, ...(out.action === 'ring' ? { expiresAt } : {}) }];
+  return [200, {
+    ok: true, action: out.action, delivered: out.delivered, screens: slugs,
+    ...(out.action === 'ring' ? { kind: v.value.kind, expiresAt, ...(skipped.length ? { skipped } : {}) } : {}),
+  }];
 }
 
 export function doorbellAdminRouter() {

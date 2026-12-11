@@ -1569,6 +1569,17 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
 .lite .db-pill { backdrop-filter: none; background: rgb(0 0 0 / 0.7); }
 .lite #doorbell.show .db-bell, .lite .db-live.on { animation: none; }
 #app.portrait ~ #doorbell .db-msg { font-size: 4.4rem; }
+/* A motion alert (#62): calmer than the doorbell. A cool teal instead of the accent, no swinging bell. */
+#doorbell.db-motion { --db-motion: 94 196 190; background: radial-gradient(70% 70% at 50% 45%, rgb(var(--db-motion) / 0.16), transparent 75%), #050607; }
+#doorbell.db-motion .db-bell { font-size: 13rem; color: rgb(var(--db-motion)); filter: drop-shadow(0 0.6rem 3rem rgb(var(--db-motion) / 0.45)); }
+#doorbell.db-motion.show .db-bell { animation: none; }
+#doorbell.db-motion .db-ic { display: inline-flex; color: rgb(var(--db-motion)); }
+#doorbell.db-motion .db-pill { border-color: rgb(var(--db-motion) / 0.45); }
+#doorbell.db-motion .db-label { font-weight: 600; }
+#doorbell.db-motion .db-msg { font-weight: 600; color: rgb(255 255 255 / 0.9); }
+#doorbell.db-motion .db-bar i { background: rgb(var(--db-motion)); }
+.db-pill { max-width: 100%; }
+.db-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* ============================ screen not found (widgets/screenMissing.ts) ============================ */
 

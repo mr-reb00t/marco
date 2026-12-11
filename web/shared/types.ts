@@ -3627,6 +3627,12 @@ export interface DoorbellRing {
   live?: 'mjpeg' | 'go2rtc';
   /** with `live`: which Marco camera (its id, not a secret), so a ring that names another one restarts the video */
   liveCam?: string;
+  /** 'ring' (the doorbell, the chime) or 'motion' (a quieter alert, #62); older servers: absent (a ring) */
+  kind?: 'ring' | 'motion';
+  /** plain text shown next to the kind (the request's label, or the Marco camera's name for motion), at most 40 characters */
+  label?: string;
+  /** 0..100, only when not the default of its kind (ring 10, motion 5): a display on a carousel keeps the more important alert */
+  priority?: number;
 }
 
 /** POST /api/hooks/doorbell, POST /api/admin/doorbell. Omitted fields take homeassistant.doorbell. */
@@ -3638,7 +3644,14 @@ export interface DoorbellRequest {
   screens?: string[];
   /** for this ring only: a camera.* entity, or one of Marco's cameras by id (cam_…) or name */
   camera?: string;
+  /** motion: off unless true */
   sound?: boolean;
+  /** 'ring' (default) or 'motion' (#62: no chime unless `sound: true`, 20 s unless `seconds`, its own label). On a dismiss: only that kind */
+  kind?: 'ring' | 'motion';
+  /** 0..100 (default: ring 10, motion 5). A screen showing an alert of a higher priority keeps it */
+  priority?: number;
+  /** plain text, at most 40 characters, shown next to "Motion" or "Door" */
+  label?: string;
 }
 
 export interface DoorbellResponse {
@@ -3647,6 +3660,10 @@ export interface DoorbellResponse {
   delivered: number;
   /** slugs of the screens it reached */
   screens: string[];
+  /** ring only: the kind it rang with */
+  kind?: 'ring' | 'motion';
+  /** ring only: slugs of the screens that kept an alert of a higher priority (absent when none) */
+  skipped?: string[];
   /** ring only: when the last of the rings ends */
   expiresAt?: string | null;
   /** servers that show uploaded snapshots (features.doorbellLive off): the ring has a picture */

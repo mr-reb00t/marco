@@ -340,7 +340,12 @@ curl -X POST ${base}/api/hooks/values \\
 # ${t('Timbre')}
 curl -X POST ${base}/api/hooks/doorbell \\
   -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" \\
-  -d '{"action":"ring","seconds":60${slugs.length > 1 ? `,"screens":["${slugs[0]}"]` : ''}${bellCam ? `,"camera":"${bellCam}"` : ''}}'` : ''}${snapshotBell ? `
+  -d '{"action":"ring","seconds":60${slugs.length > 1 ? `,"screens":["${slugs[0]}"]` : ''}${bellCam ? `,"camera":"${bellCam}"` : ''}}'
+
+# ${t('Aviso de movimiento (sin sonido, 20 s; no quita un timbre)')}
+curl -X POST ${base}/api/hooks/doorbell \\
+  -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" \\
+  -d '{"kind":"motion"${bellCam ? `,"camera":"${bellCam}"` : ''}}'` : ''}${snapshotBell ? `
 
 # ${t('Timbre con la foto de la cámara')} (JPEG, PNG, WebP; 2 MB)
 curl -X POST ${base}/api/hooks/doorbell \\
@@ -494,7 +499,7 @@ automation:
                       <code>{'{ action: ring|dismiss, seconds?: 10..300, screens?: [slug], sound? }'}</code> · {t('la foto como campo image (multipart) o como cuerpo image/jpeg con los campos en la URL')}
                     </>
                   ) : (
-                    <code>{'{ action: ring|dismiss, seconds?: 10..300, screens?: [slug], camera?: camera.x | cam_… | name }'}</code>
+                    <code>{'{ action: ring|dismiss, seconds?: 10..300, screens?: [slug], camera?: camera.x | cam_… | name, kind?: ring|motion, label?, priority?: 0..100, sound? }'}</code>
                   )}
                 </li>
               )}

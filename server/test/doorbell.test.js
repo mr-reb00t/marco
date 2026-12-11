@@ -12,7 +12,8 @@ import * as store from '../store.js';
 import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { validateConfig } from '../core/validate.js';
 import {
-  sanitizeDoorbell, ring, dismiss, activeRing, targetScreens, ringPayload, clampSeconds, frameType, DOORBELL_MAX_SEC,
+  sanitizeDoorbell, ring, ringScreens, dismiss, activeRing, targetScreens, ringPayload, clampSeconds, frameType, DOORBELL_MAX_SEC,
+  MOTION_DEFAULT_SEC,
 } from '../core/doorbellCore.js';
 import { ensurePassword, hashPassword } from '../auth.js';
 import { createApp } from '../app.js';
@@ -43,11 +44,12 @@ test('sanitizeDoorbell: defaults from the settings, clamping, overrides and erro
   const resolve = (keys) => resolveScreenList(cfg, keys);
   const settings = { camera: 'camera.front_door', seconds: 45, screenIds: ['s_kitchen'], sound: true };
   let v = sanitizeDoorbell({}, settings, resolve);
-  assert.deepEqual(v.value, { action: 'ring', seconds: 45, screenIds: ['s_kitchen'], screensGiven: false, camera: 'camera.front_door', sound: true });
+  const base = { kind: 'ring', kindGiven: false, priority: 10, label: '' };
+  assert.deepEqual(v.value, { action: 'ring', seconds: 45, screenIds: ['s_kitchen'], screensGiven: false, camera: 'camera.front_door', sound: true, ...base });
   v = sanitizeDoorbell(undefined, settings, resolve);
   assert.equal(v.ok, true, 'an empty body rings with the settings');
   v = sanitizeDoorbell({ action: 'ring', seconds: 5000, screens: ['S_MAIN'], camera: 'camera.garden', sound: false }, settings, resolve);
-  assert.deepEqual(v.value, { action: 'ring', seconds: DOORBELL_MAX_SEC, screenIds: ['s_main'], screensGiven: true, camera: 'camera.garden', sound: false });
+  assert.deepEqual(v.value, { action: 'ring', seconds: DOORBELL_MAX_SEC, screenIds: ['s_main'], screensGiven: true, camera: 'camera.garden', sound: false, ...base });
   assert.equal(sanitizeDoorbell({ seconds: 1 }, settings, resolve).value.seconds, 10);
   assert.equal(sanitizeDoorbell({ action: 'dismiss' }, settings, resolve).value.screensGiven, false);
 
@@ -82,7 +84,7 @@ test('ring state: a second ring extends (never shortens), dismiss ends, expiry, 
   assert.equal(rings.s_kitchen.id, 'd_2');
   assert.equal(activeRing(rings, 's_main', t0 + 151_000), null, 'over');
   const p = ringPayload(rings.s_kitchen);
-  assert.deepEqual(Object.keys(p).sort(), ['expiresAt', 'frames', 'id', 'refreshMs', 'screenId', 'sound', 'startedAt', 'updatedAt']);
+  assert.deepEqual(Object.keys(p).sort(), ['expiresAt', 'frames', 'id', 'refreshMs', 'screenId', 'sound', 'startedAt', 'updatedAt'], 'a doorbell ring: the payload of before #62');
   assert.equal(JSON.stringify(p).includes('camera'), false);
   assert.equal(ringPayload({ ...rings.s_kitchen, camera: '' }).frames, false);
   assert.deepEqual(dismiss(rings, ['s_kitchen'], t0 + 31_000).map((r) => r.id), ['d_2']);
@@ -92,6 +94,112 @@ test('ring state: a second ring extends (never shortens), dismiss ends, expiry, 
   // an expired ring is replaced by a new one, not extended
   ring(rings, { screenIds: ['s_main'], seconds: 10, camera: '', sound: true }, t0, id);
   assert.equal(ring(rings, { screenIds: ['s_main'], seconds: 10, camera: '', sound: true }, t0 + 60_000, id)[0].id, 'd_4');
+});
+
+test('motion (#62): kind defaults, quiet, its own time, priority, label', () => {
+  const cfg = cfgLike();
+  const resolve = (keys) => resolveScreenList(cfg, keys);
+  const settings = { camera: 'camera.front_door', seconds: 45, screenIds: [], sound: true };
+  let v = sanitizeDoorbell({ kind: 'motion' }, settings, resolve).value;
+  assert.equal(v.kind, 'motion');
+  assert.equal(v.kindGiven, true);
+  assert.equal(v.sound, false, 'motion: no chime by default, whatever the setting says');
+  assert.equal(v.seconds, MOTION_DEFAULT_SEC, 'motion: its own time, not the doorbell setting');
+  assert.equal(v.priority, 5);
+  assert.equal(v.camera, 'camera.front_door', 'the camera still comes from the setting');
+  v = sanitizeDoorbell({ kind: 'motion', sound: true, seconds: 15, priority: 50, label: '  Back\n garden  ' }, settings, resolve).value;
+  assert.deepEqual([v.sound, v.seconds, v.priority, v.label], [true, 15, 50, 'Back garden']);
+  assert.equal(sanitizeDoorbell({ kind: 'ring' }, settings, resolve).value.priority, 10);
+  assert.equal(sanitizeDoorbell({ priority: 0 }, settings, resolve).value.priority, 0);
+  assert.equal(sanitizeDoorbell({ label: '<b>x</b>' }, settings, resolve).value.label, '<b>x</b>', 'kept as text: the displays never write it as HTML');
+  assert.equal(sanitizeDoorbell({ label: 'é'.repeat(40) }, settings, resolve).ok, true);
+  for (const [body, path] of [
+    [{ kind: 'knock' }, 'kind'], [{ kind: 3 }, 'kind'], [{ priority: 101 }, 'priority'], [{ priority: -1 }, 'priority'],
+    [{ priority: 2.5 }, 'priority'], [{ priority: '7' }, 'priority'], [{ label: 'x'.repeat(41) }, 'label'], [{ label: 5 }, 'label'],
+  ]) {
+    const bad = sanitizeDoorbell(body, settings, resolve);
+    assert.equal(bad.ok, false, JSON.stringify(body));
+    assert.deepEqual(bad.details.map((d) => d.path), [path]);
+  }
+  assert.match(sanitizeDoorbell({ label: 'x'.repeat(41) }, settings, resolve).details[0].message, /at most 40/);
+
+  // ring state: a lower priority leaves the screen alone, equal or higher replaces
+  const rings = {};
+  let n = 0;
+  const id = () => `d_${++n}`;
+  const t0 = Date.parse('2026-10-11T10:00:00Z');
+  let out = ringScreens(rings, { screenIds: ['s_main'], seconds: 20, camera: 'cam_a', sound: false, kind: 'motion', priority: 5, label: '' }, t0, id);
+  assert.deepEqual(out.skipped, []);
+  assert.equal(rings.s_main.kind, 'motion');
+  // a second motion (same priority) replaces and extends
+  out = ringScreens(rings, { screenIds: ['s_main'], seconds: 20, camera: 'cam_b', sound: false, kind: 'motion', priority: 5, label: 'Drive' }, t0 + 10_000, id);
+  assert.equal(out.rings[0].id, 'd_1');
+  assert.equal(rings.s_main.camera, 'cam_b');
+  assert.equal(rings.s_main.label, 'Drive');
+  assert.equal(rings.s_main.expiresAt, '2026-10-11T10:00:30.000Z');
+  // the doorbell (10) takes over the same overlay: camera, kind, sound and label follow it
+  out = ringScreens(rings, { screenIds: ['s_main', 's_kitchen'], seconds: 60, camera: 'camera.door', sound: true }, t0 + 12_000, id);
+  assert.deepEqual(out.skipped, []);
+  assert.equal(rings.s_main.id, 'd_1');
+  assert.deepEqual([rings.s_main.kind, rings.s_main.priority, rings.s_main.camera, rings.s_main.sound, rings.s_main.label], ['ring', 10, 'camera.door', true, '']);
+  // a motion alert now is skipped on both screens, nothing changes
+  const before = JSON.stringify(rings);
+  out = ringScreens(rings, { screenIds: ['s_main', 's_kitchen'], seconds: 20, camera: 'cam_a', sound: false, kind: 'motion', priority: 5 }, t0 + 20_000, id);
+  assert.deepEqual(out, { rings: [], skipped: ['s_main', 's_kitchen'] });
+  assert.equal(JSON.stringify(rings), before);
+  // a motion alert with a higher priority than the ring does replace it
+  out = ringScreens(rings, { screenIds: ['s_kitchen'], seconds: 20, camera: 'cam_a', sound: false, kind: 'motion', priority: 80 }, t0 + 21_000, id);
+  assert.equal(out.rings.length, 1);
+  assert.equal(rings.s_kitchen.kind, 'motion');
+  // ring() (what Marco Cloud calls) without the new fields: a plain doorbell ring, as before
+  assert.equal(ring({}, { screenIds: ['s_main'], seconds: 10, camera: '', sound: true }, t0, id)[0].kind, 'ring');
+  // a ring stored before #62 (no kind, no priority) counts as a doorbell ring of priority 10
+  const old = { s_main: { id: 'd_old', screenId: 's_main', camera: '', sound: true, startedAt: new Date(t0).toISOString(), updatedAt: new Date(t0).toISOString(), expiresAt: new Date(t0 + 60_000).toISOString(), rings: 1 } };
+  assert.deepEqual(ringScreens(old, { screenIds: ['s_main'], seconds: 20, kind: 'motion' }, t0 + 1000, id).skipped, ['s_main']);
+  assert.equal(ringPayload(old.s_main).kind, undefined, 'a ring: no kind, as before');
+
+  // dismiss by kind: only that kind ends
+  assert.deepEqual(dismiss(rings, [], t0 + 22_000, 'motion').map((r) => r.screenId), ['s_kitchen']);
+  assert.deepEqual(Object.keys(rings), ['s_main']);
+  assert.deepEqual(dismiss(rings, [], t0 + 22_000, 'motion'), []);
+  assert.deepEqual(dismiss(rings, [], t0 + 22_000).map((r) => r.screenId), ['s_main']);
+
+  // payload: kind and label, the camera's name for motion, never the camera itself
+  const m = ringScreens({}, { screenIds: ['s_main'], seconds: 20, camera: 'cam_a', kind: 'motion' }, t0, id).rings[0];
+  let p = ringPayload(m, { camName: 'Garden' });
+  assert.equal(p.kind, 'motion');
+  assert.equal(p.label, 'Garden');
+  assert.equal(JSON.stringify(p).includes('cam_a'), false);
+  assert.equal(ringPayload(m).label, undefined, 'no name, no label');
+  p = ringPayload({ ...m, label: 'Drive' }, { camName: 'Garden' });
+  assert.equal(p.label, 'Drive', "the request's label wins");
+  assert.equal(ringPayload({ ...m, kind: 'ring' }, { camName: 'Garden' }).label, undefined, 'a doorbell ring is not labelled with the camera');
+  // priority: only when not its kind's default
+  assert.equal(p.priority, undefined);
+  assert.equal(ringPayload({ ...m, priority: 80 }).priority, 80);
+  assert.equal(ringPayload({ ...m, kind: 'ring', priority: 5 }).priority, 5);
+  assert.equal(ringPayload({ ...m, kind: 'ring', priority: 10 }).priority, undefined);
+  // labels are cut by characters, never inside one (an emoji is two UTF-16 units)
+  const name = ringPayload(m, { camName: '📷'.repeat(45) }).label;
+  assert.equal([...name].length, 40);
+  assert.equal(name, '📷'.repeat(40));
+  assert.equal(sanitizeDoorbell({ label: '📷'.repeat(40) }, settings, resolve).value.label, '📷'.repeat(40), '40 emoji are 40 characters');
+});
+
+test('sanitizeDoorbell with opts.motion false (a server that does not pass the new fields on yet): refused', () => {
+  const cfg = cfgLike();
+  const resolve = (keys) => resolveScreenList(cfg, keys);
+  const settings = { camera: '', seconds: 60, screenIds: [], sound: true };
+  for (const f of [{ kind: 'motion' }, { kind: 'ring' }, { priority: 50 }, { label: 'x' }, { action: 'dismiss', kind: 'motion' }]) {
+    const r = sanitizeDoorbell(f, settings, resolve, { motion: false });
+    assert.equal(r.ok, false, JSON.stringify(f));
+    const field = Object.keys(f).find((k) => k !== 'action');
+    assert.deepEqual(r.details, [{ path: field, message: 'not available on this server' }]);
+  }
+  const ok = sanitizeDoorbell({ action: 'dismiss', seconds: 30 }, settings, resolve, { motion: false });
+  assert.equal(ok.ok, true, 'the fields of before still work');
+  assert.equal(ok.value.kindGiven, false);
+  assert.equal(sanitizeDoorbell({ kind: 'motion' }, settings, resolve, {}).ok, true, 'on by default');
 });
 
 test('targetScreens and frameType', () => {
@@ -264,9 +372,61 @@ test('hook: auth, validation, ring, extend, dismiss, activity', async () => {
     assert.equal(log.length, 5);
     assert.equal(log.at(-1).data.action, 'ring');
     assert.equal(log.at(-1).data.via, 'hook');
+    assert.equal(log.at(-1).data.kind, 'ring');
     assert.equal(log.at(-1).actor, 'token:Home Assistant');
     assert.equal(log.at(-2).data.extended, true);
     assert.equal(log[0].data.action, 'dismiss');
+  });
+});
+
+test('hook (#62): motion then ring replaces it; ring then motion is skipped; dismiss by kind', async () => {
+  await withServer(async ({ hook, poll }) => {
+    await poll('kitchen');
+    let r = await hook({ kind: 'motion', screens: ['kitchen'], label: 'Garden' });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.json.kind, 'motion');
+    assert.deepEqual(r.json.screens, ['kitchen']);
+    assert.equal(r.json.skipped, undefined);
+    const motionEnd = Date.parse(r.json.expiresAt);
+    assert.ok(motionEnd <= Date.now() + 21_000, 'motion: 20 s by default');
+    let cmds = (await poll('kitchen')).commands.filter((c) => c.type === 'doorbell');
+    assert.equal(cmds.length, 1);
+    assert.deepEqual([cmds[0].kind, cmds[0].label, cmds[0].sound], ['motion', 'Garden', false]);
+    const id = cmds[0].id;
+
+    r = await hook({ screens: ['kitchen'] });
+    assert.equal(r.json.kind, 'ring');
+    assert.deepEqual(r.json.screens, ['kitchen']);
+    assert.equal(r.json.skipped, undefined, 'a ring replaces a motion alert');
+    assert.ok(Date.parse(r.json.expiresAt) > motionEnd + 30_000, 'the time extends');
+    cmds = (await poll('kitchen')).commands.filter((c) => c.type === 'doorbell');
+    assert.equal(cmds.at(-1).id, id, 'the same overlay');
+    assert.deepEqual([cmds.at(-1).kind, cmds.at(-1).label, cmds.at(-1).sound], [undefined, undefined, true], 'a ring: no kind');
+
+    r = await hook({ kind: 'motion', screens: ['kitchen', 'living-room'] });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.skipped, ['kitchen'], 'the ring stays');
+    assert.deepEqual(r.json.screens, ['living-room']);
+    assert.equal(r.json.delivered, 0);
+    const log = listActivity({ type: 'display.doorbell' }).items;
+    assert.equal(log[0].data.kind, 'motion');
+    assert.deepEqual(log[0].data.skipped, ['kitchen']);
+
+    r = await hook({ kind: 'motion', priority: 10, screens: ['kitchen'] });
+    assert.deepEqual(r.json.screens, ['kitchen'], 'the same priority replaces');
+    r = await hook({ screens: ['kitchen'], priority: 50 });
+    assert.equal((await hook({ kind: 'motion', priority: 20, screens: ['kitchen'] })).json.skipped[0], 'kitchen');
+
+    r = await hook({ kind: 'knock' });
+    assert.equal(r.status, 400);
+    assert.equal(r.json.details[0].path, 'kind');
+
+    // dismiss with a kind ends only that kind
+    r = await hook({ action: 'dismiss', kind: 'motion' });
+    assert.deepEqual(r.json.screens, ['living-room']);
+    r = await hook({ action: 'dismiss', kind: 'ring' });
+    assert.deepEqual(r.json.screens, ['kitchen']);
+    assert.equal(listActivity({ type: 'display.doorbell' }).items[0].data.kind, 'ring');
   });
 });
 

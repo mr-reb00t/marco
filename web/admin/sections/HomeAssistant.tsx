@@ -13,6 +13,40 @@ import { has } from '../caps';
 import { t } from '../i18n';
 import { withPollNote } from '../liveNote';
 import type { SectionProps } from './common';
+import { CodeBlock } from './Api';
+
+/** The doorbell's camera as the example names it: a Home Assistant entity, a Marco camera's name (its id when the name has quotes). */
+function motionCamArg(camera: string, cams: CameraDef[]): string {
+  if (!camera || camera.startsWith('camera.')) return camera;
+  const name = cams.find((c) => c.id === camera)?.name?.trim() || '';
+  return name && !/["'\\]/.test(name) ? name : camera;
+}
+
+/**
+ * Home Assistant example for motion alerts (#62): a rest_command that sends kind "motion" with the camera, and an
+ * automation on a motion sensor. `camera`: the doorbell's camera when one is chosen, else an example name.
+ */
+export function motionYaml(base: string, camera: string): string {
+  const cam = camera || 'Garden';
+  return `rest_command:
+  marco_motion:
+    url: "${base}/api/hooks/doorbell"
+    method: POST
+    headers:
+      Authorization: "Bearer cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+    content_type: "application/json"
+    payload: '{"kind":"motion","camera":"${cam}","seconds":20}'
+
+automation:
+  - alias: "${t('Movimiento en las pantallas de Marco')}"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.garden_motion
+        to: "on"
+    actions:
+      - action: rest_command.marco_motion
+    mode: single`;
+}
 
 export function HomeAssistantSection(props: SectionProps) {
   return (
@@ -324,14 +358,14 @@ function DoorbellCameraField({ haOn, cams, value, error, onChange }: { haOn: boo
 export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example }: SectionProps & { snapshot?: boolean; example?: ComponentChildren }) {
   const ha = cfg.homeassistant;
   const db = ha.doorbell ?? { camera: '', seconds: 60, screenIds: [], sound: true };
-  const [busy, setBusy] = useState<'' | 'ring' | 'sample' | 'dismiss'>('');
+  const [busy, setBusy] = useState<'' | 'ring' | 'motion' | 'sample' | 'dismiss'>('');
   // one of Marco's cameras that moves: the screens play it live, the admin's preview never does (#57)
   const liveCam = !snapshot && (full.cameras ?? []).some((c) => c.id === db.camera && (c.type === 'mjpeg' || c.type === 'go2rtc'));
   const upd = (fn: (d: typeof db) => void) => set((d) => {
     d.homeassistant.doorbell ??= { camera: '', seconds: 60, screenIds: [], sound: true };
     fn(d.homeassistant.doorbell);
   });
-  const run = async (action: 'ring' | 'sample' | 'dismiss') => {
+  const run = async (action: 'ring' | 'motion' | 'sample' | 'dismiss') => {
     setBusy(action);
     try {
       const secs = Math.min(300, Math.max(10, Math.round(Number(db.seconds) || 60)));
@@ -344,9 +378,16 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
         const image = await mockDoorbellFrame(1);
         if (!image) throw new ApiError(0, t('No se pudo enviar'));
         r = await doorbellWithImage(ring, image);
+      } else if (action === 'motion') {
+        // a motion alert (#62): quiet, 20 s, with the doorbell's camera and screens
+        r = await api.doorbell({ action: 'ring', kind: 'motion', screens: db.screenIds, ...(db.camera ? { camera: db.camera } : {}) });
       } else r = await api.doorbell(!snapshot && db.camera ? { ...ring, camera: db.camera } : ring);
       if (action === 'dismiss') toast(t('Timbre quitado de las pantallas'));
-      else toast(r.delivered ? withPollNote(t('Timbre enviado a {n} pantallas', { n: r.delivered })) : t('Timbre enviado, pero no hay ninguna pantalla conectada'), r.delivered ? 'ok' : 'info');
+      // every screen kept an alert of a higher priority (#62)
+      else if (!r.screens.length && r.skipped?.length) toast(t('Las pantallas ya muestran un aviso más importante'), 'info');
+      else if (action === 'motion') {
+        toast(r.delivered ? withPollNote(t('Movimiento enviado. Pantallas conectadas: {n}', { n: r.delivered })) : t('Movimiento enviado, pero no hay ninguna pantalla conectada'), r.delivered ? 'ok' : 'info');
+      } else toast(r.delivered ? withPollNote(t('Timbre enviado a {n} pantallas', { n: r.delivered })) : t('Timbre enviado, pero no hay ninguna pantalla conectada'), r.delivered ? 'ok' : 'info');
     } catch (e) {
       toast(fetchErrorText((e as ApiError).message) || t('No se pudo enviar'), 'error');
     } finally {
@@ -388,6 +429,11 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
         <Button icon="play" loading={busy === 'ring'} disabled={!!busy} onClick={() => run('ring')}>
           {snapshot ? t('Probar sin foto') : t('Probar')}
         </Button>
+        {!snapshot && (
+          <Button icon="play" loading={busy === 'motion'} disabled={!!busy} onClick={() => run('motion')}>
+            {t('Probar movimiento')}
+          </Button>
+        )}
         {snapshot && (
           <Button icon="image" loading={busy === 'sample'} disabled={!!busy} onClick={() => run('sample')}>
             {t('Probar con una foto de ejemplo')}
@@ -403,6 +449,19 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
           ? t('Desde Home Assistant: POST /api/hooks/doorbell con un token de API y la foto de la cámara (JPEG, PNG o WebP, 2 MB como mucho). Marco guarda solo la última foto mientras suena el timbre, 10 minutos como mucho, y luego la borra. Solo la ven las pantallas que están sonando.')
           : t('Desde Home Assistant: POST /api/hooks/doorbell con un token de API («API y webhooks»). El ejemplo completo está en docs/API.md. La imagen pasa por este servidor: el token de Home Assistant nunca llega a las pantallas y no se guarda ninguna imagen.')}
       </Callout>
+      {!snapshot && (
+        <details class="pair-alt tunnel-guide">
+          <summary>
+            <Icon name="info" size={16} />
+            <span>{t('Avisos de movimiento')}</span>
+            <Icon name="chevron" size={16} class="tunnel-guide__chev" />
+          </summary>
+          <p class="muted small">
+            {t('Con "kind": "motion" el mismo webhook muestra la cámara como aviso de movimiento: sin sonido de timbre (salvo "sound": true), 20 segundos si no dices otro tiempo y con el nombre de la cámara. Cada aviso tiene una prioridad (timbre 10, movimiento 5, o "priority" de 0 a 100): una pantalla que ya muestra un aviso más importante lo mantiene y la respuesta la lista en "skipped". Lo que no se muestra no se guarda para después.')}
+          </p>
+          <CodeBlock lang="yaml" code={motionYaml(location.origin, motionCamArg(db.camera, full.cameras ?? []))} />
+        </details>
+      )}
       {example}
     </Card>
   );

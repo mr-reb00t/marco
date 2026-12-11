@@ -243,6 +243,42 @@ An MJPEG or go2rtc camera plays live on the screens that ring, with still pictur
 cannot play (for example from outside the home network). A *Photo* camera or a Home Assistant camera shows still
 pictures, refreshed every few seconds.
 
+**Motion alerts.** The same webhook can show a camera when a motion sensor fires: add `"kind": "motion"`. The screens
+then show *Motion* and the camera's name (or your own `"label"`, up to 40 characters) with a calmer look, no chime
+(unless `"sound": true`) and for 20 seconds unless you send `seconds`. Each alert has a priority: a doorbell ring is
+10, a motion alert 5, and you can send your own `"priority"` from 0 to 100. A screen already showing an alert of a
+higher priority keeps it, and the answer lists that screen in `"skipped"`; an equal or higher priority takes over the
+screen. Skipped alerts are not kept for later. `{"action": "dismiss", "kind": "motion"}` ends only motion alerts. The
+doorbell card has a *Test motion* button.
+
+```yaml
+# configuration.yaml in Home Assistant
+rest_command:
+  marco_motion:
+    url: "http://marco.local:3000/api/hooks/doorbell"
+    method: POST
+    headers:
+      Authorization: "Bearer cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+    content_type: "application/json"
+    payload: '{"kind":"motion","camera":"{{ camera }}","priority":{{ priority | default(5) }}}'
+
+automation:
+  - alias: "Driveway motion on the Marco screens"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.driveway_motion
+        to: "on"
+    actions:
+      - action: rest_command.marco_motion
+        data:
+          camera: Driveway
+          priority: 7
+    mode: single
+```
+
+With a second automation for the garden camera at the default priority, the driveway wins while it shows, and the
+doorbell still wins over both.
+
 ## Cameras without Home Assistant
 
 *Admin → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
