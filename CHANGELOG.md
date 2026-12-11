@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- News under the calendar (#63): on some screens the headline and the summary could come out larger than planned and
+  get cut at the bottom of the news bar, more often with long headlines. The bar now grows to fit its three lines
+  instead of cutting them, keeps the same height and text size for every headline, and the screen no longer lets the
+  browser enlarge some text on its own (Android browsers and Fully Kiosk can do this).
+
 ## [0.64.0] - 2026-12-11
 
 ### Added

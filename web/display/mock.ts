@@ -47,6 +47,8 @@ const BUSY_Q = new URLSearchParams(location.search).get('busy');
 /** ?busy=2: the same, plus a whole month packed with events (compact busy days). */
 const BUSY_MONTH = BUSY_Q === '2';
 const BUSY = BUSY_Q === '1' || BUSY_MONTH;
+/** ?news=long: the first headlines too long for one line, with long summaries (German with ?lang=de, as the Tagesschau feed of #63). */
+const NEWS_LONG = new URLSearchParams(location.search).get('news') === 'long';
 /** ?private=1: privacy mode on (what the server sends then: "Busy" blocks, holidays and birthdays as they are). */
 const PRIVATE = new URLSearchParams(location.search).get('private') === '1';
 /** Pick the demo string for the current language: L('English', 'Español', 'Português'); Dutch, Danish, Polish,
@@ -306,6 +308,11 @@ export function mockConfig(show?: string): DisplayConfig {
   if (q.get('todoicon')) cfg.todo.icon = q.get('todoicon')!;
   const tf = q.get('todofilter');
   if (tf === 'important' || tf === 'due') cfg.todo.filter = tf;
+  // ?newssec=5: seconds each headline stays; ?fs=1.3: the screen's Text size
+  const ns = Number(q.get('newssec'));
+  if (ns >= 5) cfg.news.rotateSec = ns;
+  const fs = Number(q.get('fs'));
+  if (fs >= 0.5 && fs <= 2) cfg.screen.fontScale = fs;
   return cfg;
 }
 
@@ -917,6 +924,17 @@ export function mockNews(): NewsResponse {
         'Arquitectos y vecinos hablan de lo que el cambio supone para el casco antiguo.',
         'Arquitetos e vizinhos falam do que a mudança significa para o centro histórico.'),
     ]);
+  }
+  if (NEWS_LONG) {
+    items.unshift(...(IS_DE ? [
+      ['Klimawandel in Südeuropa: Folgen „verheerend“ – aber noch nicht unumkehrbar, sagen Forscherinnen und Forscher in Göttingen',
+        'Dürren, Brände, Preissteigerungen: Sie spüren die Folgen jeden Tag, Fachleute fordern eine zügige Anpassung von Städten und Landwirtschaft.'],
+      ['Bürgergeld: Jobcenter prüfen schärfer', 'Die Regierung plant Änderungen bei Zuverdienst, Wohnkosten und Sanktionen für junge Bezieher.'],
+    ] : [
+      ['Climate change in southern Europe: the effects are "devastating" but not yet irreversible, say researchers in Göttingen',
+        'Droughts, fires, rising prices: people feel the effects every day, and experts are calling for quick changes in cities and farming.'],
+      ['Jobs agency tightens its checks', 'The government plans changes to earnings, housing costs and penalties for young people.'],
+    ]));
   }
   return {
     updatedAt: new Date().toISOString(),
