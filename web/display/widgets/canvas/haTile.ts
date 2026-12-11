@@ -447,7 +447,10 @@ export function fitTile(root: HTMLElement, box: AdapterBox, env: AdapterEnv): vo
   // a narrow box of its own (two cells of a wide sidebar): the type a little smaller until the name reads, since
   // the icon beside it grows with the type and leaves the name a letter or two
   else if (!fixed && narrowName(root, wk)) return;
-  growToFill(root, root.dataset.room !== undefined ? 2.2 : 1.4, scaleOf(env), !fixed);
+  // ("Tamaño de letra fijo", #63: the state lines may be cut, the name stays whole unless it shares its line with the
+  // state, where its room would follow the value)
+  const kept = !fixed ? '.cv-ha-state, .cv-ha-name' : box.size === 'row' && !root.classList.contains('is-stack') ? '' : '.cv-ha-name';
+  growToFill(root, root.dataset.room !== undefined ? 2.2 : 1.4, scaleOf(env), kept);
 }
 
 /**
@@ -507,7 +510,7 @@ function stackLine(root: HTMLElement, refit: () => void): void {
  * and no state line gets cut that was whole. Cards that already fill their box (Persiana Pequeño) do not change.
  * A smaller Tamaño del texto (`scale` under 1) lowers that limit as much, so the growth never undoes it.
  */
-export function growToFill(root: HTMLElement, max = 1.4, scale = 1, keepWhole = true): void {
+export function growToFill(root: HTMLElement, max = 1.4, scale = 1, keep = '.cv-ha-state, .cv-ha-name'): void {
   root.style.removeProperty('--cv-grow');
   max *= Math.min(1, scale);
   const wk0 = 1;
@@ -528,15 +531,15 @@ export function growToFill(root: HTMLElement, max = 1.4, scale = 1, keepWhole = 
   };
   // the names and the state lines that are whole stay whole. A name is measured by its text, not by scrollWidth: a
   // name over by less than a pixel already ends in … while scrollWidth still equals clientWidth ("Gard...").
-  const names = Array.from(root.querySelectorAll<HTMLElement>('.cv-ha-state, .cv-ha-name')).filter((n) => n.getClientRects().length);
+  // (`keep`: what to keep whole; a fixed text size, #63, leaves the state lines out, whose width follows the value)
+  const names = keep ? Array.from(root.querySelectorAll<HTMLElement>(keep)).filter((n) => n.getClientRects().length) : [];
   const textW = (n: HTMLElement) => {
     const r = document.createRange();
     r.selectNodeContents(n);
     return r.getBoundingClientRect().width;
   };
   const cut = (n: HTMLElement) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1 || textW(n) > n.getBoundingClientRect().width + 0.5;
-  // ("Tamaño de letra fijo", #63: not measured on the text, so a longer state never makes the card's type smaller)
-  const whole = keepWhole ? names.filter((n) => !cut(n)) : [];
+  const whole = names.filter((n) => !cut(n));
   const set = (k: number) => root.style.setProperty('--cv-grow', k.toFixed(3));
   let wk = wk0;
   for (let i = 0; i < 8; i++) {
@@ -564,7 +567,8 @@ function fitNumberLine(root: HTMLElement, box: AdapterBox, env: AdapterEnv): voi
   // the number's line box is 5.6rem × --wk high
   let wk = Math.min(1.2, (h * 0.66) / (5.6 * box.rem)) * Math.min(1, scaleOf(env));
   root.style.setProperty('--wk', wk.toFixed(3));
-  // "Tamaño de letra fijo" (#63): the height's size, a number too wide ends in … (.is-fixtext)
+  // "Tamaño de letra fijo" (#63): the height's size; the number takes at most half the line and a longer one ends in …
+  // (.is-fixtext, styles-canvas-mini.css)
   if (fixedText(root, env)) return;
   const big = root.querySelector<HTMLElement>('.cv-ha-big');
   let bw = big?.getBoundingClientRect().width ?? 0;

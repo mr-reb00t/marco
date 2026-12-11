@@ -6,7 +6,10 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { FIXED_TEXT_KINDS, canvasDefaults, defaultCanvas, defaultItemStyle, fixedTextApplies, projectCanvas, sanitizeCanvas } from '../core/canvasCore.js';
+import fs from 'node:fs';
 import { findChrome, launchChrome, startWeb } from './browser.js';
+
+const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 const collector = () => {
   const errors = [];
@@ -69,6 +72,15 @@ test('a Rotativa holding a sensor keeps it, and the display gets it with the car
   // a Rotativa with nothing it applies to: dropped
   const none = run([{ ...rot, props: { ...rot.props, cards: [rot.props.cards[1], { ...rot.props.cards[1], id: 'cv_card0003' }] } }]);
   assert.ok(!('fixedText' in none.out.items[0].style));
+});
+
+test('the cut value has a fallback where overflow-x: clip is not known, with room for the glyphs', () => {
+  const css = read('web/display/styles-canvas.css');
+  const rule = /\.is-fixtext :is\(\.cv-ha-big > \.v, \.cv-val-num > b\) \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  // hidden first (older Safari, Android WebViews), then clip where it is known; the padding keeps tops and feet
+  assert.match(rule, /overflow-x: hidden; overflow-x: clip;/);
+  assert.match(rule, /text-overflow: ellipsis/);
+  assert.match(rule, /padding-block: 0\.2em; margin-block: -0\.2em/);
 });
 
 const chrome = findChrome();
@@ -136,6 +148,50 @@ describe('a fixed text size on screen', { skip: !chrome && 'no Chrome' }, () => 
       // the value card with it off: the long number is smaller than the short one (its fit follows the text)
       const v = of('value', false);
       assert.ok(v[1].px < v[0].px, `${v[0].px} / ${v[1].px}`);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('on one line the number takes at most half and the name and the bar keep the rest; an Entidad keeps its name whole', async () => {
+    const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=canvas&shot=fixedLine&now=2026-10-14T10:43`, { width: 1920, height: 1080 });
+    try {
+      await p.send('Page.bringToFront');
+      await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1500)))');
+      const cards = JSON.parse(await p.eval(`JSON.stringify([...document.querySelectorAll('.cv-item')].map((c) => {
+        const body = c.querySelector('.cv-body');
+        const cr = c.getBoundingClientRect();
+        const v = body.querySelector('.cv-ha-big > .v, .cv-ha-tile .cv-ha-state');
+        const name = body.querySelector('.cv-ha-name');
+        const head = body.querySelector(':scope > .cv-ha-head');
+        const bar = body.querySelector(':scope > .cv-ha-gaugebar');
+        const r = v.getBoundingClientRect();
+        return {
+          kind: c.dataset.kind, fixed: body.classList.contains('is-fixtext'), text: v.textContent, px: parseFloat(getComputedStyle(v).fontSize),
+          cut: v.scrollWidth > v.clientWidth + 1, inside: r.left >= cr.left - 0.5 && r.right <= cr.right + 0.5,
+          big: body.querySelector('.cv-ha-big')?.getBoundingClientRect().width ?? 0, w: cr.width,
+          head: head ? head.getBoundingClientRect().width : -1, bar: bar ? bar.getBoundingClientRect().width : -1,
+          nameCut: !!name && name.scrollWidth > name.clientWidth + 1,
+        };
+      }))`));
+      const gauges = cards.filter((x) => x.kind === 'ha.gauge' && x.fixed);
+      assert.equal(gauges.length, 2, JSON.stringify(cards));
+      assert.ok(Math.abs(gauges[0].px - gauges[1].px) < 0.01, JSON.stringify(gauges));
+      // the long number is cut at half the line; the name and the bar keep a real share of it
+      assert.ok(gauges[1].cut, JSON.stringify(gauges[1]));
+      for (const g of gauges) {
+        assert.ok(g.inside, JSON.stringify(g));
+        assert.ok(g.big <= g.w * 0.5 + 1, JSON.stringify(g));
+        assert.ok(g.head > g.w * 0.2 && g.bar > g.w * 0.2, JSON.stringify(g));
+      }
+      const stat = cards.find((x) => x.kind === 'ha.statistic');
+      assert.ok(stat.fixed && stat.inside && stat.head > stat.w * 0.2, JSON.stringify(stat));
+      // Entidad: one size for a short and a long state, the long one cut, the name whole on both
+      const tiles = cards.filter((x) => x.kind === 'ha.tile' && x.fixed);
+      assert.equal(tiles.length, 2);
+      assert.ok(Math.abs(tiles[0].px - tiles[1].px) < 0.01, JSON.stringify(tiles));
+      assert.ok(tiles[1].cut && tiles[1].inside, JSON.stringify(tiles[1]));
+      for (const t of tiles) assert.ok(!t.nameCut, JSON.stringify(t));
     } finally {
       await p.close();
     }

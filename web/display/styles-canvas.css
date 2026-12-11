@@ -578,9 +578,13 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-val-note { font-size: calc(1.4rem * var(--wk, 1)); color: var(--fg-3); }
 #app.preset-canvas .cv-value.is-stale .cv-val-num { opacity: 0.45; }
 /* "Tamaño de letra fijo" (#63, canvas/clock.ts fixedText): the value keeps the size its box gives and a value too wide
-   ends in … inside the card (clipped across only, so no glyph loses its top or its foot) */
+   ends in … inside the card, clipped across only so no glyph loses its top or its foot. Where overflow-x: clip is not
+   known (older Safari, Android WebViews) overflow-x: hidden clips both ways: the padding gives the glyphs their room
+   and the negative margin keeps the line where it was */
 #app#app.preset-canvas .is-fixtext :is(.cv-ha-big, .cv-val-num) { max-width: 100%; min-width: 0; flex-shrink: 1; }
-#app#app.preset-canvas .is-fixtext :is(.cv-ha-big > .v, .cv-val-num > b) { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+#app#app.preset-canvas .is-fixtext :is(.cv-ha-big > .v, .cv-val-num > b) {
+  min-width: 0; overflow-x: hidden; overflow-x: clip; text-overflow: ellipsis; padding-block: 0.2em; margin-block: -0.2em;
+}
 #app#app.preset-canvas .is-fixtext :is(.cv-ha-big > .u, .cv-ha-big > .v2, .cv-val-unit) { flex: none; }
 #app.preset-canvas .cv-ph-card { align-items: center; justify-content: center; gap: 1rem; text-align: center; color: var(--fg-2); }
 #app.preset-canvas .cv-ph-text { font-size: 1.8rem; font-weight: 600; max-width: 36rem; }

@@ -1,6 +1,6 @@
 // Demo layouts of the Personalizado screen (?demo=1&preset=canvas). &shot=<fixture> picks one (the screenshots and
 // the welcome flow use them): starter (default), todos, kinds, sidebar, portrait, flex, dense, home, ha, controls, features, tiles, smallest, binary, words, lights, data, confirm, cameras, clocks, calendars, media, html, family, nowplaying,
-// household, look, values, fixed, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
+// household, look, values, fixed, fixedLine, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
 // commuteLines, commutePortrait, commuteSide, commuteStates, commuteSurfaces, empty. Each goes through the same validation and projection as a saved screen (server/core/canvasCore.js),
 // so the demo shows what a server sends. Positions are in cells of the grid (24×16, 16×24).
 import type { CanvasConfig, CanvasItem, DisplayCanvas, DisplayConfig, DisplayValue } from '../shared/types';
@@ -949,6 +949,20 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       }))),
       ...(['pv.short', 'pv.long', 'pv.word', 'pv.words'] as const).flatMap((key, i) => [false, true].map((on) => ({
         kind: 'value' as const, pos: M((on ? 12 : 0) + (i % 2) * 6, i < 2 ? 4 : 12, 's'), props: { key, label: 'Placas', unit: 'kW', decimals: 2, icon: '☀️' }, style: on ? { fixedText: true } : {},
+      }))),
+    ],
+  },
+  // the same on one line and on an Entidad card (#63): Indicador one cell high (the number at most half the line, the
+  // name and the bar keep the rest), Estadística one cell high, Entidad with a short and a long state (the name whole)
+  fixedLine: {
+    canvas: { background: 'ambient' },
+    items: [
+      ...(['sensor.fx_short', 'sensor.fx_long'] as const).flatMap((entity, i) => [false, true].map((on) => ({
+        kind: 'ha.gauge' as const, pos: B((on ? 12 : 0) + i * 6, 0, 6, 1), props: { entity, decimals: 2, name: 'Placas' }, style: on ? { fixedText: true } : {},
+      }))),
+      { kind: 'ha.statistic', pos: B(0, 2, 6, 1), props: { entity: 'sensor.fx_long', name: 'Consumo' }, style: { fixedText: true } },
+      ...(['sensor.fx_word', 'sensor.fx_words'] as const).flatMap((entity, i) => [false, true].map((on) => ({
+        kind: 'ha.tile' as const, pos: M((on ? 12 : 0) + i * 6, 4, 's'), props: { entity, name: 'Batería de casa' }, style: on ? { fixedText: true } : {},
       }))),
     ],
   },
