@@ -332,7 +332,7 @@ calendar's.
 | `night` | `{ mode: "on" \| "off" \| "auto" }` | night mode override |
 | `sweep` | `{}` or `{ seconds }` | screen care's *Try now*: a refresh sweep now, `seconds` long (absent: the screen's own setting, else 60). Not while an alert, the doorbell, *Identify* or a black screen is showing. Polling displays get it for 60 s |
 | `privacy` | `{ active, screenId }` | privacy mode of this screen turned on or off (admin, webhook, schedule, or a period that ended); the display refetches its config, events, countdowns and photos |
-| `doorbell` | `{ id, screenId, startedAt, updatedAt, expiresAt, sound, frames, refreshMs, live?, liveCam? }` | someone rang (`screenId`: the ringing screen; a display on a carousel asks for its frames with `?screen=<screenId>`); replayed on connect while it lasts. The same `id` again with a later `expiresAt` extends it. `frames: false` = no camera, `refreshMs` = time between two frame requests (750). `live`: `"mjpeg"` or `"go2rtc"` for a Marco camera that moves (self-hosted only), with `liveCam` (its id, so a ring that names another camera restarts the video), see [Doorbell camera](#doorbell-camera) |
+| `doorbell` | `{ id, screenId, startedAt, updatedAt, expiresAt, sound, frames, refreshMs, kind, label?, live?, liveCam? }` | someone rang or a camera saw motion (`kind`: `"ring"` or `"motion"`; `label`: plain text, the request's or a motion alert's Marco camera name; a ring that takes over a motion alert keeps its `id` and changes `kind`; `screenId`: the ringing screen; a display on a carousel asks for its frames with `?screen=<screenId>`); replayed on connect while it lasts. The same `id` again with a later `expiresAt` extends it. `frames: false` = no camera, `refreshMs` = time between two frame requests (750). `live`: `"mjpeg"` or `"go2rtc"` for a Marco camera that moves (self-hosted only), with `liveCam` (its id, so a ring that names another camera restarts the video), see [Doorbell camera](#doorbell-camera) |
 | `doorbell-end` | `{ id }` | the ring was dismissed |
 | `todo` | `{}` | the tasks of the Microsoft To Do, Google Tasks or Todoist lists changed (read every 5 minutes, or a task ticked on a screen): the display refetches its config, where they are `todo.items` |
 | `family` | `{ rev }` | Familia changed: a routine ticked (phone, TV or admin), stars, a reward, an import, a new or removed family link. Displays with a kids layout ask for `GET /api/display/family` again |
@@ -597,7 +597,7 @@ requests per minute with the same token.
 | `POST /api/hooks/night` | `{ mode: "on"\|"off"\|"auto", screens? }` | `{ ok, delivered }` |
 | `GET /api/hooks/privacy` | none | `{ screens: [{ screenId, slug, name, active, until, by, resumesAt, scheduled }] }` |
 | `POST /api/hooks/privacy` | `mode` (`on`/`off`/`toggle`), at most one of `hours` (0 to 744), `until` (ISO date and time) or `untilTime` (`HH:MM`, the next time it comes round in the configured time zone); none = until turned off. `screens` (slugs or ids; omitted = all) | `{ ok, changed, screens }` (`changed`: ids of the screens that turned on or off) |
-| `POST /api/hooks/doorbell` | `{ action?: "ring"\|"dismiss", seconds?, screens?, camera?, sound? }`, see [Doorbell camera](#doorbell-camera) | `{ ok, action, delivered, screens, expiresAt? }` |
+| `POST /api/hooks/doorbell` | `{ action?: "ring"\|"dismiss", seconds?, screens?, camera?, sound?, kind?: "ring"\|"motion", priority?, label? }`, see [Doorbell camera](#doorbell-camera) | `{ ok, action, delivered, screens, kind?, expiresAt?, skipped? }` |
 | `POST /api/hooks/values` | `{ values: [{ key, value, unit?, label? }] }` (a single `{ key, value, unit?, label? }` too), see [Pushed values](#pushed-values-valor) | `{ ok, stored, waiting }` |
 | `GET /api/hooks/values` | none | `{ values: [{ key, value, unit?, label?, updatedAt, screens }] }` (`screens`: slugs of the screens that show it) |
 | `DELETE /api/hooks/values/:key` | none | `{ ok }`, `404` when there is no such value |
@@ -1627,12 +1627,25 @@ values of *Admin → Home Assistant → Doorbell and camera* (`homeassistant.doo
 | `seconds` | how long the picture stays, clamped to 10 to 300 (default: the setting, 60) |
 | `screens` | slugs or ids. Ring: omitted = the screens of the setting (all by default). Dismiss: omitted = every ringing screen |
 | `camera` | for this ring only (default: the setting): a `camera.*` entity, or one of Marco's own cameras (see [Cameras](#cameras)) by its id (`cam_…`, shown with a *Copy* button on *Admin → Cameras*) or by its name (case and spaces at the ends do not matter; two cameras with that name: use the id). Anything else is `400`; for a camera Marco does not have, the message lists the ids and names that would work (`unknown camera. Use … : cam_x1 (Front door), …`), nothing else about them |
-| `sound` | door chime on the screens (default: the setting, on) |
+| `sound` | door chime on the screens (default: the setting, on; a motion alert: off unless `true`) |
+| `kind` | `"ring"` (default, the doorbell) or `"motion"` (a motion alert, see below). On a dismiss: end only the alerts of that kind |
+| `priority` | a whole number from 0 to 100 (default: `ring` 10, `motion` 5). A screen showing an alert of a higher priority keeps it |
+| `label` | plain text, at most 40 characters (new lines become spaces), shown next to *Door* or *Motion* on the screens |
 
 - A ring while the screen is already ringing keeps the same ring and moves its end to the later of the two times
   (it never gets shorter), and the screens chime again.
-- `{ ok, action: "ring", delivered, screens: [slug], expiresAt }`; `{ ok, action: "dismiss", delivered, screens }`
-  lists the screens that were ringing. Each call is logged in *Activity* (`display.doorbell`).
+- **Motion alerts** (`"kind": "motion"`): the same overlay with a calmer look (its own icon and colour, no swinging
+  bell), labelled *Motion* and the `label`, or the name of the Marco camera when there is no `label` (a Home Assistant
+  camera shows no name). No chime unless `"sound": true`, and 20 seconds unless `seconds` says otherwise (the
+  doorbell setting's time and sound are for rings). The camera and screens still default to the doorbell setting.
+- **Priority**: a screen that already shows an alert keeps it when the new request has a lower `priority`; the answer
+  lists that screen in `skipped` (slugs) and leaves it out of `screens`. An equal or higher priority takes over the same
+  overlay: its camera, kind, label and sound follow the new request and the end time moves to the later of the two.
+  With the defaults a ring replaces a motion alert and a motion alert never replaces a ring. Nothing is queued: when
+  the alert on screen ends, a skipped one does not come back.
+- `{ ok, action: "ring", kind, delivered, screens: [slug], expiresAt, skipped? }`; `{ ok, action: "dismiss",
+  delivered, screens }` lists the screens that were ringing. Each call is logged in *Activity* (`display.doorbell`,
+  with `kind`, `priority` and `skipped` for a ring).
 - The screens fetch `GET /api/display/doorbell/frame` 1 to 2 times a second while the ring lasts. Marco asks Home
   Assistant for `/api/camera_proxy/<camera>` with the stored token and hands the picture to the screen; displays that
   ask within 500 ms share one picture, so Home Assistant gets about two requests a second whatever the number of
@@ -1707,6 +1720,36 @@ automation:
           action: dismiss
 ```
 
+Motion alerts from a motion sensor (one `rest_command` per camera; the camera by its Marco name or a `camera.*`
+entity). A motion alert never replaces a doorbell ring on screen, and a ring replaces a motion alert:
+
+```yaml
+rest_command:
+  marco_motion:
+    url: "http://marco.local:3000/api/hooks/doorbell"
+    method: POST
+    headers:
+      Authorization: "Bearer cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+    content_type: "application/json"
+    payload: '{"kind":"motion","camera":"{{ camera }}","seconds":{{ seconds | default(20) }}}'
+
+automation:
+  - alias: "Garden motion on the Marco screens"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.garden_motion
+        to: "on"
+    action:
+      - service: rest_command.marco_motion
+        data:
+          camera: Garden
+    mode: single
+```
+
+Two motion cameras, where the driveway should win over the garden: give the driveway a higher priority
+(`"priority": 7` in its own `rest_command`); the garden (5) then does not replace it while it shows, and the doorbell
+(10) still replaces both.
+
 With curl:
 
 ```bash
@@ -1716,5 +1759,10 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
   http://marco.local:3000/api/hooks/doorbell
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"action":"dismiss"}' http://marco.local:3000/api/hooks/doorbell
+# a motion alert with one of Marco's cameras, then end only motion alerts
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"kind":"motion","camera":"Garden","label":"Back garden"}' http://marco.local:3000/api/hooks/doorbell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"action":"dismiss","kind":"motion"}' http://marco.local:3000/api/hooks/doorbell
 ```
 

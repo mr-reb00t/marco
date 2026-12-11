@@ -398,6 +398,54 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     }
   });
 
+  test('a motion alert (#62): its own label and quiet look; a doorbell ring then takes over the overlay', async () => {
+    const key = listDisplayLinks()[0].key;
+    const sid = store.getConfig().screens[0].id;
+    _resetDoorbell();
+    const p = await browser.page(`${web.url}/d/${key}?lang=es`, { width: 1280, height: 720 });
+    const look = `(() => { const d = document.querySelector('#doorbell'); return { motion: d.classList.contains('db-motion'), label: d.querySelector('.db-label').textContent, msg: d.querySelector('.db-msg').textContent, anim: getComputedStyle(d.querySelector('.db-bell')).animationName, svg: !!d.querySelector('.db-ic svg'), bell: d.querySelector('.db-ic').textContent }; })()`;
+    try {
+      await until(p, `(() => { const i = document.querySelector('.cv-item[data-kind="ha.camera"] .cv-cam-img.on'); return i && i.naturalWidth === 640; })()`);
+      // no camera: the motion icon and "Movimiento detectado", the request's label as text (never HTML)
+      const value = { action: 'ring', screenIds: [sid], screensGiven: true, seconds: 20, camera: '', sound: false, kind: 'motion', kindGiven: true, priority: 5 };
+      runDoorbell({ ...value, label: '<i>Jardín</i>' });
+      await until(p, `document.querySelector('#doorbell').classList.contains('show')`);
+      let l = await p.eval(look);
+      assert.equal(l.motion, true);
+      assert.equal(l.label, 'Movimiento · <i>Jardín</i>');
+      assert.equal(await p.eval(`!!document.querySelector('#doorbell .db-label i')`), false, 'the label is text');
+      assert.equal(l.msg, 'Movimiento detectado');
+      assert.equal(l.anim, 'none', 'no swinging bell');
+      assert.equal(l.svg, true);
+      await wait(600);
+      await shot(p, 'display-motion-empty');
+      // with one of Marco's cameras and no label: its name
+      runDoorbell({ ...value, camera: 'cam_front', label: '' });
+      await until(p, `(() => { const i = document.querySelector('#doorbell .db-frame.on'); return !!i && i.naturalWidth === 640; })()`);
+      l = await p.eval(look);
+      assert.equal(l.label, 'Movimiento · Puerta');
+      await wait(600);
+      await shot(p, 'display-motion');
+      // a doorbell ring replaces it in place: the bell, its label, its look
+      runDoorbell({ action: 'ring', screenIds: [sid], screensGiven: true, seconds: 60, camera: '', sound: false, kind: 'ring', priority: 10, label: '' });
+      await until(p, `!document.querySelector('#doorbell').classList.contains('db-motion')`);
+      l = await p.eval(look);
+      // no camera now: the motion alert's picture goes, the bell card shows
+      await until(p, `!document.querySelector('#doorbell').classList.contains('has-frame')`);
+      assert.deepEqual([l.label, l.msg, l.anim, l.svg, l.bell], ['Puerta', 'Llaman a la puerta', 'dbRing', false, '🔔']);
+      // and a motion alert now leaves it alone
+      const out = runDoorbell({ ...value, camera: 'cam_front', label: '' });
+      assert.deepEqual(out.skipped, [sid]);
+      await wait(500);
+      assert.equal(await p.eval(`document.querySelector('#doorbell').classList.contains('db-motion')`), false);
+      runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+      await until(p, `!document.querySelector('#doorbell').classList.contains('show')`);
+    } finally {
+      await p.close();
+      _resetDoorbell();
+    }
+  });
+
   // #57: the Test button seemed not to play live. It does on the screens; what showed still pictures was the admin's
   // own preview next to the button, which never plays a ring live. The preview and the doorbell card now say so.
   test("the doorbell's Test button: the screen plays live, the admin's preview says it shows still pictures", async () => {

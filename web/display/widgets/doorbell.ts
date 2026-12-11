@@ -10,6 +10,8 @@
 // pictures), a go2rtc camera from go2rtc itself (go2rtc.ts, its address from GET /api/display/doorbell/go2rtc). The
 // still pictures stay until it plays and come back when it stops or cannot play (the home network rule, a camera
 // that stops sending); it is tried again a little later while the ring lasts, and stopped as soon as the ring ends.
+// A motion alert (#62, ring.kind 'motion') uses the same overlay with a calmer look: its own icon, label and accent,
+// no swinging bell (and no chime unless the request asked for one). ring.label is written as text, never as HTML.
 import type { DoorbellRing } from '../../shared/types';
 import { formatHM } from '../../shared/i18n';
 import { ctx } from '../ctx';
@@ -61,6 +63,8 @@ const RETRY_MS = 2000;
 const CHIME_FRESH_MS = 15_000;
 /** The "live" dot goes grey when the last good frame is older than this. */
 const STALE_MS = 4000;
+/** Icon of a motion alert: a dot with waves (fixed markup, nothing from the request). */
+const MOTION_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M8 8.5a5 5 0 0 0 0 7M16 8.5a5 5 0 0 1 0 7M5 5.5a9.2 9.2 0 0 0 0 13M19 5.5a9.2 9.2 0 0 1 0 13"/></svg>';
 
 export class DoorbellOverlay {
   private ring: DoorbellRing | null = null;
@@ -125,7 +129,16 @@ export class DoorbellOverlay {
       this.liveFails = 0;
       this.liveAfter = 0;
     }
+    // the same ring now without a camera (a ring that takes over a motion alert, #62): its picture goes
+    if (same && this.ring!.frames && !r.frames) {
+      this.stopLive();
+      this.stopped = true;
+      this.lastFrameAt = 0;
+      for (const i of [0, 1] as const) this.setUrl(i, '');
+    }
     this.ring = { ...r };
+    // the kind and label follow the latest request (a ring that replaces a motion alert keeps its id)
+    this.setKind(r);
     this.maybeChime(r);
     this.arm();
     this.progress();
@@ -141,7 +154,6 @@ export class DoorbellOverlay {
       this.maybeLive();
       return;
     }
-    this.root.querySelector('.db-label')!.textContent = ctx.t('doorbell');
     this.stopped = !r.frames;
     this.failed = false;
     this.lastFrameAt = 0;
@@ -197,6 +209,26 @@ export class DoorbellOverlay {
     this.liveAfter = 0;
   }
 
+  /** Label, icon and look of the kind on screen: the doorbell, or a motion alert (#62). */
+  private setKind(r: DoorbellRing): void {
+    const motion = r.kind === 'motion';
+    const was = this.root.classList.contains('db-motion');
+    this.root.classList.toggle('db-motion', motion);
+    const label = typeof r.label === 'string' ? r.label.trim().slice(0, 40) : '';
+    const kindText = ctx.t(motion ? 'doorbellMotion' : 'doorbell');
+    this.root.querySelector('.db-label')!.textContent = label ? `${kindText} · ${label}` : kindText;
+    if (was === motion) return;
+    const ic = this.root.querySelector('.db-ic') as HTMLElement;
+    const big = this.root.querySelector('.db-bell') as HTMLElement;
+    if (motion) {
+      ic.innerHTML = MOTION_ICON;
+      big.innerHTML = MOTION_ICON;
+    } else {
+      ic.textContent = '🔔';
+      big.textContent = '🔔';
+    }
+  }
+
   private maybeChime(r: DoorbellRing): void {
     const key = `${r.id}|${r.updatedAt || r.startedAt}`;
     if (this.chimed.has(key)) return;
@@ -247,7 +279,7 @@ export class DoorbellOverlay {
     const has = this.lastFrameAt > 0;
     this.root.classList.toggle('has-frame', has);
     const msg = this.root.querySelector('.db-msg')!;
-    msg.textContent = this.ring?.frames && this.failed ? ctx.t('doorbellNoPicture') : ctx.t('doorbellRinging');
+    msg.textContent = this.ring?.frames && this.failed ? ctx.t('doorbellNoPicture') : ctx.t(this.ring?.kind === 'motion' ? 'doorbellMotionSeen' : 'doorbellRinging');
     this.root.classList.toggle('db-failed', this.failed && has);
   }
 

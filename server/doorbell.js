@@ -7,7 +7,7 @@
 // server/cameras.js): its pictures come from there. See docs/API.md and docs/ARCHITECTURE.md.
 import { getConfig } from './store.js';
 import { publish } from './pollHub.js';
-import { activeRing, dismiss, pruneRings, ring, ringPayload, targetScreens } from './core/doorbellCore.js';
+import { activeRing, dismiss, pruneRings, ringPayload, ringScreens, targetScreens } from './core/doorbellCore.js';
 import { cameraFrame, pruneFrames, _resetHaCamera } from './haCamera.js';
 import { CAMERA_ID_RE, cameraHasLive, cameraRefreshMs, findCamera } from './core/cameraCore.js';
 import { cameraStill, _resetCameras } from './cameras.js';
@@ -25,7 +25,8 @@ let rings = {};
 const payloadFor = (r) => {
   if (!CAMERA_ID_RE.test(r.camera || '')) return ringPayload(r);
   const cam = findCamera(getConfig().cameras, r.camera);
-  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam), live: cameraHasLive(cam) ? cam.type : undefined, liveCam: cam?.id });
+  // camName: a motion alert without a label of its own says which camera saw it (#62)
+  return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam), live: cameraHasLive(cam) ? cam.type : undefined, liveCam: cam?.id, camName: cam?.name });
 };
 
 /** The ring a display of `screenId` should show now (stream replay, poll reset, hello), or null. */
@@ -41,7 +42,8 @@ export function ringPayloadFor(screenId, now = Date.now()) {
 
 /**
  * Run a sanitised doorbell request (core/doorbellCore.js sanitizeDoorbell). Returns { action, screenIds, delivered,
- * rings } where `screenIds` are the screens it reached.
+ * rings, skipped } where `screenIds` are the screens it reached and `skipped` the screens that kept an alert of a
+ * higher priority (#62).
  */
 export function runDoorbell(value, now = Date.now()) {
   const cfg = getConfig();
@@ -49,14 +51,17 @@ export function runDoorbell(value, now = Date.now()) {
   let delivered = 0;
   if (value.action === 'dismiss') {
     // dismiss with no screens ends every ring, whatever the settings say
-    const ended = dismiss(rings, value.screensGiven ? screenIds : [], now);
+    // with a kind, only the alerts of that kind (#62)
+    const ended = dismiss(rings, value.screensGiven ? screenIds : [], now, value.kindGiven ? value.kind : undefined);
     for (const r of ended) delivered += publish('doorbell-end', { id: r.id }, { screenIds: [r.screenId] });
     dropUnusedFrames();
-    return { action: 'dismiss', screenIds: ended.map((r) => r.screenId), delivered, rings: ended };
+    return { action: 'dismiss', screenIds: ended.map((r) => r.screenId), delivered, rings: ended, skipped: [] };
   }
-  const changed = ring(rings, { screenIds, seconds: value.seconds, camera: value.camera, sound: value.sound }, now);
+  const { rings: changed, skipped } = ringScreens(rings, {
+    screenIds, seconds: value.seconds, camera: value.camera, sound: value.sound, kind: value.kind, priority: value.priority, label: value.label,
+  }, now);
   for (const r of changed) delivered += publish('doorbell', payloadFor(r), { screenIds: [r.screenId] });
-  return { action: 'ring', screenIds, delivered, rings: changed };
+  return { action: 'ring', screenIds: changed.map((r) => r.screenId), delivered, rings: changed, skipped };
 }
 
 /** Config saved: rings of deleted screens end. */

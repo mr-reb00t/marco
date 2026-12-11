@@ -946,6 +946,8 @@
         "action",
         "delivered",
         "screens",
+        "kind?",
+        "skipped?",
         "expiresAt?",
         "picture?"
       ]
