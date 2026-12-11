@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.63.0] - 2026-12-11
 
 ### Added
 - Motion alerts on the doorbell webhook (#62): send `"kind": "motion"` to `POST /api/hooks/doorbell` and the screens
@@ -12,8 +12,6 @@ All notable changes to this project are documented here. The format is based on
   `priority` from 0 to 100): a screen already showing a more important alert keeps it, and the answer lists that screen
   in `skipped`. A `dismiss` with a `kind` ends only that kind. The doorbell card has a *Test motion* button and a Home
   Assistant example.
-
-## [0.62.2] - 2026-12-10
 
 ### Fixed
 - *Rotating card* on a touch screen (#59): a quick tap right after a swipe, while the cards were still sliding, could
