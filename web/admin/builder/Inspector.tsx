@@ -612,7 +612,7 @@ function ItemPanel(p: InspectorProps & { item: CanvasItem }) {
           {fixedTextApplies(item.kind, item.props) && (
             <ToggleRow
               label={t('Tamaño de letra fijo')}
-              hint={t('La letra no cambia con el texto; lo que no cabe se corta con …')}
+              hint={t('La letra no cambia con el texto; lo que no cabe se corta con … Si los valores más largos se cortan, baja el Tamaño del texto.')}
               checked={!!item.style.fixedText}
               onChange={(v) => upd((x) => (v ? (x.style.fixedText = true) : delete x.style.fixedText))}
             />

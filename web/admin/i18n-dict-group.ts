@@ -455,14 +455,14 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
   // "Tamaño de letra fijo" of a card whose value is sized to its text (#63)
   ['Tamaño de letra fijo', 'Fixed text size', 'Tamanho de letra fixo', 'Vaste tekstgrootte', 'Fast tekststørrelse', 'Stały rozmiar tekstu', 'Feste Textgröße', 'Mida de lletra fixa'],
   [
-    'La letra no cambia con el texto; lo que no cabe se corta con …',
-    'The text keeps its size whatever it says; what does not fit ends in …',
-    'A letra não muda com o texto; o que não cabe é cortado com …',
-    'De letters veranderen niet met de tekst; wat niet past, wordt afgekapt met …',
-    'Skriften ændrer sig ikke med teksten; det, der ikke er plads til, afkortes med …',
-    'Litery nie zmieniają się razem z tekstem; to, co się nie mieści, kończy się na …',
-    'Die Schrift ändert sich nicht mit dem Text; was nicht passt, endet mit …',
-    'La lletra no canvia amb el text; el que no hi cap es talla amb …',
+    'La letra no cambia con el texto; lo que no cabe se corta con … Si los valores más largos se cortan, baja el Tamaño del texto.',
+    'The text keeps its size whatever it says; what does not fit ends in … If your longest values get cut, lower the Text size.',
+    'A letra não muda com o texto; o que não cabe é cortado com … Se os valores mais longos forem cortados, baixe o Tamanho do texto.',
+    'De letters veranderen niet met de tekst; wat niet past, wordt afgekapt met … Worden je langste waarden afgekapt, verlaag dan de Tekstgrootte.',
+    'Skriften ændrer sig ikke med teksten; det, der ikke er plads til, afkortes med … Bliver de længste værdier afkortet, så sænk Tekststørrelse.',
+    'Litery nie zmieniają się razem z tekstem; to, co się nie mieści, kończy się na … Jeśli najdłuższe wartości są ucinane, zmniejsz Rozmiar tekstu.',
+    'Die Schrift ändert sich nicht mit dem Text; was nicht passt, endet mit … Werden deine längsten Werte abgeschnitten, verringere die Textgröße.',
+    'La lletra no canvia amb el text; el que no hi cap es talla amb … Si els valors més llargs es tallen, abaixa la Mida del text.',
   ],
 ];
 
