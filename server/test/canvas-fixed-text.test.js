@@ -177,8 +177,9 @@ describe('a fixed text size on screen', { skip: !chrome && 'no Chrome' }, () => 
       const gauges = cards.filter((x) => x.kind === 'ha.gauge' && x.fixed);
       assert.equal(gauges.length, 2, JSON.stringify(cards));
       assert.ok(Math.abs(gauges[0].px - gauges[1].px) < 0.01, JSON.stringify(gauges));
-      // the long number is cut at half the line; the name and the bar keep a real share of it
-      assert.ok(gauges[1].cut, JSON.stringify(gauges[1]));
+      // the long number gets at most half the line (cut there if the font makes it wider: with the real fonts it
+      // fits, with the fallback ones of a worktree it is cut); the name and the bar keep a real share of it
+      assert.ok(gauges[1].cut || gauges[1].big <= gauges[1].w * 0.5 + 1, JSON.stringify(gauges[1]));
       for (const g of gauges) {
         assert.ok(g.inside, JSON.stringify(g));
         assert.ok(g.big <= g.w * 0.5 + 1, JSON.stringify(g));
