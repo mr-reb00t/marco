@@ -113,7 +113,8 @@ function drawNow(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): void {
   if (w.today) side.append(el('span', 'cv-wx-hl', `${ctx.t('hiShort')} ${r(w.today.max)}° · ${ctx.t('loShort')} ${r(w.today.min)}°`));
   side.append(el('span', 'cv-wx-loc', (w.locationName || env.cfg().weather.locationName || '').split(',')[0].trim()));
   root.append(head, side);
-  if (p.meta === false) return;
+  // "Viento y humedad" off keeps "Sensación térmica" on its own (#61)
+  const details = p.meta !== false;
   const meta = el('div', 'cv-wx-meta');
   const m = (svg: string, text: string, label = '') => {
     const s = icon('m', svg);
@@ -122,15 +123,20 @@ function drawNow(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): void {
     meta.appendChild(s);
   };
   if (p.feelsLike !== false && has(c.feelsLike)) m(ICON.thermo, `${r(c.feelsLike)}°`, ctx.t('feelsLike'));
-  if (has(c.humidity)) m(ICON.drop, `${r(c.humidity)}%`);
+  if (details && has(c.humidity)) m(ICON.drop, `${r(c.humidity)}%`);
   const wc = env.cfg().weather;
-  if (has(c.windKmh)) m(ICON.wind, `${r(wc.units === 'imperial' ? c.windKmh / 1.609 : c.windKmh)} ${wc.units === 'imperial' ? 'mph' : 'km/h'}`);
-  if (p.indoor && w.indoor && (w.indoor.temp !== null || w.indoor.humidity !== null)) m(ICON.home, w.indoor.temp !== null ? `${r(w.indoor.temp)}°` : `${r(w.indoor.humidity)}%`);
+  if (details && has(c.windKmh)) m(ICON.wind, `${r(wc.units === 'imperial' ? c.windKmh / 1.609 : c.windKmh)} ${wc.units === 'imperial' ? 'mph' : 'km/h'}`);
+  if (details && p.indoor && w.indoor && (w.indoor.temp !== null || w.indoor.humidity !== null)) m(ICON.home, w.indoor.temp !== null ? `${r(w.indoor.temp)}°` : `${r(w.indoor.humidity)}%`);
   // in a big box (.is-big): the chance of rain, sunrise and sunset too
   const extra = (svg: string, text: string) => {
     m(svg, text);
     meta.lastElementChild!.classList.add('is-extra');
   };
+  if (!details) {
+    // (as before: no credit line in a box without its details)
+    if (meta.childElementCount) root.appendChild(meta);
+    return;
+  }
   if (w.today && has(w.today.precipChance)) extra(ICON.umbrella, `${r(w.today.precipChance)}%`);
   const dt = env.cfg().datetime;
   if (w.today?.sunrise) extra(ICON.sunrise, formatTime(new Date(w.today.sunrise), ctx.tz, dt.format24, dt.showAmPm));

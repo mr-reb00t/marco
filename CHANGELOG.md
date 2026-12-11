@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format is based on
 - *Rotating card* on a touch screen (#59): a quick tap right after a swipe, while the cards were still sliding, could
   open a row of the card that was leaving the screen, mostly on slower TVs and tablets. A tap during the slide now only
   finishes it.
+- *Weather now* on a Custom screen (#61): *Feels like* shows on its own when *Wind and humidity* is off. Before, turning
+  *Wind and humidity* off hid *Feels like* too.
 
 ## [0.62.1] - 2026-12-10
 

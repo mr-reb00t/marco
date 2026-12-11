@@ -863,6 +863,16 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'meals.week', pos: M(0, 12, 'band') },
     ],
   },
+  // Tiempo ahora with its two switches in the four ways (#61): both, neither, only wind and humidity, only feels like
+  wxnow: {
+    canvas: {},
+    items: [
+      { kind: 'weather.now', pos: M(0, 0, 'm'), props: {} },
+      { kind: 'weather.now', pos: M(8, 0, 'm'), props: { meta: false, feelsLike: false } },
+      { kind: 'weather.now', pos: M(16, 0, 'm'), props: { feelsLike: false } },
+      { kind: 'weather.now', pos: M(0, 6, 'm'), props: { meta: false } },
+    ],
+  },
   // the look of each card: its own glass with the automatic tint over each half of the photo (&photo=half), a custom
   // tint, a solid colour, an accent, a title, a larger text, and ten glass cards, two more than the blur budget
   look: {
