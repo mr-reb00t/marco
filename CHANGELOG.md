@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.64.1] - 2026-12-11
 
 ### Fixed
 - News under the calendar (#63): on some screens the headline and the summary could come out larger than planned and
