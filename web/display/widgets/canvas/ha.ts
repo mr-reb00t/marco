@@ -10,7 +10,7 @@ import { ctx } from '../../ctx';
 import { isPreview } from '../../identity';
 import { HA_ICON, ago, batteryIcon, haIconOf, aliasOf, ctlButton, ctlSlider, domainOf, fmtNum, ownStateText, stateIcon, stateText, stateTone, tone, type HaIconName } from '../ha/haui';
 import { now as clockNow, onTick } from '../../time';
-import { bigType, fitWidth, typeCap } from './clock';
+import { bigType, fitWidth, fixedText, typeCap } from './clock';
 import { drawTile, fitTile } from './haTile';
 import { chartStyleOf, curve, type ChartStyle } from './curve';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
@@ -140,7 +140,9 @@ function share(root: HTMLElement, box: AdapterBox, kind: string): void {
   const btns = root.querySelector('.cv-ha-coverbtns.is-line, .cv-ha-stepper.is-line') ? '|btns' : '';
   // (and a card with a text size of its own is never matched with the others: its own size is what was asked for)
   const scale = parseFloat(root.style.getPropertyValue('--cv-scale')) || 1;
-  const key = `${root.classList.contains('cv-ha-tile-card') ? 'tile' : kind}${band}${btns}|${scale}|${box.zone}|${Math.round(box.w)}x${Math.round(box.h)}`;
+  // (a card with "Tamaño de letra fijo", #63, keeps the size its box gives: never matched with the cards fitted to their text)
+  const fix = root.classList.contains('is-fixtext') ? '|fix' : '';
+  const key = `${root.classList.contains('cv-ha-tile-card') ? 'tile' : kind}${band}${btns}${fix}|${scale}|${box.zone}|${Math.round(box.w)}x${Math.round(box.h)}`;
   const old = sharedKey.get(root);
   if (old && old !== key) shared.get(old)?.delete(root);
   sharedKey.set(root, key);
@@ -329,7 +331,12 @@ function sparkline(root: HTMLElement, h: HaHistory | null, decimals: number, int
  * "De fondo" look), so the curve stays, and the value is sized again for the whole card.
  */
 function fitSensor(root: HTMLElement, box: AdapterBox, env: AdapterEnv): void {
-  const size = (band: boolean) => fitWidth(root, root.querySelector('.cv-ha-sfoot'), bigType(root, box, band ? 11.5 / 0.6 : 11.5, Number(env.item().style?.scale) || 1, 14, typeCap(root)));
+  // "Tamaño de letra fijo" (#63): the size the box gives, whatever the value says
+  const fixed = fixedText(root, env);
+  const size = (band: boolean) => {
+    const wk = bigType(root, box, band ? 11.5 / 0.6 : 11.5, Number(env.item().style?.scale) || 1, 14, typeCap(root));
+    return fixed ? wk : fitWidth(root, root.querySelector('.cv-ha-sfoot'), wk);
+  };
   const band = root.querySelector<HTMLElement>(':scope > .cv-ha-band');
   size(!!band);
   if (band && (band.clientHeight < Math.max(box.rem * 2.6, root.clientHeight * 0.2) || root.scrollHeight > root.clientHeight + 1)) {
@@ -337,7 +344,7 @@ function fitSensor(root: HTMLElement, box: AdapterBox, env: AdapterEnv): void {
     root.classList.add('has-bgchart');
     size(false);
   }
-  valueInside(root);
+  if (!fixed) valueInside(root);
 }
 
 /**

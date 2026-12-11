@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- *Fixed text size* on a Custom screen (#63): the Home Assistant *Sensor*, *Entity*, *Gauge* and *Statistic* cards and
+  the *Value* card have a new switch under *Text size*. With it on, the big value keeps the size its card gives it,
+  whatever it says, so *Charging* and *Not charging* or *1.2 kW* and *12.45 kW* come out the same size. A value too
+  long for the card ends in "…"; lower *Text size* if your longest values get cut. It also works for a *Rotating card*
+  that holds one of these cards.
+
 ## [0.63.0] - 2026-12-11
 
 ### Added

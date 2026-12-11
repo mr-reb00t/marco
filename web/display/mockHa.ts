@@ -152,6 +152,11 @@ const DEMO_FIXED: Record<string, HaSlim> = {
   'binary_sensor.tesla_plug': { d: 'binary', on: false, dc: 'plug', n: 'Charger' },
   'sensor.phone_battery': { d: 'sensor', v: '12', num: 12, unit: '%', dc: 'battery', n: 'Phone' },
   'lock.toyota_doors': { d: 'lock', state: 'locked', n: 'Toyota doors' },
+  // &shot=fixed (#63): a short and a long number, a short and a long word
+  'sensor.fx_short': { d: 'sensor', v: '1.2', num: 1.2, unit: 'kW', dc: 'power', n: 'Placas' },
+  'sensor.fx_long': { d: 'sensor', v: '1234567.89', num: 1234567.89, unit: 'kW', dc: 'power', n: 'Placas' },
+  'sensor.fx_word': { d: 'sensor', v: 'Carga', num: null, unit: '', dc: null, n: 'Batería' },
+  'sensor.fx_words': { d: 'sensor', v: 'No carga, batería llena al cien por cien', num: null, unit: '', dc: null, n: 'Batería' },
 };
 
 /** The demo screen's items a server would hide now by their conditions (canvasCore conditionHidden). */

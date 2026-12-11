@@ -2,7 +2,7 @@
 // background, the sidebar, the default look of the cards, portrait and templates. With a widget selected it shows
 // three tabs: Contenido (its own options and its title), Tamaño (the sizes it allows, the text size) and Estilo.
 import type { CanvasConfig, CanvasGlass, CanvasItem, CanvasItemStyle, CanvasSize, GlassConfig, HaState, PhotoSource, SideSpan } from '../../shared/types';
-import { CANVAS_KINDS, INK_PROPS, NAV_TAP_KINDS, defaultItemStyle, type CanvasPick } from '../../../server/core/canvasCore.js';
+import { CANVAS_KINDS, INK_PROPS, NAV_TAP_KINDS, defaultItemStyle, fixedTextApplies, type CanvasPick } from '../../../server/core/canvasCore.js';
 import { normalizeGlass, sidebarFillOf } from '../../shared/glass';
 import { Icon } from '../components/icons';
 import { Button, Callout, ColorPicker, Field, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
@@ -608,6 +608,15 @@ function ItemPanel(p: InspectorProps & { item: CanvasItem }) {
           <Field label={t('Tamaño del texto')}>
             <Slider value={item.style.scale} min={0.7} max={1.5} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => style('scale', Math.round(v * 20) / 20, `${item.id}.scale`)} />
           </Field>
+          {/* (#63) the cards whose value is sized to its text: the size their box gives instead, kept only when on */}
+          {fixedTextApplies(item.kind, item.props) && (
+            <ToggleRow
+              label={t('Tamaño de letra fijo')}
+              hint={t('La letra no cambia con el texto; lo que no cabe se corta con … Si los valores más largos se cortan, baja el Tamaño del texto.')}
+              checked={!!item.style.fixedText}
+              onChange={(v) => upd((x) => (v ? (x.style.fixedText = true) : delete x.style.fixedText))}
+            />
+          )}
           {!ro && pos && sideOn && kind?.side && (
             <Button size="sm" onClick={() => (pos.zone === 'side' ? p.onToMain(item.id) : p.onToSide(item.id))}>
               {pos.zone === 'side' ? t('Mover al área principal') : t('Mover a la barra lateral')}
@@ -756,7 +765,8 @@ function StylePanel(p: InspectorProps & { item: CanvasItem; upd: (fn: (it: Canva
         variant="ghost"
         onClick={() =>
           upd((x) => {
-            x.style = { ...(defaultItemStyle() as CanvasItemStyle), title: x.style.title, icon: x.style.icon, showTitle: x.style.showTitle, scale: x.style.scale };
+            // (the text size and "Tamaño de letra fijo" are set in the Tamaño tab: they stay)
+            x.style = { ...(defaultItemStyle() as CanvasItemStyle), title: x.style.title, icon: x.style.icon, showTitle: x.style.showTitle, scale: x.style.scale, ...(x.style.fixedText ? { fixedText: true } : {}) };
             for (const k of ink) delete (x.props as Record<string, unknown>)[k];
           })
         }

@@ -330,6 +330,9 @@
 #app.preset-canvas :is(.cv-ha-gauge, .cv-ha-stat)[data-mini][data-mh='1'] > .cv-ha-big { grid-column: 1; grid-row: 1 / -1; align-self: center; gap: 0.3rem; }
 #app.preset-canvas :is(.cv-ha-gauge, .cv-ha-stat)[data-mini][data-mh='1'] > .cv-ha-head { grid-column: 2; grid-row: 2; font-size: calc(1.3rem * var(--cv-scale, 1)); line-height: 1.2; }
 #app.preset-canvas .cv-ha-stat[data-mini][data-mh='1'] > .cv-ha-head { grid-row: 2 / 4; }
+/* with "Tamaño de letra fijo" (#63) the number keeps the line's height: at most half the width, so a long one ends in …
+   and the name and the bar keep their half (haTile.ts fitNumberLine) */
+#app#app.preset-canvas :is(.cv-ha-gauge.is-fixtext:not([data-mw='2'], [data-mw='3']), .cv-ha-stat.is-fixtext)[data-mini][data-mh='1'] { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
 #app.preset-canvas .cv-ha-stat[data-mini][data-mh='1'] > .cv-ha-head > .cv-ha-ico { display: none; }
 /* the Indicador on one line (#26): its icon small before the name, no circle */
 #app.preset-canvas .cv-ha-gauge[data-mini][data-mh='1'] > .cv-ha-head { display: flex; align-items: center; gap: 0.35em; min-width: 0; }

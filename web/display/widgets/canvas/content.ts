@@ -18,7 +18,7 @@ import { isTap } from '../../taps';
 import { News } from '../news';
 import { refreshMarquee } from '../../marquee';
 import { ago, fmtNum } from '../ha/haui';
-import { bigType, fitWidth } from './clock';
+import { bigType, fitWidth, fixedText } from './clock';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
 
 type Props = Record<string, any>;
@@ -481,19 +481,22 @@ function value(): CanvasAdapter {
     const line = root.dataset.mini !== undefined && root.dataset.mh === '1';
     root.classList.toggle('is-mline', line);
     root.classList.remove('no-label');
-    if (line) return fitLine(box);
+    // "Tamaño de letra fijo" (#63): the size the box gives, a value too wide ends in … (.is-fixtext)
+    const fixed = fixedText(root, env);
+    if (line) return fitLine(box, fixed);
     const wk = bigType(root, box, 18, Number(env.item().style?.scale) || 1, root.dataset.room !== undefined ? 16 : 0, 4);
-    fitWidth(root, root.querySelector('.cv-val-num'), wk);
+    if (!fixed) fitWidth(root, root.querySelector('.cv-val-num'), wk);
   };
   /**
    * One row high: the label and the value side by side on one line ("hace 5 min" left out), the value as large
    * as the height allows; the label gives way first (its "..."), then goes when too little of it would show.
    */
-  const fitLine = (box: AdapterBox) => {
+  const fitLine = (box: AdapterBox, fixed: boolean) => {
     let wk = Math.min(1.2, Math.max(0.3, innerH(root, box) / 6.4)) * (Number(env.item().style?.scale) || 1);
     root.style.setProperty('--wk', wk.toFixed(3));
     const label = root.querySelector<HTMLElement>('.cv-val-label');
     if (label && (label.clientWidth < 3 * box.rem || (label.scrollWidth > label.clientWidth + 1 && label.clientWidth < 7 * box.rem))) root.classList.add('no-label');
+    if (fixed) return;
     for (let i = 0; i < 16 && wk > 0.3 && (root.scrollWidth > root.clientWidth + 1 || root.scrollHeight > root.clientHeight + 1); i++) {
       wk *= 0.92;
       root.style.setProperty('--wk', wk.toFixed(3));

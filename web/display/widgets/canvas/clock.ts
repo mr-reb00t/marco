@@ -10,6 +10,7 @@ import { Clock } from '../clock';
 import { type AnalogFace, Dial } from '../clock-faces';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
 import { screenWeather } from '../../weatherPlaces';
+import { FIXED_TEXT_KINDS } from '../../../../server/core/canvasCore.js';
 
 type Props = Record<string, any>;
 const props = (env: AdapterEnv) => env.item().props as Props;
@@ -27,6 +28,18 @@ export function bigType(root: HTMLElement, box: AdapterBox, nominalRem: number, 
 }
 
 const scaleOf = (env: AdapterEnv) => Number(env.item().style?.scale) || 1;
+
+/**
+ * "Tamaño de letra fijo" (#63, style.fixedText) on a card of FIXED_TEXT_KINDS: its type comes from the box alone
+ * (bigType), no step that measures its text makes it smaller, and a value too wide ends in "…" (.is-fixtext,
+ * styles-canvas.css). Sets the class on `root` and says whether it is on.
+ */
+export function fixedText(root: HTMLElement, env: AdapterEnv): boolean {
+  const it = env.item();
+  const on = !!it.style?.fixedText && FIXED_TEXT_KINDS.has(it.kind);
+  root.classList.toggle('is-fixtext', on);
+  return on;
+}
 
 const HEX = /^#[0-9a-f]{6}$/i;
 /**

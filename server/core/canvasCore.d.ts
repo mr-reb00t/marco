@@ -140,6 +140,10 @@ export const HA_ICONS: string[];
 export const TILE_SECOND_DOMAINS: string[];
 export const NAV_HOME: 'home';
 export const NAV_TAP_KINDS: CanvasKind[];
+/** Kinds with "Tamaño de letra fijo" (style.fixedText, #63). */
+export const FIXED_TEXT_KINDS: ReadonlySet<string>;
+/** True when style.fixedText applies to a card of `kind` (a Rotativa: when one of its cards is of FIXED_TEXT_KINDS). */
+export function fixedTextApplies(kind: string, props?: unknown): boolean;
 export const POWER_KINDS: { exit: 'nav.kiosk'; off: 'nav.poweroff' };
 export function navTargets(screen: unknown): string[];
 export function canvasDataItems(screen: unknown, opts?: { now?: Date; tz?: string }): CanvasItem[];
