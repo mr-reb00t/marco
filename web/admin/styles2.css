@@ -2660,13 +2660,26 @@ h1 .scope {
   .api-values__row > :nth-child(2) {
     grid-column: span 2;
   }
-  .api-values__row + .api-values__row {
+  .api-values__item + .api-values__item {
     padding-top: 10px;
     border-top: 1px solid var(--border);
   }
 }
 .api-values__key {
   white-space: nowrap;
+}
+/* why a row is left out of the YAML (#64) */
+.api-values__problem {
+  margin: 4px 0 0;
+  color: var(--warn);
+}
+.api-values__links {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.api-values__stale .api-values__key {
+  opacity: 0.7;
 }
 .api-scopes {
   gap: 2px;

@@ -19,6 +19,7 @@ import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_TOUCH } from './i18n-dict-touch';
 import { NL_SWIPE } from './i18n-dict-swipe';
+import { NL_VALUES } from './i18n-dict-values';
 import { NL_VIDEO } from './i18n-dict-video';
 import { NL_CARE } from './i18n-dict-care';
 import { NL_HOME } from './i18n-dict-home';
@@ -46,6 +47,7 @@ export const NL: Record<string, string> = {
   ...NL_MEALIE,
   ...NL_TOUCH,
   ...NL_SWIPE,
+  ...NL_VALUES,
   ...NL_VIDEO,
   ...NL_CARE,
   ...NL_HOME,

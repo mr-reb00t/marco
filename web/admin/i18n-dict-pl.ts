@@ -12,6 +12,7 @@ import { PL_FEW_VCARD, PL_SINGULAR_VCARD, PL_VCARD } from './i18n-dict-vcard';
 import { PL_MEALIE } from './i18n-dict-mealie';
 import { PL_TOUCH } from './i18n-dict-touch';
 import { PL_SWIPE } from './i18n-dict-swipe';
+import { PL_VALUES } from './i18n-dict-values';
 import { PL_VIDEO } from './i18n-dict-video';
 import { PL_CARE } from './i18n-dict-care';
 import { PL_HOME } from './i18n-dict-home';
@@ -31,6 +32,7 @@ export const PL: Record<string, string> = {
   ...PL_MEALIE,
   ...PL_TOUCH,
   ...PL_SWIPE,
+  ...PL_VALUES,
   ...PL_VIDEO,
   ...PL_CARE,
   ...PL_HOME,
