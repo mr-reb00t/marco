@@ -628,7 +628,11 @@
 
 /* ------------------------------------------------------------------------------- news: a quiet widget */
 .style-modern #news {
-  height: 10.4rem;
+  --news-min-h: 10.4rem;
+  --news-pad: 1.4rem 2.2rem;
+  --news-h-fs: 1.5rem;
+  --news-t-fs: 2.3rem;
+  --news-s-fs: 1.75rem;
   margin: 0.8rem 0.8rem 2rem;
   border-top: 0;
   border-radius: var(--m-r-md);
@@ -897,7 +901,7 @@
   .style-modern .news-h { font-size: 1.9rem; }
   .style-modern .news-title { font-size: 3rem; }
   .style-modern .news-sum { font-size: 2.25rem; }
-  .style-modern #news { height: 13rem; }
+  .style-modern #news { --news-min-h: 13rem; --news-h-fs: 1.9rem; --news-t-fs: 3rem; --news-s-fs: 2.25rem; }
 }
 
 /* ------------------------------------------------------------------------------- electricity prices widget */
