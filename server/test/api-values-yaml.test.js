@@ -15,7 +15,8 @@ nodeModule.registerHooks?.({
   },
 });
 const V = await import('../../web/admin/valuesYaml.ts').catch(() => null);
-const ts = { skip: V ? false : 'TypeScript imports need Node >= 22.18' };
+const D = await import('../../web/admin/builder/draftStore.ts').catch(() => null);
+const ts = { skip: V && D ? false : 'TypeScript imports need Node >= 22.18' };
 
 const ROWS = [
   { key: 'solar.today', entity: 'sensor.solar_energy_today', kind: 'number', unit: 'kWh' },
@@ -55,16 +56,38 @@ test('incomplete or invalid rows are left out; the complete ones stay, entities 
   assert.deepEqual(V.rowProblems({ key: 'Solar', entity: 'solar', kind: 'number', unit: '' }), ['key-invalid', 'entity-invalid']);
   assert.deepEqual(V.rowProblems({ key: 'a', entity: 'sensor.3d_printer_1', kind: 'number', unit: '' }), []);
   assert.deepEqual(V.rowProblems({ key: 'a', entity: 'sensor.', kind: 'number', unit: '' }), ['entity-invalid']);
+  // the unit goes into the Jinja payload: { } % # are refused and the row is left out
+  for (const unit of ['{{ 1 }}', 'k}', '%', '#x']) {
+    assert.deepEqual(V.rowProblems({ key: 'a', entity: 'sensor.x', kind: 'number', unit }), ['unit-invalid'], unit);
+    assert.match(yaml([{ key: 'a', entity: 'sensor.x', kind: 'number', unit }]), /^# EXAMPLE/);
+  }
+  // a text or on/off row sends no unit, so its unit does not matter
+  assert.deepEqual(V.rowProblems({ key: 'a', entity: 'sensor.x', kind: 'text', unit: '{%' }), []);
+  assert.deepEqual(V.rowProblems({ key: 'a', entity: 'sensor.x', kind: 'number', unit: '°C / m²' }), []);
 });
 
-test('remembered rows: per server address, checked when read back, at most 20', ts, () => {
+test('remembered rows: per household (or local), checked when read back, at most 20, all gone on sign-out', ts, () => {
   const mem = new Map();
-  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-  V.saveRows('http://a:3000', ROWS, storage);
-  assert.deepEqual(V.loadRows('http://a:3000', storage), ROWS);
-  assert.equal(V.loadRows('http://b:3000', storage), null);
-  V.saveRows('http://a:3000', null, storage);
-  assert.equal(V.loadRows('http://a:3000', storage), null);
+  const storage = {
+    getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k),
+    key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; },
+  };
+  const home = D.tenantOf(true, { user: { email: 'a@example.com' }, account: { household: { name: 'Home' } } });
+  const other = D.tenantOf(true, { user: { email: 'b@example.com' }, account: { household: { name: 'Flat' } } });
+  assert.notEqual(home, other);
+  assert.equal(D.tenantOf(false, null), 'local');
+  assert.equal(V.rowsStorageKey('local'), 'marco.valuesRows.local');
+  assert.equal(V.rowsStorageKey('../x y'), 'marco.valuesRows.local', 'an odd tenant falls back to local');
+  V.saveRows(home, ROWS, storage);
+  assert.deepEqual(V.loadRows(home, storage), ROWS);
+  assert.equal(V.loadRows(other, storage), null, 'another household in this browser does not see them');
+  V.saveRows(home, null, storage);
+  assert.equal(V.loadRows(home, storage), null);
+  V.saveRows(home, ROWS, storage);
+  V.saveRows('local', ROWS, storage);
+  mem.set('calendar-admin.lang', 'en');
+  V.clearAllRows(storage);
+  assert.deepEqual([...mem.keys()], ['calendar-admin.lang'], 'sign-out forgets every tenant\'s rows and nothing else');
   assert.equal(V.parseStoredRows('not json'), null);
   assert.equal(V.parseStoredRows('{"key":"x"}'), null);
   const many = Array.from({ length: 30 }, (_, i) => ({ key: `k${i}`, entity: 'sensor.x', kind: 'number', unit: '' }));
@@ -74,13 +97,30 @@ test('remembered rows: per server address, checked when read back, at most 20', 
   const broken = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); }, removeItem: () => { throw new Error('no'); } };
   assert.equal(V.loadRows('http://a:3000', broken), null);
   V.saveRows('http://a:3000', ROWS, broken);
+  V.clearAllRows({ get length() { throw new Error('no'); } });
+  // a browser where reading localStorage itself throws (SecurityError): nothing breaks
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    assert.equal(V.loadRows('local'), null);
+    V.saveRows('local', ROWS);
+    V.saveRows('local', null);
+    V.clearAllRows();
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'localStorage', desc);
+    else delete globalThis.localStorage;
+  }
   assert.deepEqual(V.defaultRows([]), [{ key: 'solar.today', entity: '', kind: 'number', unit: '' }]);
   assert.deepEqual(V.defaultRows(['a', 'b']).map((r) => r.key), ['a', 'b']);
 });
 
-test('received values: older than a day is old, a key not in the rows is not in the YAML', ts, () => {
+test('received values: not received for a day is old, a key the YAML does not send is not in the YAML', ts, () => {
   const now = Date.parse('2026-12-11T12:00:00Z');
-  const keys = new Set(['pv']);
+  const keys = V.yamlKeys([
+    { key: 'pv', entity: 'sensor.pv', kind: 'number', unit: '' },
+    { key: 'solar.today', entity: '', kind: 'number', unit: '' },
+  ]);
+  assert.deepEqual([...keys], ['pv'], 'only the complete rows count');
   assert.equal(V.staleReason({ key: 'pv', updatedAt: '2026-12-11T11:00:00Z' }, keys, now), null);
   assert.equal(V.staleReason({ key: 'pv', updatedAt: '2026-12-09T11:00:00Z' }, keys, now), 'old');
   assert.equal(V.staleReason({ key: 'solar.today', updatedAt: '2026-12-11T11:59:00Z' }, keys, now), 'unlisted');

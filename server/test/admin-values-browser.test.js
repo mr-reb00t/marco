@@ -131,10 +131,17 @@ describe('admin API page: Connect from Home Assistant in a browser', { skip: !ch
       assert.equal(await p.eval(`document.querySelector('#api-values tr[data-key="pool.temp"] .tag')`), null);
       assert.match(await p.eval(`document.querySelector('#api-values').textContent`), /A value stays here until you delete it/);
       await shot(p, 'values-card');
+      assert.equal(await p.eval(`Object.keys(localStorage).filter((k) => k.startsWith('marco.valuesRows.')).join()`), 'marco.valuesRows.local', 'self-hosted: one entry, whatever the address or language');
+      // a unit with { } % # would go into the Jinja payload: the row says so and is left out
+      await type(p, 2, '{{x}}');
+      await until(p, `document.querySelector('#api-values .api-values__problem')?.textContent.includes('The unit cannot contain')`);
+      assert.doesNotMatch(await yaml(p), /pool\.temp/);
+      await type(p, 2, '°C');
+      await until(p, `/"unit": "°C"/.test(document.querySelector('#api-values pre').textContent)`);
       // a reload keeps the rows (this browser, this server)
       await p.eval(`window.__before = 1; location.reload()`).catch(() => {});
       await until(p, `!window.__before && document.querySelectorAll('#api-values .api-values__row').length === 2`);
-      assert.deepEqual(await inputs(p), ['pool.temp', 'sensor.pool_temperature', '', 'grid.power', 'grid power', '']);
+      assert.deepEqual(await inputs(p), ['pool.temp', 'sensor.pool_temperature', '°C', 'grid.power', 'grid power', '']);
       y = await yaml(p);
       assert.match(y, /pool\.temp/);
       assert.doesNotMatch(y, /EXAMPLE/);
@@ -142,7 +149,14 @@ describe('admin API page: Connect from Home Assistant in a browser', { skip: !ch
       await p.eval(`[...document.querySelectorAll('#api-values .link-btn')].find((b) => b.textContent === 'Reset').click()`);
       await until(p, `document.querySelectorAll('#api-values .api-values__row').length === 1`);
       assert.deepEqual(await inputs(p), ['solar.today', '', '']);
-      assert.equal(await p.eval(`Object.keys(localStorage).filter((k) => k.startsWith('marco-admin.values-rows:')).length`), 0);
+      assert.equal(await p.eval(`Object.keys(localStorage).filter((k) => k.startsWith('marco.valuesRows.')).length`), 0);
+      // sign-out forgets the rows, as it does the builder drafts
+      await type(p, 1, 'sensor.solar_energy_today');
+      await until(p, `!!localStorage.getItem('marco.valuesRows.local')`);
+      await p.eval(`document.querySelector('.avatar-btn').click()`);
+      await until(p, `[...document.querySelectorAll('.menu__item--danger')].some((b) => b.textContent.includes('Sign out'))`);
+      await p.eval(`[...document.querySelectorAll('.menu__item--danger')].find((b) => b.textContent.includes('Sign out')).click()`).catch(() => {});
+      await until(p, `(() => { try { return !Object.keys(localStorage).some((k) => k.startsWith('marco.valuesRows.')); } catch { return false; } })()`);
       const errors = p.errors().filter((e) => !/favicon|Failed to load resource/.test(JSON.stringify(e.params)));
       assert.deepEqual(errors, []);
     } finally {

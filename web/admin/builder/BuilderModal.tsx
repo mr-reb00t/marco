@@ -30,7 +30,7 @@ import { t } from '../i18n';
 import { draftDisplayConfig } from '../livePreview';
 import type { SectionProps } from '../sections/common';
 import { allSourceOptions } from '../util';
-import { clearDraft, loadDraft, pruneDrafts, saveDraft, type CanvasDraft } from './draftStore';
+import { clearDraft, loadDraft, pruneDrafts, saveDraft, tenantOf, type CanvasDraft } from './draftStore';
 import { push, redo, startHistory, undo, type History } from './history';
 import { Inspector, type InspectorTab } from './Inspector';
 import { itemKindName } from './kinds';
@@ -71,16 +71,6 @@ const REFUSALS: Record<Refusal, string> = {
 /** The canvas the frame draws while editing: cards outside their schedule are drawn too (their badge says why). */
 const drawAll = (c: CanvasConfig): CanvasConfig => (c.items.some((it) => it.schedule) ? { ...c, items: c.items.map(({ schedule: _s, ...it }) => it) } : c);
 
-/** Short hash for the draft key of a Marco Cloud household. */
-function hashOf(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36);
-}
-
 const useMedia = (q: string) => {
   const [m, setM] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
   useEffect(() => {
@@ -98,7 +88,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   // Marco Cloud with cameras of its own (#57): the Cámara card, with Marco cameras only
   const allowed = cloud ? (has('cameras') ? [...CLOUD_CANVAS_KINDS, 'ha.camera'] : CLOUD_CANVAS_KINDS) : DEFAULT_CANVAS_KINDS;
   const screenName = full.screens.find((s) => s.id === screenId)?.name ?? '';
-  const tenant = cloud ? hashOf(`${props.me.user?.email ?? ''}|${props.me.account?.household.name ?? ''}`) : 'local';
+  const tenant = tenantOf(cloud, props.me);
 
   // a screen that is always vertical has no landscape to derive from: its portrait is edited by hand from the start
   const ownFor = (o: ScreenOrientation, c: CanvasConfig): CanvasConfig => (o === 'portrait' && c.portraitAuto ? editPortrait(c) : c);

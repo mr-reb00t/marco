@@ -5,14 +5,16 @@
 // marked, since a value stays until it is deleted (#64). The pure part (YAML, remembered rows): ../valuesYaml.ts.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { HookValueInfo, StoredConfig } from '../../shared/types';
+import type { AuthMeResponse, HookValueInfo, StoredConfig } from '../../shared/types';
 import { VALUE_KEY_RE, canvasCards } from '../../../server/core/canvasCore.js';
 import { api, ApiError } from '../api';
 import { toast } from '../components/feedback';
 import { Button, Callout, Card, Empty, Field, Select, Tag, TextInput } from '../components/ui';
 import { relTime, t } from '../i18n';
 import { valueLabel } from '../builder/ValueKeyInput';
-import { ENTITY_RE, MAX_ROWS, cleanEntity, defaultRows, loadRows, rowProblems, saveRows, staleReason, valuesYaml, type Kind, type Problem, type Row } from '../valuesYaml';
+import { ENTITY_RE, MAX_ROWS, cleanEntity, defaultRows, loadRows, rowProblems, saveRows, staleReason, valuesYaml, yamlKeys, type Kind, type Problem, type Row } from '../valuesYaml';
+import { tenantOf } from '../builder/draftStore';
+import { caps } from '../caps';
 
 export { valuesYaml };
 
@@ -35,12 +37,15 @@ const PROBLEM: Record<Problem, string> = {
   'key-invalid': 'Clave no válida: solo letras minúsculas sin acentos, números, guion bajo, punto y guion.',
   'entity-missing': 'Falta la entidad.',
   'entity-invalid': 'La entidad debe ser como sensor.nombre, en minúsculas: letras, números y _.',
+  'unit-invalid': 'La unidad no puede tener { } % ni #.',
 };
 
-export function ValuesHelper({ full, base, token, code }: { full: StoredConfig; base: string; token: string; code: (yaml: string) => ComponentChildren }) {
+export function ValuesHelper({ full, me, base, token, code }: { full: StoredConfig; me: AuthMeResponse; base: string; token: string; code: (yaml: string) => ComponentChildren }) {
   const used = useMemo(() => usedValueKeys(full), [full]);
-  // the rows only write the YAML: they are remembered in this browser (per server address), never saved in Marco
-  const [rows, setRowsState] = useState<Row[]>(() => loadRows(base) ?? defaultRows(used));
+  // the rows only write the YAML: they are remembered in this browser (per Marco Cloud household, or 'local'), never
+  // saved in Marco, and forgotten on sign-out
+  const tenant = tenantOf(caps().edition === 'cloud', me);
+  const [rows, setRowsState] = useState<Row[]>(() => loadRows(tenant) ?? defaultRows(used));
   const [values, setValues] = useState<HookValueInfo[] | null>(null);
   const load = () =>
     api.hookValues().then(
@@ -50,10 +55,10 @@ export function ValuesHelper({ full, base, token, code }: { full: StoredConfig; 
   useEffect(() => void load(), []);
   const setRows = (next: Row[]) => {
     setRowsState(next);
-    saveRows(base, next);
+    saveRows(tenant, next);
   };
   const reset = () => {
-    saveRows(base, null);
+    saveRows(tenant, null);
     setRowsState(defaultRows(used));
   };
   const put = (i: number, r: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...r } : x)));
@@ -67,7 +72,7 @@ export function ValuesHelper({ full, base, token, code }: { full: StoredConfig; 
     }
   };
   const yaml = valuesYaml(rows, base, token, t('Valores para Marco'), t('configuration.yaml de Home Assistant'), t('EJEMPLO: completa una clave y una entidad arriba. Así todavía no envía tus sensores.'));
-  const rowKeys = new Set(rows.map((r) => r.key.trim()).filter(Boolean));
+  const rowKeys = yamlKeys(rows);
   const now = Date.now();
   const stale = (values ?? []).map((v) => staleReason(v, rowKeys, now));
   const kinds = [
@@ -150,7 +155,7 @@ export function ValuesHelper({ full, base, token, code }: { full: StoredConfig; 
                     <tr class={stale[i] ? 'api-values__stale' : undefined} data-key={v.key}>
                       <td>
                         <code class="mono small api-values__key">{v.key}</code>{' '}
-                        {stale[i] === 'old' && <Tag title={t('Sin cambios desde hace más de un día')}>{t('Antiguo')}</Tag>}
+                        {stale[i] === 'old' && <Tag title={t('No recibido desde hace más de un día')}>{t('Antiguo')}</Tag>}
                         {stale[i] === 'unlisted' && <Tag title={t('Esta clave no está en las filas de arriba')}>{t('Fuera del YAML')}</Tag>}
                       </td>
                       <td>

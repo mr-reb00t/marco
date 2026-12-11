@@ -3,7 +3,7 @@
 // is the Marco Cloud household, or 'local' on a self-hosted server, so two households in one browser never see each
 // other's drafts. Drafts older than 7 days are dropped, and every draft goes on sign-out. Storage may be missing or
 // full (private windows): every access is wrapped and the editor works without it.
-import type { CanvasConfig } from '../../shared/types';
+import type { AuthMeResponse, CanvasConfig } from '../../shared/types';
 import { upgradeCanvasGrid } from '../../../server/core/canvasCore.js';
 
 /** A screen's orientation setting (screen.orientation). */
@@ -20,6 +20,20 @@ export interface CanvasDraft {
   /** the screen's orientation chosen in the editor (screen.orientation) */
   orientation?: ScreenOrientation;
 }
+
+/** Short hash for the key of a Marco Cloud household. */
+function hashOf(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/** Whose things this browser keeps (drafts, the Home Assistant rows): the Marco Cloud household, or 'local'. */
+export const tenantOf = (cloud: boolean, me: Pick<AuthMeResponse, 'user' | 'account'> | null | undefined): string =>
+  cloud ? hashOf(`${me?.user?.email ?? ''}|${me?.account?.household.name ?? ''}`) : 'local';
 
 const safeTenant = (t: string | null | undefined) => (t && /^[A-Za-z0-9_-]{1,80}$/.test(t) ? t : 'local');
 export const draftKey = (tenant: string | null | undefined, screenId: string) => `${PREFIX}${safeTenant(tenant)}.${screenId}`;

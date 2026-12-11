@@ -1,6 +1,6 @@
 // "Conectar desde Home Assistant" on the API page (sections/ApiValues.tsx): the pure part. The rows (key, entity, how
 // it is sent, unit) only write the YAML the owner pastes in Home Assistant; nothing is saved in Marco, so the rows are
-// remembered in this browser (localStorage, one entry per server address). A row that is not complete is left out of
+// remembered in this browser (localStorage, one entry per Marco Cloud household or 'local', gone on sign-out). A row that is not complete is left out of
 // the YAML, and when no row is complete the YAML says it is only an example (#64).
 import { VALUE_KEY_RE } from '../../server/core/canvasCore.js';
 
@@ -22,7 +22,10 @@ export const ENTITY_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 export const cleanEntity = (s: string): string => String(s ?? '').trim().toLowerCase();
 
 /** What keeps a row out of the YAML: [] when it is complete. */
-export type Problem = 'key-missing' | 'key-invalid' | 'entity-missing' | 'entity-invalid';
+export type Problem = 'key-missing' | 'key-invalid' | 'entity-missing' | 'entity-invalid' | 'unit-invalid';
+
+/** A unit goes into the Jinja payload: these would start a template, a statement or a comment there. */
+const UNIT_BAD_RE = /[{}%#]/;
 export function rowProblems(r: Row): Problem[] {
   const out: Problem[] = [];
   const key = r.key.trim();
@@ -31,6 +34,7 @@ export function rowProblems(r: Row): Problem[] {
   else if (!VALUE_KEY_RE.test(key)) out.push('key-invalid');
   if (!entity) out.push('entity-missing');
   else if (!ENTITY_RE.test(entity)) out.push('entity-invalid');
+  if (r.kind === 'number' && UNIT_BAD_RE.test(r.unit)) out.push('unit-invalid');
   return out;
 }
 
@@ -85,8 +89,25 @@ ${(entities.length ? entities : ['sensor.solar_energy_today']).map((e) => `     
 /** The new rows for these keys (the keys the screens use, else the example key). */
 export const defaultRows = (keys: string[]): Row[] => (keys.length ? keys : ['solar.today']).slice(0, MAX_ROWS).map((key) => ({ key, entity: '', kind: 'number', unit: '' }));
 
-/** The localStorage entry for the rows of the server at `base`, so another install opened in this browser has its own. */
-export const rowsStorageKey = (base: string): string => `marco-admin.values-rows:${base}`;
+const PREFIX = 'marco.valuesRows.';
+const safeTenant = (t: string | null | undefined) => (t && /^[A-Za-z0-9_-]{1,80}$/.test(t) ? t : 'local');
+
+/**
+ * The localStorage entry for the rows of `tenant`: the Marco Cloud household (its hash, as the builder drafts use) or
+ * 'local' on a self-hosted server, so two households in one browser never share rows. All of them go on sign-out.
+ */
+export const rowsStorageKey = (tenant: string | null | undefined): string => `${PREFIX}${safeTenant(tenant)}`;
+
+type RowStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** This browser's localStorage, or null (missing, or blocked: reading it can throw a SecurityError). */
+function browserStorage(): RowStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /** Rows read back from storage, checked: null when there is nothing usable. */
 export function parseStoredRows(raw: string | null | undefined): Row[] | null {
@@ -110,20 +131,38 @@ export function parseStoredRows(raw: string | null | undefined): Row[] | null {
     }));
 }
 
-/** The remembered rows for `base`, or null (none, unreadable, or no storage). */
-export function loadRows(base: string, storage: Pick<Storage, 'getItem'> | null = globalThis.localStorage ?? null): Row[] | null {
+/** The remembered rows of `tenant`, or null (none, unreadable, or no storage). */
+export function loadRows(tenant: string | null | undefined, storage?: Pick<Storage, 'getItem'> | null): Row[] | null {
   try {
-    return parseStoredRows(storage?.getItem(rowsStorageKey(base)));
+    const s = storage === undefined ? browserStorage() : storage;
+    return parseStoredRows(s?.getItem(rowsStorageKey(tenant)));
   } catch {
     return null;
   }
 }
 
-/** Remember the rows for `base` (null forgets them). Storage errors (full, private mode) are ignored. */
-export function saveRows(base: string, rows: Row[] | null, storage: Pick<Storage, 'setItem' | 'removeItem'> | null = globalThis.localStorage ?? null): void {
+/** Remember the rows of `tenant` (null forgets them). Storage errors (full, private mode, blocked) are ignored. */
+export function saveRows(tenant: string | null | undefined, rows: Row[] | null, storage?: Pick<Storage, 'setItem' | 'removeItem'> | null): void {
   try {
-    if (rows) storage?.setItem(rowsStorageKey(base), JSON.stringify(rows.slice(0, MAX_ROWS)));
-    else storage?.removeItem(rowsStorageKey(base));
+    const s = storage === undefined ? browserStorage() : storage;
+    if (rows) s?.setItem(rowsStorageKey(tenant), JSON.stringify(rows.slice(0, MAX_ROWS)));
+    else s?.removeItem(rowsStorageKey(tenant));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Forget the rows of every tenant (sign-out), as the builder drafts are. */
+export function clearAllRows(storage?: Pick<Storage, 'key' | 'length' | 'removeItem'> | null): void {
+  try {
+    const s = storage === undefined ? (browserStorage() as Storage | null) : storage;
+    if (!s) return;
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k?.startsWith(PREFIX)) keys.push(k);
+    }
+    for (const k of keys) s.removeItem(k);
   } catch {
     /* ignore */
   }
@@ -131,9 +170,12 @@ export function saveRows(base: string, rows: Row[] | null, storage: Pick<Storage
 
 export const DAY_MS = 24 * 3600 * 1000;
 
+/** The keys the YAML sends: those of the complete rows. */
+export const yamlKeys = (rows: Row[]): Set<string> => new Set(rows.filter((r) => !rowProblems(r).length).map((r) => r.key.trim()));
+
 /**
- * Why a received value looks like a leftover: 'old' when it has not changed for over a day, 'unlisted' when its key is
- * not one of the rows above, null otherwise. Either way it stays until it is deleted.
+ * Why a received value looks like a leftover: 'old' when it has not arrived for over a day, 'unlisted' when its key is
+ * not one the YAML sends (yamlKeys), null otherwise. Either way it stays until it is deleted.
  */
 export function staleReason(v: { key: string; updatedAt: string }, rowKeys: Set<string>, now = Date.now()): 'old' | 'unlisted' | null {
   const at = Date.parse(v.updatedAt);

@@ -8,12 +8,12 @@ All notable changes to this project are documented here. The format is based on
 ### Fixed
 - *Connect from Home Assistant* on *API and webhooks* (#64): the card now says at the top that it only writes the YAML
   to paste in Home Assistant, that nothing needs saving in Marco, and that after a change you paste it again and
-  restart Home Assistant (or reload the YAML). The rows are remembered in this browser instead of going back to
-  `solar.today` when you leave the page, and *Reset* starts over. A row with no entity, or one that is not like
-  `sensor.name`, says so and is left out; when no row is complete the YAML starts with an *EXAMPLE* line instead of
-  quietly sending `solar.today`. Entities pasted in capitals are lowercased. Under *Values received*, a value not
-  updated for over a day is marked *Old* and one whose key is not in the rows *Not in the YAML*, with a note that
-  values stay until you clear them.
+  restart Home Assistant (or reload the YAML). The rows are remembered in this browser (per household on Marco Cloud,
+  forgotten on sign-out) instead of going back to `solar.today` when you leave the page, and *Reset* starts over. A
+  row with no entity, an entity that is not like `sensor.name`, or a unit with `{ } % #` says so and is left out;
+  when no row is complete the YAML starts with an *EXAMPLE* line instead of quietly sending `solar.today`. Entities
+  pasted in capitals are lowercased. Under *Values received*, a value not received for over a day is marked *Old* and
+  one whose key the YAML does not send *Not in the YAML*, with a note that values stay until you clear them.
 
 ## [0.63.0] - 2026-12-11
 
