@@ -517,7 +517,7 @@ automation:
         </Card>
       )}
 
-      {valuesOn && <ValuesHelper full={full} base={base} token={token} code={(y) => <CodeBlock lang="yaml" code={y} />} />}
+      {valuesOn && <ValuesHelper full={full} me={props.me} base={base} token={token} code={(y) => <CodeBlock lang="yaml" code={y} />} />}
 
       {snapshotBell && <DoorbellCard {...props} snapshot example={<CodeBlock lang="yaml" code={bellYaml} />} />}
 
