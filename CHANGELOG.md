@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.64.2] - 2026-12-12
 
 ### Fixed
 - *Go to screen* on Marco Cloud: a tap on the button showed the other screen for a few seconds, then the page reloaded,
