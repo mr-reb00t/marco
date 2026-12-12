@@ -62,6 +62,8 @@ export interface NavMemo {
   until: number | null;
   /** what the display was bound to when it started: a memo of another binding is dropped */
   home: string;
+  /** when a reload last brought it back (ms): back again within NAV_RELOAD_GUARD, it is dropped (no reload loop) */
+  back?: number;
 }
 
 export interface NavDeps {
@@ -76,6 +78,11 @@ export interface NavDeps {
 
 /** Writes of a pushed-forward end are kept to one every this many ms (a finger on a slider touches a lot). */
 export const NAV_SAVE_EVERY = 15_000;
+/**
+ * A memo that a reload brought back less than this long ago is dropped when the page loads again: whatever reloads
+ * the page during a visit (a bug, a screen that cannot be shown), it happens once and the display stays home.
+ */
+export const NAV_RELOAD_GUARD = 60_000;
 /** The longest a timer waits in one go (timers drift over hours; it is armed again). */
 const MAX_WAIT = 6 * 3600_000;
 
@@ -89,7 +96,10 @@ export function readMemo(raw: unknown, home: string, now: number): NavMemo | nul
   if (!Number.isFinite(returnMin) || returnMin < 0) return null;
   const until = m.until === null ? null : Number(m.until);
   if (until !== null && (!Number.isFinite(until) || until <= now)) return null;
-  return { v: 1, mode: m.mode, screenId: m.screenId, returnMin, until, home };
+  const out: NavMemo = { v: 1, mode: m.mode, screenId: m.screenId, returnMin, until, home };
+  const back = Number(m.back);
+  if (m.back !== undefined && Number.isFinite(back) && back > 0) out.back = back;
+  return out;
 }
 
 /** The navigation this display is in (a visit or a pause), its end and the idle timer. */
@@ -109,18 +119,26 @@ export class NavIdle {
     return this.memo;
   }
 
-  /** The memo kept from before a reload, when it still holds (it is armed again). */
+  /**
+   * The memo kept from before a reload, when it still holds (it is armed again, with the end it had). One a reload
+   * already brought back less than NAV_RELOAD_GUARD ago is dropped: the page keeps reloading, so it stays home.
+   */
   restore(): NavMemo | null {
+    const now = this.d.now();
     let m: NavMemo | null = null;
     try {
-      m = readMemo(this.d.load(), this.home, this.d.now());
+      m = readMemo(this.d.load(), this.home, now);
     } catch {
       m = null;
     }
+    if (m?.back !== undefined && now - m.back >= 0 && now - m.back < NAV_RELOAD_GUARD) m = null;
     if (!m) {
       this.d.save(null);
       return null;
     }
+    m.back = now;
+    this.savedAt = now;
+    this.d.save(m);
     this.memo = m;
     this.arm();
     return m;

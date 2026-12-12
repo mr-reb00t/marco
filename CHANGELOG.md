@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- *Go to screen* on Marco Cloud: a tap on the button showed the other screen for a few seconds, then the page reloaded,
+  came back to the other screen and reloaded again, over and over. The other screen now stays until the time set in
+  *Go back by itself after*, or until someone taps a button back. Self-hosted displays had the same problem when they poll
+  (`MARCO_LIVE=poll`).
+- A reload during a visit to another screen no longer starts its *Go back by itself after* time again, and if the page reloads
+  again within a minute the visit is dropped and the display stays on its own screen, so a reload can never turn into
+  a loop.
+
 ## [0.64.1] - 2026-12-11
 
 ### Fixed

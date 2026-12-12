@@ -1647,7 +1647,7 @@ async function fetchConfig(): Promise<boolean> {
     setOnline(true);
     if (sid && c.target?.kind === 'carousel' && c.screenId === sid) carousel?.put(sid, 'config', c);
     if (sid && sid !== getActiveScreen()) return true; // kept for that screen; the one on display is not touched
-    saveCache('config', c);
+    if (!visitConfig(c)) saveCache('config', c);
     set('config', c);
     return true;
   } catch (e) {
@@ -1867,7 +1867,7 @@ const reducedMotion = () => {
  * an offline boot reads them together. Each screen also keeps its own copy (saveScreenCache).
  */
 function saveShown(b: Bundle): void {
-  if (state.demo || !b.config) return;
+  if (state.demo || !b.config || visitConfig(b.config)) return;
   saveCache('config', b.config);
   if (b.events) saveCache('events', b.events);
   if (b.countdowns) saveCache('countdowns', b.countdowns);
@@ -2081,6 +2081,19 @@ const NAV_SWITCH: SwitchInfo = { transition: 'fade', speed: 'fast', n: 0, seed: 
 const navBundles = new Map<string, { b: Bundle; at: number }>();
 let navHomeRetry: ReturnType<typeof setTimeout> | null = null;
 
+/** What this display is bound to (its screen or carousel id), whatever screen it shows by touch now. */
+function boundTarget(): string | undefined {
+  return navHomeId || (state.config?.target?.id ?? state.config?.screenId);
+}
+
+/**
+ * A config of a screen shown by touch on a display with no carousel: never kept as the display's own (an offline
+ * boot would start on that screen, with the visit already over).
+ */
+function visitConfig(c: DisplayConfig | null | undefined): boolean {
+  return !carousel && !!navHomeScreen && !!c?.screenId && c.screenId !== navHomeScreen;
+}
+
 /** Taps of the navigation cards and the swipe do something now. */
 function navLive(): boolean {
   return !isPreview && !!ctx.cfg?.canvas?.taps && !accessDenied;
@@ -2187,7 +2200,9 @@ async function navVisit(id: string, returnMin: number, restoring = false): Promi
       else navToast(ctx.t('navUnavailable'));
       return;
     }
-    navIdle.start('visit', id, returnMin);
+    // after a reload the memo is armed already, with the end it had: a reload never starts the idle time again
+    if (!restoring) navIdle.start('visit', id, returnMin);
+    else if (navIdle.current?.mode !== 'visit' || navIdle.current.screenId !== id) return;
     carousel.visitScreen(id);
     return;
   }
@@ -2197,7 +2212,9 @@ async function navVisit(id: string, returnMin: number, restoring = false): Promi
     else navToast(ctx.t('navUnavailable'));
     return;
   }
-  navIdle.start('visit', id, returnMin);
+  if (!restoring) navIdle.start('visit', id, returnMin);
+  // (restoring: the visit ended or was left while its screen loaded)
+  else if (navIdle.current?.mode !== 'visit' || navIdle.current.screenId !== id) return;
   showScreen(id, b, NAV_SWITCH);
   canvasView.onData('nav');
 }
@@ -2772,8 +2789,9 @@ async function goLive(): Promise<void> {
     liveStream = startPoll({
       poll: (cursor, rev, hidden) => api.poll(pollUrl(cursor, rev, hidden)),
       revision: () => state.config?.revision,
-      // what the display is bound to: the carousel itself while it rotates through its screens
-      screenId: () => state.config?.target?.id ?? state.config?.screenId,
+      // what the display is bound to: the carousel itself while it rotates through its screens, and its own screen
+      // while it shows another one by touch (that config names the other screen: it is no moved display)
+      screenId: () => boundTarget(),
       handlers: {
         ...liveHandlers,
         first: onHello,

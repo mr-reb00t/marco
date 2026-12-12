@@ -19,7 +19,7 @@ import { loadWebModules } from './webModules.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
 const [{ CarouselController }, nav] = await loadWebModules('/web/display/carousel.ts', '/web/display/nav.ts');
-const { planNav, NavIdle, readMemo, swipeDir, NAV_SAVE_EVERY, carouselTouch, CarouselGesture, GESTURE_SKIP, HOLD_MS, HOLD_SLOP_PX, HOLD_MAX_MS, PRESS_RING_DELAY_MS, TapTracker } = nav;
+const { planNav, NavIdle, readMemo, swipeDir, NAV_SAVE_EVERY, NAV_RELOAD_GUARD, carouselTouch, CarouselGesture, GESTURE_SKIP, HOLD_MS, HOLD_SLOP_PX, HOLD_MAX_MS, PRESS_RING_DELAY_MS, TapTracker } = nav;
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 const sink = () => {
@@ -286,7 +286,8 @@ test('idle return: back after X minutes without a touch; every touch pushes it; 
 test('after a reload: the memo of this binding comes back while it holds; old, broken or of another binding is dropped', async () => {
   const memo = { v: 1, mode: 'visit', screenId: 's_kitchen', returnMin: 5, until: 1_000_000 + 60_000, home: 'v_loop' };
   const a = idle('v_loop', memo);
-  assert.deepEqual(a.n.restore(), memo);
+  assert.deepEqual(a.n.restore(), { ...memo, back: 1_000_000 });
+  assert.equal(a.mem().until, memo.until, 'kept with the end it had');
   await a.clock.advance(60_100);
   assert.equal(a.expired.length, 1, 'the time left after the reload still counts');
   assert.equal(idle('v_other', memo).n.restore(), null);
@@ -294,6 +295,37 @@ test('after a reload: the memo of this binding comes back while it holds; old, b
   assert.equal(idle('v_loop', { ...memo, mode: 'fly' }).n.restore(), null);
   assert.equal(idle('v_loop', 'junk').n.restore(), null);
   assert.deepEqual(readMemo({ ...memo, until: null, returnMin: 0 }, 'v_loop', 2e12), { ...memo, until: null, returnMin: 0 });
+});
+
+test('a reload loop: a memo that a reload brought back less than a minute ago is dropped, and the display stays home', async () => {
+  const memo = { v: 1, mode: 'visit', screenId: 's_office', returnMin: 0, until: null, home: 's_living' };
+  // the first reload brings the visit back and notes when
+  const a = idle('s_living', memo);
+  assert.equal(a.n.restore()?.screenId, 's_office');
+  assert.equal(a.mem().back, 1_000_000);
+  // the page reloads again 3 s later (as the poll did on Marco Cloud): dropped, even with no end ("No volver solo")
+  const b = idle('s_living', { ...a.mem() });
+  await b.clock.advance(3000);
+  assert.equal(b.n.restore(), null);
+  assert.equal(b.mem(), null, 'forgotten, so the next load starts home too');
+  // a reload long after the last one (a nightly reload, an update) still brings it back
+  const c = idle('s_living', { ...a.mem() });
+  await c.clock.advance(NAV_RELOAD_GUARD + 1);
+  assert.equal(c.n.restore()?.screenId, 's_office');
+  // a new tap starts a memo with no reload noted
+  c.n.start('visit', 's_office', 1);
+  assert.equal(c.mem().back, undefined);
+  assert.equal(readMemo({ ...memo, back: 'x' }, 's_living', 2e12).back, undefined);
+});
+
+test('the poll asks for what the display is bound to, never the screen it shows by touch; a restored visit keeps its end', () => {
+  const main = read('web/display/main.ts');
+  assert.match(main, /screenId: \(\) => boundTarget\(\),/);
+  assert.match(main, /return navHomeId \|\| \(state\.config\?\.target\?\.id \?\? state\.config\?\.screenId\);/);
+  assert.equal((main.match(/if \(!restoring\) navIdle\.start\('visit', id, returnMin\);/g) ?? []).length, 2);
+  // a screen shown by touch is never the display's own copy for an offline boot
+  assert.match(main, /if \(state\.demo \|\| !b\.config \|\| visitConfig\(b\.config\)\) return;/);
+  assert.match(main, /if \(!visitConfig\(c\)\) saveCache\('config', c\);/);
 });
 
 test('swipe: quick and sideways, to the left = next', () => {
