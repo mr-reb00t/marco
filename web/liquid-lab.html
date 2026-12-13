@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marco liquid glass lab</title>
+<!-- Development page (not in the build): the liquid glass prototype (web/display/liquidGlass.ts) over moving
+     backgrounds, to check that the glass follows them live. Served by Vite: /liquid-lab.html
+     ?bg=stripes (CSS animation, the default) | video (a <video> playing a drawn stream) | photo (a photo with a Ken Burns
+     drift, &src=<url>); &mode=full|lite forces a version; refr, disp, gblur, hl, rad as on the display. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: system-ui, sans-serif; color: #fff; }
+  #bg { position: fixed; inset: 0; overflow: hidden; }
+  .stripes { position: absolute; inset: -50% -50%; background:
+      repeating-linear-gradient(115deg, #ff5a36 0 40px, #ffd23f 40px 80px, #2ec4b6 80px 120px, #3a86ff 120px 160px, #8338ec 160px 200px);
+    animation: drift 8s linear infinite; }
+  @keyframes drift { to { transform: translateX(400px); } }
+  .ball { position: absolute; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #222 70%);
+    top: 380px; left: -300px; animation: roll 6s ease-in-out infinite alternate; }
+  @keyframes roll { to { left: 1900px; } }
+  /* &ball=transform: the same roll on the compositor instead of a repaint per frame */
+  .ball.tf { animation-name: rollT; }
+  @keyframes rollT { from { transform: translateX(0); } to { transform: translateX(2200px); } }
+  .words { position: absolute; top: 120px; left: 0; white-space: nowrap; font: 800 120px/1 system-ui, sans-serif; color: #000;
+    animation: words 10s linear infinite; }
+  @keyframes words { from { transform: translateX(1920px); } to { transform: translateX(-2600px); } }
+  /* a card sliding under the glass (a DOM element, not the background) */
+  .slider { position: absolute; z-index: 1; top: 700px; left: 0; width: 360px; height: 150px; border-radius: 24px; background: #fff; color: #000;
+    font: 700 40px/150px system-ui, sans-serif; text-align: center; animation: slide 5s ease-in-out infinite alternate; }
+  @keyframes slide { from { transform: translateX(80px); } to { transform: translateX(1480px); } }
+  video, img.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  img.photo { animation: kb 20s ease-in-out infinite alternate; transform-origin: 40% 50%; }
+  @keyframes kb { from { transform: scale(1.02); } to { transform: scale(1.18) translate(-3%, 2%); } }
+  .glass { position: absolute; z-index: 2; border-radius: 30px; background: rgb(22 22 26 / 0.28);
+    -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.16); padding: 28px 36px; box-sizing: border-box; }
+  .glass h1 { margin: 0 0 8px; font-size: 44px; }
+  .glass p { margin: 0; font-size: 26px; opacity: 0.85; }
+  #g1 { left: 160px; top: 260px; width: 760px; height: 420px; }
+  #g2 { left: 1060px; top: 300px; width: 700px; height: 130px; border-radius: 65px; }
+  #g3 { left: 1060px; top: 520px; width: 300px; height: 300px; }
+  #hud { position: fixed; z-index: 3; left: 16px; bottom: 12px; font: 14px/1.4 ui-monospace, monospace; background: rgb(0 0 0 / 0.6); padding: 6px 10px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div class="slider">sliding card</div>
+<div class="glass" id="g1"><h1>Glass panel</h1><p>Refraction follows what moves behind it.</p></div>
+<div class="glass" id="g2"><p style="line-height:74px">A pill, fully round</p></div>
+<div class="glass" id="g3"></div>
+<div id="hud"></div>
+<script type="module">
+  import { LiquidGlass, liquidParams } from '/display/liquidGlass.ts';
+  const q = new URLSearchParams(location.search);
+  const bg = document.getElementById('bg');
+  const kind = q.get('bg') || 'stripes';
+  if (kind === 'video') {
+    // a real <video> element playing a stream drawn here (no file needed, works offline)
+    const c = document.createElement('canvas');
+    c.width = 1280;
+    c.height = 720;
+    const g = c.getContext('2d');
+    const draw = (t) => {
+      const s = t / 1000;
+      g.fillStyle = '#123';
+      g.fillRect(0, 0, 1280, 720);
+      for (let i = 0; i < 14; i++) {
+        g.fillStyle = `hsl(${(i * 26 + s * 40) % 360} 80% 55%)`;
+        g.fillRect(((i * 120 + s * 160) % 1680) - 200, 0, 60, 720);
+      }
+      g.fillStyle = '#fff';
+      g.font = '800 140px system-ui, sans-serif';
+      g.fillText('VIDEO ' + s.toFixed(1), ((s * 220) % 1900) - 600, 420);
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    const v = document.createElement('video');
+    v.muted = true;
+    v.autoplay = true;
+    v.playsInline = true;
+    v.srcObject = c.captureStream(30);
+    bg.appendChild(v);
+    v.play().catch(() => undefined);
+  } else if (kind === 'bar') {
+    // a white bar from top to bottom crossing the panels at 400 px/s: its place inside and outside a panel tells how
+    // late the glass is (&move=left animates left, a repaint per frame, instead of a transform)
+    const left = q.get('move') === 'left';
+    bg.innerHTML = `<div style="position:absolute;inset:0;background:#246"></div><div class="bar" style="position:absolute;top:0;bottom:0;width:40px;background:#fff;left:0;animation:${left ? 'barL' : 'barT'} 4.8s linear infinite"></div>`;
+    const st = document.createElement('style');
+    st.textContent = '@keyframes barT { from { transform: translateX(0); } to { transform: translateX(1920px); } } @keyframes barL { from { left: 0; } to { left: 1920px; } }';
+    document.head.appendChild(st);
+  } else if (kind === 'photo') {
+    const img = document.createElement('img');
+    img.className = 'photo';
+    img.crossOrigin = 'anonymous';
+    img.src = q.get('src') || 'https://picsum.photos/id/1015/1920/1080';
+    bg.appendChild(img);
+  } else {
+    bg.innerHTML = `<div class="stripes"></div><div class="words">LIVE BACKDROP 123</div><div class="ball${q.get('ball') === 'transform' ? ' tf' : ''}"></div>`;
+  }
+  const mode = q.get('mode');
+  // the reference values (radius 30 on this page)
+  const params = liquidParams(q, { refr: 91, disp: 128, blur: 5, hl: 100, rad: 30 });
+  if (q.get('glass') !== 'css') {
+    const lg = new LiquidGlass(document.body, params, { selector: '.glass', classify: false, force: mode === 'full' || mode === 'plain' || mode === 'lite' ? mode : null });
+    lg.start();
+    window.__liquid = lg;
+  }
+  // frame counter for the measurements (rAF, the main thread's frames)
+  let n = 0;
+  const t0 = performance.now();
+  const hud = document.getElementById('hud');
+  const tick = () => {
+    n++;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  window.__frames = () => ({ n, ms: performance.now() - t0 });
+  setInterval(() => {
+    const s = window.__liquid?.stats;
+    hud.textContent = s ? `liquid ${s.mode} (${s.why}) fps check ${s.fps ?? '...'} maps ${s.maps} in ${Math.round(s.mapMs)} ms` : 'css glass';
+  }, 500);
+</script>
+</body>
+</html>

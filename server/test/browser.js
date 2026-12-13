@@ -52,18 +52,21 @@ export async function startWeb({ api = '' } = {}) {
 
 /**
  * Launch headless Chrome. Returns { page(url, opts), close }. `page()` opens a tab of `opts.width`×`opts.height`,
- * waits for the load event, and gives { eval(expr), close }.
+ * waits for the load event, and gives { eval(expr), close }. `gl`: WebGL on (drawn in software by SwiftShader, so a
+ * test can see the WebGL layers); `online`: pages may reach the internet (scripts that take screenshots with real
+ * photos; the tests stay offline).
  */
-export async function launchChrome(bin = findChrome()) {
+export async function launchChrome(bin = findChrome(), { gl = false, online = false } = {}) {
   if (!bin) throw new Error('no chrome');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-chrome-'));
+  const gpu = gl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--disable-gpu'];
   const proc = spawn(bin, [
-    '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+    '--headless=new', '--no-sandbox', ...gpu, '--no-first-run', '--no-default-browser-check', '--mute-audio',
     // videos may start with sound (still silent, --mute-audio): the tests of the video player see what the settings ask
     '--autoplay-policy=no-user-gesture-required',
     '--hide-scrollbars', '--force-device-scale-factor=1', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
     // only this machine: nothing reaches the internet (pages see the offline photo below instead of picsum.photos)
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost', 'about:blank',
+    ...(online ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']), 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   // a test that forgets to close its browser (or a run ended by --test-force-exit) never leaves Chrome behind: it
   // goes with this process, by its own PID
@@ -142,7 +145,7 @@ export async function launchChrome(bin = findChrome()) {
         : send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' });
       done.catch(() => undefined);
     };
-    await send('Fetch.enable', { patterns: [{ urlPattern: 'http*://*' }] });
+    if (!online) await send('Fetch.enable', { patterns: [{ urlPattern: 'http*://*' }] });
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });

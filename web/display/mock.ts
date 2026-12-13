@@ -956,6 +956,9 @@ export function mockPhotos(topic = ''): PhotosResponse {
   if (new URLSearchParams(location.search).get('photo') === 'half') return { photos: [{ url: halfPhoto(), author: '', source: 'stock' as const }] };
   // &photo=topic: three small plain photos in a colour of the topic, offline (the photo card tests tell lists apart)
   if (new URLSearchParams(location.search).get('photo') === 'topic') return { photos: [0, 1, 2].map((i) => ({ url: topicPhoto(topic, i), author: '', source: 'stock' as const })) };
+  // &photoId=<picsum id>: that stock photo alone (screenshots of the glass over a light or a dark photo)
+  const pid = Number(new URLSearchParams(location.search).get('photoId'));
+  if (Number.isInteger(pid) && pid > 0) return { photos: [{ url: `https://picsum.photos/id/${pid}/1920/1080`, author: '', source: 'stock' as const }] };
   const list = PICSUM.map(([id, author]) => ({ url: `https://picsum.photos/id/${id}/1920/1080`, author, source: 'stock' as const }));
   const k = /^topic(\d+)$/.exec(topic) ? (Number(topic.slice(5)) * 3) % list.length : 0;
   const photos = [...list.slice(k), ...list.slice(0, k)];

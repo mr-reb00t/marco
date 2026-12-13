@@ -35,6 +35,7 @@ import { $ } from './dom';
 import { type NEvent, normalizeEvents } from './eventModel';
 import type { AmbientLayer } from './gl/ambientLayer';
 import type { DissolveLayer } from './gl/dissolveLayer';
+import type { LiquidGlass } from './liquidGlass';
 import type { Engine } from './gl/engine';
 import type { PhotoLayer } from './gl/photoLayer';
 import type { PrecipLayer } from './gl/precipLayer';
@@ -309,6 +310,27 @@ let ambient: AmbientLayer | null = null;
 let precip: PrecipLayer | null = null;
 let wxfx: WeatherFxLayer | null = null;
 let dissolve: DissolveLayer | null = null;
+
+/** Liquid glass prototype (?glass=liquid): the Modern glass cards bend what is behind them (liquidGlass.ts). */
+let liquid: LiquidGlass | null = null;
+let liquidLoading = false;
+function syncLiquid(): void {
+  if (params.get('glass') !== 'liquid' || lite) return;
+  if (liquid) {
+    // after the layout: the cards that blur here may have changed (no photo, light theme...)
+    requestAnimationFrame(() => liquid?.reclassify());
+    return;
+  }
+  if (liquidLoading) return;
+  liquidLoading = true;
+  void import('./liquidGlass').then(({ LiquidGlass, liquidParams }) => {
+    const m = params.get('lqmode');
+    const minFps = Number(params.get('lqminfps')) || undefined;
+    liquid = new LiquidGlass(app, liquidParams(params), { force: m === 'full' || m === 'plain' || m === 'lite' ? m : null, minFps });
+    liquid.start();
+    (window as unknown as { __liquid?: LiquidGlass }).__liquid = liquid;
+  });
+}
 
 let glLoading: Promise<void> | null = null;
 /** initGL is loading three.js or starting the engine (the CSS backdrop waits for it, so it does not flash first). */
@@ -791,6 +813,7 @@ function applyConfig(raw: DisplayConfig): void {
   renderDecor();
   care.apply(cfg, current());
   revealApp(cfg);
+  syncLiquid();
 }
 
 /**
