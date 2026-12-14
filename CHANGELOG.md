@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.65.0] - 2026-12-14
 
 ### Added
 - *Liquid glass* (*Layout → Glass*, Modern style): the edges of each card bend the photo behind them, like a lens. It is
