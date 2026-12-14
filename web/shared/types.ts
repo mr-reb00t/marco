@@ -755,6 +755,8 @@ export interface CalendarConfig<S = CalendarSource> {
   sourceIds?: string[] | null;
   sources: S[];
   iconRules: IconRule[];
+  /** Global: the same event in several calendars shows once, the copy of the calendar listed first (#65). */
+  mergeDuplicates?: boolean;
 }
 
 export interface DateTimeConfig {
@@ -3345,7 +3347,8 @@ export interface StoredConfig {
   revision: number;
   defaultScreen: string;
   screens: ScreenProfile[];
-  calendar: { sources: CalendarSource[]; iconRules: IconRule[] };
+  /** mergeDuplicates (#65): the same event in several calendars shows once (off by default). */
+  calendar: { sources: CalendarSource[]; iconRules: IconRule[]; mergeDuplicates?: boolean };
   datetime: { timezone: string };
   weather: Omit<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place'>;
   news: { feeds: NewsFeed[]; maxItems: number };
@@ -3427,6 +3430,8 @@ export interface PreviewEvent extends CalEvent {
   applied: { ruleId: string; action: EventRuleAction }[];
   /** icon rule that set emoji/color (null = none / overridden) */
   iconRuleId: string | null;
+  /** "Juntar eventos repetidos" (#65): hidden because the same event shows from this calendar (its name) */
+  duplicateOf?: string;
 }
 
 export interface EventsPreviewResponse {

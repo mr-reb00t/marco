@@ -110,7 +110,14 @@ function PreviewRow({ e, rules, onHide, onEmoji, onColor, onFocusRule }: { e: Pr
             {e.title}
             {e.age != null && ` (${e.age})`}
           </span>
-          {e.hidden && <span class="badge badge--soft">{t('oculto')}</span>}
+          {e.hidden &&
+            (e.duplicateOf ? (
+              <span class="badge badge--soft" title={t('Ya sale en «{name}»', { name: e.duplicateOf })}>
+                {t('repetido')}
+              </span>
+            ) : (
+              <span class="badge badge--soft">{t('oculto')}</span>
+            ))}
         </div>
         <div class="pev__meta muted small" title={e.titleWhy === 'birthday' ? t('Marco deja solo el nombre junto al 🎂. Puedes cambiarlo en Cumpleaños, «Ordenar los títulos de cumpleaños».') : undefined}>
           {eventTimeLabel(e)} · {e.sourceName}

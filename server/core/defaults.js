@@ -173,6 +173,8 @@ export function defaultConfig() {
     defaultScreen: 's_main',
     screens: [defaultScreenProfile()],
     // ---- global sections ----
+    // mergeDuplicates (#65, optional, off when missing: validate.js stores it only when on): the same event in several
+    // calendars shows once (core/eventDedupe.js)
     calendar: { sources: DEFAULT_SOURCES, iconRules: DEFAULT_ICON_RULES },
     datetime: { timezone: 'Europe/Lisbon' },
     weather: {

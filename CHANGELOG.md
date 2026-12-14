@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- *Merge repeated events* in *Calendars* (#65): when the same event is in two calendars, like New Year's Eve in two
+  holiday calendars or one invitation in two accounts, it shows only once. The one from the calendar higher in the list
+  stays, unless private mode shows the other calendar more. Off by default.
+
 ## [0.64.2] - 2026-12-12
 
 ### Fixed

@@ -1000,6 +1000,8 @@ export function validateConfig(input, opts = {}) {
     iconRules: arr(ctx, 'calendar.iconRules', ca.iconRules, D.calendar.iconRules, 200)
       .map((r, i) => sanitizeRule(ctx, `calendar.iconRules[${i}]`, r, ruleSeen)).filter(Boolean),
   };
+  // "Juntar eventos repetidos" (#65): stored only when on, so configs that never had it stay as they were
+  if (bool(ctx, 'calendar.mergeDuplicates', ca.mergeDuplicates, false)) calendar.mergeDuplicates = true;
 
   const dt = obj(ctx, 'datetime', c.datetime);
   let tz = str(ctx, 'datetime.timezone', dt.timezone, D.datetime.timezone, 64);
