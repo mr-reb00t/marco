@@ -1,6 +1,6 @@
 // Types for canvasCore.js (Personalizado screens), used by the admin and the display.
 import type {
-  CanvasCategory, CanvasCondition, CanvasConfig, RotatorGroup, RotatorNested, CanvasGlass, CanvasGridId, CanvasItem, CanvasItemStyle, CanvasKind, CanvasPos, CanvasSize, DisplayCanvas, GlassConfig, SideSpan,
+  CanvasCategory, CanvasCondition, CanvasConfig, RotatorGroup, RotatorNested, CanvasGlass, CanvasGridId, CanvasItem, CanvasItemStyle, CanvasKind, CanvasPos, CanvasSize, DisplayCanvas, GlassConfig, LiquidGlassConfig, SideSpan,
 } from '../../web/shared/types';
 
 export type Orientation = 'landscape' | 'portrait';
@@ -174,6 +174,8 @@ export function cssProblem(css: string): string;
 export const CARD_BUILTINS: readonly ('time' | 'date' | 'weather' | 'nextEvent')[];
 export function normalizeGlassJs(raw: unknown, card?: false): GlassConfig;
 export function normalizeGlassJs(raw: unknown, card: true): CanvasGlass;
+export const LIQUID_GLASS_DEFAULTS: Readonly<LiquidGlassConfig>;
+export function normalizeLiquidJs(raw: unknown): LiquidGlassConfig;
 export const SCREEN_GLASS_DEFAULTS: Readonly<GlassConfig>;
 export const CANVAS_GLASS_DEFAULTS: Readonly<GlassConfig>;
 export function glassUntouched(raw: unknown): boolean;

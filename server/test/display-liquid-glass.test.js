@@ -1,4 +1,7 @@
-// The liquid glass prototype (?glass=liquid, web/display/liquidGlass.ts), in headless Chrome (skipped without one):
+// The liquid glass (screen.glass.liquid, web/display/liquidGlass.ts), in headless Chrome (skipped without one):
+// - off by default: a screen without the setting gets nothing; turned on in the config (here the admin preview's
+//   draft) it starts, turned off again it is taken down with no reload; a Classic screen never gets it;
+// - ?glass=liquid turns it on for testing whatever the config says, with the URL tunables over the saved values;
 // - the flag gives each glass card of a Personalizado screen its own SVG lens as its backdrop-filter (a displacement
 //   map per colour channel over the live backdrop) and the rim light;
 // - the lens works on the live backdrop: a bar moving behind a panel (the lab page, web/liquid-lab.html) is in the
@@ -36,7 +39,7 @@ async function until(p, cond, ms = 30_000) {
   return s;
 }
 
-describe('liquid glass prototype', { skip: !findChrome() && 'no Chrome' }, () => {
+describe('liquid glass', { skip: !findChrome() && 'no Chrome' }, () => {
   let web, browser;
   before(async () => {
     web = await startWeb();
@@ -59,6 +62,46 @@ describe('liquid glass prototype', { skip: !findChrome() && 'no Chrome' }, () =>
       // the rim light
       const shadow = await p.eval(`getComputedStyle(document.querySelector('.cv-card.lq-glass')).boxShadow`);
       assert.match(shadow, /inset/);
+    } finally {
+      await p.close();
+    }
+  });
+
+  // the admin preview's draft (main.ts, marco:preview-draft): this screen's config with another screen.glass.liquid
+  const draft = (liquid, style = 'modern') => `import('/display/store.ts').then(({ state }) => {
+    const c = structuredClone(state.config);
+    c.screen = { ...c.screen, style: '${style}', glass: { ...c.screen.glass, liquid: ${JSON.stringify(liquid)} } };
+    window.postMessage({ type: 'marco:preview-draft', config: c }, '*');
+  })`;
+
+  test('the config turns it on and off, live: off by default, and never on a Classic screen', { timeout: 90_000 }, async () => {
+    const p = await browser.page(`${web.url}/?demo=1&preview=1&lang=en&preset=canvas&shot=look`, { width: 1920, height: 1080 });
+    try {
+      await sleep(2000);
+      const off = await p.eval(STATE);
+      assert.ok(!off.on && off.marked === 0 && off.maps === 0 && !off.stats, `off by default: ${JSON.stringify(off)}`);
+      assert.equal(await p.eval(`import('/display/store.ts').then(({ state }) => state.config.screen.glass?.liquid?.enabled ?? false)`), false);
+      // on, with the saved settings: the lens on every glass card
+      await p.eval(draft({ enabled: true, mode: 'full', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 }));
+      const on = await until(p, (x) => x.on && x.cards >= 4 && x.lensed === x.cards);
+      assert.ok(on.on && on.lensed === on.cards && on.cards >= 4, JSON.stringify(on));
+      assert.equal(on.stats?.mode, 'full', JSON.stringify(on));
+      assert.ok(on.maps >= on.cards * 3, JSON.stringify(on));
+      // another mode: made again with it (no colour fringes: one displacement per card)
+      await p.eval(draft({ enabled: true, mode: 'plain', refraction: 60, dispersion: 128, blur: 5, highlight: 100, radius: 0 }));
+      const plain = await until(p, (x) => x.stats?.mode === 'plain' && x.lensed === x.cards && x.maps === x.cards);
+      assert.equal(plain.stats?.mode, 'plain', JSON.stringify(plain));
+      assert.equal(plain.maps, plain.cards, JSON.stringify(plain));
+      // off again: nothing left behind
+      await p.eval(draft({ enabled: false, mode: 'auto', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 }));
+      const gone = await until(p, (x) => !x.on && x.lensed === 0 && x.maps === 0);
+      assert.ok(!gone.on && !gone.lite && gone.marked === 0 && gone.lensed === 0 && gone.maps === 0 && !gone.stats, JSON.stringify(gone));
+      assert.equal(gone.blurred, gone.cards, `the cards' own blur is back: ${JSON.stringify(gone)}`);
+      // turned on for a Classic screen: nothing
+      await p.eval(draft({ enabled: true, mode: 'full', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 }, 'classic'));
+      await sleep(2000);
+      const classic = await p.eval(STATE);
+      assert.ok(!classic.on && classic.maps === 0, JSON.stringify(classic));
     } finally {
       await p.close();
     }

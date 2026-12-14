@@ -1,5 +1,5 @@
-// Liquid glass prototype (?glass=liquid): the Modern glass cards bend what is behind them, live. Each card gets an
-// SVG filter of its own as its backdrop-filter (Chromium draws SVG filters there): the backdrop, blurred a little, is
+// Liquid glass (screen.glass.liquid, off by default; ?glass=liquid for testing): the Modern glass cards bend what is
+// behind them, live. Each card gets an SVG filter of its own as its backdrop-filter (Chromium draws SVG filters there): the backdrop, blurred a little, is
 // displaced by a map worked out from the card's rounded rectangle (strong at the rim, nothing in the middle), once per
 // colour channel with a slightly different strength (dispersion), and a light map is added along the rim. The browser
 // runs it on every frame it composites, so photo crossfades, the Ken Burns drift, videos and cards moving behind are
@@ -7,7 +7,7 @@
 // Where SVG backdrop filters do not work (WebKit, Firefox) or the screen turns out too slow, the cards get the cheap
 // version: a plain light blur with the rim highlight in CSS (html.lq-lite).
 
-/** The owner's settings from the reference tool; the ranges are those of the future admin sliders. */
+/** The settings (screen.glass.liquid in the config: refraction, dispersion, blur, highlight, radius; 0 = null here). */
 export interface LiquidParams {
   /** refraction, % (0 to 145) */
   refr: number;

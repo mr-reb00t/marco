@@ -22,6 +22,7 @@ import { DA_SWIPE } from './i18n-dict-swipe';
 import { DA_VALUES } from './i18n-dict-values';
 import { DA_VIDEO } from './i18n-dict-video';
 import { DA_CARE } from './i18n-dict-care';
+import { DA_LIQUID } from './i18n-dict-liquid';
 import { DA_HOME } from './i18n-dict-home';
 import { DA_CAMERAS } from './i18n-dict-cameras';
 import { DA_CHORES } from './i18n-dict-chores';
@@ -50,6 +51,7 @@ export const DA: Record<string, string> = {
   ...DA_VALUES,
   ...DA_VIDEO,
   ...DA_CARE,
+  ...DA_LIQUID,
   ...DA_HOME,
   ...DA_CAMERAS,
   ...DA_CHORES,

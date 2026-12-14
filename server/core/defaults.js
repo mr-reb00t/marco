@@ -77,7 +77,12 @@ export function defaultScreenProfile({ id = 's_main', slug = 'living-room', name
       // care (screen care: pixel shift, refresh sweep, black at night, dimmer fixed parts) is absent here: it is stored
       // only when a part of it is on (core/careCore.js sanitizeCare, CARE_DEFAULTS for what the admin shows)
       // Modern style glass material (ignored by Classic). The defaults reproduce the original Modern look.
-      glass: { appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true },
+      // liquid: the cards bend what is behind them (web/display/liquidGlass.ts), off until the owner turns it on; mode
+      // 'auto' checks the frame rate and steps down by itself; radius 0 = each card's own corner radius
+      glass: {
+        appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true,
+        liquid: { enabled: false, mode: 'auto', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 },
+      },
       // the pills under the date of the usual designs (next event, happening now, birthdays, check-in/out)
       highlights: true,
       // overlays: up to 4 of the owner's HTML over the whole screen, each { name, html, when } in a frame that runs

@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { validateConfig } from '../core/validate.js';
-import { defaultConfig } from '../core/defaults.js';
+import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { displayConfig } from '../core/screens.js';
+import { LIQUID_GLASS_DEFAULTS, exportCanvasFile, defaultCanvas, glassUntouched, normalizeGlassJs, startCanvasGlass } from '../core/canvasCore.js';
 
 let glass = null;
 try {
@@ -15,7 +16,8 @@ try {
 }
 const ts = { skip: glass ? false : 'TypeScript imports need Node ≥ 22.18' };
 
-const DEFAULTS = { appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true };
+const LIQUID = { enabled: false, mode: 'auto', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 };
+const DEFAULTS = { appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true, liquid: LIQUID };
 
 test('new screens get the default glass, and so does a config saved before it existed', () => {
   const fresh = validateConfig(defaultConfig());
@@ -34,7 +36,7 @@ test('glass settings are kept per screen and reach the display config', () => {
   c.screens[0].screen.glass = { appearance: 'clear', opacity: 0.2, blur: 6, tint: 'photo', edge: false };
   const { ok, errors, value } = validateConfig(c);
   assert.equal(ok, true, JSON.stringify(errors));
-  assert.deepEqual(displayConfig(value, value.screens[0]).screen.glass, { appearance: 'clear', opacity: 0.2, blur: 6, tint: 'photo', edge: false });
+  assert.deepEqual(displayConfig(value, value.screens[0]).screen.glass, { appearance: 'clear', opacity: 0.2, blur: 6, tint: 'photo', edge: false, liquid: LIQUID });
 });
 
 test('a partial glass object keeps the defaults for the rest', () => {
@@ -75,6 +77,93 @@ test('the display defaults match the server defaults', ts, () => {
   assert.deepEqual(glass.GLASS_DEFAULTS, DEFAULTS);
   assert.deepEqual(glass.normalizeGlass(undefined), DEFAULTS);
   assert.deepEqual(glass.normalizeGlass({ opacity: 9, blur: -3, tint: 'x', appearance: 'y', edge: 0 }), { ...DEFAULTS, opacity: 1, blur: 0, edge: true });
+});
+
+// ---- Liquid glass (screen.glass.liquid): off by default, nothing changes until the owner turns it on ----
+
+test('liquid glass: off by default, on new screens and on a config saved before it existed', () => {
+  assert.deepEqual(defaultScreenProfile().screen.glass.liquid, LIQUID);
+  assert.deepEqual({ ...LIQUID_GLASS_DEFAULTS }, LIQUID);
+  const c = defaultConfig();
+  delete c.screens[0].screen.glass.liquid;
+  const { ok, value } = validateConfig(c);
+  assert.equal(ok, true);
+  assert.equal(value.screens[0].screen.glass.liquid.enabled, false);
+  assert.deepEqual(value.screens[0].screen.glass.liquid, LIQUID);
+});
+
+test('liquid glass: kept per screen, a partial object keeps the defaults for the rest', () => {
+  const c = defaultConfig();
+  c.screens[0].screen.glass = { liquid: { enabled: true, mode: 'plain', refraction: 120, radius: 0 } };
+  const { ok, errors, value } = validateConfig(c);
+  assert.equal(ok, true, JSON.stringify(errors));
+  const want = { ...LIQUID, enabled: true, mode: 'plain', refraction: 120, radius: 0 };
+  assert.deepEqual(value.screens[0].screen.glass.liquid, want);
+  assert.deepEqual(displayConfig(value, value.screens[0]).screen.glass.liquid, want);
+  // whole numbers
+  c.screens[0].screen.glass = { liquid: { dispersion: 99.6 } };
+  assert.equal(validateConfig(c).value.screens[0].screen.glass.liquid.dispersion, 100);
+});
+
+test('liquid glass: values out of range are rejected with a path and fall back to the default', () => {
+  const cases = [
+    ['enabled', 'yes'], ['mode', 'turbo'],
+    ['refraction', 146], ['refraction', -1], ['dispersion', 251], ['dispersion', 'lots'],
+    ['blur', 25], ['blur', -1], ['highlight', 201], ['radius', 101], ['radius', -5],
+  ];
+  for (const [k, bad] of cases) {
+    const c = defaultConfig();
+    c.screens[0].screen.glass = { liquid: { [k]: bad } };
+    const { ok, errors, value } = validateConfig(c);
+    assert.equal(ok, false, `accepted ${k}=${JSON.stringify(bad)}`);
+    assert.ok(errors.some((e) => e.path === `screens[0].screen.glass.liquid.${k}`), JSON.stringify(errors));
+    assert.equal(value.screens[0].screen.glass.liquid[k], LIQUID[k]);
+  }
+  // the ends of each range are fine
+  const c = defaultConfig();
+  c.screens[0].screen.glass = { liquid: { refraction: 145, dispersion: 250, blur: 24, highlight: 200, radius: 100 } };
+  assert.equal(validateConfig(c).ok, true);
+  c.screens[0].screen.glass = { liquid: { refraction: 0, dispersion: 0, blur: 0, highlight: 0, radius: 0 } };
+  assert.equal(validateConfig(c).ok, true);
+  c.screens[0].screen.glass = { liquid: 'on' };
+  const bad = validateConfig(c);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some((e) => e.path === 'screens[0].screen.glass.liquid'));
+});
+
+test('liquid glass: the display and the server normalizers clamp the same way', ts, () => {
+  const raw = { enabled: 1, mode: 'x', refraction: 999, dispersion: -4, blur: 30.2, highlight: '150', radius: 500 };
+  const want = { ...LIQUID, refraction: 145, dispersion: 0, blur: 24, highlight: 150, radius: 100 };
+  assert.deepEqual(glass.normalizeLiquid(raw), want);
+  assert.deepEqual(normalizeGlassJs({ liquid: raw }).liquid, want);
+  assert.deepEqual(glass.normalizeGlass({ liquid: { enabled: true, mode: 'lite' } }).liquid, { ...LIQUID, enabled: true, mode: 'lite' });
+  // a card's own glass has no liquid glass of its own
+  assert.equal('liquid' in normalizeGlassJs({ liquid: { enabled: true } }, true), false);
+});
+
+test('liquid glass: not part of an untouched glass; Personalizado keeps it; not in a design file', () => {
+  const on = { ...LIQUID, enabled: true };
+  assert.equal(glassUntouched({ appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true, liquid: on }), true);
+  const s = defaultScreenProfile();
+  s.screen.glass.liquid = on;
+  assert.equal(startCanvasGlass(s), true);
+  assert.equal(s.screen.glass.blur, 5, 'the lighter Personalizado material');
+  assert.deepEqual(s.screen.glass.liquid, on, 'the liquid glass stays as it was');
+  const file = exportCanvasFile(defaultCanvas(), { glass: { ...DEFAULTS, liquid: on } });
+  assert.equal('liquid' in file.glass, false);
+  assert.equal(file.glass.blur, 18);
+});
+
+test('liquid glass: the admin card has the switch and its settings, every string translated, no em dashes', () => {
+  const layout = fs.readFileSync(new URL('../../web/admin/sections/Layout.tsx', import.meta.url), 'utf8');
+  for (const s of ["t('Cristal líquido')", "t('Modo')", "t('Completo')", "t('Sin bordes de color')", "t('Ligero')", "t('Refracción')", "t('Dispersión')", "t('Brillo')", "t('Esquinas')"]) assert.ok(layout.includes(s), s);
+  // the settings only while it is on
+  assert.match(layout, /\{lq\.enabled && \(/);
+  const dict = fs.readFileSync(new URL('../../web/admin/i18n-dict-liquid.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(dict, /—/);
+  for (const lang of ['i18n-dict.ts', 'i18n-dict-nl.ts', 'i18n-dict-da.ts', 'i18n-dict-pl.ts', 'i18n-dict-de.ts', 'i18n-dict-ca.ts']) {
+    assert.match(fs.readFileSync(new URL(`../../web/admin/${lang}`, import.meta.url), 'utf8'), /_LIQUID\b/, lang);
+  }
 });
 
 test('default glass reproduces the original Modern material exactly', ts, () => {

@@ -45,6 +45,7 @@ import { ROWS_SWIPE } from './i18n-dict-swipe';
 import { ROWS_VALUES } from './i18n-dict-values';
 import { ROWS_VIDEO } from './i18n-dict-video';
 import { ROWS_CARE } from './i18n-dict-care';
+import { ROWS_LIQUID } from './i18n-dict-liquid';
 import { ROWS_HOME } from './i18n-dict-home';
 import { ROWS_CAMERAS } from './i18n-dict-cameras';
 import { ROWS_CHORES } from './i18n-dict-chores';
@@ -455,7 +456,7 @@ for (const [es, en, pt] of ROWS) {
   PT[es] = pt;
 }
 // v2 pages; existing rows win on duplicates.
-for (const [es, en, pt] of [...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS_ICLOUD, ...ROWS_MOTION, ...ROWS_COMPACT, ...ROWS_FEEDBACK, ...ROWS_PRIVACY, ...ROWS_DOORBELL, ...ROWS_CAROUSELS, ...ROWS_IMMICH, ...ROWS_PLANNER, ...ROWS_FAMILY, ...ROWS_WIDGETS, ...ROWS_PRICES, ...ROWS_BACKGROUND, ...ROWS_TWOFA, ...ROWS_ACCOUNT, ...ROWS_BUILDER, ...ROWS_TILE, ...ROWS_NAV, ...ROWS_WXPLACES, ...ROWS_BGRULES, ...ROWS_TODO, ...ROWS_ACCESS, ...ROWS_SPOTIFY, ...ROWS_DECOR, ...ROWS_GROUP, ...ROWS_PHOTOSOURCE, ...ROWS_VCARD, ...ROWS_MEALIE, ...ROWS_TOUCH, ...ROWS_SWIPE, ...ROWS_VALUES, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_VIDEO, ...ROWS_CARE, ...ROWS_TODOIST, ...ROWS_HOME, ...ROWS_CAMERAS]) {
+for (const [es, en, pt] of [...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS_ICLOUD, ...ROWS_MOTION, ...ROWS_COMPACT, ...ROWS_FEEDBACK, ...ROWS_PRIVACY, ...ROWS_DOORBELL, ...ROWS_CAROUSELS, ...ROWS_IMMICH, ...ROWS_PLANNER, ...ROWS_FAMILY, ...ROWS_WIDGETS, ...ROWS_PRICES, ...ROWS_BACKGROUND, ...ROWS_TWOFA, ...ROWS_ACCOUNT, ...ROWS_BUILDER, ...ROWS_TILE, ...ROWS_NAV, ...ROWS_WXPLACES, ...ROWS_BGRULES, ...ROWS_TODO, ...ROWS_ACCESS, ...ROWS_SPOTIFY, ...ROWS_DECOR, ...ROWS_GROUP, ...ROWS_PHOTOSOURCE, ...ROWS_VCARD, ...ROWS_MEALIE, ...ROWS_TOUCH, ...ROWS_SWIPE, ...ROWS_VALUES, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_VIDEO, ...ROWS_CARE, ...ROWS_LIQUID, ...ROWS_TODOIST, ...ROWS_HOME, ...ROWS_CAMERAS]) {
   if (!(es in EN)) EN[es] = en;
   if (!(es in PT)) PT[es] = pt;
 }

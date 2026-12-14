@@ -76,6 +76,28 @@ export interface GlassConfig {
   tint: 'dark' | 'light' | 'photo';
   /** Thin light ring along the card edge. */
   edge: boolean;
+  /** Liquid glass: the cards bend what is behind them (web/display/liquidGlass.ts). Older servers: absent (= off). */
+  liquid?: LiquidGlassConfig;
+}
+
+/** How the liquid glass is drawn: 'auto' checks the frame rate and steps down by itself; the others fix it. */
+export type LiquidGlassMode = 'auto' | 'full' | 'plain' | 'lite';
+
+export interface LiquidGlassConfig {
+  /** off by default: nothing changes on a screen until it is turned on */
+  enabled: boolean;
+  /** full: the lens with colour fringes; plain: without them; lite: the card's own blur with the rim light */
+  mode: LiquidGlassMode;
+  /** how much the rim bends the picture, 0..145 (%) */
+  refraction: number;
+  /** colour fringes along the rim, 0..250 (%) */
+  dispersion: number;
+  /** blur inside the lens, 0..24 (px) */
+  blur: number;
+  /** rim light, 0..200 (%) */
+  highlight: number;
+  /** corner radius of the lens, 0..100 px; 0 = each card's own corner radius */
+  radius: number;
 }
 
 export interface ScreenConfig {
@@ -1330,7 +1352,7 @@ export type CanvasPos =
   | { zone: 'side'; order: number; span: SideSpan };
 
 /** A card's own glass: the screen's material plus 'auto', a light or dark tint after the photo right behind the card. */
-export interface CanvasGlass extends Omit<GlassConfig, 'tint'> {
+export interface CanvasGlass extends Omit<GlassConfig, 'tint' | 'liquid'> {
   tint: GlassConfig['tint'] | 'auto';
 }
 

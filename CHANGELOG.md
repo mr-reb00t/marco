@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- *Liquid glass* (*Layout → Glass*, Modern style): the edges of each card bend the photo behind them, like a lens. It is
+  set per screen and off by default. With it on you pick a *Mode* (*Automatic*, *Full*, *No colour fringes* or *Light*)
+  and set *Refraction*, *Dispersion*, *Blur*, *Brightness* and *Corners*. *Automatic* checks whether the screen runs
+  smoothly and, if not, drops the colour fringes or switches to *Light*. Safari, the iPad and Firefox always get the
+  *Light* version. Changes show on the screen right away, with no reload.
+
 ## [0.64.2] - 2026-12-12
 
 ### Fixed

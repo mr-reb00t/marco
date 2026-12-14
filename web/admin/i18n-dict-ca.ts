@@ -23,6 +23,7 @@ import { CA_SWIPE } from './i18n-dict-swipe';
 import { CA_VALUES } from './i18n-dict-values';
 import { CA_VIDEO } from './i18n-dict-video';
 import { CA_CARE } from './i18n-dict-care';
+import { CA_LIQUID } from './i18n-dict-liquid';
 import { CA_HOME } from './i18n-dict-home';
 import { CA_CAMERAS } from './i18n-dict-cameras';
 import { CA_CHORES } from './i18n-dict-chores';
@@ -51,6 +52,7 @@ export const CA: Record<string, string> = {
   ...CA_VALUES,
   ...CA_VIDEO,
   ...CA_CARE,
+  ...CA_LIQUID,
   ...CA_HOME,
   ...CA_CAMERAS,
   ...CA_CHORES,

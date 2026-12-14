@@ -126,6 +126,11 @@ The stored config has **global** sections shared by every screen and a list of *
                   // glass (Modern only): { "appearance": "auto", "opacity": 0.5, "blur": 18, "tint": "dark", "edge": true }
                   //   appearance auto | clear | tinted, opacity 0..1 (see-through to solid), blur 0..40, tint dark | light | photo.
                   //   web/shared/glass.ts turns it (plus the current photo) into --g-* CSS variables on <html>.
+                  //   "liquid": { "enabled": false, "mode": "auto", "refraction": 91, "dispersion": 128, "blur": 5,
+                  //   "highlight": 100, "radius": 30 }: the cards bend what is behind them (web/display/liquidGlass.ts),
+                  //   off by default. mode auto (checks the frame rate, steps down by itself) | full | plain (no colour
+                  //   fringes) | lite (CSS blur + rim light); refraction 0..145, dispersion 0..250, blur 0..24,
+                  //   highlight 0..200, radius 0..100 (0 = each card's own).
                   // overlays: [{ "name": "", "html": "", "when": { "type": "always" } }] up to 4 of the owner's HTML over the
                   //   whole screen; when may be { "type": "range", "from": "12-01", "to": "01-06" } (MM-DD, every year).
                   //   0.21 had one, "overlay": { "html", "when" }, which becomes the first. See "Overlay and decorations".

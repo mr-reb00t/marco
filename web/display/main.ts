@@ -311,22 +311,47 @@ let precip: PrecipLayer | null = null;
 let wxfx: WeatherFxLayer | null = null;
 let dissolve: DissolveLayer | null = null;
 
-/** Liquid glass prototype (?glass=liquid): the Modern glass cards bend what is behind them (liquidGlass.ts). */
+/**
+ * Liquid glass (screen.glass.liquid, off by default): the Modern glass cards bend what is behind them (liquidGlass.ts).
+ * Turned on for a Modern screen that is not lite; turned off (or set otherwise) live, it is taken down or made again
+ * with the new settings, no reload. For testing, ?glass=liquid turns it on whatever the config says, and the URL
+ * tunables (refr, disp, gblur, hl, rad, lqmode, lqminfps) win over the saved values.
+ */
 let liquid: LiquidGlass | null = null;
-let liquidLoading = false;
-function syncLiquid(): void {
-  if (params.get('glass') !== 'liquid' || lite) return;
-  if (liquid) {
+let liquidKey = '';
+let liquidLoad: Promise<typeof import('./liquidGlass')> | null = null;
+function syncLiquid(cfg: DisplayConfig): void {
+  const urlOn = params.get('glass') === 'liquid';
+  const set = normalizeGlass(cfg.screen.glass).liquid;
+  const on = !lite && (urlOn || (set.enabled && cfg.screen.style === 'modern'));
+  if (!on) {
+    liquidKey = '';
+    if (liquid) {
+      liquid.stop();
+      liquid = null;
+      delete (window as unknown as { __liquid?: LiquidGlass }).__liquid;
+    }
+    return;
+  }
+  const m = params.get('lqmode');
+  const mode = m === 'full' || m === 'plain' || m === 'lite' || m === 'auto' ? m : set.mode;
+  const minFps = Number(params.get('lqminfps')) || undefined;
+  const base = { refr: set.refraction, disp: set.dispersion, blur: set.blur, hl: set.highlight, rad: set.radius > 0 ? set.radius : null };
+  const key = JSON.stringify([mode, minFps ?? 0, base]);
+  // the same settings still loading
+  if (!liquid && key === liquidKey) return;
+  if (liquid && key === liquidKey) {
     // after the layout: the cards that blur here may have changed (no photo, light theme...)
     requestAnimationFrame(() => liquid?.reclassify());
     return;
   }
-  if (liquidLoading) return;
-  liquidLoading = true;
-  void import('./liquidGlass').then(({ LiquidGlass, liquidParams }) => {
-    const m = params.get('lqmode');
-    const minFps = Number(params.get('lqminfps')) || undefined;
-    liquid = new LiquidGlass(app, liquidParams(params), { force: m === 'full' || m === 'plain' || m === 'lite' ? m : null, minFps });
+  liquidKey = key;
+  liquidLoad ??= import('./liquidGlass');
+  void liquidLoad.then(({ LiquidGlass, liquidParams }) => {
+    // turned off or changed again while it loaded: the latest call wins
+    if (liquidKey !== key) return;
+    liquid?.stop();
+    liquid = new LiquidGlass(app, liquidParams(params, base), { force: mode === 'auto' ? null : mode, minFps });
     liquid.start();
     (window as unknown as { __liquid?: LiquidGlass }).__liquid = liquid;
   });
@@ -813,7 +838,7 @@ function applyConfig(raw: DisplayConfig): void {
   renderDecor();
   care.apply(cfg, current());
   revealApp(cfg);
-  syncLiquid();
+  syncLiquid(cfg);
 }
 
 /**

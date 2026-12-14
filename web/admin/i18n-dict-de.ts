@@ -22,6 +22,7 @@ import { DE_SWIPE } from './i18n-dict-swipe';
 import { DE_VALUES } from './i18n-dict-values';
 import { DE_VIDEO } from './i18n-dict-video';
 import { DE_CARE } from './i18n-dict-care';
+import { DE_LIQUID } from './i18n-dict-liquid';
 import { DE_HOME } from './i18n-dict-home';
 import { DE_CAMERAS } from './i18n-dict-cameras';
 import { DE_CHORES } from './i18n-dict-chores';
@@ -50,6 +51,7 @@ export const DE: Record<string, string> = {
   ...DE_VALUES,
   ...DE_VIDEO,
   ...DE_CARE,
+  ...DE_LIQUID,
   ...DE_HOME,
   ...DE_CAMERAS,
   ...DE_CHORES,

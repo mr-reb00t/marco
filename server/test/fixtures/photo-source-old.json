@@ -44,7 +44,16 @@
    "opacity": 0.5,
    "blur": 18,
    "tint": "dark",
-   "edge": true
+   "edge": true,
+   "liquid": {
+    "enabled": false,
+    "mode": "auto",
+    "refraction": 91,
+    "dispersion": 128,
+    "blur": 5,
+    "highlight": 100,
+    "radius": 30
+   }
   },
   "highlights": true
  },

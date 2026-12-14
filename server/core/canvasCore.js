@@ -1880,22 +1880,49 @@ export function normalizeGlassJs(raw, card = false) {
     blur: Math.round(n(g.blur, 0, 40, 18)),
     tint: g.tint === 'light' || g.tint === 'photo' || (card && g.tint === 'auto') ? g.tint : 'dark',
     edge: g.edge !== false,
+    // the liquid glass is the screen's (web/shared/glass.ts normalizeLiquid), not a card's
+    ...(card ? {} : { liquid: normalizeLiquidJs(g.liquid) }),
   };
 }
 
+/** The liquid glass of a screen (web/shared/glass.ts LIQUID_GLASS_DEFAULTS, server/core/defaults.js): off by default. */
+export const LIQUID_GLASS_DEFAULTS = Object.freeze({ enabled: false, mode: 'auto', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 });
+
+/** web/shared/glass.ts normalizeLiquid (kept equal). */
+export function normalizeLiquidJs(raw) {
+  const l = isObj(raw) ? raw : {};
+  const D = LIQUID_GLASS_DEFAULTS;
+  const n = (v, min, max, d) => {
+    const x = Number(v);
+    return Math.round(v === null || v === undefined || v === '' || !Number.isFinite(x) ? d : Math.min(max, Math.max(min, x)));
+  };
+  return {
+    enabled: l.enabled === true,
+    mode: l.mode === 'full' || l.mode === 'plain' || l.mode === 'lite' ? l.mode : 'auto',
+    refraction: n(l.refraction, 0, 145, D.refraction),
+    dispersion: n(l.dispersion, 0, 250, D.dispersion),
+    blur: n(l.blur, 0, 24, D.blur),
+    highlight: n(l.highlight, 0, 200, D.highlight),
+    radius: n(l.radius, 0, 100, D.radius),
+  };
+}
+
+/** The settings of the glass material itself: what an untouched glass is about (the liquid glass is not). */
+const GLASS_MATERIAL_KEYS = ['appearance', 'opacity', 'blur', 'tint', 'edge'];
+
 /** The screen glass every style starts with (web/shared/glass.ts GLASS_DEFAULTS, server/core/defaults.js). */
-export const SCREEN_GLASS_DEFAULTS = Object.freeze({ appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true });
+export const SCREEN_GLASS_DEFAULTS = Object.freeze({ appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true, liquid: LIQUID_GLASS_DEFAULTS });
 /**
  * The card glass of a new Personalizado screen ("Estilo por defecto de las tarjetas"): more see-through and less
  * blurred than the Modern designs, so the photo or the animated background shows between the cards.
  */
 export const CANVAS_GLASS_DEFAULTS = Object.freeze({ appearance: 'auto', opacity: 0.25, blur: 5, tint: 'dark', edge: true });
 
-/** The screen's glass was never changed (missing, or every setting as SCREEN_GLASS_DEFAULTS). */
+/** The screen's glass material was never changed (missing, or every setting as SCREEN_GLASS_DEFAULTS; liquid aside). */
 export function glassUntouched(raw) {
   if (raw === undefined || raw === null) return true;
   const g = normalizeGlassJs(raw);
-  return Object.keys(SCREEN_GLASS_DEFAULTS).every((k) => g[k] === SCREEN_GLASS_DEFAULTS[k]);
+  return GLASS_MATERIAL_KEYS.every((k) => g[k] === SCREEN_GLASS_DEFAULTS[k]);
 }
 
 /**
@@ -1907,7 +1934,9 @@ export function startCanvasGlass(screen) {
   if (!isObj(screen) || !isObj(screen.screen)) return false;
   if (screen.layout?.preset === 'canvas' || screen.canvas?.items?.length) return false;
   if (!glassUntouched(screen.screen.glass)) return false;
-  screen.screen.glass = { ...CANVAS_GLASS_DEFAULTS };
+  // the liquid glass stays as the owner set it
+  const liquid = isObj(screen.screen.glass?.liquid) ? screen.screen.glass.liquid : undefined;
+  screen.screen.glass = { ...CANVAS_GLASS_DEFAULTS, ...(liquid ? { liquid } : {}) };
   return true;
 }
 
@@ -3360,7 +3389,11 @@ export function exportCanvasFile(canvas, screen = {}) {
   });
   const out = { format: CANVAS_FILE_FORMAT, version: CANVAS_FILE_VERSION, canvas: cv, picks };
   if (screen.theme === 'light' || screen.theme === 'dark') out.theme = screen.theme;
-  if (isObj(screen.glass)) out.glass = structuredClone(screen.glass);
+  if (isObj(screen.glass)) {
+    // the liquid glass belongs to the screen (and asks a lot of it), not to the design
+    const { liquid: _liquid, ...glass } = screen.glass;
+    out.glass = structuredClone(glass);
+  }
   return out;
 }
 

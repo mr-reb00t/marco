@@ -419,7 +419,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       const ok = await confirmDialog({ title: t('¿Importar esta pantalla?'), body: t('Los widgets de ahora se quitan. Puedes deshacerlo.'), confirm: t('Importar') });
       if (!ok) return;
     }
-    commit({ cv: own(r.canvas), theme: r.theme ?? st.theme, glass: r.glass ? normalizeGlass(r.glass as GlassConfig) : st.glass });
+    commit({ cv: own(r.canvas), theme: r.theme ?? st.theme, glass: r.glass ? { ...normalizeGlass(r.glass as GlassConfig), liquid: normalizeGlass(st.glass).liquid } : st.glass });
     const next = new Map<string, PickMark>();
     for (const it of r.canvas.items) {
       const cats = r.picks[it.id] as CanvasPick[] | undefined;

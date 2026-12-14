@@ -302,6 +302,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   const nm = obj(ctx, `${p}.screen.nightMode`, sc.nightMode);
   const gl = obj(ctx, `${p}.screen.glass`, sc.glass);
   const GD = D.screen.glass;
+  const lq = obj(ctx, `${p}.screen.glass.liquid`, gl.liquid);
+  const LD = GD.liquid;
   const screen = {
     language: oneOf(ctx, `${p}.screen.language`, sc.language, D.screen.language, LANGS),
     fontScale: num(ctx, `${p}.screen.fontScale`, sc.fontScale, D.screen.fontScale, 0.5, 3),
@@ -334,6 +336,17 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
       blur: num(ctx, `${p}.screen.glass.blur`, gl.blur, GD.blur, 0, 40, true),
       tint: oneOf(ctx, `${p}.screen.glass.tint`, gl.tint, GD.tint, ['dark', 'light', 'photo']),
       edge: bool(ctx, `${p}.screen.glass.edge`, gl.edge, GD.edge),
+      // liquid glass (off by default): how it is drawn, how much the rim bends and splits the colours, the blur inside,
+      // the rim light, and the lens corners (0 = each card's own)
+      liquid: {
+        enabled: bool(ctx, `${p}.screen.glass.liquid.enabled`, lq.enabled, LD.enabled),
+        mode: oneOf(ctx, `${p}.screen.glass.liquid.mode`, lq.mode, LD.mode, ['auto', 'full', 'plain', 'lite']),
+        refraction: num(ctx, `${p}.screen.glass.liquid.refraction`, lq.refraction, LD.refraction, 0, 145, true),
+        dispersion: num(ctx, `${p}.screen.glass.liquid.dispersion`, lq.dispersion, LD.dispersion, 0, 250, true),
+        blur: num(ctx, `${p}.screen.glass.liquid.blur`, lq.blur, LD.blur, 0, 24, true),
+        highlight: num(ctx, `${p}.screen.glass.liquid.highlight`, lq.highlight, LD.highlight, 0, 200, true),
+        radius: num(ctx, `${p}.screen.glass.liquid.radius`, lq.radius, LD.radius, 0, 100, true),
+      },
     },
     // the pills under the date of the usual designs (next event, happening now, birthdays, check-in/out)
     highlights: bool(ctx, `${p}.screen.highlights`, sc.highlights, D.screen.highlights),

@@ -60,6 +60,10 @@ transparency, blur and a light edge:
 
 ![The side panel with five glass settings: automatic (the default), clear, tinted, light tint and photo tint](screenshots/display-glass.webp)
 
+*Liquid glass* (off by default, per screen) makes the edges of each card bend the photo behind them, like a lens. Its
+*Automatic* mode drops the colour fringes or switches to *Light* when the screen is slow; Safari, the iPad and Firefox
+always get *Light*.
+
 <img src="screenshots/display-portrait-1080x1920.webp" width="280" align="right" alt="Portrait layout at 1080x1920">
 
 - **Calendar:** month (a number of weeks, or *Auto*), agenda and week views; twelve layouts (*big calendar*,

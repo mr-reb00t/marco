@@ -72,6 +72,7 @@ everything.
 | `?preset=…` `?view=month\|agenda\|week` `?theme=dark\|light` `?style=classic\|modern` `?side=left\|right` `?clock=analog` | Override layout options (handy for testing) |
 | `?preset=today\|people\|photoFrame\|twoWeeks\|board\|bedside` `?people=<calendar ids, comma separated>` `?corner=tl\|tr\|bl\|br` | Preview the newer layouts, the *Per person* columns and the *Photo frame* corner |
 | `?glass=clear\|tinted\|auto` `?glassOpacity=0..1` `?glassBlur=0..40` `?glassTint=dark\|light\|photo` `?glassEdge=0\|1` | Override the glass options of the Modern style |
+| `?glass=liquid` `?lqmode=auto\|full\|plain\|lite` `?refr=0..145` `?disp=0..250` `?gblur=0..24` `?hl=0..200` `?rad=0..100` | Turn on the liquid glass of the Modern style whatever the screen says, and tune it (`rad=0`: each card's own corners) |
 | `?highlights=0\|1` | Hide (or show) the pills under the date: the next event, birthdays and today's check-ins and check-outs (*Layout → Appearance*) |
 | `?np=0` | Hide the *Now playing under the clock* line; with `?demo=1`, `?np=1` shows it with a made-up song (`?np=idle`: nothing plays) and `&preset=canvas&shot=nowplaying` shows the *Now playing* cards |
 | `?wxfx=off\|simple\|rich` | Override the weather effect; with `?demo=1`, `?wx=rain\|drizzle\|thunder\|snow\|clear` (or a WMO code, e.g. `45` for fog) forces the weather |

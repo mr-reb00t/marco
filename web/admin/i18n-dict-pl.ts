@@ -15,6 +15,7 @@ import { PL_SWIPE } from './i18n-dict-swipe';
 import { PL_VALUES } from './i18n-dict-values';
 import { PL_VIDEO } from './i18n-dict-video';
 import { PL_CARE } from './i18n-dict-care';
+import { PL_LIQUID } from './i18n-dict-liquid';
 import { PL_HOME } from './i18n-dict-home';
 import { PL_CAMERAS } from './i18n-dict-cameras';
 import { PL_CHORES } from './i18n-dict-chores';
@@ -35,6 +36,7 @@ export const PL: Record<string, string> = {
   ...PL_VALUES,
   ...PL_VIDEO,
   ...PL_CARE,
+  ...PL_LIQUID,
   ...PL_HOME,
   ...PL_CAMERAS,
   ...PL_CHORES,

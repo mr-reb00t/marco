@@ -22,6 +22,7 @@ import { NL_SWIPE } from './i18n-dict-swipe';
 import { NL_VALUES } from './i18n-dict-values';
 import { NL_VIDEO } from './i18n-dict-video';
 import { NL_CARE } from './i18n-dict-care';
+import { NL_LIQUID } from './i18n-dict-liquid';
 import { NL_HOME } from './i18n-dict-home';
 import { NL_CAMERAS } from './i18n-dict-cameras';
 import { NL_CHORES } from './i18n-dict-chores';
@@ -50,6 +51,7 @@ export const NL: Record<string, string> = {
   ...NL_VALUES,
   ...NL_VIDEO,
   ...NL_CARE,
+  ...NL_LIQUID,
   ...NL_HOME,
   ...NL_CAMERAS,
   ...NL_CHORES,

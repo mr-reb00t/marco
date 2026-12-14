@@ -1,22 +1,47 @@
 // Glass material of the Modern display style (screen.glass), shared by the display and the admin preview.
 // Everything ends up as a handful of CSS custom properties on <html>: no extra layers, no extra backdrop-filters.
-import type { CanvasConfig, CanvasPos, DisplayPhotoSource, GlassConfig, PhotoSource } from './types';
+import type { CanvasConfig, CanvasPos, DisplayPhotoSource, GlassConfig, LiquidGlassConfig, PhotoSource } from './types';
 import { sideBackdropId, sidebarOwnBlock } from '../../server/core/canvasCore.js';
 
-export const GLASS_DEFAULTS: GlassConfig = { appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true };
+/** Liquid glass (screen.glass.liquid): off until the owner turns it on. */
+export const LIQUID_GLASS_DEFAULTS: LiquidGlassConfig = { enabled: false, mode: 'auto', refraction: 91, dispersion: 128, blur: 5, highlight: 100, radius: 30 };
 
-export function normalizeGlass(raw: unknown): GlassConfig {
-  const g = (raw && typeof raw === 'object' ? raw : {}) as Partial<GlassConfig>;
-  const n = (v: unknown, min: number, max: number, d: number) => {
-    const x = Number(v);
-    return v === null || v === undefined || v === '' || !Number.isFinite(x) ? d : Math.min(max, Math.max(min, x));
+/** The glass with every part filled in (liquid included). */
+export type FullGlass = GlassConfig & { liquid: LiquidGlassConfig };
+
+export const GLASS_DEFAULTS: FullGlass = { appearance: 'auto', opacity: 0.5, blur: 18, tint: 'dark', edge: true, liquid: { ...LIQUID_GLASS_DEFAULTS } };
+
+/** The settings of the material itself (what "Restablecer" and an untouched glass are about): not the liquid glass. */
+export const GLASS_MATERIAL_KEYS = ['appearance', 'opacity', 'blur', 'tint', 'edge'] as const;
+
+const clampNum = (v: unknown, min: number, max: number, d: number) => {
+  const x = Number(v);
+  return v === null || v === undefined || v === '' || !Number.isFinite(x) ? d : Math.min(max, Math.max(min, x));
+};
+
+export function normalizeLiquid(raw: unknown): LiquidGlassConfig {
+  const l = (raw && typeof raw === 'object' ? raw : {}) as Partial<LiquidGlassConfig>;
+  const D = LIQUID_GLASS_DEFAULTS;
+  return {
+    enabled: l.enabled === true,
+    mode: l.mode === 'full' || l.mode === 'plain' || l.mode === 'lite' ? l.mode : 'auto',
+    refraction: Math.round(clampNum(l.refraction, 0, 145, D.refraction)),
+    dispersion: Math.round(clampNum(l.dispersion, 0, 250, D.dispersion)),
+    blur: Math.round(clampNum(l.blur, 0, 24, D.blur)),
+    highlight: Math.round(clampNum(l.highlight, 0, 200, D.highlight)),
+    radius: Math.round(clampNum(l.radius, 0, 100, D.radius)),
   };
+}
+
+export function normalizeGlass(raw: unknown): FullGlass {
+  const g = (raw && typeof raw === 'object' ? raw : {}) as Partial<GlassConfig>;
   return {
     appearance: g.appearance === 'clear' || g.appearance === 'tinted' ? g.appearance : 'auto',
-    opacity: n(g.opacity, 0, 1, GLASS_DEFAULTS.opacity),
-    blur: Math.round(n(g.blur, 0, 40, GLASS_DEFAULTS.blur)),
+    opacity: clampNum(g.opacity, 0, 1, GLASS_DEFAULTS.opacity),
+    blur: Math.round(clampNum(g.blur, 0, 40, GLASS_DEFAULTS.blur)),
     tint: g.tint === 'light' || g.tint === 'photo' ? g.tint : 'dark',
     edge: g.edge !== false,
+    liquid: normalizeLiquid(g.liquid),
   };
 }
 

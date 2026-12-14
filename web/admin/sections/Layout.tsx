@@ -1,8 +1,8 @@
 import { VIDEO_DEFAULTS, VideoSettingsFields } from './Videos';
 import type { ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CALENDAR_BLUR_DEFAULT, CALENDAR_OPACITY_DEFAULT, GLASS_DEFAULTS, glassVars, normalizeGlass, SCREEN_PHOTO_PRESETS, type PhotoStats } from '../../shared/glass';
-import type { BackgroundScope, CanvasConfig, DisplayStyle, FrameCorner, GlassConfig, LayoutPreset, PlannerBar, WidgetPlacement } from '../../shared/types';
+import { CALENDAR_BLUR_DEFAULT, CALENDAR_OPACITY_DEFAULT, GLASS_DEFAULTS, GLASS_MATERIAL_KEYS, glassVars, normalizeGlass, SCREEN_PHOTO_PRESETS, type PhotoStats } from '../../shared/glass';
+import type { BackgroundScope, CanvasConfig, DisplayStyle, FrameCorner, GlassConfig, LayoutPreset, LiquidGlassConfig, PlannerBar, WidgetPlacement } from '../../shared/types';
 import { CANVAS_GLASS_DEFAULTS, defaultCanvas, startCanvasGlass, canvasCards } from '../../../server/core/canvasCore.js';
 import { CanvasStyleThumb, CanvasThumb } from '../builder/thumb';
 import { Icon } from '../components/icons';
@@ -532,7 +532,14 @@ export function GlassCard({ cfg, set, title }: Pick<SectionProps, 'cfg' | 'set'>
     set((d) => void (d.screen.glass = { ...normalizeGlass(d.screen.glass), [k]: v }));
   // Personalizado (the card with a title) has its own, lighter default glass
   const defaults: GlassConfig = cfg.layout.preset === 'canvas' ? CANVAS_GLASS_DEFAULTS : GLASS_DEFAULTS;
-  const isDefault = (Object.keys(defaults) as (keyof GlassConfig)[]).every((k) => g[k] === defaults[k]);
+  // the liquid glass has its own switch: Restablecer leaves it as it is
+  const isDefault = GLASS_MATERIAL_KEYS.every((k) => g[k] === defaults[k]);
+  const lq = g.liquid;
+  const putLiquid = <K extends keyof LiquidGlassConfig>(k: K, v: LiquidGlassConfig[K]) =>
+    set((d) => {
+      const cur = normalizeGlass(d.screen.glass);
+      d.screen.glass = { ...cur, liquid: { ...cur.liquid, [k]: v } };
+    });
   return (
     <Card
       id="layout-glass"
@@ -541,7 +548,7 @@ export function GlassCard({ cfg, set, title }: Pick<SectionProps, 'cfg' | 'set'>
       icon="sparkles"
       desc={title ? t('El cristal de las tarjetas que no tienen su propio estilo.') : t('Cómo se ven las tarjetas de cristal del estilo Moderno en esta pantalla.')}
       actions={
-        <Button size="sm" variant="ghost" disabled={isDefault} onClick={() => set((d) => void (d.screen.glass = { ...defaults }))}>
+        <Button size="sm" variant="ghost" disabled={isDefault} onClick={() => set((d) => void (d.screen.glass = { ...defaults, liquid: normalizeGlass(d.screen.glass).liquid }))}>
           {t('Restablecer')}
         </Button>
       }
@@ -580,6 +587,43 @@ export function GlassCard({ cfg, set, title }: Pick<SectionProps, 'cfg' | 'set'>
             />
           </Field>
           <ToggleRow label={t('Borde de luz')} hint={t('Una línea fina y brillante en el borde de cada tarjeta.')} checked={g.edge} onChange={(v) => put('edge', v)} />
+          <ToggleRow
+            label={t('Cristal líquido')}
+            hint={t('Los bordes de cada tarjeta curvan lo que hay detrás, como una lente. Pide más a la pantalla que el cristal normal.')}
+            checked={lq.enabled}
+            onChange={(v) => putLiquid('enabled', v)}
+          />
+          {lq.enabled && (
+            <>
+              <Field label={t('Modo')} hint={t('Automático mira si la pantalla va fluida y, si no, quita los bordes de color o pasa a Ligero.')}>
+                <Select
+                  value={lq.mode}
+                  options={[
+                    { value: 'auto', label: t('Automático') },
+                    { value: 'full', label: t('Completo') },
+                    { value: 'plain', label: t('Sin bordes de color') },
+                    { value: 'lite', label: t('Ligero') },
+                  ]}
+                  onChange={(v) => putLiquid('mode', v)}
+                />
+              </Field>
+              <Field label={t('Refracción')}>
+                <Slider value={lq.refraction} min={0} max={145} step={1} format={(v) => `${v} %`} onChange={(v) => putLiquid('refraction', v)} />
+              </Field>
+              <Field label={t('Dispersión')} hint={t('Los bordes de color en el contorno de la lente.')}>
+                <Slider value={lq.dispersion} min={0} max={250} step={1} format={(v) => `${v} %`} onChange={(v) => putLiquid('dispersion', v)} />
+              </Field>
+              <Field label={t('Desenfoque')}>
+                <Slider value={lq.blur} min={0} max={24} step={1} format={(v) => (v ? `${v} px` : t('Sin desenfoque'))} onChange={(v) => putLiquid('blur', v)} />
+              </Field>
+              <Field label={t('Brillo')}>
+                <Slider value={lq.highlight} min={0} max={200} step={1} format={(v) => `${v} %`} onChange={(v) => putLiquid('highlight', v)} />
+              </Field>
+              <Field label={t('Esquinas')}>
+                <Slider value={lq.radius} min={0} max={100} step={1} format={(v) => (v ? `${v} px` : t('Las de cada tarjeta'))} onChange={(v) => putLiquid('radius', v)} />
+              </Field>
+            </>
+          )}
         </div>
       </div>
     </Card>
