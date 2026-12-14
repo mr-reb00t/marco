@@ -7,6 +7,7 @@ import { sourcePrivacyMode } from './privacy.js';
 
 /** How much of a calendar private mode shows (the same scale as the birthday copies in server/calendars.js). */
 const SHOWN = { hide: 0, busy: 1, keep: 2 };
+const MAX_BUCKET = 500;
 
 /**
  * Stays and birthdays are never merged: two flats booked on the same dates are two stays even when both say
@@ -35,7 +36,7 @@ export function calendarOrder(cfg) {
  *
  * The copy that stays is the one of the calendar private mode shows more (so private mode can never make the event
  * disappear), then the one of the calendar earliest in `order`. A copy flagged as a countdown passes the flag to the
- * one that stays. Each calendar's copy is merged into at most one copy of another calendar: two events of one
+ * one that stays, unless that one is shown more in private mode. Each calendar's copy is merged into at most one copy of another calendar: two events of one
  * calendar are never merged with each other.
  *
  * @param {object[]} events
@@ -53,6 +54,8 @@ export function mergeDuplicateEvents(events, { order, shown = () => 0 }) {
   });
   const out = events.slice();
   for (const list of buckets.values()) {
+    // a feed with hundreds of events at one same moment is not a calendar worth comparing (and would cost n²)
+    if (list.length > MAX_BUCKET) continue;
     if (list.length < 2 || new Set(list.map((c) => c.sourceId)).size < 2) continue;
     list.sort((a, b) => b.shown - a.shown || a.pos - b.pos || a.i - b.i);
     /** copies that stay, each with the calendars it has already taken a copy from */
@@ -65,7 +68,8 @@ export function mergeDuplicateEvents(events, { order, shown = () => 0 }) {
       }
       into.took.add(c.sourceId);
       out[c.i] = { ...out[c.i], hidden: true, duplicateOf: into.sourceId };
-      if (events[c.i].countdown && !out[into.i].countdown) out[into.i] = { ...out[into.i], countdown: true };
+      // a countdown never moves onto a copy private mode shows more than the one the owner flagged
+      if (events[c.i].countdown && !out[into.i].countdown && into.shown <= c.shown) out[into.i] = { ...out[into.i], countdown: true };
     }
   }
   return out;

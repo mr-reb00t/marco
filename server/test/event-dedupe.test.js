@@ -81,6 +81,18 @@ test('three calendars: one copy stays; a countdown flag moves to the copy that s
   assert.equal(out[2].countdown, true);
 });
 
+test('a countdown never moves onto a copy private mode shows more', () => {
+  const sh = (id) => ({ a: 2, b: 1 })[id] ?? 0;
+  const out = merge([ev('b', 'Cirugía', { countdown: true }), ev('a', 'Cirugía')], { shown: sh });
+  assert.deepEqual(shown(out), [['a', 'Cirugía']]);
+  assert.equal(out[1].countdown, false);
+});
+
+test('hundreds of events at one same moment are left alone', () => {
+  const many = Array.from({ length: 501 }, (_, i) => ev(i % 2 ? 'a' : 'b', `E${i >> 1}`));
+  assert.equal(shown(merge(many)).length, 501);
+});
+
 test('stays and birthdays are left alone', () => {
   assert.equal(shown(merge([ev('a', 'Reservado', { kind: 'airbnb' }), ev('b', 'Reservado', { kind: 'airbnb' })])).length, 2);
   assert.equal(shown(merge([ev('a', 'Ana', { kind: 'birthdays' }), ev('b', 'Ana', { kind: 'birthdays' })])).length, 2);

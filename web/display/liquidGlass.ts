@@ -193,7 +193,8 @@ export async function lensMaps(w: number, h: number, r: number[], p: LiquidParam
     const first = MAPS.keys().next().value!;
     const gone = MAPS.get(first)!.disp;
     MAPS.delete(first);
-    if (gone.startsWith('blob:')) URL.revokeObjectURL(gone);
+    // a lens on screen may still use it (same size, or a rebuild on a mode change): only freed when nothing points at it
+    if (gone.startsWith('blob:') && !document.querySelector(`feImage[href="${gone}"]`)) URL.revokeObjectURL(gone);
   }
   return out;
 }

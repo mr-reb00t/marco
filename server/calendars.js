@@ -388,6 +388,7 @@ function pickSources(cfg, screen, onlyIds = null) {
     remote: cfg.calendar.sources.filter((s) => s.enabled && set.has(s.id)),
     local: set.has(LOCAL_SOURCE_ID),
     birthdays: set.has(BIRTHDAYS_SOURCE_ID),
+    only: Boolean(onlyIds),
   };
 }
 
@@ -474,7 +475,9 @@ function computeDetailed(cfg, picked, { from, to, lang }) {
     events.push(...buildSourceEvents(raws, birthdaysSource(cfg), opts));
   }
   // "Juntar eventos repetidos" (#65): after the event rules, so only copies still shown are compared
-  const merged = cfg.calendar.mergeDuplicates === true ? mergeDuplicatesFor(cfg, events) : events;
+  // Not when the caller picked its own calendars (`onlyIds`: countdowns, background rules): there each copy has to stay
+  // with its own calendar, so a rule naming one calendar still sees its events (countdowns dedupe on their own).
+  const merged = cfg.calendar.mergeDuplicates === true && !picked.only ? mergeDuplicatesFor(cfg, events) : events;
   return { events: sortEvents(merged, tz), errors };
 }
 
@@ -486,7 +489,7 @@ function dropMemo(sourceId) {
 }
 const genOf = (e) => (e ? `${e.key}|${e.version}|${e.sig}` : '');
 const memoKeyOf = (cfg, picked, from, to, lang) => [
-  from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? 'L' : '', picked.birthdays ? 'B' : '',
+  from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? 'L' : '', picked.birthdays ? 'B' : '', picked.only ? 'O' : '',
   ...picked.remote.map((s) => `${s.id}:${cache.get(s.id)?.version}:${cache.get(s.id)?.sig}`),
 ].join('|');
 
