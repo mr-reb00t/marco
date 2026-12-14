@@ -159,7 +159,7 @@ describe('self-hosted Microsoft calendars', () => {
     assert.equal(fake.tokenCalls.at(-1).get('scope'), 'offline_access Calendars.Read Calendars.Read.Shared');
     assert.equal(store.getSecrets().microsoft.accounts['ana@outlook.com'].refresh_token, 'RT-secret-2');
     const view = fake.graph.find((u) => u.pathname.endsWith('/calendarView'));
-    assert.equal(view.searchParams.get('$select'), 'id,subject,bodyPreview,location,start,end,isAllDay,isCancelled,type');
+    assert.equal(view.searchParams.get('$select'), 'id,iCalUId,subject,bodyPreview,location,start,end,isAllDay,isCancelled,type');
 
     store.updateSecrets((s) => { s.microsoft.accounts['ana@outlook.com'].expiry = 0; });
     fake.refreshError = 'invalid_grant';

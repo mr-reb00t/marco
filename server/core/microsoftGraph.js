@@ -49,7 +49,7 @@ export const MICROSOFT_OAUTH_ERRORS = new Set([
 export const MICROSOFT_AUTH_ERRORS = new Set(['invalid_grant', 'interaction_required', 'consent_required', 'login_required']);
 
 export const EVENT_PAGE_SIZE = 500;
-export const EVENT_FIELDS = 'id,subject,bodyPreview,location,start,end,isAllDay,isCancelled,type';
+export const EVENT_FIELDS = 'id,iCalUId,subject,bodyPreview,location,start,end,isAllDay,isCancelled,type';
 export const CALENDAR_FIELDS = 'id,name,color,hexColor,isDefaultCalendar,owner';
 /** Calendar groups read for calendars the flat list may leave out (shared calendars under "People's calendars"). */
 export const MAX_CALENDAR_GROUPS = 10;
@@ -212,7 +212,7 @@ function allDayDate(v) {
 const addDay = (d) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /**
- * A Graph event as a raw instance ({ uid, title, description, location, allDay, start, end }: all-day dates as
+ * A Graph event as a raw instance ({ uid, icalUid?, title, description, location, allDay, start, end }: all-day dates as
  * YYYY-MM-DD with an exclusive end, timed ones as Date), or null (cancelled, series master, unreadable).
  */
 export function graphToRaw(it) {
@@ -223,6 +223,8 @@ export function graphToRaw(it) {
     description: String(it.bodyPreview || ''),
     location: String(it.location?.displayName || ''),
   };
+  // the iCal UID is the same in every calendar the event is in (#65, core/eventDedupe.js)
+  if (it.iCalUId) base.icalUid = String(it.iCalUId);
   if (it.isAllDay === true) {
     const start = allDayDate(it.start);
     if (!start) return null;

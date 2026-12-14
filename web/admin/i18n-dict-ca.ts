@@ -19,6 +19,7 @@ import { CA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { CA_SINGULAR_VCARD, CA_VCARD } from './i18n-dict-vcard';
 import { CA_MEALIE } from './i18n-dict-mealie';
 import { CA_TOUCH } from './i18n-dict-touch';
+import { CA_DEDUPE } from './i18n-dict-dedupe';
 import { CA_SWIPE } from './i18n-dict-swipe';
 import { CA_VALUES } from './i18n-dict-values';
 import { CA_VIDEO } from './i18n-dict-video';
@@ -48,6 +49,7 @@ export const CA: Record<string, string> = {
   ...CA_VCARD,
   ...CA_MEALIE,
   ...CA_TOUCH,
+  ...CA_DEDUPE,
   ...CA_SWIPE,
   ...CA_VALUES,
   ...CA_VIDEO,

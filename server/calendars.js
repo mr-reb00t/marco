@@ -20,6 +20,7 @@ import { defaultScreen, screenSourceIds } from './core/screens.js';
 import { logActivity } from './activity.js';
 import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID } from './core/defaults.js';
 import { sourcePrivacyMode } from './core/privacy.js';
+import { mergeDuplicatesFor } from './core/eventDedupe.js';
 
 const DAY = 86_400_000;
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -227,6 +228,7 @@ export function googleToRaw(it) {
   if (it.status === 'cancelled') return null;
   const allDay = Boolean(it.start?.date);
   const raw = { uid: it.id, title: it.summary || '', description: it.description || '', location: it.location || '', allDay };
+  if (it.iCalUID) raw.icalUid = String(it.iCalUID);
   if (isGoogleBirthday(it)) raw.kind = 'birthdays';
   if (allDay) {
     raw.start = it.start.date;
@@ -263,7 +265,8 @@ function toWire(e) {
  * Color: raw item color > style rule > icon rule > source/section color.
  *
  * With `detail: true` hidden events are kept and every event carries `hidden`, `originalTitle`, `applied`,
- * `iconRuleId`, `countdown`, `itemId` (used by the admin preview and countdowns); otherwise wire CalEvents.
+ * `iconRuleId`, `countdown`, `itemId` (used by the admin preview and countdowns) and, for a calendar read from
+ * elsewhere, `icalUid` (the event's iCal UID, for core/eventDedupe.js); otherwise wire CalEvents.
  */
 export function buildSourceEvents(raws, source, { rules, eventRules = [], from, to, tz, lang, detail = false, tidyBirthdays = true, birthdayEmoji = '' }) {
   const fromMs = zonedMidnight(from, tz).getTime();
@@ -344,6 +347,10 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
         hidden: ruled.hidden, originalTitle, titleWhy, applied: ruled.applied, iconRuleId: iconUsed ? icon.id : null,
         countdown: Boolean(r.countdown || style?.countdown), itemId: r.uid,
       });
+      if (REMOTE_TYPES.has(source.type)) {
+        const icalUid = r.icalUid || (source.type === 'ics' ? r.uid : '');
+        if (icalUid) ev.icalUid = icalUid;
+      }
     }
     out.push(ev);
   }
@@ -466,7 +473,9 @@ function computeDetailed(cfg, picked, { from, to, lang }) {
     }
     events.push(...buildSourceEvents(raws, birthdaysSource(cfg), opts));
   }
-  return { events: sortEvents(events, tz), errors };
+  // "Juntar eventos repetidos" (#65): after the event rules, so only copies still shown are compared
+  const merged = cfg.calendar.mergeDuplicates === true ? mergeDuplicatesFor(cfg, events) : events;
+  return { events: sortEvents(merged, tz), errors };
 }
 
 const memo = new Map();
@@ -545,6 +554,7 @@ export async function previewEvents({ from, to, screen = null, overrides = {} })
       ...toWire(e),
       hidden: e.hidden, originalTitle: e.originalTitle, titleWhy: e.titleWhy ?? null, sourceName: names.get(e.sourceId) || e.sourceId,
       applied: e.applied, iconRuleId: e.iconRuleId,
+      ...(e.duplicateOf ? { duplicateOf: names.get(e.duplicateOf) || e.duplicateOf } : {}),
     };
   });
   return { from, to, events: out, ruleHits, errors: [...collectErrors(picked.remote), ...errors] };

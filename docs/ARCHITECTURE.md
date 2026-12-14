@@ -71,7 +71,7 @@ The stored config has **global** sections shared by every screen and a list of *
   "defaultScreen": "s_main",                 // served when ?screen is absent (unknown → 404 screen_not_found)
   "screens": [ ScreenProfile ],              // 1..12
   // ---------- global ----------
-  "calendar":   { "sources": [CalendarSource], "iconRules": [IconRule] },
+  "calendar":   { "sources": [CalendarSource], "iconRules": [IconRule], "mergeDuplicates": true },  // mergeDuplicates: only when on (#65)
   "datetime":   { "timezone": "Europe/Lisbon" },
   "weather":    { "provider": "open-meteo", "model": "best_match", "locationName": "Lisbon, Portugal", "lat": 38.7223, "lon": -9.1393,
                   "units": "metric", "haWeatherEntity": "", "haIndoorTempEntity": "", "haIndoorHumidityEntity": "" },
@@ -227,7 +227,7 @@ Global vs per-screen for the "split" sections:
 | Section | Global part | Per-screen part |
 |---|---|---|
 | screen, layout, background, message, alerts, privacy, widgets (placements) | none | all |
-| calendar | sources, iconRules | view settings + `sourceIds` |
+| calendar | sources, iconRules, mergeDuplicates | view settings + `sourceIds` |
 | datetime | timezone | clock and date format, enabled |
 | weather | provider, model, location, units, HA entities | enabled, forecastDays, showHourly, showPrecipChance |
 | news | feeds, maxItems | enabled, rotateSec |
@@ -350,7 +350,14 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
    event's description becomes a short plain-text note (`server/core/eventNotes.js` `cleanNotes`: HTML turned into
    text, the joining block of a Teams, Zoom, Google Meet or Webex invitation dropped from where it starts, long web
    addresses shortened to their host, at most 1000 characters), unless the calendar's `notes` is `false`.
-7. Sort (all-day first, then start) and a stable `hash` so displays skip re-rendering unchanged data.
+7. **Repeated events** (#65, only with `calendar.mergeDuplicates` on; `server/core/eventDedupe.js`): two events still
+   shown after the event rules, from different calendars, that start and end together (the same days, or the same
+   instants) and have the same title before rename rules (case, accents and spaces aside) or the same iCal UID, show
+   once. The copy that stays is the one of the calendar private mode shows more, then the one of the calendar listed
+   first (connected calendars in order, then Marco's own events, then the birthdays). The other copy is marked hidden
+   with `duplicateOf` (the admin preview shows it as repeated) and passes a countdown flag to the copy that stays.
+   Stays (`airbnb`) and birthdays are never merged.
+8. Sort (all-day first, then start) and a stable `hash` so displays skip re-rendering unchanged data.
 
 **Privacy mode** is applied after the pipeline, on the display endpoints only (`displayEvents` in
 `server/routes/public.js`, `privatizeEvents` in `server/core/privacy.js`): busy blocks keep time, length and the

@@ -773,6 +773,15 @@ export function CalendarsSection(props: SectionProps) {
             🏠 {t('Reservas Airbnb')}
           </button>
         </div>
+        <div id="cal-merge">
+          <ToggleRow
+            icon="🧩"
+            label={t('Juntar eventos repetidos')}
+            hint={t('Si el mismo evento está en varios calendarios, sale una sola vez. Se queda el del calendario que va primero en la lista.')}
+            checked={c.mergeDuplicates === true}
+            onChange={(v) => set((d) => void (d.calendar.mergeDuplicates = v))}
+          />
+        </div>
       </Card>
 
       <LinkedAccounts {...props} />
