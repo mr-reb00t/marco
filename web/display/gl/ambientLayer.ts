@@ -1,7 +1,8 @@
 // Ambient backdrop behind the calendar, kept faint so it never competes with the text:
 //  - aurora: northern-lights curtains (folding ribbons with fine vertical rays, green/teal at the lower edge fading
 //    to violet at the top, slow shimmer and brightness pulses), rendered at ¼ resolution into a render target,
-//    refreshed at 15 fps and upscaled with a dither so the soft gradients never band;
+//    refreshed at 15 fps and upscaled with a dither so the soft gradients never band (on a small GPU at `scale` of
+//    that: the curtains are soft enough that ⅛ still looks the same);
 //  - particles: soft bokeh dust in three depth layers (small sharp specks far away, larger blurred discs close by,
 //    a few big out-of-focus orbs), drifting with parallax and a slight twinkle, tinted by the accent colour.
 import {
@@ -143,6 +144,8 @@ export class AmbientLayer implements GLLayer {
   private lastUpdate = -1;
   mode: 'aurora' | 'particles' | 'none' = 'aurora';
   enabled = true;
+  /** the aurora's resolution on top of its own ¼ (a small GPU sets Engine.scale here too) */
+  scale = 1;
 
   constructor(private el: () => HTMLElement | null) {
     const geo = new PlaneGeometry(2, 2);
@@ -215,8 +218,8 @@ export class AmbientLayer implements GLLayer {
       r.render(this.pScene, this.cam);
       return;
     }
-    const w = Math.max(16, Math.round(rect.w / 4));
-    const h = Math.max(16, Math.round(rect.h / 4));
+    const w = Math.max(16, Math.round((rect.w / 4) * this.scale));
+    const h = Math.max(16, Math.round((rect.h / 4) * this.scale));
     if (!this.rt || this.rt.width !== w || this.rt.height !== h) {
       this.rt?.dispose();
       this.rt = new WebGLRenderTarget(w, h, { minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });

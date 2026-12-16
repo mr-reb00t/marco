@@ -77,6 +77,10 @@ everything.
 | `?np=0` | Hide the *Now playing under the clock* line; with `?demo=1`, `?np=1` shows it with a made-up song (`?np=idle`: nothing plays) and `&preset=canvas&shot=nowplaying` shows the *Now playing* cards |
 | `?wxfx=off\|simple\|rich` | Override the weather effect; with `?demo=1`, `?wx=rain\|drizzle\|thunder\|snow\|clear` (or a WMO code, e.g. `45` for fog) forces the weather |
 | `?ambient=aurora\|particles\|none` | Override the ambient backdrop behind the calendar |
+| `?lowpower=1` | Treat this device as a slow one, as a Raspberry Pi or a screen with a Mali GPU is found to be: a short fade between carousel screens, the low-power look of *Custom* screens, and the WebGL settings below |
+| `?glscale=0.25..1` | Resolution of the WebGL weather effects over the photo (the photo itself stays sharp). A slow device uses `0.5`, any other `1` unless this is given |
+| `?gltune=0\|1` | On a slow device the display lowers the effects by itself when it stays under 20 frames a second for more than 10 seconds: *Rich* without the lens in the raindrops, then *Simple*, then no animated backdrop. It never goes back up while the page is open; the step is kept for that screen until its effect settings change or a week has passed. `?gltune=0` turns this off; with `?wxfx=` it is off unless `?gltune=1` |
+| `?fps=1` | A small counter in the bottom left corner: the frames per second the WebGL layer draws (and the rate it aims at), the browser's frame rate, the effects' resolution and step |
 | `?demo=1&pair=1` `?demo=1&pair=invalid` `&pairLen=6\|8` | Preview the pairing screen or the “link no longer valid” screen with a sample code (no server needed) |
 | `?empty=1` `?photos=0` | With `?demo=1`: no events, countdowns or to-dos, or no background photo (to check the empty states) |
 | `?marquee=0\|1` `?rotate=0\|1` | Turn off (or on) the long titles that slide (calendar chips, the pills next to the clock, countdowns, the news headline; titles on several lines move up a line at a time) and the busy days that take turns showing their events (*Calendars → Calendar view*); with `?demo=1`, `&busy=1` adds a busy day and long titles to try them |

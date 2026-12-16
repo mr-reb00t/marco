@@ -41,6 +41,7 @@ import type { PhotoLayer } from './gl/photoLayer';
 import type { PrecipLayer } from './gl/precipLayer';
 import type { WeatherFxLayer } from './gl/weatherFxLayer';
 import { weatherFxOf } from './icons';
+import { GL_IDLE_FPS_LOW, GL_SCALE_LOW, GL_TIER_NAMES, GlTuner, parseGlScale, tierFx, type GlTier } from './glTune';
 import {
   mockAnnouncements, mockCarouselConfigs, mockConfig, mockCountdowns, mockEvents, mockFamily, mockNavScreens, mockNews, mockPhotos, mockWeather, mockPlaceWeather,
 } from './mock';
@@ -384,6 +385,8 @@ function initGL(): Promise<void> {
     precip = new PrecipLayer(() => photoArea);
     wxfx = new WeatherFxLayer(() => photoArea);
     wxfx.night = nightNow;
+    // at reduced resolution the drops see the photo drawn again small (no copy of the screen)
+    wxfx.lensSource = photoLayer;
     // a Personalizado screen's animated background is the whole page (its sidebar too); the other layouts keep it
     // behind the calendar
     ambient = new AmbientLayer(() => (app.classList.contains('preset-canvas') ? app : mainEl));
@@ -401,6 +404,9 @@ function initGL(): Promise<void> {
     photos.setGL(photoLayer);
     document.documentElement.classList.add('gl');
     engine.start();
+    // a Mali or a Pi's V3D by its name (other screens than Personalizado ask here), then the effects' resolution
+    checkGPU();
+    syncGLPerf();
   } catch (e) {
     console.warn('[gl] disabled', e);
     disableGL();
@@ -454,7 +460,7 @@ let ambientWanted: 'aurora' | 'particles' | 'none' = 'none';
 function syncAmbientCss(): void {
   const root = document.documentElement;
   const glOn = !!engine && !!ambient && root.classList.contains('gl-ambient');
-  const css = ambientWanted !== 'none' && !glOn && !glStarting;
+  const css = ambientWanted !== 'none' && !glOn && !glStarting && !ambientDropped;
   root.classList.toggle('amb-css', css);
   root.classList.toggle('amb-aurora', css && ambientWanted === 'aurora');
   root.classList.toggle('amb-particles', css && ambientWanted === 'particles');
@@ -864,24 +870,125 @@ function revealApp(cfg: DisplayConfig): void {
 }
 
 let glFailed = false;
+/** the last applyGL call, made again when the tuner steps down */
+let lastGL: [boolean, string, boolean] | null = null;
 function applyGL(wantAmbient: boolean, accent: string, light: boolean): void {
   const cfg = ctx.cfg;
   const root = document.documentElement;
+  lastGL = [wantAmbient, accent, light];
+  // a small GPU that could not keep up: this screen's step down (glTune.ts); tier 0 everywhere else
+  const t = tierFx(cfg.background.weatherFx ?? 'simple', glTier(cfg));
+  ambientDropped = wantAmbient && !t.ambient;
   if (engine) {
     const bg = light ? (cfg.screen.style === 'modern' ? '#f2f2f7' : '#f4f2ee') : '#000000';
     engine.setClearColor(bg);
+    const amb = wantAmbient && t.ambient;
     if (ambient) {
-      ambient.mode = wantAmbient ? cfg.background.ambient : 'none';
+      ambient.mode = amb ? cfg.background.ambient : 'none';
       ambient.setColors(accent, hueShift(accent, 165), bg, light);
     }
-    root.classList.toggle('gl-ambient', wantAmbient);
-    const fx = cfg.background.weatherFx ?? 'simple';
-    if (precip) precip.enabled = cfg.background.enabled && fx === 'simple';
+    root.classList.toggle('gl-ambient', amb);
+    if (precip) precip.enabled = cfg.background.enabled && t.fx === 'simple';
     // the drops refract the GL photo, so only with the WebGL transition (a DOM photo would cover the canvas)
-    if (wxfx) wxfx.enabled = cfg.background.enabled && fx === 'rich' && cfg.background.transition === 'webgl';
+    if (wxfx) {
+      wxfx.enabled = cfg.background.enabled && t.fx === 'rich' && cfg.background.transition === 'webgl';
+      wxfx.lens = t.lens;
+    }
   }
   syncAmbientCss();
 }
+
+// ---------------------------------------------------------------------------------------------
+// WebGL on a small GPU (glTune.ts): the weather effects at reduced resolution, and steps down when it is too slow
+// ---------------------------------------------------------------------------------------------
+/** ?glscale=0.25…1: the effects' resolution on any device (testing); a small GPU gets GL_SCALE_LOW without it */
+const glScaleParam = parseGlScale(params.get('glscale'));
+/** ?gltune=0, or an effect forced with ?wxfx=: no steps down (and none of the kept ones); ?gltune=1 keeps them on */
+const glTuneOn = params.get('gltune') === '1' || (params.get('gltune') !== '0' && !params.has('wxfx'));
+let tuner: GlTuner | null = null;
+/** the backdrop was taken away by the last step: no CSS one in its place either */
+let ambientDropped = false;
+
+/** This screen's step (0 unless the tuner runs). */
+function glTier(cfg: DisplayConfig): GlTier {
+  if (!tuner) return 0;
+  const bg = cfg.background;
+  tuner.setScreen(`marco.gltier.${screenNs}.${cfg.screenId || '_'}`, [bg.weatherFx ?? 'simple', bg.ambient, bg.transition].join('|'));
+  return tuner.tier;
+}
+
+/** The engine's scale and the tuner, once the engine runs and whenever the device turns out to be a small one. */
+function syncGLPerf(): void {
+  if (!engine) return;
+  const scale = glScaleParam ?? (lowPower ? GL_SCALE_LOW : 1);
+  engine.setScale(scale);
+  if (ambient) ambient.scale = scale;
+  // a small GPU: a lower cap while nothing falls, and no redraw of an empty canvas
+  engine.lean = lowPower;
+  engine.idleFps = lowPower ? GL_IDLE_FPS_LOW : 15;
+  if (!lowPower || !glTuneOn || tuner) return;
+  let store: Storage | null = null;
+  try {
+    store = isPreview ? null : window.localStorage;
+  } catch { /* no storage: steps for this session only */ }
+  tuner = new GlTuner({ store });
+  let seen: Engine | null = null;
+  let frames = 0;
+  setInterval(() => {
+    const e = engine;
+    if (!e || !tuner) return;
+    if (e !== seen || !e.running) {
+      // a new engine (context lost and made again), or stopped while hidden: count again
+      seen = e;
+      frames = e.frames;
+      tuner.reset();
+      return;
+    }
+    const n = e.frames - frames;
+    frames = e.frames;
+    const fxOn = !!wxfx && wxfx.enabled && wxfx.mode !== null;
+    const step = tuner.sample(n, e.wantFps(), { lens: fxOn && wxfx!.lens && wxfx!.mode === 'rain', rich: fxOn, ambient: !!ambient && ambient.active() });
+    if (step === null) return;
+    console.info(`[gl] under ${tuner.fps} fps: step down to "${GL_TIER_NAMES[step]}" on this screen`);
+    if (lastGL) applyGL(...lastGL);
+  }, 1000);
+  // the kept step of this screen
+  if (lastGL) applyGL(...lastGL);
+}
+
+/** ?fps=1: a small counter in the bottom left corner (frames the engine draws and rAF callbacks per second). */
+function startFpsMeter(): void {
+  const el = document.createElement('div');
+  el.className = 'fps-meter';
+  el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:2147483647;pointer-events:none;white-space:pre;'
+    + 'font:12px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.65);padding:3px 7px;border-radius:5px';
+  document.body.appendChild(el);
+  let rafs = 0;
+  const loop = () => {
+    rafs++;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  let t0 = performance.now(), r0 = 0, e0 = 0;
+  let seen: Engine | null = null;
+  setInterval(() => {
+    const t = performance.now();
+    const s = Math.max(0.001, (t - t0) / 1000);
+    const e = engine;
+    const gl = e && e === seen ? (e.frames - e0) / s : 0;
+    const raf = (rafs - r0) / s;
+    const fx = ctx.cfg?.background?.weatherFx ?? 'simple';
+    const tier = tuner ? GL_TIER_NAMES[tuner.tier] : lowPower ? 'no auto' : '-';
+    el.textContent = e
+      ? `GL ${gl.toFixed(1)}/${e.wantFps()} fps  rAF ${raf.toFixed(1)}\nscale ${e.scale}  fx ${fx}  step ${tier}${lowPower ? '  low power' : ''}`
+      : `no WebGL  rAF ${raf.toFixed(1)}`;
+    t0 = t;
+    r0 = rafs;
+    seen = e;
+    e0 = e?.frames ?? 0;
+  }, 1000);
+}
+if (params.get('fps') === '1') startFpsMeter();
 
 // ---------------------------------------------------------------------------------------------
 // Rendering
@@ -1985,6 +2092,7 @@ function setLowPower(): void {
   if (lowPower) return;
   lowPower = true;
   syncLowPower();
+  syncGLPerf();
 }
 
 /**

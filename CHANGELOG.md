@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Slow devices (a Raspberry Pi, a TV or monitor with a Mali GPU): the weather effects over the photo are drawn at half
+  resolution and scaled up, and the raindrops show a small copy of the photo instead of copying the whole screen on
+  every frame. The photo itself stays sharp. When the screen still stays under 20 frames a second for more than 10
+  seconds, it lowers the effect a step at a time (rain without the lens in the drops, then *Simple*, then no animated
+  backdrop) and remembers it for that screen. While nothing falls the photo's slow drift is drawn 10 times a second
+  instead of 15, and an empty WebGL layer is no longer redrawn. Other devices are unchanged. `?fps=1` shows a frame
+  counter for checking a device.
+
 ## [0.65.1] - 2026-12-16
 
 ### Fixed

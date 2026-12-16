@@ -8,10 +8,12 @@
 //  - sun (clear daytime sky): a warm glow in the top right corner with soft shafts and a faint lens flare.
 // The photo itself is never blurred: only the inside of each drop is refracted and everything else adds light (or
 // a thin mist), so the DOM text above stays sharp. The panel area is copied from the framebuffer (one copy per
-// frame, only while it rains) to refract it.
+// frame, only while it rains) to refract it. Drawn at reduced resolution (Engine.scale, a small GPU) there is no
+// framebuffer to copy: `lensSource` (the photo layer) is drawn again into a small target at half that resolution
+// instead, and with `lens` off the drops keep only their highlight and a faint glint.
 import {
   CustomBlending, FramebufferTexture, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry,
-  Scene, ShaderMaterial, Vector2, Vector4, type WebGLRenderer,
+  Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget, type Texture, type WebGLRenderer,
 } from 'three';
 import type { GLLayer, Rect } from './engine';
 import { FULLSCREEN_VERT, NOISE } from './noise';
@@ -185,6 +187,8 @@ export class WeatherFxLayer implements GLLayer {
   private cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat: ShaderMaterial;
   private tex: FramebufferTexture | null = null;
+  /** the photo drawn again at a low resolution, for the drops when this layer is drawn off screen */
+  private lensRT: WebGLRenderTarget | null = null;
   private pos = new Vector2();
   private goal = new Vector4();
   private flash = 0;
@@ -199,6 +203,11 @@ export class WeatherFxLayer implements GLLayer {
   /** night mode: no flashes */
   night = false;
   enabled = true;
+  /** the drops refract the photo (off: highlight and glint only, no copy of the photo) */
+  lens = true;
+  /** what is under the drops, drawn again into a small target when this layer is drawn at reduced resolution */
+  lensSource: GLLayer | null = null;
+  readonly scalable = true;
 
   constructor(private el: () => HTMLElement | null) {
     this.mat = new ShaderMaterial({
@@ -264,33 +273,60 @@ export class WeatherFxLayer implements GLLayer {
     this.flash = Math.max(0, this.flash - dt * 5);
     u.uFlash.value = this.flash;
 
-    if (mode.x > 0.003) {
-      // copy what the photo layer just drew under the panel so the drops can bend it
-      const w = Math.max(1, rect.w), h = Math.max(1, rect.h);
-      if (!this.tex || this.tex.image.width !== w || this.tex.image.height !== h) {
-        this.tex?.dispose();
-        this.tex = new FramebufferTexture(w, h);
-        this.tex.minFilter = this.tex.magFilter = LinearFilter;
-      }
-      try {
-        r.copyFramebufferToTexture(this.tex, this.pos.set(rect.x, rect.y));
-        u.uTex.value = this.tex;
-        u.uHasTex.value = 1;
-      } catch {
-        u.uHasTex.value = 0;
-      }
-    } else if (this.tex) {
-      this.tex.dispose();
-      this.tex = null;
-      u.uTex.value = null;
-      u.uHasTex.value = 0;
-    }
+    let lens: Texture | null = null;
+    if (mode.x > 0.003 && this.lens) lens = r.getRenderTarget() ? this.redraw(r, rect, time) : this.copy(r, rect);
+    this.drop(lens);
+    u.uTex.value = lens;
+    u.uHasTex.value = lens ? 1 : 0;
     r.render(this.scene, this.cam);
   }
 
+  /** copy what the photo layer just drew under the panel so the drops can bend it */
+  private copy(r: WebGLRenderer, rect: Rect): Texture | null {
+    const w = Math.max(1, rect.w), h = Math.max(1, rect.h);
+    if (!this.tex || this.tex.image.width !== w || this.tex.image.height !== h) {
+      this.tex?.dispose();
+      this.tex = new FramebufferTexture(w, h);
+      this.tex.minFilter = this.tex.magFilter = LinearFilter;
+    }
+    try {
+      r.copyFramebufferToTexture(this.tex, this.pos.set(rect.x, rect.y));
+      return this.tex;
+    } catch {
+      return null;
+    }
+  }
+
+  /** off screen (reduced resolution): the photo drawn again, at half this layer's resolution, into a target of its own */
+  private redraw(r: WebGLRenderer, rect: Rect, time: number): Texture | null {
+    const src = this.lensSource;
+    if (!src || !src.active()) return null;
+    const w = Math.max(1, Math.round(rect.w / 2)), h = Math.max(1, Math.round(rect.h / 2));
+    if (!this.lensRT || this.lensRT.width !== w || this.lensRT.height !== h) {
+      this.lensRT?.dispose();
+      this.lensRT = new WebGLRenderTarget(w, h, { minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+    }
+    const back = r.getRenderTarget();
+    r.setRenderTarget(this.lensRT);
+    src.render(r, { x: 0, y: 0, w, h }, time, 0);
+    r.setRenderTarget(back);
+    return this.lensRT.texture;
+  }
+
+  /** let go of the copies not in use (`keep`: the one this frame uses) */
+  private drop(keep: Texture | null): void {
+    if (this.tex && keep !== this.tex) {
+      this.tex.dispose();
+      this.tex = null;
+    }
+    if (this.lensRT && keep !== this.lensRT.texture) {
+      this.lensRT.dispose();
+      this.lensRT = null;
+    }
+  }
+
   dispose(): void {
-    this.tex?.dispose();
-    this.tex = null;
+    this.drop(null);
     this.mat.dispose();
   }
 }
