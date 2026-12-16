@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.65.1] - 2026-12-16
 
 ### Fixed
 - Carousel switches: right as a switch started, the screen that was leaving could show for a moment in another font,
