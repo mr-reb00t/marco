@@ -318,7 +318,7 @@ export function mockConfig(show?: string): DisplayConfig {
 
 /**
  * ?demo=1&carousel=1: a carousel of four demo screens with different layouts (&stepSec= seconds each, default 8, &tr=<name>
- * and &trSpeed=fast|normal|slow to film one animation, &photoMix=1 for other photos on every step),
+ * and &trSpeed=fast|normal|slow to film one animation, &photoMix=1 for other photos on every step, &stepFs= text sizes),
  * for filming the rotation. Every config carries the same carousel block, as the server sends it.
  */
 // ---------------------------------------------------------------------------------------------
@@ -489,12 +489,17 @@ export function mockCarouselConfigs(): DisplayConfig[] {
   const mix = q.get('photoMix') === '1';
   // &nav=1: the first step is a Personalizado screen with the navigation cards (mockCanvas 'nav', touch on)
   const nav = q.get('nav') === '1';
+  // &stepFs=0.8,1.3: each step's Text size, in step order (the last one goes on for the steps after it)
+  const stepFs = (q.get('stepFs') ?? '').split(',').map(Number).filter((n) => n >= 0.5 && n <= 2);
   return screens.map(([screenId, slug, name, preset], i) => ({
     ...base,
     screenId,
     slug,
     // (a Personalizado screen is a Modern design)
-    screen: { ...base.screen, name, ...(nav && i === 0 ? { style: 'modern' as const } : {}) },
+    screen: {
+      ...base.screen, name, ...(nav && i === 0 ? { style: 'modern' as const } : {}),
+      ...(stepFs.length ? { fontScale: stepFs[Math.min(i, stepFs.length - 1)] } : {}),
+    },
     ...(mix ? { background: { ...base.background, stockTopic: `topic${i}`, intervalSec: [60, 30][i % 2] } } : {}),
     layout: { ...base.layout, preset: (nav && i === 0 ? 'canvas' : preset) as DisplayConfig['layout']['preset'] },
     // (&preset=canvas&shot=nav: the same canvas with the URL's options, &cvscale and the like)

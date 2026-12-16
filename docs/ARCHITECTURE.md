@@ -559,10 +559,13 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
   - Snapshot: `#app` is cloned into a fixed overlay above it (`.switch-shot`, `aria-hidden`, `inert`, no pointer
     events). Ids become `data-shot-id`; the first switch gives every stylesheet rule that uses an id a twin selector
     `:is([data-shot-id="x"],#never)` with the same specificity, so the copy looks the same. Canvases are copied with
-    `drawImage`, scroll positions and the current frame of running animations are kept. With WebGL on,
+    `drawImage`, scroll positions and the current frame of running animations are kept (one with at most 400 ms left,
+    like a clock digit coming in, is shown as it ends). With WebGL on,
     `Engine.snapshot()` draws a frame and copies the GL canvas (photo, ambient backdrop) into the overlay, so the old
     screen is opaque; without it the overlay takes the page background.
-  - The new screen renders into the real `#app` at once, then both layers animate with the Web Animations API on
+  - The copy stays hidden until its images are decoded and its fonts loaded (a layout of the copy asks for them; at
+    most 600 ms), so it never shows in a fallback font; `#app` still shows the same screen meanwhile. Then the new
+    screen renders into the real `#app`, and both layers animate with the Web Animations API on
     transform and opacity only. For `slide` and `zoom` the GL canvas moves with `#app` and the engine keeps the panel
     rects of the new layout (`holdRects`). The wipe moves a masked shell (a soft diagonal gradient) one way and its
     content the other way, so only transforms animate.

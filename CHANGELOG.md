@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Carousel switches: right as a switch started, the screen that was leaving could show for a moment in another font,
+  with its text in a different size, before the animation. It now keeps its own font until it is gone. A clock digit
+  that was changing at that moment also no longer stays half see-through for the whole animation.
+
 ## [0.65.0] - 2026-12-14
 
 ### Added

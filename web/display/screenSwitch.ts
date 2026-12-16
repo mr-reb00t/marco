@@ -3,10 +3,12 @@
 // 1. Snapshot: #app is copied into a fixed overlay above it, inside a blank same-origin iframe with the page's own
 //    styles and the root classes and variables of the screen that leaves (theme, style, font size, accent...). The
 //    copy is a separate document, so when the new screen changes those on <html> the old one keeps its look. Canvases
-//    are copied, scroll positions and the current frame of running animations are kept. With WebGL on, the GL canvas
-//    (photo, ambient backdrop) is copied too, so the old screen is complete and opaque.
-// 2. As soon as the copy is ready (its images decoded and fonts loaded, a few frames at most), the new screen is
-//    rendered into the real #app underneath.
+//    are copied, scroll positions and the current frame of running animations are kept (one about to end is shown as
+//    it ends: a clock digit coming in is whole). With WebGL on, the GL canvas (photo, ambient backdrop) is copied too,
+//    so the old screen is complete and opaque.
+// 2. The copy stays hidden until it is ready (its images decoded and its fonts loaded, a few frames at most; the real
+//    #app still shows the same screen meanwhile), so it is never drawn in a fallback font. Then it shows and the new
+//    screen is rendered into the real #app underneath.
 // 3. Both layers are animated with the Web Animations API, on transform and opacity only (the wipe's soft edge is a
 //    gradient mask that moves with a transform), so the compositor does the work. 'dissolve' instead hands the GL copy to
 //    the GL dissolve layer (web/display/gl/dissolveLayer.ts) and crossfades the content above it.
@@ -32,6 +34,8 @@ export interface SwitchGL {
 const EASE = 'cubic-bezier(0.45, 0, 0.2, 1)';
 /** Longest wait for the copy's images and fonts before the switch goes on anyway (ms). */
 const READY_MAX = 600;
+/** A running animation with at most this left (ms) is shown in the copy as it ends (endsSoon). */
+const SETTLE_MS = 400;
 
 interface Running {
   overlay: HTMLElement | null;
@@ -74,6 +78,7 @@ export class ScreenSwitcher {
       if (this.run !== run || !run.pending) return;
       const put = run.pending;
       run.pending = null;
+      shot.overlay.style.visibility = '';
       try {
         put();
       } catch (e) {
@@ -209,8 +214,10 @@ export class ScreenSwitcher {
     const canvases: [number, HTMLCanvasElement][] = [];
     const animated = new Set<Element>();
     for (const a of app.getAnimations({ subtree: true })) {
-      const t = (a.effect as KeyframeEffect | null)?.target;
-      if (t) animated.add(t);
+      const effect = a.effect as KeyframeEffect | null;
+      const t = effect?.target;
+      if (!t) continue;
+      if (!endsSoon(a, effect)) animated.add(t);
     }
     for (let i = 0; i < dst.length; i++) {
       const s = src[i];
@@ -235,6 +242,8 @@ export class ScreenSwitcher {
     clone.classList.remove('booting');
     const overlay = document.createElement('div');
     overlay.className = 'switch-shot';
+    // shown once the copy is ready (switch)
+    overlay.style.visibility = 'hidden';
     overlay.setAttribute('aria-hidden', 'true');
     overlay.inert = true;
     const shell = document.createElement('div');
@@ -285,10 +294,27 @@ export class ScreenSwitcher {
       d.scrollLeft = left;
     }
     const imgs = Array.from(doc.images).map((img) => (img.complete ? null : img.decode().catch(() => undefined)));
+    // a layout of the copy now, so it asks for the fonts it needs: before that none is loading and fonts.ready says
+    // ready at once, while the copy would still draw its text in a fallback font until they come
+    void doc.body?.offsetHeight;
     const fonts = (doc as Document & { fonts?: FontFaceSet }).fonts;
-    const ready = Promise.all([...imgs, fonts ? fonts.ready : null]);
+    const faces = fonts ? Array.from(fonts, (f) => (f.status === 'loading' ? f.loaded.catch(() => undefined) : null)) : [];
+    const ready = Promise.all([...imgs, ...faces, fonts ? fonts.ready : null]);
     return { overlay, ready };
   }
+}
+
+/**
+ * An animation about to end that leaves nothing behind (a clock digit coming in): the copy shows it as it ends, not
+ * stuck in the frame it is at now (a digit half see-through for the whole switch). Longer ones keep their frame.
+ */
+function endsSoon(a: Animation, effect: KeyframeEffect): boolean {
+  const t = effect.getComputedTiming();
+  if (t.fill === 'forwards' || t.fill === 'both') return false;
+  const end = Number(t.endTime);
+  const now = Number(t.localTime ?? 0);
+  if (!Number.isFinite(end) || !Number.isFinite(now)) return false;
+  return (end - now) / Math.max(1e-3, Math.abs(a.playbackRate || 1)) <= SETTLE_MS;
 }
 
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
