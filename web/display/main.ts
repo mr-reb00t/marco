@@ -312,6 +312,13 @@ let wxfx: WeatherFxLayer | null = null;
 let dissolve: DissolveLayer | null = null;
 
 /**
+ * The carousel screen that is about to come on (showScreen waits for its first photo and for the still copy): until
+ * it is put in, answers asked for it go to its bundle only, so the screen still on display never takes its config,
+ * text size or data before the switch.
+ */
+let switchPending = '';
+
+/**
  * Liquid glass (screen.glass.liquid, off by default): the Modern glass cards bend what is behind them (liquidGlass.ts).
  * Turned on for a Modern screen that is not lite; turned off (or set otherwise) live, it is taken down or made again
  * with the new settings, no reload. For testing, ?glass=liquid turns it on whatever the config says, and the URL
@@ -1406,7 +1413,7 @@ async function fetchEvents(): Promise<void> {
     setOnline(true);
     if (r.errors?.length) console.warn('[events] source errors', r.errors);
     if (sid) carousel?.put(sid, 'events', r);
-    if (sid !== getActiveScreen() || sid === switchPending) return; // the carousel moved on: the answer is kept for that screen
+    if (sid !== getActiveScreen() || (!!switchPending && sid === switchPending)) return; // the carousel moved on: the answer is kept for that screen
     if (!state.events || state.events.hash !== r.hash) {
       set('events', r);
       saveCache('events', r);
@@ -1501,7 +1508,7 @@ async function fetchPhotos(after = photos.lastKey): Promise<void> {
     const r = await api.photos(20, after, undefined, ctx.cfg.background.own);
     photosAt = Date.now();
     if (sid) carousel?.put(sid, 'photos', r);
-    if (sid !== getActiveScreen() || sid === switchPending) return;
+    if (sid !== getActiveScreen() || (!!switchPending && sid === switchPending)) return;
     // another special background took over (or ended): the new photos show at once, not at the next change
     const ruleChanged = !!state.photos && (state.photos.rule ?? '') !== (r.rule ?? '');
     if (photoSig) photoSig = photoSigOf(ctx.cfg.background, r.rule);
@@ -1520,7 +1527,7 @@ async function fetchCountdowns(): Promise<void> {
     const sid = getActiveScreen();
     const r = await api.countdowns();
     if (sid) carousel?.put(sid, 'countdowns', r);
-    if (sid !== getActiveScreen() || sid === switchPending) return;
+    if (sid !== getActiveScreen() || (!!switchPending && sid === switchPending)) return;
     if (!state.countdowns || state.countdowns.hash !== r.hash || state.countdowns.today !== r.today) {
       set('countdowns', r);
       saveCache('countdowns', r);
@@ -1694,7 +1701,7 @@ async function fetchConfig(): Promise<boolean> {
     }
     setOnline(true);
     if (sid && c.target?.kind === 'carousel' && c.screenId === sid) carousel?.put(sid, 'config', c);
-    if (sid && (sid !== getActiveScreen() || sid === switchPending)) return true; // kept for that screen; the one on display is not touched
+    if (sid && (sid !== getActiveScreen() || (!!switchPending && sid === switchPending))) return true; // kept for that screen; the one on display is not touched
     if (!visitConfig(c)) saveCache('config', c);
     set('config', c);
     return true;
@@ -2048,13 +2055,6 @@ function photoStart(b: Bundle): { list: Photo[]; idx: number } | null {
  * the carousel's `upcoming`, or here for PHOTO_WAIT_MS at most) and goes in with the screen, so the switch is the
  * only animation; when it is not ready in time the slideshow changes the photo after the switch as before.
  */
-/**
- * The carousel screen that is about to come on (showScreen waits for its first photo and for the still copy): until
- * it is put in, answers asked for it go to its bundle only, so the screen still on display never takes its config,
- * text size or data before the switch.
- */
-let switchPending = '';
-
 function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
   // from now on, answers for the screen that leaves are kept for it and never shown
   setActiveScreen(id);
