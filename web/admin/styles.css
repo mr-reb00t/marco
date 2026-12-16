@@ -1372,6 +1372,10 @@ input[type='number']::-webkit-inner-spin-button {
   cursor: pointer;
   transition: transform 0.15s var(--spring), border-color 0.15s;
   font-family: var(--font);
+  /* no browser padding: in the smaller buttons (30 px in the Filtros preview) it left the emoji less room than its
+     own width, so it slid right and was cut */
+  padding: 0;
+  line-height: 1;
 }
 .emoji-btn:hover {
   transform: scale(1.06);

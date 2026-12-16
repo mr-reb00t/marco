@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format is based on
 - Carousel switches to a screen with another text size: while the switch waited for that screen's first photo, an
   update could put its text size and settings on the screen still showing. Nothing of the next screen is shown now
   until the switch.
+- Admin: the emoji in the small emoji buttons (the *Filters* preview, and a little in every emoji button) slid to the
+  right and was cut at the edge. It is centred again.
 
 ## [0.65.0] - 2026-12-14
 
