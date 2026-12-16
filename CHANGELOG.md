@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format is based on
 - Carousel switches: right as a switch started, the screen that was leaving could show for a moment in another font,
   with its text in a different size, before the animation. It now keeps its own font until it is gone. A clock digit
   that was changing at that moment also no longer stays half see-through for the whole animation.
+- Carousel switches to a screen with another text size: while the switch waited for that screen's first photo, an
+  update could put its text size and settings on the screen still showing. Nothing of the next screen is shown now
+  until the switch.
 
 ## [0.65.0] - 2026-12-14
 
