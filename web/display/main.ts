@@ -30,7 +30,7 @@ import { CarouselController, emptyBundle, type Bundle, type BundlePart } from '.
 import { CarouselGesture, carouselTouch, GESTURE_SKIP, HOLD_MS, NavIdle, PRESS_RING_DELAY_MS, planNav, type CarouselTouch, type NavMemo } from './nav';
 import type { NavProgress, NavSource } from './widgets/canvas/types';
 import { ScreenSwitcher, type SwitchGL } from './screenSwitch';
-import { isArmDesktop, isArmLinuxUA, isLowPower, isLowPowerGPU, planSwitch, type SwitchInfo, type SwitchPlan } from './switchPlan';
+import { isArmDesktop, isArmLinuxUA, isLowPower, isLowPowerGPU, isMaliGPU, planSwitch, type SwitchInfo, type SwitchPlan } from './switchPlan';
 import { $ } from './dom';
 import { type NEvent, normalizeEvents } from './eventModel';
 import type { AmbientLayer } from './gl/ambientLayer';
@@ -2076,13 +2076,17 @@ function detectLowPower(): void {
 detectLowPower();
 /** The GL renderer name, read once the engine runs (no extra context just for this). */
 let gpuChecked = false;
+/** A Mali GPU (isMaliGPU): carousel switches are the light fade there. */
+let maliGPU = false;
 function checkGPU(): void {
-  if (lowPower || gpuChecked || !engine) return;
+  // read even when the device is already known as slow: the switch needs to know whether it is a Mali
+  if (gpuChecked || !engine) return;
   gpuChecked = true;
   try {
     const gl = engine.renderer.getContext();
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    if (isMaliGPU(String(name ?? ''))) maliGPU = true;
     if (isLowPowerGPU(String(name ?? ''))) setLowPower();
   } catch { /* no name: keep what we know */ }
 }
@@ -2131,6 +2135,7 @@ function probeGPU(): void {
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
+    if (isMaliGPU(String(name ?? ''))) maliGPU = true;
     if (isLowPowerGPU(String(name ?? ''))) setLowPower();
   } catch { /* no WebGL: keep what we know */ }
 }
@@ -2219,7 +2224,9 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
   const go = () => {
     if (getActiveScreen() !== id) return; // another switch came meanwhile
     // ?tr=<name> forces one animation and ?trSpeed= its speed (filming, the admin's "Probar")
-    plan = planSwitch(sw, { reduced: reducedMotion(), lowPower: switchLight, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
+    // the light fade: a slow browser, a Mali GPU, or a device whose GL effects had to step down already (glTune.ts)
+    const light = switchLight || maliGPU || (tuner?.tier ?? 0) > 0;
+    plan = planSwitch(sw, { reduced: reducedMotion(), lowPower: light, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
     switcher.switch(plan, apply);
   };
   if (!start || !b.config) return go();

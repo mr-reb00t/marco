@@ -10,7 +10,7 @@ import { carouselBlock, CAROUSEL_RANDOM_POOL, CAROUSEL_SPEEDS, CAROUSEL_TRANSITI
 import { loadWebModules } from './webModules.js';
 
 const [plan, sw, admin] = await loadWebModules('/web/display/switchPlan.ts', '/web/display/screenSwitch.ts', '/web/admin/sections/Carousels.tsx');
-const { randomPick, planSwitch, switchNumber, isLowPower, isArmLinuxUA, isLowPowerGPU, isArmDesktop, isSoftwareGPU, isHardwareGPU, SHORT_FADE_MS } = plan;
+const { isMaliGPU, randomPick, planSwitch, switchNumber, isLowPower, isArmLinuxUA, isLowPowerGPU, isArmDesktop, isSoftwareGPU, isHardwareGPU, SHORT_FADE_MS } = plan;
 
 function config(carousels) {
   const c = defaultConfig();
@@ -162,4 +162,13 @@ test('Software rendering: renderer names drawn by the CPU, and desktop chips tha
   }
   assert.equal(isHardwareGPU('ANGLE (Broadcom, V3D 7.1.7, OpenGL ES 3.1)'), false, 'a Pi is left to the probe');
   assert.equal(isHardwareGPU(''), false);
+});
+
+test('a Mali GPU gets the light carousel fade; a Raspberry Pi keeps the real animation', () => {
+  assert.equal(isMaliGPU('Mali-G31 MP1'), true);
+  assert.equal(isMaliGPU('ANGLE (ARM, Mali-G52 MC2, OpenGL ES 3.2)'), true);
+  assert.equal(isMaliGPU('V3D 4.2'), false);
+  assert.equal(isMaliGPU('VideoCore IV HW'), false);
+  assert.equal(isMaliGPU(''), false);
+  assert.equal(isMaliGPU(null), false);
 });

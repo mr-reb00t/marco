@@ -145,6 +145,14 @@ export function isLowPowerGPU(renderer: string | null | undefined): boolean {
 }
 
 /**
+ * An ARM Mali GPU (Samsung Tizen monitors and TVs, many Android boxes): carousel switches there are the light fade, it
+ * cannot copy and blend the full screen in time. A Raspberry Pi (V3D, VideoCore) keeps the real animation.
+ */
+export function isMaliGPU(renderer: string | null | undefined): boolean {
+  return !!renderer && /Mali/i.test(renderer);
+}
+
+/**
  * A WebGL renderer name that is the CPU drawing instead of a graphics chip: Chrome's SwiftShader, Mesa's llvmpipe and
  * softpipe, Windows' Microsoft Basic Render Driver and WARP (what Chrome falls back to when the GPU driver crashed).
  */

@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format is based on
   backdrop) and remembers it for that screen. While nothing falls the photo's slow drift is drawn 10 times a second
   instead of 15, and an empty WebGL layer is no longer redrawn. Other devices are unchanged. `?fps=1` shows a frame
   counter for checking a device.
+- Carousel switches on a Mali GPU (Samsung monitors and TVs, many Android boxes), or once the weather effects had to
+  step down on that device, are a short fade. A Raspberry Pi keeps the carousel's own animation.
 
 ## [0.65.1] - 2026-12-16
 
