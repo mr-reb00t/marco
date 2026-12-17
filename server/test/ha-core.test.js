@@ -390,4 +390,10 @@ test('Alexa timer sensors: retain only safe active timer fields in the display p
   assert.equal(JSON.stringify(state).includes('private-serial'), false);
   assert.equal(JSON.stringify(state).includes('never-send'), false);
   assert.equal(slim('sensor', 'unknown', { sorted_active: [] }).timers.length, 0);
+  const inactiveTimers = Array.from({ length: 12 }, () => ({ status: 'OFF' }));
+  const activeAfterLimit = slim('sensor', 'unknown', {
+    sorted_active: [...inactiveTimers, { status: 'ON', timerLabel: 'Laundry' }],
+  });
+  assert.equal(activeAfterLimit.timers.length, 1);
+  assert.equal(activeAfterLimit.timers[0].timerLabel, 'Laundry');
 });
