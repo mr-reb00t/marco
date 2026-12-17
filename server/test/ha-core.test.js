@@ -369,3 +369,25 @@ test('validation: an item bound to a door-like entity always asks for two taps; 
   // the tick never reaches a display
   assert.equal(JSON.stringify(projectCanvas(ok.value.screens[0])).includes('"ack"'), false);
 });
+
+
+test('Alexa timer sensors: retain only safe active timer fields in the display projection', () => {
+  const attrs = {
+    friendly_name: 'Echo Plus Next Timer',
+    sorted_active: [
+      { status: 'ON', remainingTime: 104000, originalDurationInMillis: 120000, triggerTime: 1797470810809, timerLabel: 'Laundry', deviceSerialNumber: 'private-serial', extra: 'discard' },
+      { status: 'OFF', remainingTime: 0, originalDurationInMillis: 60000, triggerTime: 0, timerLabel: 'Old timer' },
+    ],
+    access_token: 'never-send',
+  };
+  const state = slim('sensor', '2026-12-17T01:26:50+00:00', attrs);
+  assert.equal(state.timerSensor, true);
+  assert.equal(state.timers.length, 1);
+  assert.deepEqual(state.timers[0], {
+    status: 'ON', remainingTime: 104000, originalDurationInMillis: 120000, triggerTime: 1797470810809,
+    timerLabel: 'Laundry', alarmLabel: null, reminderLabel: null, label: null,
+  });
+  assert.equal(JSON.stringify(state).includes('private-serial'), false);
+  assert.equal(JSON.stringify(state).includes('never-send'), false);
+  assert.equal(slim('sensor', 'unknown', { sorted_active: [] }).timers.length, 0);
+});
