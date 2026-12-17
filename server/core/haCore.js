@@ -103,7 +103,7 @@ export function slim(domain, state, attrs = {}) {
   const n = str(a.friendly_name, 60);
   const named = (x) => (n ? { ...x, n } : x);
   // a scene or a button that never ran says 'unknown': it still runs
-  if (s === 'unavailable' || (s === 'unknown' && !RUNNABLE.includes(domain))) {
+  if (s === 'unavailable' || (s === 'unknown' && !RUNNABLE.includes(domain) && !(domain === 'sensor' && Array.isArray(a.sorted_active)))) {
     return named({ d: 'unavailable' });
   }
   if (domain === 'light') {

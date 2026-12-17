@@ -380,7 +380,7 @@ function rowsOnFine(root: HTMLElement): boolean {
   return h >= 3;
 }
 
-function drawAlexaTimers(root: HTMLElement, p: Props, s: HaState): void {
+function drawAlexaTimers(root: HTMLElement, p: Props, s: Extract<HaState, { d: 'sensor' }>): void {
   root.classList.add('cv-ha-alexa-timers');
   const head = el('div', 'cv-ha-head');
   const txt = el('div', 'cv-ha-txt');
@@ -431,7 +431,7 @@ function sensorAdapter(): CanvasAdapter {
     // the one-line size, and a binary sensor at any size (motion, a door, water): drawn like an Entidad card, the
     // icon in its state colour, the name, what it says and when it changed
     const st0 = env.ha.state(aliasOf((env.item().props as Props).entity));
-    const tileLike = ((root.dataset.size === 'row' && !rowsOnFine(root)) && !st0?.timerSensor) || st0?.d === 'binary';
+    const tileLike = ((root.dataset.size === 'row' && !rowsOnFine(root)) && !(st0?.d === 'sensor' && st0.timerSensor)) || st0?.d === 'binary';
     root.classList.toggle('cv-ha-tile-card', tileLike);
     if (tileLike) return drawTile(root, env);
     const it = env.item();
