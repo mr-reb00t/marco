@@ -1569,6 +1569,17 @@ export type HaControl = 'toggle' | 'on' | 'off' | 'brightness' | 'colorTemp' | '
   | 'hvacMode' | 'fanMode' | 'open' | 'close' | 'stop' | 'position' | 'playPause' | 'next' | 'prev' | 'volume' | 'run'
   | 'selectOption' | 'numberSet' | 'start' | 'pause' | 'dock';
 
+/** Sanitised Alexa Media Player timer data (milliseconds since epoch / milliseconds remaining). */
+export interface HaAlexaTimer {
+  status: string;
+  remainingTime: number | null;
+  originalDurationInMillis: number | null;
+  triggerTime: number | null;
+  timerLabel: string | null;
+  alarmLabel: string | null;
+  reminderLabel: string | null;
+  label: string | null;
+}
 /** The slim state of one entity, all a display gets (never the entity id, URLs or pictures). `n`: its friendly name. */
 export type HaSlim = { n?: string } & (
   | { d: 'light'; on: boolean; bri: number | null; ct: number | null; ctMin?: number; ctMax?: number; rgb: [number, number, number] | null; onoff?: boolean; col?: boolean }
@@ -1579,7 +1590,7 @@ export type HaSlim = { n?: string } & (
   | { d: 'media'; state: string; title: string | null; artist: string | null; vol: number | null; art: boolean; source?: string;
       /** the track's position and length in seconds, and when Home Assistant read the position (ms since the epoch) */
       pos?: number; dur?: number; posAt?: number }
-  | { d: 'sensor'; v: string; num: number | null; unit: string; dc: string | null; min?: number; max?: number; step?: number; box?: boolean }
+  | { d: 'sensor'; v: string; num: number | null; unit: string; dc: string | null; min?: number; max?: number; step?: number; box?: boolean; timerSensor?: true; timers?: HaAlexaTimer[] }
   | { d: 'valve'; state: string; pos: number | null; dc: string | null; readOnly: boolean }
   | { d: 'select'; v: string; opts: string[] }
   | { d: 'vacuum'; state: string; bat?: number }
