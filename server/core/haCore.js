@@ -56,16 +56,19 @@ const round = (n, d = 1) => (n === null ? null : Math.round(n * 10 ** d) / 10 **
 /** The timer fields a display needs; device serials and every unrelated Alexa attribute stay on the server. */
 function alexaTimerList(value) {
   if (!Array.isArray(value)) return [];
-  return value.filter((x) => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 12).map((x) => ({
-    status: str(x.status, 12) ?? '',
-    remainingTime: finite(x.remainingTime),
-    originalDurationInMillis: finite(x.originalDurationInMillis),
-    triggerTime: finite(x.triggerTime),
-    timerLabel: str(x.timerLabel, 80),
-    alarmLabel: str(x.alarmLabel, 80),
-    reminderLabel: str(x.reminderLabel, 80),
-    label: str(x.label, 80),
-  })).filter((x) => x.status.toUpperCase() === 'ON');
+  return value
+    .filter((x) => x && typeof x === 'object' && !Array.isArray(x) && str(x.status, 12)?.toUpperCase() === 'ON')
+    .slice(0, 12)
+    .map((x) => ({
+      status: str(x.status, 12) ?? '',
+      remainingTime: finite(x.remainingTime),
+      originalDurationInMillis: finite(x.originalDurationInMillis),
+      triggerTime: finite(x.triggerTime),
+      timerLabel: str(x.timerLabel, 80),
+      alarmLabel: str(x.alarmLabel, 80),
+      reminderLabel: str(x.reminderLabel, 80),
+      label: str(x.label, 80),
+    }));
 }
 
 const SWITCHES = ['switch', 'input_boolean', 'fan'];
