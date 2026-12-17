@@ -56,6 +56,7 @@ async function withApp(fn, { timing = {}, mutate = () => {} } = {}) {
       item('cv_valu0001', 'value', M(0, 0, 's'), { key: 'solar.today', unit: 'kWh' }),
       item('cv_valu0002', 'value', M(3, 0, 's'), { key: 'washer' }),
       item('cv_valu0003', 'value', M(6, 0, 's'), { key: 'hidden.key' }, { hidden: true }),
+      item('cv_valu0004', 'value', M(9, 0, 's'), { key: 'shopping' }),
       item('cv_html0001', 'html', M(0, 3, 'm'), { html: '<b>{{w}}</b>', css: '', bind: [{ name: 'w', value: 'wind' }] }),
     ],
   };
@@ -144,6 +145,14 @@ test('parseValues: keys, types, lengths, caps, duplicates (the last one wins), a
     { key: 'b', value: 'x', unit: 'kWh', label: 'Solar' }, { key: 'a', value: true },
   ]);
   assert.deepEqual(parseValues({ key: 'one', value: 2.5 }).values, [{ key: 'one', value: 2.5 }]);
+  assert.deepEqual(
+    parseValues({ key: 'shopping', value: ['Milk', 'Eggs'] }).values,
+    [{ key: 'shopping', value: ['Milk', 'Eggs'] }],
+  );
+  assert.deepEqual(
+    parseValues({ values: [{ key: 'empty', value: [] }] }).values,
+    [{ key: 'empty', value: [] }],
+  );
   for (const bad of [
     null, [], 'x', {}, { values: [] }, { values: 'x' },
     { values: [{ key: 'Upper', value: 1 }] }, { values: [{ key: '__proto__', value: 1 }] }, { values: [{ key: 'constructor', value: 1 }] },
@@ -151,6 +160,10 @@ test('parseValues: keys, types, lengths, caps, duplicates (the last one wins), a
     { values: [{ key: 'a', value: null }] }, { values: [{ key: 'a', value: {} }] }, { values: [{ key: 'a', value: [1] }] },
     { values: [{ key: 'a', value: 'x'.repeat(121) }] }, { values: [{ key: 'a', value: 1, unit: 3 }] }, { values: [{ key: 'a', value: 1, label: {} }] },
     { values: Array.from({ length: VALUES_LIMITS.perRequest + 1 }, (_, i) => ({ key: `k${i}`, value: i })) },
+    { values: [{ key: 'a', value: ['Milk', 2] }] },
+    { values: [{ key: 'a', value: [['Milk']] }] },
+    { values: [{ key: 'a', value: ['x'.repeat(121)] }] },
+    { values: [{ key: 'a', value: Array(41).fill('Milk') }] },
   ]) assert.ok(parseValues(bad).error, JSON.stringify(bad)?.slice(0, 80));
   // NaN and Infinity never come from JSON, but a caller may pass them
   assert.ok(parseValues({ values: [{ key: 'a', value: Number.NaN }] }).error);
@@ -171,23 +184,26 @@ test('screenValueKeys: Valor cards and custom cards bound to a key, not hidden o
 
 test('POST /api/hooks/values stores, GET lists, the display gets only its own keys, DELETE clears', async () => {
   await withApp(async ({ hook, display, login, call }) => {
-    let r = await hook('POST', '/values', { body: { values: [{ key: 'solar.today', value: 12.34, unit: 'kWh', label: 'Solar' }, { key: 'wind', value: 'NE' }, { key: 'garage', value: true }, { key: 'nobody', value: 1 }, { key: 'hidden.key', value: 5 }] } });
+    let r = await hook('POST', '/values', { body: { values: [{ key: 'solar.today', value: 12.34, unit: 'kWh', label: 'Solar' }, { key: 'wind', value: 'NE' }, { key: 'garage', value: true }, { key: 'nobody', value: 1 }, { key: 'hidden.key', value: 5 }, { key: 'shopping', value: ['Milk', 'Eggs', 'Bread'] }] } });
     assert.equal(r.status, 200, r.text);
-    assert.deepEqual(r.json, { ok: true, stored: 5, waiting: 0 });
+    assert.deepEqual(r.json, { ok: true, stored: 6, waiting: 0 });
     r = await hook('GET', '/values');
-    assert.deepEqual(r.json.values.map((v) => v.key), ['garage', 'hidden.key', 'nobody', 'solar.today', 'wind']);
+    assert.deepEqual(r.json.values.map((v) => v.key), ['garage', 'hidden.key', 'nobody', 'shopping', 'solar.today', 'wind']);
     const solar = r.json.values.find((v) => v.key === 'solar.today');
     assert.equal(solar.unit, 'kWh');
     assert.equal(solar.label, 'Solar');
     assert.deepEqual(solar.screens, [store.getConfig().screens[0].slug]);
     assert.ok(!Number.isNaN(Date.parse(solar.updatedAt)));
+    const shopping = r.json.values.find((v) => v.key === 'shopping');
+    assert.deepEqual(shopping.value, ['Milk', 'Eggs', 'Bread']);
 
     // the main screen: its two Valor keys and the custom card's key; not the hidden card's, not the hall's, not others
     r = await display('/api/display/values');
     assert.equal(r.status, 200);
-    assert.deepEqual(Object.keys(r.json.values).sort(), ['solar.today', 'washer', 'wind']);
+    assert.deepEqual(Object.keys(r.json.values).sort(), ['shopping', 'solar.today', 'washer', 'wind']);
     assert.equal(r.json.values.washer, null, 'a key with no value yet is null');
     assert.deepEqual({ ...r.json.values['solar.today'], at: 0 }, { v: 12.34, u: 'kWh', l: 'Solar', at: 0 });
+    assert.deepEqual(r.json.values.shopping.v, ['Milk', 'Eggs', 'Bread']);
     assert.equal(r.json.full, true);
     r = await display('/api/display/values', 'hall');
     assert.deepEqual(Object.keys(r.json.values), ['garage']);
@@ -294,7 +310,7 @@ test('the SSE values event: a snapshot when the stream opens, then only the scre
       await until(() => main.values().length, 2000, 'snapshot');
       const snap = main.values()[0];
       assert.equal(snap.full, true);
-      assert.deepEqual(Object.keys(snap.values).sort(), ['solar.today', 'washer', 'wind']);
+      assert.deepEqual(Object.keys(snap.values).sort(), ['shopping', 'solar.today', 'washer', 'wind']);
       await until(() => hall.values().length, 2000, 'hall snapshot');
       VALUES_TIMING.windowMs = 0;
       await hook('POST', '/values', { body: { values: [{ key: 'solar.today', value: 1 }, { key: 'nobody', value: 2 }] } });

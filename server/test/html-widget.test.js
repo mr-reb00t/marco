@@ -111,6 +111,45 @@ test('placeholders: syntax, fields, filters, sections and unknown names', () => 
   assert.deepEqual(codes('{{x}} {{y}}', '', null), []);
 });
 
+test('placeholders: string-list iteration, escaping and context validation', () => {
+  const html = '<ul>{{#items}}<li>{{.}}</li>{{/items}}</ul>';
+
+  // A list repeats its body once per item, escaping every item.
+  assert.equal(
+    render(html, { items: { '': ['Milk', 'Eggs', '<script>&'] } }),
+    '<ul><li>Milk</li><li>Eggs</li><li>&#60;script&#62;&#38;</li></ul>',
+  );
+
+  // Empty lists render no list items.
+  assert.equal(render(html, { items: { '': [] } }), '<ul></ul>');
+
+  // Arrays are not converted to comma-separated text in scalar placeholders.
+  assert.equal(render('{{items}}', { items: { '': ['Milk', 'Eggs'] } }), '');
+
+  // Dot is allowed inside a list, including inside a nested scalar conditional.
+  const nested = '{{#items}}{{#show.on}}<li>{{.}}</li>{{/show.on}}{{/items}}';
+  assert.deepEqual(codes(nested, '', ['items', 'show']), []);
+  assert.equal(
+    render(nested, { items: { '': ['Milk', 'Eggs'] }, show: { on: true } }),
+    '<li>Milk</li><li>Eggs</li>',
+  );
+
+  // Dot is not a normal binding and cannot be used outside a list.
+  assert.ok(codes('{{.}}').includes('placeholder'));
+  assert.ok(codes('<div class="{{.}}">').includes('place'));
+  assert.ok(codes('{{#.}}x{{/.}}').includes('placeholder'));
+
+  // Nested list iteration is intentionally unsupported; scalar conditionals still work.
+  const nestedLists = '{{#items}}{{#other}}<b>{{.}}</b>{{/other}}{{/items}}';
+  assert.equal(
+    render(nestedLists, {
+      items: { '': ['Milk'] },
+      other: { '': ['Nested'] },
+    }),
+    '',
+  );
+});
+
 test('placeholders: a long run of spaces inside {{ }} is read in linear time (no regex backtracking)', () => {
   // the editor checks every keystroke and the display parses every card: a pasted wall of spaces must not hang them
   const t = Date.now();
