@@ -380,7 +380,47 @@ function rowsOnFine(root: HTMLElement): boolean {
   return h >= 3;
 }
 
+function drawAlexaTimers(root: HTMLElement, p: Props, s: HaState): void {
+  root.classList.add('cv-ha-alexa-timers');
+  const head = el('div', 'cv-ha-head');
+  const txt = el('div', 'cv-ha-txt');
+  txt.append(el('span', 'cv-ha-name', nameOf(p, s)));
+  txt.append(el('span', 'cv-ha-ago', 'Alexa timers'));
+  head.append(entityIcon(p.entity, s, p.icon), txt);
+  root.appendChild(head);
+  const timers = (s.timers ?? []).filter((t) => t.status.toUpperCase() === 'ON');
+  if (!timers.length) {
+    root.appendChild(el('div', 'cv-ha-timer-empty', 'No active timers'));
+    return;
+  }
+  const list = el('div', 'cv-ha-timers');
+  for (const timer of timers) {
+    const trigger = timer.triggerTime;
+    const duration = timer.originalDurationInMillis ?? 0;
+    const sampled = timer.remainingTime ?? 0;
+    const remaining = trigger !== null
+      ? Math.max(0, trigger - Date.now())
+      : Math.max(0, sampled - Math.max(0, Date.now() - s.at));
+    const label = timer.timerLabel || timer.alarmLabel || timer.reminderLabel || timer.label || 'Alexa Timer';
+    const row = el('div', 'cv-ha-timer');
+    const top = el('div', 'cv-ha-timer-top');
+    top.append(el('span', 'cv-ha-timer-name', label), el('span', 'cv-ha-timer-time', clockText(remaining / 1000)));
+    row.appendChild(top);
+    if (duration > 0) {
+      const track = el('span', 'cv-ha-timer-track');
+      const fill = el('i', '');
+      const elapsed = Math.max(0, Math.min(1, 1 - remaining / duration));
+      fill.style.width = String((elapsed * 100).toFixed(1)) + '%';
+      track.appendChild(fill);
+      row.appendChild(track);
+    }
+    list.appendChild(row);
+  }
+  root.appendChild(list);
+}
+
 function sensorAdapter(): CanvasAdapter {
+  let timerMode = false;
   // today's curve: kept between draws, asked for again when the item changes or every 5 minutes
   let hist: HaHistory | null = null;
   let histV = '';
@@ -397,6 +437,12 @@ function sensorAdapter(): CanvasAdapter {
     const it = env.item();
     const p = it.props as Props;
     const s = env.ha.state(aliasOf(p.entity));
+    timerMode = !!(s?.d === 'sensor' && s.timerSensor);
+    root.classList.remove('cv-ha-alexa-timers');
+    if (timerMode && s?.d === 'sensor') {
+      drawAlexaTimers(root, p, s);
+      return;
+    }
     const decimals = Math.min(3, Math.max(0, Number(p.decimals ?? 1)));
     // the header of every tile-like card: the icon, and beside it the name with when it changed under it
     const head = el('div', 'cv-ha-head');
@@ -430,6 +476,10 @@ function sensorAdapter(): CanvasAdapter {
   });
   return {
     ...base,
+    tick(t) {
+      if (timerMode) base.update();
+      else base.tick?.(t);
+    },
     mount(r, e) {
       ask = () => {
         const it = e.item();
