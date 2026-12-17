@@ -34,6 +34,7 @@ export const ATTR_WHITELIST = Object.freeze([
   'installed_version', 'latest_version', 'in_progress', 'update_percentage',
   // weather entities (weather.js)
   'apparent_temperature', 'humidity', 'wind_speed', 'wind_speed_unit', 'wind_bearing', 'pressure', 'uv_index', 'temperature_unit',
+  'sorted_active',
 ]);
 
 /** Just the whitelisted attributes of `attrs`. */
@@ -51,6 +52,21 @@ const finite = (v) => {
 const str = (v, max = 80) => (typeof v === 'string' && v ? v.slice(0, max) : null);
 const strList = (v, max = 16) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, max).map((x) => x.slice(0, 40)) : []);
 const round = (n, d = 1) => (n === null ? null : Math.round(n * 10 ** d) / 10 ** d);
+
+/** The timer fields a display needs; device serials and every unrelated Alexa attribute stay on the server. */
+function alexaTimerList(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((x) => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 12).map((x) => ({
+    status: str(x.status, 12) ?? '',
+    remainingTime: finite(x.remainingTime),
+    originalDurationInMillis: finite(x.originalDurationInMillis),
+    triggerTime: finite(x.triggerTime),
+    timerLabel: str(x.timerLabel, 80),
+    alarmLabel: str(x.alarmLabel, 80),
+    reminderLabel: str(x.reminderLabel, 80),
+    label: str(x.label, 80),
+  })).filter((x) => x.status.toUpperCase() === 'ON');
+}
 
 const SWITCHES = ['switch', 'input_boolean', 'fan'];
 /** The colour modes of a light that take any colour (rgb_color), as Home Assistant names them. */
@@ -161,6 +177,10 @@ export function slim(domain, state, attrs = {}) {
   }
   if (NUMERIC.includes(domain)) {
     const out = { d: 'sensor', v: s.slice(0, 60), num: finite(s), unit: str(a.unit_of_measurement, 16) ?? '', dc: str(a.device_class, 30) };
+    if (Array.isArray(a.sorted_active)) {
+      out.timerSensor = true;
+      out.timers = alexaTimerList(a.sorted_active);
+    }
     if (SETTABLE.includes(domain)) {
       const r = numberRange(a);
       Object.assign(out, { min: r.lo, max: r.hi, step: r.step });
