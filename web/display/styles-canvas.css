@@ -1076,3 +1076,16 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 #app.preset-canvas .cv-body.is-tall.cvf-points .cvf-rank .k-goal-n,
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-goal-n { display: inline-flex; }
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-goal { flex: none; width: 80%; }
+
+
+/* Alexa Media Player timers, rendered by the existing Home Assistant sensor card. */
+#app.preset-canvas .cv-ha-alexa-timers { display: flex; flex-direction: column; gap: 1.1em; min-height: 0; }
+#app.preset-canvas .cv-ha-alexa-timers .cv-ha-head { flex: 0 0 auto; }
+#app.preset-canvas .cv-ha-timers { display: flex; flex-direction: column; gap: 0.9em; min-height: 0; overflow: hidden; }
+#app.preset-canvas .cv-ha-timer { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
+#app.preset-canvas .cv-ha-timer-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8em; min-width: 0; }
+#app.preset-canvas .cv-ha-timer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.82; }
+#app.preset-canvas .cv-ha-timer-time { flex: 0 0 auto; font-size: 1.35em; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
+#app.preset-canvas .cv-ha-timer-track { display: block; height: 0.22em; overflow: hidden; border-radius: 99px; background: rgb(var(--m-ink-rgb, 255 255 255) / 0.14); }
+#app.preset-canvas .cv-ha-timer-track > i { display: block; height: 100%; border-radius: inherit; background: var(--m-accent, var(--accent)); transition: width 0.5s linear; }
+#app.preset-canvas .cv-ha-timer-empty { opacity: 0.58; font-size: 0.9em; }
