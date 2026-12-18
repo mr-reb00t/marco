@@ -4,6 +4,7 @@ import type { HaControl, HaSlim, HaState, TileFeature } from '../../web/shared/t
 export const ENTITY_RE: RegExp;
 export const ATTR_WHITELIST: readonly string[];
 export function pickAttrs(attrs: unknown): Record<string, unknown>;
+export function alexaTimerList(value: unknown, processedAt?: number): import('../../web/shared/types').HaAlexaTimer[];
 export function slim(domain: string, state: unknown, attrs?: Record<string, unknown>): HaSlim;
 export function changedAt(st: unknown): number;
 export function fromRestState(st: unknown): { state: string; attrs: Record<string, unknown>; slim: HaSlim; at: number };

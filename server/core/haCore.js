@@ -34,13 +34,21 @@ export const ATTR_WHITELIST = Object.freeze([
   'installed_version', 'latest_version', 'in_progress', 'update_percentage',
   // weather entities (weather.js)
   'apparent_temperature', 'humidity', 'wind_speed', 'wind_speed_unit', 'wind_bearing', 'pressure', 'uv_index', 'temperature_unit',
+  // Alexa Media Player timer sensors (*_next_timer): never kept as Home Assistant sends them (pickAttrs reduces them)
+  'sorted_active', 'timer', 'total_active',
 ]);
 
-/** Just the whitelisted attributes of `attrs`. */
+/**
+ * Just the whitelisted attributes of `attrs`. An Alexa timer list (sorted_active, with device serials and every field
+ * of Amazon's notification) is reduced here to the few fields slim() reads, so the raw list never stays on the server.
+ */
 export function pickAttrs(attrs) {
   const out = {};
   if (!attrs || typeof attrs !== 'object') return out;
   for (const k of ATTR_WHITELIST) if (attrs[k] !== undefined) out[k] = attrs[k];
+  if (out.sorted_active !== undefined) out.sorted_active = alexaTimerList(out.sorted_active, Date.parse(str(attrs.process_timestamp, 40) ?? ''));
+  if (out.timer !== undefined) out.timer = str(out.timer, 80);
+  if (out.total_active !== undefined) out.total_active = finite(out.total_active);
   return out;
 }
 
@@ -51,6 +59,78 @@ const finite = (v) => {
 const str = (v, max = 80) => (typeof v === 'string' && v ? v.slice(0, max) : null);
 const strList = (v, max = 16) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, max).map((x) => x.slice(0, 40)) : []);
 const round = (n, d = 1) => (n === null ? null : Math.round(n * 10 ** d) / 10 ** d);
+
+// ---- Alexa timers ------------------------------------------------------------------------------------------------
+// Alexa Media Player's *_next_timer sensor lists its active timers in `sorted_active`: up to 5.8 as JSON text of
+// [id, notification] pairs (json.dumps of a list of tuples), from 5.9 as a list of the notification dicts themselves.
+// A notification carries the Echo's serial number and much more: only the fields below are ever kept.
+
+/** Longer JSON text than this is not parsed (a list of 12 timers is a few KB). */
+const ALEXA_JSON_MAX = 64 * 1024;
+/** Entries looked at, and timers kept. */
+const ALEXA_SCAN = 200;
+const ALEXA_MAX = 12;
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+
+/** The entries of a sorted_active value, whatever shape it came in ([] for anything else). */
+function alexaEntries(value) {
+  let v = value;
+  if (typeof v === 'string') {
+    if (v.length > ALEXA_JSON_MAX) return [];
+    try {
+      v = JSON.parse(v);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(v)) return [];
+  // a pair [id, notification] (older versions), or the notification itself
+  return v.slice(0, ALEXA_SCAN).map((x) => (Array.isArray(x) && x.length === 2 && isObj(x[1]) ? x[1] : isObj(x) ? x : null)).filter(Boolean);
+}
+
+/**
+ * The running timers of a sorted_active value (status ON, a timer or of no stated type), at most 12, with only the
+ * fields a display needs. `processedAt` (ms): when Alexa Media Player read the list, which its remainingTime counts
+ * from; it gives the end of a timer that has no triggerTime. Taking its own output gives the same list back.
+ */
+export function alexaTimerList(value, processedAt = NaN) {
+  const out = [];
+  for (const x of alexaEntries(value)) {
+    if (str(x.status, 12)?.toUpperCase() !== 'ON') continue;
+    const type = str(x.type, 20);
+    if (type && type.toLowerCase() !== 'timer') continue;
+    const remainingTime = finite(x.remainingTime);
+    let triggerTime = finite(x.triggerTime);
+    // (to the second: the list is read again every poll, and the same timer must give the same end)
+    if (triggerTime === null && remainingTime !== null && Number.isFinite(processedAt)) triggerTime = Math.round((processedAt + remainingTime) / 1000) * 1000;
+    out.push({
+      status: 'ON',
+      // with an end to count to, the time left as it was read is not sent: it changes on every poll
+      remainingTime: triggerTime === null ? remainingTime : null,
+      originalDurationInMillis: finite(x.originalDurationInMillis),
+      triggerTime,
+      timerLabel: str(x.timerLabel, 80),
+      alarmLabel: str(x.alarmLabel, 80),
+      reminderLabel: str(x.reminderLabel, 80),
+      label: str(x.label, 80),
+    });
+    if (out.length >= ALEXA_MAX) break;
+  }
+  return out;
+}
+
+/**
+ * An Alexa Media Player timer sensor: its `timer` attribute (the next timer's name, null when none) with the list or
+ * the count beside it (the list is left out while the Echo has no timers at all), or a list of timer entries.
+ */
+function isAlexaTimer(a) {
+  if (a.timer !== undefined && (a.sorted_active !== undefined || finite(a.total_active) !== null)) return true;
+  if (a.sorted_active === undefined) return false;
+  return alexaEntries(a.sorted_active).some((x) => {
+    const type = str(x.type, 20);
+    return type ? type.toLowerCase() === 'timer' : x.remainingTime !== undefined || x.originalDurationInMillis !== undefined || x.timerLabel !== undefined;
+  });
+}
 
 const SWITCHES = ['switch', 'input_boolean', 'fan'];
 /** The colour modes of a light that take any colour (rgb_color), as Home Assistant names them. */
@@ -87,7 +167,9 @@ export function slim(domain, state, attrs = {}) {
   const n = str(a.friendly_name, 60);
   const named = (x) => (n ? { ...x, n } : x);
   // a scene or a button that never ran says 'unknown': it still runs
-  if (s === 'unavailable' || (s === 'unknown' && !RUNNABLE.includes(domain))) {
+  // (and an Alexa timer sensor with no timer running: its timers are in its attributes)
+  const alexa = domain === 'sensor' && isAlexaTimer(a);
+  if (s === 'unavailable' || (s === 'unknown' && !RUNNABLE.includes(domain) && !alexa)) {
     return named({ d: 'unavailable' });
   }
   if (domain === 'light') {
@@ -161,6 +243,10 @@ export function slim(domain, state, attrs = {}) {
   }
   if (NUMERIC.includes(domain)) {
     const out = { d: 'sensor', v: s.slice(0, 60), num: finite(s), unit: str(a.unit_of_measurement, 16) ?? '', dc: str(a.device_class, 30) };
+    if (alexa) {
+      out.timerSensor = true;
+      out.timers = alexaTimerList(a.sorted_active, Date.parse(str(a.process_timestamp, 40) ?? ''));
+    }
     if (SETTABLE.includes(domain)) {
       const r = numberRange(a);
       Object.assign(out, { min: r.lo, max: r.hi, step: r.step });

@@ -835,7 +835,7 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cvf-an-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 #app.preset-canvas .cvf-an-txt b { font-size: 2.6rem; font-weight: 700; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 #app.preset-canvas .cvf-an-txt span { font-size: 1.9rem; color: var(--k-ink-2); line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-#app.preset-canvas .cvf-an::before { content: ''; position: absolute; left: 0; top: 1.6rem; bottom: 1.6rem; width: 0.5rem; border-radius: 0.3rem; background: var(--accent); }
+#app.preset-canvas .cvf-an::before { content: ''; position: absolute; left: 0; top: 1.6rem; bottom: 1.6rem; width: 0.5rem; border-radius: 0.3rem; background: var(--accent, #4f8cff); }
 #app.preset-canvas .cvf-an-success::before { background: #34c759; }
 #app.preset-canvas .cvf-an-warning::before { background: #ffb340; }
 #app.preset-canvas .cvf-an-urgent::before { background: #ff453a; }
@@ -992,7 +992,7 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 }
 #app.preset-canvas .cv-fam .k-tab[aria-pressed='false'] { background: transparent; box-shadow: none; color: var(--k-ink-2); opacity: 0.55; }
 #app.preset-canvas .cv-fam .k-tab .k-tab-em { position: relative; font-family: var(--font-emoji); font-size: 1.5em; line-height: 1; }
-#app.preset-canvas .cv-fam .k-tab.is-now .k-tab-em::after { content: ''; position: absolute; left: 50%; bottom: -0.35em; width: 0.3em; height: 0.3em; margin-left: -0.15em; border-radius: 50%; background: var(--accent); }
+#app.preset-canvas .cv-fam .k-tab.is-now .k-tab-em::after { content: ''; position: absolute; left: 50%; bottom: -0.35em; width: 0.3em; height: 0.3em; margin-left: -0.15em; border-radius: 50%; background: var(--accent, #4f8cff); }
 #app.preset-canvas .cv-fam .k-tab .k-tab-n { min-width: 1.5em; padding: 0.05em 0.45em; border-radius: 99rem; background: var(--k-fill); color: var(--k-ink); font-family: var(--font-num); text-align: center; }
 #app.preset-canvas .cv-fam .k-tab[aria-pressed='true'] .k-tab-n { background: var(--k-ink); color: var(--k-mix); }
 #app.preset-canvas .cv-fam .k-tab .k-tab-n.is-late { background: #e5484d; color: #fff; }
@@ -1076,3 +1076,21 @@ html.low-power #app.preset-canvas :is(.cv-prog-fill, .cv-prog-dot, .cv-prog-dot 
 #app.preset-canvas .cv-body.is-tall.cvf-points .cvf-rank .k-goal-n,
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-goal-n { display: inline-flex; }
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-goal { flex: none; width: 80%; }
+
+
+/* Alexa Media Player timers on a Sensor card (ha.ts drawAlexaTimers): the type follows --wk as the card's header
+   does, so the fit can make it smaller; the bars change each second with no transition (paintTimers). */
+#app.preset-canvas .cv-ha-alexa-timers { display: flex; flex-direction: column; justify-content: flex-start; gap: 0.8em; min-height: 0; }
+#app.preset-canvas .cv-ha-alexa-timers .cv-ha-head { flex: 0 0 auto; }
+#app.preset-canvas .cv-ha-timers, #app.preset-canvas .cv-ha-timer-empty { font-size: calc(1.5rem * clamp(0.45, var(--wk, 1), calc(1.4 * var(--cv-scale, 1)))); }
+#app.preset-canvas .cv-ha-timers { display: flex; flex: none; flex-direction: column; gap: 0.7em; }
+#app.preset-canvas .cv-ha-timer { display: flex; flex-direction: column; gap: 0.3em; min-width: 0; }
+#app.preset-canvas .cv-ha-timer-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8em; min-width: 0; }
+#app.preset-canvas .cv-ha-timer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+#app.preset-canvas .cv-ha-timer-time { flex: 0 0 auto; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#app.preset-canvas .cv-ha-timers .cv-ha-timer-time { font-size: 1.35em; letter-spacing: -0.02em; }
+#app.preset-canvas .cv-ha-timer.is-done .cv-ha-timer-time, #app.preset-canvas .cv-ha-state .cv-ha-timer-time.is-done { color: var(--accent, #4f8cff); }
+#app.preset-canvas .cv-ha-timer-track { position: relative; display: block; height: 0.22em; min-height: 0.3rem; overflow: hidden; border-radius: 1rem; background: color-mix(in srgb, var(--fg, #fff) 16%, transparent); }
+#app.preset-canvas .cv-ha-timer-track > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: var(--accent, #4f8cff); }
+#app.preset-canvas .cv-ha-timer-more { color: var(--fg-3); font-variant-numeric: tabular-nums; }
+#app.preset-canvas .cv-ha-timer-empty { color: var(--fg-3); }

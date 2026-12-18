@@ -159,6 +159,25 @@ const DEMO_FIXED: Record<string, HaSlim> = {
   'sensor.fx_words': { d: 'sensor', v: 'No carga, batería llena al cien por cien', num: null, unit: '', dc: null, n: 'Batería' },
 };
 
+/**
+ * Alexa timer sensors (Alexa Media Player's *_next_timer, PR #68) by entity id: how many timers each runs, counting down
+ * from when the page opened. Any other entity id ending in _next_timer runs three.
+ */
+const DEMO_T0 = Date.now();
+const TIMER_COUNT: Record<string, number> = { 'sensor.echo_idle_next_timer': 0, 'sensor.echo_one_next_timer': 1, 'sensor.echo_done_next_timer': 2, 'sensor.echo_many_next_timer': 12 };
+const TIMER_NAMES = ['Pasta', '', 'Horno: bizcocho de limón de la abuela', 'Lavadora'];
+function demoTimers(entity: string): HaSlim | null {
+  if (!entity.endsWith('_next_timer')) return null;
+  const n = TIMER_COUNT[entity] ?? 3;
+  const timers = Array.from({ length: n }, (_, i) => {
+    const dur = [10, 25, 75, 4][i % 4] * 60_000;
+    // (sensor.echo_done_next_timer: its first timer ended a few seconds ago, and Home Assistant still lists it)
+    const end = entity === 'sensor.echo_done_next_timer' && i === 0 ? DEMO_T0 - 5000 : DEMO_T0 + dur * (0.3 + 0.15 * (i % 4)) + i * 1000;
+    return { status: 'ON', remainingTime: null, originalDurationInMillis: dur, triggerTime: end, timerLabel: TIMER_NAMES[i % 4] || null, alarmLabel: null, reminderLabel: null, label: null };
+  });
+  return { d: 'sensor', v: n ? new Date(timers[0].triggerTime).toISOString() : 'unknown', num: null, unit: '', dc: 'timestamp', n: 'Cocina next Timer', timerSensor: true, timers };
+}
+
 /** The demo screen's items a server would hide now by their conditions (canvasCore conditionHidden). */
 export function demoHaHidden(): Set<string> {
   const canvas = DEMO_SAVED.canvas;
@@ -198,7 +217,7 @@ export function demoHaStates(cfg: DisplayConfig | null): Record<string, HaState>
       // a demo entity with a state of its own (DEMO_RAW): a motion sensor on or off, or unavailable
       const raw = DEMO_RAW[DEMO_SAVED.entities.get(r.a) ?? ''];
       const moving: HaSlim | null = raw === undefined ? null : raw === 'on' || raw === 'off' ? { d: 'binary', on: raw === 'on', dc: 'motion', n: 'Movimiento' } : { d: 'other', v: raw, n: 'Movimiento' };
-      const fixed = DEMO_FIXED[DEMO_SAVED.entities.get(r.a) ?? ''] ?? null;
+      const fixed = DEMO_FIXED[DEMO_SAVED.entities.get(r.a) ?? ''] ?? demoTimers(DEMO_SAVED.entities.get(r.a) ?? '');
       const base: HaSlim = mine ?? moving ?? fixed ?? (list ? list[n % list.length] : { d: 'other', v: 'home', n: 'Casa' });
       // a showcase player: a made-up track with its cover (unless the screen plays its own), two minutes in
       let slim: HaSlim = showcase && base.d === 'media' && base.state === 'playing' && !mine ? { ...base, title: 'Harbour Lights', artist: 'The Low Tides', art: true } : base;

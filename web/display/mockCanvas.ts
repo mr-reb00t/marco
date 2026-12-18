@@ -327,6 +327,21 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       ...[0, 3, 6, 9].flatMap((x) => [6, 7].map((y) => ({ kind: 'ha.sensor' as const, pos: M(x * 2, y * 2, 'row'), props: { entity: `binary_sensor.d${x}_${y}` } }))),
     ],
   },
+  // Alexa timers on the Sensor card (PR #68): none, one, three and twelve, at the line, the small and the wide sizes,
+  // and one that has ended (0:00 until Home Assistant drops it)
+  alexa: {
+    canvas: { background: 'ambient' },
+    items: [
+      ...(['idle', 'one', 'kitchen', 'many'] as const).flatMap((k, i) => [
+        { kind: 'ha.sensor' as const, pos: M(i * 6, 0, 's'), props: { entity: `sensor.echo_${k}_next_timer` } },
+        { kind: 'ha.sensor' as const, pos: M(i * 6, 4, 'row'), props: { entity: `sensor.echo_${k}_next_timer` } },
+        { kind: 'ha.sensor' as const, pos: M(i * 6, 6, 'xs'), props: { entity: `sensor.echo_${k}_next_timer` } },
+      ]),
+      { kind: 'ha.sensor' as const, pos: M(0, 10, 'w'), props: { entity: 'sensor.echo_done_next_timer' } },
+      { kind: 'ha.sensor' as const, pos: M(12, 10, 'w'), props: { entity: 'sensor.echo_many_next_timer' } },
+      { kind: 'ha.sensor' as const, pos: M(0, 14, 'row'), props: { entity: 'sensor.echo_done_next_timer' } },
+    ],
+  },
   // the owner's own words for the state (#20): Entidad, Sensor and Interruptor at the Mini and the line, and a room's row
   words: {
     canvas: { background: 'ambient' },
@@ -1070,7 +1085,8 @@ function sizeProps(kind: string, n: number): Record<string, unknown> {
     // the curve behind the value and, every other one, in a band under it (Estilo de la gráfica)
     // (with Colores según el valor, the other way round every other one, so every look shows its colour)
     // a binary one in its own colours every other time (Colores según el estado: red open, green closed)
-    case 'ha.sensor': return n % 3 === 1 ? { entity: one('binary_sensor'), ...(n % 2 ? { colorOn: 'red', colorOff: 'green' } : {}) } : { entity: one('sensor'), sparkline: n % 2 === 0, chartStyle: n % 4 === 2 ? 'below' : 'background', decimals: 1, name, thresholds: [20, 60], invert: n % 2 === 1 };
+    // (the fourth an Alexa timer sensor with three timers, PR #68)
+    case 'ha.sensor': return n === 3 ? { entity: 'sensor.echo_3_next_timer', name } : n % 3 === 1 ? { entity: one('binary_sensor'), ...(n % 2 ? { colorOn: 'red', colorOff: 'green' } : {}) } : { entity: one('sensor'), sparkline: n % 2 === 0, chartStyle: n % 4 === 2 ? 'below' : 'background', decimals: 1, name, thresholds: [20, 60], invert: n % 2 === 1 };
     // (one decimal every other one, so a narrow box shows a wider number, with or without its unit)
     case 'ha.gauge': return { entity: one('sensor'), decimals: n % 2, thresholds: [60, 75], name };
     case 'ha.statistic': return { entity: one('sensor'), stat: n % 2 ? 'mean' : 'change', period: n % 3 ? 'today' : 'month', name: n % 3 === 2 ? '[AA] Aire Dormitorio Principal - Split interior' : n % 2 ? '' : 'Consumo de hoy' };

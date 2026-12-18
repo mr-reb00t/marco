@@ -213,6 +213,11 @@ Long-lived access tokens → Create token**; in *Admin → Home Assistant* enter
   Locks, alarms, gas valves, garage doors and gates are only ever shown.
 - **Cameras** show a fresh picture every few seconds, or a live view, through Home Assistant's own proxy, and by
   default only to screens on your home network.
+- **Alexa timers.** With the [Alexa Media Player](https://github.com/alandtse/alexa_media_player) integration, add an
+  Echo's `sensor.<echo>_next_timer` to a *Sensor* card. It lists the running timers with their names, the time left
+  counting down each second and a bar of the time gone; on the one-line size it shows the next timer's time left. A
+  timer that has finished shows 0:00 until Alexa drops it. Only the name, the length and the end time of each timer
+  reach the screen, never the Echo's serial number or the rest of what Amazon sends.
 - Home Assistant can also send **alerts**, a **doorbell** with the camera, and **values** to Marco; see
   [API tokens and webhooks](#api-tokens-and-webhooks) and [Doorbell camera](#doorbell-camera).
 

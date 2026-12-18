@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format is based on
   its size, running the one-line installer inside it, updates, backups and what differs in a container (#66).
 - The installer now reads the package index first when the system has none yet, as in a fresh container template.
   Before, it skipped packages such as `qrencode` as "not available".
+- Alexa timers on the Home Assistant *Sensor* card (#68, thanks @mlacroix-cpu): add an Echo's `*_next_timer` sensor
+  from Alexa Media Player and the card lists its running timers, each with its name, the time left counting down and a
+  bar of the time gone. The one-line size shows the next timer. Only the name, length and end time of each timer reach
+  the screen.
 
 ### Changed
 - Slow devices (a Raspberry Pi, a TV or monitor with a Mali GPU): the weather effects over the photo are drawn at half
