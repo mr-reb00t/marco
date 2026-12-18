@@ -200,9 +200,55 @@ describe('demo layouts in a browser', { skip: !chrome && 'no Chrome' }, () => {
     assert.deepEqual(v.notes, []);
   });
 
+  test('Alexa timers on a Sensor card (#68): in the screen\'s language, counting down in place, 0:00 at the end, every card fits', async () => {
+    const { value: v, errors } = await open('preset=canvas&shot=alexa&lang=es', `(async () => {
+      const cards = () => [...document.querySelectorAll('.cv-item[data-kind="ha.sensor"]')];
+      const times = () => [...document.querySelectorAll('.cv-ha-timer-time')];
+      // (away from a new minute: the cards are drawn again once a minute, for "5 min ago")
+      while (new Date().getSeconds() >= 55 || new Date().getSeconds() < 2) await new Promise((r) => setTimeout(r, 250));
+      const nodes = times();
+      const before = nodes.map((e) => e.textContent);
+      const bars = [...document.querySelectorAll('.cv-ha-timer-track > i')];
+      const w0 = bars.map((i) => parseFloat(i.style.width));
+      await new Promise((r) => setTimeout(r, 2300));
+      return {
+        n: cards().length,
+        cramped: cards().filter((e) => e.classList.contains('is-cramped')).length,
+        subs: [...new Set([...document.querySelectorAll('.cv-ha-alexa-timers .cv-ha-ago')].map((e) => e.textContent))],
+        none: [...new Set([...document.querySelectorAll('.cv-ha-timer-empty, .cv-ha-tile .cv-ha-state')].map((e) => e.textContent).filter((t) => !/\\d/.test(t)))],
+        names: [...new Set([...document.querySelectorAll('.cv-ha-timer-name')].map((e) => e.textContent))],
+        kept: nodes.every((e) => e.isConnected) && times().length === nodes.length,
+        before, after: nodes.map((e) => e.textContent),
+        w0, w1: bars.map((i) => parseFloat(i.style.width)),
+        done: [...document.querySelectorAll('.cv-ha-timer.is-done .cv-ha-timer-time, .cv-ha-timer-time.is-done')].map((e) => e.textContent),
+        more: [...document.querySelectorAll('.cv-ha-timer-more')].map((e) => e.textContent.trim()),
+        transition: bars.length ? getComputedStyle(bars[0]).transitionDuration : '',
+      };
+    })()`);
+    assert.deepEqual(errors, []);
+    assert.equal(v.n, 15);
+    assert.equal(v.cramped, 0);
+    assert.deepEqual(v.subs, ['Temporizadores de Alexa']);
+    assert.deepEqual(v.none, ['Ningún temporizador activo']);
+    // a timer without a name: the word for it; a long name: there, cut with … by the CSS
+    assert.ok(v.names.includes('Temporizador') && v.names.includes('Pasta'), JSON.stringify(v.names));
+    // the same nodes, the times a second or two less (never under 0:00), the bars a little longer
+    assert.equal(v.kept, true, 'the card was drawn again');
+    const sec = (t) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+    v.before.forEach((t, i) => {
+      assert.match(v.after[i], /^\d+:\d\d(:\d\d)?$/);
+      if (sec(t) > 0) assert.ok(sec(v.after[i]) < sec(t) && sec(t) - sec(v.after[i]) <= 3, `${t} → ${v.after[i]}`);
+      else assert.equal(v.after[i], '0:00');
+    });
+    assert.ok(v.w1.some((w, i) => w > v.w0[i]), 'the bars move');
+    assert.ok(v.done.length >= 2 && v.done.every((t) => t === '0:00'), JSON.stringify(v.done));
+    assert.ok(v.more.length > 0, 'the timers that do not fit say how many');
+    assert.equal(v.transition, '0s');
+  });
+
   test('Colores según el valor in the small look of a sensor too (issue #13): the value line takes the colour', async () => {
     const { value: v, errors } = await open('preset=canvas&shot=size:ha.sensor:row&lang=en', `[...document.querySelectorAll('.cv-item[data-kind="ha.sensor"] .cv-body')]
-      .filter((b) => b.querySelector('.cv-ha-tile-card, .cv-ha-tile') && /\\d/.test(b.querySelector('.cv-ha-state')?.textContent ?? ''))
+      .filter((b) => b.querySelector('.cv-ha-tile-card, .cv-ha-tile') && !b.querySelector('.cv-ha-timer-time') && /\\d/.test(b.querySelector('.cv-ha-state')?.textContent ?? ''))
       .map((b) => { const st = b.querySelector('.cv-ha-state'); return [st.textContent, (/lv-(ok|warn|err)/.exec(st.className) ?? [])[1] ?? '', getComputedStyle(st).color]; })`);
     assert.deepEqual(errors, []);
     assert.ok(v.length >= 3, JSON.stringify(v));

@@ -5,11 +5,12 @@
 // never reaches this page. Text is set as text; icons are the static SVG strings of widgets/ha/haui.ts. Controls
 // are drawn live only when the screen allows touch, the item is interactive and the server lists the control for
 // that state (HaState.c); the taps themselves are handled by touch.ts.
-import type { DisplayCanvasItem, HaHistory, HaState } from '../../../shared/types';
+import type { DisplayCanvasItem, HaAlexaTimer, HaHistory, HaState } from '../../../shared/types';
 import { ctx } from '../../ctx';
 import { isPreview } from '../../identity';
 import { HA_ICON, ago, batteryIcon, haIconOf, aliasOf, ctlButton, ctlSlider, domainOf, fmtNum, ownStateText, stateIcon, stateText, stateTone, tone, type HaIconName } from '../ha/haui';
 import { now as clockNow, onTick } from '../../time';
+import { serverNow } from '../alerts';
 import { bigType, fitWidth, fixedText, typeCap } from './clock';
 import { drawTile, fitTile } from './haTile';
 import { chartStyleOf, curve, type ChartStyle } from './curve';
@@ -142,7 +143,9 @@ function share(root: HTMLElement, box: AdapterBox, kind: string): void {
   const scale = parseFloat(root.style.getPropertyValue('--cv-scale')) || 1;
   // (a card with "Tamaño de letra fijo", #63, keeps the size its box gives: never matched with the cards fitted to their text)
   const fix = root.classList.contains('is-fixtext') ? '|fix' : '';
-  const key = `${root.classList.contains('cv-ha-tile-card') ? 'tile' : kind}${band}${btns}${fix}|${scale}|${box.zone}|${Math.round(box.w)}x${Math.round(box.h)}`;
+  // (and Alexa timers are sized for their list, not for one big value: a family of their own)
+  const timers = root.classList.contains('cv-ha-alexa-timers') ? '|timers' : '';
+  const key = `${root.classList.contains('cv-ha-tile-card') ? 'tile' : kind}${band}${btns}${fix}${timers}|${scale}|${box.zone}|${Math.round(box.w)}x${Math.round(box.h)}`;
   const old = sharedKey.get(root);
   if (old && old !== key) shared.get(old)?.delete(root);
   sharedKey.set(root, key);
@@ -380,47 +383,118 @@ function rowsOnFine(root: HTMLElement): boolean {
   return h >= 3;
 }
 
-function drawAlexaTimers(root: HTMLElement, p: Props, s: Extract<HaState, { d: 'sensor' }>): void {
-  root.classList.add('cv-ha-alexa-timers');
+// ------------------------------------------------------------------------------------------------ Alexa timers
+// An Alexa Media Player *_next_timer sensor on a Sensor card (the server sends only its running timers, haCore.js
+// alexaTimerList): each timer's name, the time left and a thin bar of the time gone. Drawn when the list changes;
+// each second only the times and the bars change in place (paintTimers), so a slow screen does no layout for it.
+
+type SensorState = Extract<HaState, { d: 'sensor' }>;
+/** When a timer ends, in the server's clock (ms): its triggerTime, else the time left as read when the state changed. */
+function timerEnd(t: HaAlexaTimer, s: SensorState): number | null {
+  if (t.triggerTime !== null) return t.triggerTime;
+  return t.remainingTime !== null && s.at ? s.at + t.remainingTime : null;
+}
+const timerName = (t: HaAlexaTimer) => t.timerLabel || t.label || t.alarmLabel || t.reminderLabel || ctx.t('haTimer');
+/** The time of one timer, marked with its end (and its length, for the bar) for paintTimers. */
+function timerTime(t: HaAlexaTimer, s: SensorState, cls = 'cv-ha-timer-time'): HTMLElement {
+  const e = el('span', cls);
+  const end = timerEnd(t, s);
+  if (end !== null) {
+    e.dataset.end = String(end);
+    if ((t.originalDurationInMillis ?? 0) > 0) e.dataset.dur = String(t.originalDurationInMillis);
+  }
+  return e;
+}
+/**
+ * The times left and the bars, as of now in the server's clock (a screen with a wrong clock counts right). A timer
+ * at its end stays at 0:00 until Home Assistant drops it.
+ */
+function paintTimers(root: HTMLElement): void {
+  const now = serverNow();
+  for (const e of root.querySelectorAll<HTMLElement>('[data-end]')) {
+    const left = Math.max(0, Number(e.dataset.end) - now);
+    const text = clockText(Math.ceil(left / 1000));
+    if (e.textContent !== text) e.textContent = text;
+    const row = e.closest<HTMLElement>('.cv-ha-timer');
+    (row ?? e).classList.toggle('is-done', left === 0);
+    const dur = Number(e.dataset.dur) || 0;
+    const fill = row?.querySelector<HTMLElement>('.cv-ha-timer-track > i');
+    if (fill && dur > 0) {
+      const w = `${(Math.max(0, Math.min(1, 1 - left / dur)) * 100).toFixed(1)}%`;
+      if (fill.style.width !== w) fill.style.width = w;
+    }
+  }
+}
+
+function drawAlexaTimers(root: HTMLElement, p: Props, s: SensorState): void {
   const head = el('div', 'cv-ha-head');
   const txt = el('div', 'cv-ha-txt');
-  txt.append(el('span', 'cv-ha-name', nameOf(p, s)));
-  txt.append(el('span', 'cv-ha-ago', 'Alexa timers'));
+  txt.append(el('span', 'cv-ha-name', nameOf(p, s)), el('span', 'cv-ha-ago cv-sec1', ctx.t('haTimersSub')));
   head.append(entityIcon(p.entity, s, p.icon), txt);
   root.appendChild(head);
-  const timers = (s.timers ?? []).filter((t) => t.status.toUpperCase() === 'ON');
+  const timers = s.timers ?? [];
   if (!timers.length) {
-    root.appendChild(el('div', 'cv-ha-timer-empty', 'No active timers'));
+    root.appendChild(el('div', 'cv-ha-timer-empty', ctx.t('haTimersNone')));
     return;
   }
   const list = el('div', 'cv-ha-timers');
-  for (const timer of timers) {
-    const trigger = timer.triggerTime;
-    const duration = timer.originalDurationInMillis ?? 0;
-    const sampled = timer.remainingTime ?? 0;
-    const remaining = trigger !== null
-      ? Math.max(0, trigger - Date.now())
-      : Math.max(0, sampled - Math.max(0, Date.now() - s.at));
-    const label = timer.timerLabel || timer.alarmLabel || timer.reminderLabel || timer.label || 'Alexa Timer';
+  for (const t of timers) {
     const row = el('div', 'cv-ha-timer');
     const top = el('div', 'cv-ha-timer-top');
-    top.append(el('span', 'cv-ha-timer-name', label), el('span', 'cv-ha-timer-time', clockText(remaining / 1000)));
+    top.append(el('span', 'cv-ha-timer-name', timerName(t)), timerTime(t, s));
     row.appendChild(top);
-    if (duration > 0) {
-      const track = el('span', 'cv-ha-timer-track');
-      const fill = el('i', '');
-      const elapsed = Math.max(0, Math.min(1, 1 - remaining / duration));
-      fill.style.width = String((elapsed * 100).toFixed(1)) + '%';
-      track.appendChild(fill);
+    if ((t.originalDurationInMillis ?? 0) > 0) {
+      const track = el('span', 'cv-ha-timer-track cv-sec2');
+      track.appendChild(el('i', ''));
       row.appendChild(track);
     }
     list.appendChild(row);
   }
   root.appendChild(list);
+  paintTimers(root);
+}
+
+/** The one-line look of a timer sensor (drawn by drawTile): the next timer's time left as its state. */
+function timerLine(root: HTMLElement, s: SensorState): void {
+  const st = root.querySelector<HTMLElement>('.cv-ha-state');
+  if (!st) return;
+  const next = s.timers?.[0];
+  if (!next) {
+    st.textContent = ctx.t('haTimersNone');
+    return;
+  }
+  const time = timerTime(next, s, 'cv-ha-timer-time');
+  st.textContent = '';
+  // (more than one: how many more, after the time)
+  st.append(time);
+  if ((s.timers?.length ?? 0) > 1) st.append(el('span', 'cv-ha-timer-more', ` +${(s.timers?.length ?? 1) - 1}`));
+  paintTimers(root);
+}
+
+/**
+ * The timers fitted to the box: the type the box gives (as the sensor's), then the timers that do not fit go from the
+ * end, a "+N" saying how many (at least one stays: squeeze() then takes the subtitle, the bars and the type size).
+ */
+function fitTimers(root: HTMLElement, box: AdapterBox, env: AdapterEnv): void {
+  bigType(root, box, 11.5, Number(env.item().style?.scale) || 1, 14, typeCap(root));
+  const rows = [...root.querySelectorAll<HTMLElement>('.cv-ha-timer')];
+  const list = root.querySelector<HTMLElement>('.cv-ha-timers');
+  if (!list || rows.length < 2 || !root.clientHeight) return;
+  const over = () => root.scrollHeight > root.clientHeight + 1;
+  let more: HTMLElement | null = null;
+  for (let n = rows.length - 1; n >= 1 && over(); n--) {
+    rows[n].remove();
+    if (!more) {
+      more = el('div', 'cv-ha-timer-more');
+      list.appendChild(more);
+    }
+    more.textContent = `+${rows.length - n}`;
+  }
 }
 
 function sensorAdapter(): CanvasAdapter {
   let timerMode = false;
+  let root: HTMLElement | null = null;
   // today's curve: kept between draws, asked for again when the item changes or every 5 minutes
   let hist: HaHistory | null = null;
   let histV = '';
@@ -431,18 +505,21 @@ function sensorAdapter(): CanvasAdapter {
     // the one-line size, and a binary sensor at any size (motion, a door, water): drawn like an Entidad card, the
     // icon in its state colour, the name, what it says and when it changed
     const st0 = env.ha.state(aliasOf((env.item().props as Props).entity));
-    const tileLike = ((root.dataset.size === 'row' && !rowsOnFine(root)) && !(st0?.d === 'sensor' && st0.timerSensor)) || st0?.d === 'binary';
+    const tileLike = (root.dataset.size === 'row' && !rowsOnFine(root)) || st0?.d === 'binary';
+    // an Alexa timer sensor: its timers (on the line, the next one's time left)
+    const timers = st0?.d === 'sensor' && st0.timerSensor ? st0 : null;
+    timerMode = !!timers;
     root.classList.toggle('cv-ha-tile-card', tileLike);
-    if (tileLike) return drawTile(root, env);
-    const it = env.item();
-    const p = it.props as Props;
-    const s = env.ha.state(aliasOf(p.entity));
-    timerMode = !!(s?.d === 'sensor' && s.timerSensor);
-    root.classList.remove('cv-ha-alexa-timers');
-    if (timerMode && s?.d === 'sensor') {
-      drawAlexaTimers(root, p, s);
+    root.classList.toggle('cv-ha-alexa-timers', !!timers && !tileLike);
+    if (tileLike) {
+      drawTile(root, env);
+      if (timers) timerLine(root, timers);
       return;
     }
+    const it = env.item();
+    const p = it.props as Props;
+    if (timers) return drawAlexaTimers(root, p, timers);
+    const s = env.ha.state(aliasOf(p.entity));
     const decimals = Math.min(3, Math.max(0, Number(p.decimals ?? 1)));
     // the header of every tile-like card: the icon, and beside it the name with when it changed under it
     const head = el('div', 'cv-ha-head');
@@ -472,15 +549,18 @@ function sensorAdapter(): CanvasAdapter {
     }
   }, (root, box, env) => {
     if (root.classList.contains('cv-ha-tile-card')) return fitTile(root, box, env);
+    if (root.classList.contains('cv-ha-alexa-timers')) return fitTimers(root, box, env);
     fitSensor(root, box, env);
   });
   return {
     ...base,
     tick(t) {
-      if (timerMode) base.update();
-      else base.tick?.(t);
+      base.tick?.(t);
+      // (the times only: the card is drawn again when its timers change)
+      if (timerMode && root) paintTimers(root);
     },
     mount(r, e) {
+      root = r;
       ask = () => {
         const it = e.item();
         const v = it.v;
