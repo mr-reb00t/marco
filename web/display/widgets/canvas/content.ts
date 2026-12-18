@@ -433,6 +433,7 @@ function widget(item0: DisplayCanvasItem): CanvasAdapter {
 export function valueText(v: DisplayValue['v'], decimals: number): string {
   if (typeof v === 'number') return fmtNum(v, decimals);
   if (typeof v === 'boolean') return ctx.t(v ? 'valYes' : 'valNo');
+  if (Array.isArray(v)) return '';
   return v;
 }
 
