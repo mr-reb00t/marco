@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format is based on
   ESPN lists, about 760 in football and 365 in basketball. A ranked team shows its place in the poll before its name,
   like "#5 Alabama". Following the competition shows the games ESPN puts on its college scoreboard (the top 25 games
   of the week, or the bowls and the playoff). (#67)
+- Install guide for a Proxmox LXC container: creating a small Debian container (in the web interface or with `pct`),
+  its size, running the one-line installer inside it, updates, backups and what differs in a container (#66).
+- The installer now reads the package index first when the system has none yet, as in a fresh container template.
+  Before, it skipped packages such as `qrencode` as "not available".
 
 ### Changed
 - Slow devices (a Raspberry Pi, a TV or monitor with a Mali GPU): the weather effects over the photo are drawn at half

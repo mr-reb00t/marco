@@ -106,6 +106,8 @@ gives you the screen's private link. Just want to look? `npm ci && npm run demo`
 Manual install, all installer options, kiosk details, remote access and troubleshooting:
 [docs/INSTALL.md](docs/INSTALL.md).
 
+On Proxmox, run it in a small Debian container: [Proxmox LXC](docs/INSTALL.md#proxmox-lxc-container).
+
 ## Updating
 
 - **One-line installer:** *Update now* in the admin when it shows a new version, or `marco update` on the server.
@@ -122,7 +124,7 @@ More in [docs/INSTALL.md](docs/INSTALL.md#updates).
 |---|---|
 | [Guide](docs/GUIDE.md) | Using Marco: layouts, the planner, family, custom screens, private links and pairing, photos, several screens, alerts, backups |
 | [Integrations](docs/INTEGRATIONS.md) | Google Calendar and Tasks, Outlook, iCloud, Home Assistant, doorbell camera, webhooks, weather, Spotify, Mealie, Immich, electricity prices |
-| [Install](docs/INSTALL.md) | Installer, `marco` command, updates, Docker, manual install, setup wizard, Raspberry Pi kiosk, remote access, troubleshooting |
+| [Install](docs/INSTALL.md) | Installer, `marco` command, updates, Docker, Proxmox LXC, manual install, setup wizard, Raspberry Pi kiosk, remote access, troubleshooting |
 | [Configuration](docs/CONFIGURATION.md) | Environment variables, the data folder, display URL parameters, security |
 | [API](docs/API.md) | HTTP API and webhooks reference |
 | [Architecture](docs/ARCHITECTURE.md) | How the server and the display work inside |

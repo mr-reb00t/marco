@@ -380,6 +380,18 @@ inspect_dir() {
 APT_UPDATED=0
 apt_install() {
   local pkgs=() p
+  # A fresh container template (Proxmox LXC, Docker image) can ship without a package index: read it first, or
+  # every package looks unavailable.
+  if [ "$APT_UPDATED" = 0 ] && ! ls /var/lib/apt/lists/*_Packages* >/dev/null 2>&1; then
+    for p in "$@"; do
+      if ! dpkg -s "$p" >/dev/null 2>&1; then
+        info "Updating the package index..."
+        run apt-get update -qq || warn "apt-get update failed; continuing."
+        APT_UPDATED=1
+        break
+      fi
+    done
+  fi
   for p in "$@"; do
     dpkg -s "$p" >/dev/null 2>&1 && continue
     if apt-cache show "$p" >/dev/null 2>&1; then pkgs+=("$p"); else warn "Package not available here: $p (skipped)"; fi
