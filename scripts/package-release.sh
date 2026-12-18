@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the release tarball that install.sh downloads: marco-<version>.tar.gz and marco-<version>.tar.gz.sha256
 # (run `npm ci && npm run build` first). Output folder: release/ (or the first argument).
-# Also copies install.sh with install.sh.sha256, so people can check the installer before they run it.
+# Also copies install.sh with install.sh.sha256, so people can check the installer before they run it, and
+# deploy/proxmox-lxc.sh (with this version filled in) with proxmox-lxc.sh.sha256.
 #
 # Contents: the server, the built web interface (dist/), package.json + package-lock.json (the installer runs
 # `npm ci --omit=dev`), deploy/ scripts, install.sh and the docs needed to run it.
@@ -35,5 +36,10 @@ tar --sort=name --owner=0 --group=0 --numeric-owner -C "$STAGE" -czf "$OUT/$NAME
 (cd "$OUT" && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
 cp install.sh "$OUT/install.sh"
 (cd "$OUT" && sha256sum install.sh > install.sh.sha256)
+# The Proxmox script, run on the host: this copy installs this release (RELEASE_VERSION is filled in).
+sed "s/^RELEASE_VERSION=\"\"\$/RELEASE_VERSION=\"$VERSION\"/" deploy/proxmox-lxc.sh > "$OUT/proxmox-lxc.sh"
+grep -qx "RELEASE_VERSION=\"$VERSION\"" "$OUT/proxmox-lxc.sh" || { echo "proxmox-lxc.sh: RELEASE_VERSION not set" >&2; exit 1; }
+chmod 755 "$OUT/proxmox-lxc.sh"
+(cd "$OUT" && sha256sum proxmox-lxc.sh > proxmox-lxc.sh.sha256)
 echo "$OUT/$NAME.tar.gz"
-cat "$OUT/$NAME.tar.gz.sha256" "$OUT/install.sh.sha256"
+cat "$OUT/$NAME.tar.gz.sha256" "$OUT/install.sh.sha256" "$OUT/proxmox-lxc.sh.sha256"

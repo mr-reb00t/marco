@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- A one-line script for Proxmox VE: run in the host's shell, it creates a small unprivileged Debian container
+  (nesting on, 1 core, 1 GB, 8 GB disk, DHCP on `vmbr0`, the next free ID) and installs Marco in it, the same
+  release as the script, with the installer checked against its checksum. In a terminal it asks which storage to use
+  when there are several and whether to set a root password, then shows the settings and lets you change them; environment variables set them too, and `--dry-run` only prints the commands. If something
+  fails it keeps the container and says how to remove it. `proxmox-lxc.sh` and its `.sha256` are now release
+  files (#66).
+
 ## [0.66.0] - 2026-12-18
 
 ### Added

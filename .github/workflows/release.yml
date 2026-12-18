@@ -1,7 +1,8 @@
 name: Release
 
 # On a version tag (v0.3.0): test, build, package marco-<version>.tar.gz (+ .sha256) and publish a GitHub
-# release with the notes from CHANGELOG.md, plus install.sh and install.sh.sha256. install.sh downloads that tarball.
+# release with the notes from CHANGELOG.md, plus install.sh and install.sh.sha256 (install.sh downloads that tarball)
+# and proxmox-lxc.sh with proxmox-lxc.sh.sha256 (run on a Proxmox host; it installs the same release in a container).
 # The demo video (marco-demo.mp4) is too big for the repository. The READMEs link to a fixed pre-release tagged
 # "media" (releases/download/media/marco-demo.mp4), created once by hand:
 #   gh release create media marco-demo.mp4 --prerelease --title "Media" --notes "Files linked from the README"
@@ -64,7 +65,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${GITHUB_REF_NAME#v}"
-          files=("release/marco-$v.tar.gz" "release/marco-$v.tar.gz.sha256" release/install.sh release/install.sh.sha256)
+          files=("release/marco-$v.tar.gz" "release/marco-$v.tar.gz.sha256" release/install.sh release/install.sh.sha256
+                 release/proxmox-lxc.sh release/proxmox-lxc.sh.sha256)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           else

@@ -106,7 +106,9 @@ gives you the screen's private link. Just want to look? `npm ci && npm run demo`
 Manual install, all installer options, kiosk details, remote access and troubleshooting:
 [docs/INSTALL.md](docs/INSTALL.md).
 
-On Proxmox, run it in a small Debian container: [Proxmox LXC](docs/INSTALL.md#proxmox-lxc-container).
+On Proxmox VE, one line in the host's shell creates a small Debian container with Marco in it
+([Proxmox LXC](docs/INSTALL.md#proxmox-lxc-container)):
+`bash -c "$(curl -fsSL https://github.com/mr-reb00t/marco/releases/latest/download/proxmox-lxc.sh)"`
 
 ## Updating
 
