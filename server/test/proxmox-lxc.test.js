@@ -113,7 +113,7 @@ test('proxmox-lxc: defaults, the commands in order, the same release of Marco, t
     assert.equal(create, 'pct create 105 local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst --hostname marco'
       + ' --unprivileged 1 --features nesting=1 --onboot 1 --cores 1 --memory 1024 --swap 512 --rootfs local-lvm:8'
       + ' --net0 name=eth0,bridge=vmbr0,ip=dhcp --ostype debian --timezone host');
-    const env = 'env DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8';
+    const env = 'env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8';
     assert.deepEqual(changing(r.log), [
       'pveam update',
       'pveam download local debian-13-standard_13.1-2_amd64.tar.zst',

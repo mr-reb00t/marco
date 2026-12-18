@@ -104,7 +104,9 @@ quiet() {
 have() { command -v "$1" >/dev/null 2>&1; }
 fetch() { curl -fsSL --retry 3 --connect-timeout 15 "$@"; }
 # in_ct <cmd...>: a command inside the container, with a plain environment
-in_ct() { run pct exec "$CTID" -- env DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 "$@"; }
+# a full PATH: pct exec passes a short one, without /usr/local/bin where the installer puts Node.js
+CT_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+in_ct() { run pct exec "$CTID" -- env PATH="$CT_PATH" DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 "$@"; }
 
 # ---- Prompts (work when the script arrives through bash -c "$(curl ...)" or a pipe) ----------------------
 TTY=""

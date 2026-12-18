@@ -44,6 +44,10 @@ MARCO_REPO_URL="${MARCO_REPO_URL:-https://github.com/${MARCO_REPO}.git}"
 # <url>/download/v<x.y.z>/marco-<x.y.z>.tar.gz). Kept in /etc/marco.conf when set.
 MARCO_RELEASES_URL="${MARCO_RELEASES_URL:-}"
 RELEASES_URL="${MARCO_RELEASES_URL:-https://github.com/${MARCO_REPO}/releases}"
+# Node.js goes to /usr/local/bin, which a minimal PATH (pct exec, some cron and sudo setups) leaves out
+case ":$PATH:" in *:/usr/local/bin:*) ;; *) PATH="/usr/local/bin:$PATH" ;; esac
+case ":$PATH:" in *:/usr/bin:*) ;; *) PATH="$PATH:/usr/sbin:/usr/bin:/sbin:/bin" ;; esac
+export PATH
 NODE_MAJOR=22
 NODE_MIN=20
 SERVICE=marco

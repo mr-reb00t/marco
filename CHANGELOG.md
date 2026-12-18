@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Proxmox script: the install in the container stopped at "npm: No such file or directory", because `pct exec` gives
+  commands a short PATH without `/usr/local/bin`, where the installer puts Node.js. The script now passes a full PATH,
+  and the installer adds `/usr/local/bin` itself when it is missing.
+
 ## [0.66.1] - 2026-12-18
 
 ### Added
