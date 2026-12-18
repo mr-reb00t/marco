@@ -209,8 +209,11 @@ The script ([deploy/proxmox-lxc.sh](../deploy/proxmox-lxc.sh)) does the steps of
 
 1. Checks that it runs as root on a Proxmox VE host and picks the defaults: the next free container ID, the
    `local-lvm` storage for the disk and `local` for the template (or the first active storage of each kind).
-2. Shows the settings. In a terminal you can change them before anything happens; with `--yes`, or without a
-   terminal, it goes ahead with the defaults and the environment variables below.
+2. In a terminal, when the host has more than one storage for container disks (or for templates), it lists them
+   with their free space and asks which one to use. It also asks whether to set a root password for the container
+   (without one you open it with `pct enter <id>` from the host). Then it shows the settings, and you can change any
+   of them before anything happens. With `--yes`, or without a terminal, it goes ahead with the defaults and the
+   environment variables below.
 3. Downloads the newest `debian-13-standard` template (`debian-12-standard` when there is no 13) if the storage
    does not have it yet.
 4. Downloads the Marco installer of the same release and checks it against its `.sha256`. Nothing is created when

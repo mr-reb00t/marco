@@ -268,9 +268,10 @@ test('proxmox-lxc: without a terminal and without --yes it uses the defaults', {
 test('proxmox-lxc: in a terminal the settings can be changed before anything is created', { skip: skip || (!hasScript && 'needs script') }, () => {
   const t = setup();
   try {
+    // Two storages each: disk storage by number (1 = nas), template storage (Enter = local), password? n;
     // Change? y; then: ID, hostname, cores, memory, swap, disk, disk storage, template storage, bridge, IP, gateway,
-    // VLAN, port, password? n; then Create? (Enter = yes)
-    const answers = ['y', '140', 'kitchen', '', '512', '', '12', '', '', '', '10.0.0.9/24', '10.0.0.1', '', '', 'n', ''];
+    // VLAN, port; then Create? (Enter = yes)
+    const answers = ['1', '', 'n', 'y', '140', 'kitchen', '', '512', '', '12', '', '', '', '10.0.0.9/24', '10.0.0.1', '', '', ''];
     const env = { PATH: `${t.bin}:/usr/local/bin:/usr/bin:/bin`, HOME: t.dir, STUB_LOG: t.log, STUB_FILES: t.files };
     const r = spawnSync('script', ['-qec', `bash ${SCRIPT}`, '/dev/null'], {
       env, encoding: 'utf8', input: `${answers.join('\n')}\n`, timeout: 30000,
@@ -279,8 +280,9 @@ test('proxmox-lxc: in a terminal the settings can be changed before anything is 
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.equal(log.find((l) => l.startsWith('pct create ')), 'pct create 140 local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst'
       + ' --hostname kitchen --unprivileged 1 --features nesting=1 --onboot 1 --cores 1 --memory 512 --swap 512'
-      + ' --rootfs local-lvm:12 --net0 name=eth0,bridge=vmbr0,ip=10.0.0.9/24,gw=10.0.0.1 --ostype debian --timezone host');
+      + ' --rootfs nas:12 --net0 name=eth0,bridge=vmbr0,ip=10.0.0.9/24,gw=10.0.0.1 --ostype debian --timezone host');
     assert.ok(log.includes('pvesh get /cluster/nextid --vmid 140'));
+    assert.match(r.stdout, /Where should the container's disk go\?[\s\S]*1\) nas[\s\S]*2\) local-lvm, .* \(default\)/);
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }

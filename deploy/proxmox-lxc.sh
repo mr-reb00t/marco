@@ -181,6 +181,7 @@ pick_storage() { # pick_storage <content> <preferred>
   list="$(storages "$1")"
   if printf '%s\n' "$list" | grep -qx -- "$2"; then printf '%s' "$2"; else printf '%s' "$list" | head -n1; fi
 }
+STORAGE_GIVEN="$CT_STORAGE"; TEMPLATE_STORAGE_GIVEN="$TEMPLATE_STORAGE"
 if [ "$PVE" = 1 ]; then
   [ -n "$CTID" ] || CTID="$(pvesh get /cluster/nextid 2>/dev/null | tr -d '"[:space:]')"
   [ -n "$CT_STORAGE" ] || CT_STORAGE="$(pick_storage rootdir local-lvm)"
@@ -258,17 +259,50 @@ edit_settings() {
   if [ "$CT_IP" != dhcp ]; then ask_value CT_GATEWAY "Gateway"; fi
   ask_value CT_VLAN "VLAN tag"
   ask_value MARCO_PORT "Marco port"
-  if [ -z "$CT_PASSWORD" ] && confirm_no "  Set a root password for the container?"; then
-    local p1 p2
-    printf '  Password: ' > "$TTY"; IFS= read -rs p1 < "$TTY"; printf '\n' > "$TTY"
-    printf '  Again: ' > "$TTY"; IFS= read -rs p2 < "$TTY"; printf '\n' > "$TTY"
-    [ "$p1" = "$p2" ] || die "The passwords do not match"
-    CT_PASSWORD="$p1"
+}
+
+# choose_storage <VAR> <content> <label>: with more than one active storage, a numbered list with the free space
+choose_storage() {
+  local var="$1" names n i choice
+  names="$(storages "$2")"
+  n="$(printf '%s\n' "$names" | grep -c .)"
+  [ "$n" -gt 1 ] || return 0
+  printf '%s\n' "$3" > "$TTY"
+  i=0
+  while IFS= read -r name; do
+    i=$((i + 1))
+    local free mark=""
+    free="$(pvesm status -content "$2" 2>/dev/null | awk -v n="$name" '$1 == n { printf "%.0f GB free", $6 / 1048576 }')"
+    [ "$name" != "${!var}" ] || mark=" (default)"
+    printf '  %d) %s, %s%s\n' "$i" "$name" "${free:-free space unknown}" "$mark" > "$TTY"
+  done <<< "$names"
+  ask "  Number or name [${!var}]: " "${!var}"
+  choice="$REPLY"
+  if is_uint "$choice" && [ "$choice" -ge 1 ] && [ "$choice" -le "$n" ]; then
+    choice="$(printf '%s\n' "$names" | sed -n "${choice}p")"
   fi
+  printf '%s\n' "$names" | grep -qx -- "$choice" || die "Unknown storage: $choice"
+  printf -v "$var" '%s' "$choice"
+}
+
+ask_password() {
+  [ -z "$CT_PASSWORD" ] || return 0
+  confirm_no "Set a root password for the container? (without one, open it with pct enter from the host)" || return 0
+  local p1 p2
+  printf '  Password: ' > "$TTY"; IFS= read -rs p1 < "$TTY"; printf '\n' > "$TTY"
+  printf '  Again: ' > "$TTY"; IFS= read -rs p2 < "$TTY"; printf '\n' > "$TTY"
+  [ "$p1" = "$p2" ] || die "The passwords do not match"
+  CT_PASSWORD="$p1"
 }
 
 validate
 if interactive; then
+  if [ "$PVE" = 1 ]; then
+    [ -n "$STORAGE_GIVEN" ] || choose_storage CT_STORAGE rootdir "Where should the container's disk go?"
+    [ -n "$TEMPLATE_STORAGE_GIVEN" ] || choose_storage TEMPLATE_STORAGE vztmpl "Where should the Debian template be kept?"
+  fi
+  ask_password
+  validate
   show_settings
   if confirm_no "Change these settings?"; then edit_settings; validate; show_settings; fi
   confirm "Create the container and install Marco?" || { echo "Nothing was changed."; exit 0; }
