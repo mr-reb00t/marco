@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- Sports card: American college football (*College Football*, shown as NCAAF) and men's college basketball
+  (*College Basketball*, NCAAB) can be followed, the whole competition or one team. The team search has every team
+  ESPN lists, about 760 in football and 365 in basketball. A ranked team shows its place in the poll before its name,
+  like "#5 Alabama". Following the competition shows the games ESPN puts on its college scoreboard (the top 25 games
+  of the week, or the bowls and the playoff). (#67)
+
 ### Changed
 - Slow devices (a Raspberry Pi, a TV or monitor with a Mali GPU): the weather effects over the photo are drawn at half
   resolution and scaled up, and the raindrops show a small copy of the photo instead of copying the whole screen on

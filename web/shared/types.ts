@@ -1666,6 +1666,8 @@ export interface SportsSide {
   w: boolean;
   c: string | null;
   cr: string;
+  /** the college poll's rank, 1 to 25 (absent: not ranked, or not a college league) */
+  rk?: number;
 }
 export interface SportsGame {
   id: string;

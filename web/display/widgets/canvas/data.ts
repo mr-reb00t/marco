@@ -783,7 +783,10 @@ function sports(item0: DisplayCanvasItem): CanvasAdapter {
         const row = el('div', `cv-sp-game is-${game.st}${game.note ? ' is-off' : ''}`);
         const side = (s: SportsSide, home: boolean) => {
           const x = el('div', `cv-sp-side ${home ? 'home' : 'away'}${s.w ? ' is-win' : ''}`);
-          const name = el('span', 'cv-sp-n', short ? s.ab || s.n : s.n);
+          const name = el('span', 'cv-sp-n');
+          // a college team's poll rank before its name ("#5 Alabama"), small, and kept when the name turns short
+          if (s.rk) name.append(el('span', 'cv-sp-rk', `#${s.rk}`), ' ');
+          name.append(short ? s.ab || s.n : s.n);
           if (s.ab) name.dataset.ab = s.ab;
           const cr = crestEl(env, s, p.crests !== false, redraw);
           if (home) x.append(name, cr);
@@ -815,7 +818,7 @@ function sports(item0: DisplayCanvasItem): CanvasAdapter {
         // names that do not fit: the crests alone (they say who plays), or the short names without crests
         sideways(root, () => {
           if (crests) root.classList.add('no-name');
-          else root.querySelectorAll<HTMLElement>('.cv-sp-n[data-ab]').forEach((n) => (n.textContent = n.dataset.ab ?? n.textContent));
+          else root.querySelectorAll<HTMLElement>('.cv-sp-n[data-ab]').forEach((n) => n.lastChild && (n.lastChild.textContent = n.dataset.ab ?? n.lastChild.textContent));
         }),
         sideways(root, () => root.classList.add('no-lg')),
         dropRow(root, list, '.cv-sp-game'),

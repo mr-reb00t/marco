@@ -104,6 +104,7 @@
 :is(#app.preset-canvas, #app .fxw) .cv-sp-side.home { justify-content: flex-end; text-align: right; }
 :is(#app.preset-canvas, #app .fxw) .cv-sp-n { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 :is(#app.preset-canvas, #app .fxw) .cv-sp-side.is-win .cv-sp-n { font-weight: 800; }
+:is(#app.preset-canvas, #app .fxw) .cv-sp-rk { font-size: 0.78em; font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
 :is(#app.preset-canvas, #app .fxw) .cv-sp-cr { flex: none; display: inline-flex; width: 1.9em; height: 1.9em; align-items: center; justify-content: center; }
 :is(#app.preset-canvas, #app .fxw) .cv-sp-cr:empty { display: none; }
 :is(#app.preset-canvas, #app .fxw) .cv-sp-cr img { width: 100%; height: 100%; object-fit: contain; }

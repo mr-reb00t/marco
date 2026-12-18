@@ -1,0 +1,180 @@
+{
+ "sports": [
+  {
+   "id": "20",
+   "name": "Football",
+   "leagues": [
+    {
+     "id": "23",
+     "name": "NCAA - Football",
+     "abbreviation": "NCAAF",
+     "teams": [
+      {
+       "team": {
+        "id": "2790",
+        "location": "Albion",
+        "name": "Britons",
+        "abbreviation": "ALBI",
+        "displayName": "Albion Britons",
+        "shortDisplayName": "Albion",
+        "color": "000000",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2790.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2790.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "team": {
+        "id": "3162",
+        "location": "Alfred State",
+        "name": "Pioneers",
+        "abbreviation": "AFST",
+        "displayName": "Alfred State Pioneers",
+        "shortDisplayName": "Alfred St",
+        "color": "000000",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/3162.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/3162.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "team": {
+        "id": "2800",
+        "location": "Alma",
+        "name": "Scots",
+        "abbreviation": "ALMA",
+        "displayName": "Alma Scots",
+        "shortDisplayName": "Alma",
+        "color": "000000",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2800.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2800.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "team": {
+        "id": "111674",
+        "location": "Alvernia",
+        "name": "Golden Wolves",
+        "abbreviation": "ALVR",
+        "displayName": "Alvernia Golden Wolves",
+        "shortDisplayName": "Alvernia",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/111674.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/111674.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "team": {
+        "id": "129469",
+        "location": "Anderson (SC)",
+        "name": "Trojans",
+        "abbreviation": "ANSC",
+        "displayName": "Anderson (SC) Trojans",
+        "shortDisplayName": "Anderson (SC)",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/129469.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/129469.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "team": {
+        "id": "134002",
+        "location": "Andrew",
+        "name": "Fighting Tigers",
+        "abbreviation": "ANDR",
+        "displayName": "Andrew Fighting Tigers",
+        "shortDisplayName": "Andrew"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

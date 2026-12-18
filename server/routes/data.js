@@ -129,7 +129,7 @@ export function dataAdminRouter() {
     }
   }));
 
-  r.get('/data/sports/leagues', (req, res) => res.json({ leagues: SPORTS_LEAGUES.map((l) => ({ ...l })) }));
+  r.get('/data/sports/leagues', (req, res) => res.json({ leagues: SPORTS_LEAGUES.map(({ id, sport, name, short }) => ({ id, sport, name, short })) }));
 
   r.get('/data/sports/teams', wrap(async (req, res) => {
     res.set('cache-control', 'no-store');

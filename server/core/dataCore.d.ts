@@ -13,7 +13,7 @@ export const FX_CODE_RE: RegExp;
 export const FX_BASE: string;
 export const FX_CURRENCIES: string[];
 export const CURRENCY_RANGES: ('7d' | '30d' | '1y')[];
-export interface SportsLeague { id: string; sport: string; name: string; short: string }
+export interface SportsLeague { id: string; sport: string; name: string; short: string; teamPages?: number }
 export const SPORTS_LEAGUES: SportsLeague[];
 export function sportsLeague(id: string): SportsLeague | null;
 export const DATA_LIMITS: { coins: number; follow: number; games: number; symbols: number; pairs: number; chartPoints: number; searchResults: number };
@@ -40,7 +40,7 @@ export class DataError extends Error {
 }
 
 /** A game as the parsers read it (the crest is a path on a.espncdn.com, never sent to a screen). */
-export interface DataSide { id: string; n: string; ab: string; sc: string; w: boolean; c: string | null; logo: string | null }
+export interface DataSide { id: string; n: string; ab: string; sc: string; w: boolean; c: string | null; logo: string | null; rk: number }
 export interface DataEvent { id: string; t: number; st: 'pre' | 'in' | 'post'; clk: string; note?: string; half?: true; home: DataSide; away: DataSide }
 export interface DataCoin { id: string; sym: string; name: string; price: number; ch: Record<'1d' | '7d' | '30d', number | null>; spark: [number, number][]; at: number }
 export interface DataQuote { price: number; ch: number | null; prev: number | null; t: number }
@@ -51,7 +51,8 @@ export function coinSearchRequest(text: string): DataRequest;
 export function scoreboardRequest(l: { id: string; sport: string }): DataRequest;
 export function resultsRequest(l: { id: string; sport: string }, team: string): DataRequest;
 export function fixturesRequest(l: { id: string; sport: string }, team: string): DataRequest;
-export function teamsRequest(l: { id: string; sport: string }): DataRequest;
+export const TEAMS_PAGE: number;
+export function teamsRequest(l: { id: string; sport: string; teamPages?: number }, page?: number): DataRequest;
 export function quoteRequest(sym: string, key: string): DataRequest;
 export function symbolSearchRequest(text: string, key: string): DataRequest;
 export function fxMonthRequest(now: number): DataRequest;
@@ -75,7 +76,7 @@ export function crestPath(url: string): string | null;
 export function crestToken(path: string): string;
 export function parseEvent(e: unknown, sport?: string): DataEvent | null;
 export function parseEvents(text: string, sport?: string): DataEvent[];
-export function parseTeams(text: string): { id: string; name: string; abbr: string }[];
+export function parseTeams(text: string, out?: { raw?: number } | null): { id: string; name: string; abbr: string }[];
 export function parseQuote(text: string): DataQuote | null;
 export function parseSymbolSearch(text: string): { sym: string; name: string; type: string }[];
 export function sportsTtl(events: DataEvent[] | null | undefined, now: number): number;

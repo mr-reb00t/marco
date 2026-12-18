@@ -97,7 +97,8 @@ export const STOCKS_KEY_RE = /^[A-Za-z0-9_-]{10,64}$/;
 
 /**
  * Competitions the sports card can follow (ESPN's slugs). `sport` is the path part, `short` what the card shows.
- * Football first; a few other sports where ESPN has them on the same endpoints.
+ * Football first; a few other sports where ESPN has them on the same endpoints. `teamPages`: ESPN gives the teams of
+ * this one a page at a time (the college ones have hundreds, #67), read up to that many pages of TEAMS_PAGE.
  */
 export const SPORTS_LEAGUES = [
   { id: 'esp.1', sport: 'soccer', name: 'LaLiga', short: 'LaLiga' },
@@ -121,7 +122,9 @@ export const SPORTS_LEAGUES = [
   { id: 'fifa.world', sport: 'soccer', name: 'World Cup', short: 'Mundial' },
   { id: 'nba', sport: 'basketball', name: 'NBA', short: 'NBA' },
   { id: 'wnba', sport: 'basketball', name: 'WNBA', short: 'WNBA' },
+  { id: 'mens-college-basketball', sport: 'basketball', name: 'College Basketball', short: 'NCAAB', teamPages: 4 },
   { id: 'nfl', sport: 'football', name: 'NFL', short: 'NFL' },
+  { id: 'college-football', sport: 'football', name: 'College Football', short: 'NCAAF', teamPages: 6 },
   { id: 'nhl', sport: 'hockey', name: 'NHL', short: 'NHL' },
   { id: 'mlb', sport: 'baseball', name: 'MLB', short: 'MLB' },
 ];
@@ -146,7 +149,12 @@ const espnBase = (l) => `/apis/site/v2/sports/${l.sport}/${l.id}`;
 export const scoreboardRequest = (l) => ({ host: DATA_HOSTS.espn, path: `${espnBase(l)}/scoreboard` });
 export const resultsRequest = (l, team) => ({ host: DATA_HOSTS.espn, path: `${espnBase(l)}/teams/${team}/schedule` });
 export const fixturesRequest = (l, team) => ({ host: DATA_HOSTS.espn, path: `${espnBase(l)}/teams/${team}/schedule?fixture=true` });
-export const teamsRequest = (l) => ({ host: DATA_HOSTS.espn, path: `${espnBase(l)}/teams` });
+/**
+ * Teams in one page. A college league's teams (about 760 in college football) are far over DATA_MAX_BYTES in one
+ * answer, and ESPN's /teams gives only 50 of them without a limit: 200 a page keeps a page near 600 KB.
+ */
+export const TEAMS_PAGE = 200;
+export const teamsRequest = (l, page = 1) => ({ host: DATA_HOSTS.espn, path: `${espnBase(l)}/teams${l.teamPages ? `?${q({ limit: TEAMS_PAGE, page })}` : ''}` });
 
 /** Finnhub: the key goes in a header (never in a URL, so it is in no log line). */
 export const quoteRequest = (sym, key) => ({ host: DATA_HOSTS.finnhub, path: `/api/v1/quote?${q({ symbol: sym })}`, headers: { 'x-finnhub-token': key } });
@@ -281,6 +289,8 @@ function side(x) {
   const logo = typeof t.logo === 'string' ? t.logo : Array.isArray(t.logos) ? t.logos.find((l) => typeof l?.href === 'string')?.href : '';
   const sc = typeof x?.score === 'string' ? x.score : isObj(x?.score) ? str(x.score.displayValue, 8) || (num(x.score.value) !== null ? String(num(x.score.value)) : '') : num(x?.score) !== null ? String(num(x.score)) : '';
   const color = typeof t.color === 'string' && /^[0-9a-f]{6}$/i.test(t.color) ? `#${t.color.toLowerCase()}` : null;
+  // the college poll's rank (ESPN writes 99 for a team outside the top 25)
+  const rk = num(x?.curatedRank?.current);
   return {
     id: typeof t.id === 'string' && TEAM_ID_RE.test(t.id) ? t.id : '',
     n: str(t.shortDisplayName || t.displayName || t.name, 32),
@@ -289,6 +299,7 @@ function side(x) {
     w: x?.winner === true,
     c: color,
     logo: crestPath(logo ?? ''),
+    rk: rk !== null && Number.isInteger(rk) && rk >= 1 && rk <= 25 ? rk : 0,
   };
 }
 
@@ -325,16 +336,29 @@ export function parseEvents(text, sport) {
   return list.map((e) => parseEvent(e, sport)).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 120);
 }
 
-/** ESPN /teams → [{ id, name, abbr }] sorted by name. */
-export function parseTeams(text) {
+/** ESPN /teams → [{ id, name, abbr }] sorted by name. `raw`: how many teams the page had, the odd ones included. */
+export function parseTeams(text, out = null) {
   const d = json(text);
   const teams = d?.sports?.[0]?.leagues?.[0]?.teams;
   if (!Array.isArray(teams)) throw new DataError('bad_response', 'no teams');
+  if (out) out.raw = teams.length;
   return teams
     .map((x) => x?.team)
     .filter((t) => isObj(t) && typeof t.id === 'string' && TEAM_ID_RE.test(t.id))
     .map((t) => ({ id: t.id, name: str(t.displayName || t.name, 40), abbr: str(t.abbreviation, 6) }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A league's teams, page after page while a page comes full (at most `l.teamPages`), one list by name. */
+async function readTeams(get, l) {
+  if (!l.teamPages) return parseTeams(await get(teamsRequest(l)));
+  const byId = new Map();
+  for (let page = 1; page <= l.teamPages; page++) {
+    const n = {};
+    for (const t of parseTeams(await get(teamsRequest(l, page)), n)) byId.set(t.id, t);
+    if (n.raw < TEAMS_PAGE) break;
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Finnhub /quote → { price, ch (%), prev, t (ms) } or null when Finnhub does not know the symbol (all zeros). */
@@ -694,7 +718,7 @@ export function createDataHub({ call, now = () => Date.now(), sleep = () => Prom
   async function teams(leagueId) {
     const l = sportsLeague(leagueId);
     if (!l) throw new DataError('not_found');
-    const r = await cached(`teams:${l.id}`, async () => parseTeams(await get(teamsRequest(l))), () => DATA_TTL.teams);
+    const r = await cached(`teams:${l.id}`, async () => readTeams(get, l), () => DATA_TTL.teams);
     if (r?.error && !r.value) throw new DataError(r.error);
     return r?.value ?? [];
   }
@@ -864,7 +888,7 @@ async function sportsData(hub, p, now) {
 }
 
 function projectGame(g) {
-  const s = (x) => ({ n: x.n, ab: x.ab, sc: x.sc, w: x.w, c: x.c, cr: x.logo ? crestToken(x.logo) : '' });
+  const s = (x) => ({ n: x.n, ab: x.ab, sc: x.sc, w: x.w, c: x.c, cr: x.logo ? crestToken(x.logo) : '', ...(x.rk ? { rk: x.rk } : {}) });
   const out = { id: g.id, t: g.t, st: g.st, clk: g.clk, home: s(g.home), away: s(g.away) };
   if (g.st === 'pre') {
     out.home.sc = '';

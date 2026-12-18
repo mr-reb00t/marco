@@ -1,0 +1,137 @@
+{
+ "season": {
+  "year": 2026,
+  "type": 3,
+  "name": "Postseason",
+  "displayName": "2026",
+  "half": 1
+ },
+ "team": {
+  "id": "333",
+  "abbreviation": "ALA",
+  "displayName": "Alabama Crimson Tide"
+ },
+ "events": [
+  {
+   "id": "401874406",
+   "date": "2026-12-18T19:30Z",
+   "name": "Cincinnati Bearcats at Alabama Crimson Tide",
+   "shortName": "CIN VS ALA",
+   "season": {
+    "year": 2026,
+    "displayName": "2026"
+   },
+   "week": {
+    "number": 1,
+    "text": "Bowls"
+   },
+   "competitions": [
+    {
+     "id": "401874406",
+     "date": "2026-12-18T19:30Z",
+     "neutralSite": true,
+     "notes": [
+      {
+       "type": "event",
+       "headline": "Union Home Mortgage Gasparilla Bowl"
+      }
+     ],
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Fri, December 18th at 2:30 PM EST",
+       "shortDetail": "12/18 - 2:30 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "333",
+       "type": "team",
+       "order": 0,
+       "homeAway": "home",
+       "team": {
+        "id": "333",
+        "location": "Alabama",
+        "abbreviation": "ALA",
+        "displayName": "Alabama Crimson Tide",
+        "shortDisplayName": "Alabama",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/333.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/333.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 13
+       }
+      },
+      {
+       "id": "2132",
+       "type": "team",
+       "order": 1,
+       "homeAway": "away",
+       "team": {
+        "id": "2132",
+        "location": "Cincinnati",
+        "abbreviation": "CIN",
+        "displayName": "Cincinnati Bearcats",
+        "shortDisplayName": "Cincinnati",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2132.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "default"
+          ]
+         },
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2132.png",
+          "width": 500,
+          "height": 500,
+          "rel": [
+           "full",
+           "dark"
+          ]
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "requestedSeason": {
+  "year": 2026,
+  "type": 3,
+  "name": "Postseason",
+  "displayName": "2026"
+ }
+}

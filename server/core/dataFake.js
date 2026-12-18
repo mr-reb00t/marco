@@ -54,18 +54,21 @@ function chart(id, params, now) {
   return { prices: pts.map((v, i) => [now - (30 - i) * 24 * H, v]) };
 }
 
-/** Teams of the fake leagues: [id, name, short, abbr, colour]. */
+/** Teams of the fake leagues: [id, name, short, abbr, colour, college poll rank?]. */
 export const FAKE_TEAMS = {
   'esp.1': [['86', 'Real Madrid', 'Real Madrid', 'RMA', 'ffffff'], ['83', 'Barcelona', 'Barcelona', 'BAR', 'a50044'], ['1068', 'Atlético Madrid', 'Atlético', 'ATM', 'cb3524'], ['244', 'Real Betis', 'Betis', 'BET', '00954c'], ['243', 'Sevilla', 'Sevilla', 'SEV', 'd21e26'], ['94', 'Valencia', 'Valencia', 'VAL', 'ee3524']],
   'eng.1': [['359', 'Arsenal', 'Arsenal', 'ARS', 'ef0107'], ['382', 'Manchester City', 'Man City', 'MNC', '99c5ea'], ['364', 'Liverpool', 'Liverpool', 'LIV', 'c8102e'], ['363', 'Chelsea', 'Chelsea', 'CHE', '034694']],
   'uefa.champions': [['86', 'Real Madrid', 'Real Madrid', 'RMA', 'ffffff'], ['132', 'Bayern Munich', 'Bayern', 'BAY', 'dc052d'], ['359', 'Arsenal', 'Arsenal', 'ARS', 'ef0107'], ['160', 'Paris Saint-Germain', 'PSG', 'PSG', '004170']],
+  'college-football': [['333', 'Alabama Crimson Tide', 'Alabama', 'ALA', '9e1b32', 13], ['61', 'Georgia Bulldogs', 'Georgia', 'UGA', 'ba0c2f', 1], ['87', 'Notre Dame Fighting Irish', 'Notre Dame', 'ND', '0c2340', 5], ['130', 'Michigan Wolverines', 'Michigan', 'MICH', '00274c']],
   nba: [['13', 'Los Angeles Lakers', 'Lakers', 'LAL', '552583'], ['2', 'Boston Celtics', 'Celtics', 'BOS', '008348'], ['9', 'Golden State Warriors', 'Warriors', 'GS', 'fdb927'], ['18', 'New York Knicks', 'Knicks', 'NY', 'f58426']],
 };
 
+const LOGO_DIR = { nba: 'nba', 'college-football': 'ncaa' };
 const team = (league, t, home, score, winner) => ({
   homeAway: home ? 'home' : 'away', winner,
   score: score === null ? '0' : String(score),
-  team: { id: t[0], displayName: t[1], shortDisplayName: t[2], abbreviation: t[3], color: t[4], logo: `https://a.espncdn.com/i/teamlogos/${league === 'nba' ? 'nba' : 'soccer'}/500/${t[0]}.png` },
+  team: { id: t[0], displayName: t[1], shortDisplayName: t[2], abbreviation: t[3], color: t[4], logo: `https://a.espncdn.com/i/teamlogos/${LOGO_DIR[league] ?? 'soccer'}/500/${t[0]}.png` },
+  ...(league === 'college-football' ? { curatedRank: { current: t[5] ?? 99 } } : {}),
 });
 
 function event(league, i, a, b, t, state, score = null, clock = '') {
@@ -75,7 +78,7 @@ function event(league, i, a, b, t, state, score = null, clock = '') {
     id: `9${league.length}${i}${a[0]}${b[0]}`.slice(0, 15), date: new Date(t).toISOString().replace(/:\d\d\.\d{3}Z$/, 'Z'), name: `${b[1]} at ${a[1]}`,
     competitions: [{
       date: new Date(t).toISOString(),
-      status: { displayClock: state === 'in' ? clock : "0'", type: { name: names[state], state, completed: done, shortDetail: state === 'post' ? (league === 'nba' ? 'Final' : 'FT') : state === 'in' ? (clock === 'HT' ? 'HT' : clock) : 'Scheduled' } },
+      status: { displayClock: state === 'in' ? clock : "0'", type: { name: names[state], state, completed: done, shortDetail: state === 'post' ? (league === 'nba' || league === 'college-football' ? 'Final' : 'FT') : state === 'in' ? (clock === 'HT' ? 'HT' : clock) : 'Scheduled' } },
       competitors: [team(league, a, true, score?.[0] ?? null, done && score[0] > score[1]), team(league, b, false, score?.[1] ?? null, done && score[1] > score[0])],
     }],
   };
@@ -90,6 +93,13 @@ export function fakeScoreboard(league, now) {
       event(league, 1, T[0], T[1], now - 1.2 * H, 'in', [88, 91], 'Q4 6:12'),
       event(league, 2, T[2], T[3], day + 24 * H + 19.5 * H, 'pre'),
       event(league, 3, T[3], T[0], now - 22 * H, 'post', [104, 99]),
+    ] };
+  }
+  if (league === 'college-football') {
+    return { events: [
+      event(league, 1, T[0], T[1], now - 1.5 * H, 'in', [17, 24], '8:41 - 3rd'),
+      event(league, 2, T[2], T[3], day + 24 * H + 17 * H, 'pre'),
+      event(league, 3, T[3], T[0], now - 6 * 24 * H, 'post', [20, 27]),
     ] };
   }
   return { events: [
@@ -186,7 +196,7 @@ export function fakeDataCall(opts = {}) {
       return c ? ok(c) : { status: 404, text: '{"error":"coin not found"}' };
     }
     if (req.host === 'site.api.espn.com') {
-      const m = /^\/apis\/site\/v2\/sports\/[a-z]+\/([a-z0-9._]+)\/(scoreboard|teams)(?:\/(\d+)\/schedule)?$/.exec(p);
+      const m = /^\/apis\/site\/v2\/sports\/[a-z]+\/([a-z0-9._-]+)\/(scoreboard|teams)(?:\/(\d+)\/schedule)?$/.exec(p);
       if (!m) return { status: 404, text: '{}' };
       const [, league, what, id] = m;
       if (what === 'scoreboard') return ok(fakeScoreboard(league, now()));
