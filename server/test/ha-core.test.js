@@ -385,15 +385,96 @@ test('Alexa timer sensors: retain only safe active timer fields in the display p
   assert.equal(state.timers.length, 1);
   assert.deepEqual(state.timers[0], {
     status: 'ON', remainingTime: 104000, originalDurationInMillis: 120000, triggerTime: 1797470810809,
-    timerLabel: 'Laundry', alarmLabel: null, reminderLabel: null, label: null,
+    // (with an end to count to, the time left as read is not sent: it changes on every poll)
+    timerLabel: 'Laundry', alarmLabel: null, reminderLabel: null, label: null, remainingTime: null,
   });
   assert.equal(JSON.stringify(state).includes('private-serial'), false);
   assert.equal(JSON.stringify(state).includes('never-send'), false);
-  assert.equal(slim('sensor', 'unknown', { sorted_active: [] }).timers.length, 0);
+  // (Alexa Media Player always sends the next timer's name beside the list, null with none running)
+  assert.equal(slim('sensor', 'unknown', { sorted_active: [], timer: null }).timers.length, 0);
   const inactiveTimers = Array.from({ length: 12 }, () => ({ status: 'OFF' }));
   const activeAfterLimit = slim('sensor', 'unknown', {
     sorted_active: [...inactiveTimers, { status: 'ON', timerLabel: 'Laundry' }],
   });
   assert.equal(activeAfterLimit.timers.length, 1);
   assert.equal(activeAfterLimit.timers[0].timerLabel, 'Laundry');
+});
+
+// The real shapes of Alexa Media Player's sorted_active (custom_components/alexa_media/sensor.py): up to 5.8
+// json.dumps(self._active) of [id, notification] pairs, from 5.9 the list of notification dicts.
+const ECHO = (over = {}) => ({
+  id: 'A1RABVCI4QCIKC-G090XX0000000000-timer-1', status: 'ON', type: 'Timer', timerLabel: 'Pasta', remainingTime: 300000,
+  originalDurationInMillis: 600000, triggerTime: 1797470810809, deviceSerialNumber: 'G090XX0000000000', deviceName: 'Kitchen Echo',
+  customerId: 'A2CUSTOMER', lastUpdatedDate: 1797470510809, ...over,
+});
+const TIMER_ATTRS = { friendly_name: 'Kitchen next Timer', timer: 'Pasta', total_active: 1, process_timestamp: '2026-12-17T10:00:00+00:00' };
+
+test('Alexa timers: the JSON text of [id, timer] pairs (5.8 and before) and the list of dicts (5.9 on) give the same timers', () => {
+  const pairs = JSON.stringify([[ECHO().id, ECHO()], [ECHO({ id: 'x2' }).id, ECHO({ id: 'x2', status: 'OFF' })]]);
+  const fromText = slim('sensor', '2026-12-17T10:05:00+00:00', { ...TIMER_ATTRS, sorted_active: pairs });
+  const fromList = slim('sensor', '2026-12-17T10:05:00+00:00', { ...TIMER_ATTRS, sorted_active: [ECHO(), ECHO({ status: 'OFF' })] });
+  const fromPairs = slim('sensor', '2026-12-17T10:05:00+00:00', { ...TIMER_ATTRS, sorted_active: [[ECHO().id, ECHO()]] });
+  assert.equal(fromText.timerSensor, true);
+  assert.deepEqual(fromText.timers, [{ status: 'ON', remainingTime: null, originalDurationInMillis: 600000, triggerTime: 1797470810809, timerLabel: 'Pasta', alarmLabel: null, reminderLabel: null, label: null }]);
+  assert.deepEqual(fromList.timers, fromText.timers);
+  assert.deepEqual(fromPairs.timers, fromText.timers);
+  // the status in any case
+  assert.equal(slim('sensor', 'x', { ...TIMER_ATTRS, sorted_active: [ECHO({ status: 'on' })] }).timers.length, 1);
+  // no triggerTime: the end is when the list was read plus the time left then (to the second)
+  const noEnd = slim('sensor', 'x', { ...TIMER_ATTRS, sorted_active: [ECHO({ triggerTime: undefined, remainingTime: 90400 })] });
+  assert.equal(noEnd.timers[0].triggerTime, Date.parse('2026-12-17T10:00:00+00:00') + 90000);
+  assert.equal(noEnd.timers[0].remainingTime, null);
+  // and with no time it was read either, the time left as it was read
+  const bare = slim('sensor', 'x', { timer: null, sorted_active: [ECHO({ triggerTime: null, remainingTime: 5000 })] });
+  assert.equal(bare.timers[0].triggerTime, null);
+  assert.equal(bare.timers[0].remainingTime, 5000);
+});
+
+test('Alexa timers: text too long, junk and other types are no timers; an Echo without timers is not unavailable', () => {
+  const big = JSON.stringify([[ECHO().id, ECHO({ timerLabel: 'x'.repeat(70 * 1024) })]]);
+  assert.ok(big.length > 64 * 1024);
+  assert.deepEqual(slim('sensor', 'unknown', { ...TIMER_ATTRS, sorted_active: big }).timers, []);
+  for (const junk of ['not json', '{"a":1}', '[1, "two", null, [3], [1, 2, 3], {"status": 5}]', 42, true, null, { status: 'ON' }]) {
+    const st = slim('sensor', 'unknown', { ...TIMER_ATTRS, sorted_active: junk });
+    assert.equal(st.d, 'sensor', String(junk));
+    assert.deepEqual(st.timers, [], String(junk));
+  }
+  // pairs and dicts with the wrong types inside: dropped, the numbers are numbers, the names cut
+  const odd = slim('sensor', 'x', { ...TIMER_ATTRS, sorted_active: [ECHO({ triggerTime: 'soon', remainingTime: [1], originalDurationInMillis: { a: 1 }, timerLabel: 'y'.repeat(300) })] });
+  assert.equal(odd.timers[0].triggerTime, null);
+  assert.equal(odd.timers[0].originalDurationInMillis, null);
+  assert.equal(odd.timers[0].timerLabel.length, 80);
+  // at most 12, past any number of finished ones
+  const many = slim('sensor', 'x', { ...TIMER_ATTRS, sorted_active: [...Array.from({ length: 30 }, () => ECHO({ status: 'OFF' })), ...Array.from({ length: 20 }, (_, i) => ECHO({ id: `t${i}` }))] });
+  assert.equal(many.timers.length, 12);
+  // an alarm or a reminder sensor (its own sorted_active, no `timer` attribute) stays an ordinary sensor
+  const alarm = slim('sensor', '2026-12-18T07:00:00+00:00', { friendly_name: 'Kitchen next Alarm', sorted_active: [ECHO({ type: 'Alarm', alarmLabel: 'Wake' })] });
+  assert.equal(alarm.timerSensor, undefined);
+  assert.equal(slim('sensor', 'unknown', { sorted_active: [ECHO({ type: 'Reminder' })] }).d, 'unavailable');
+  // 5.9 on with no timers at all leaves the list out: the name and the count still say it is a timer sensor
+  const idle = slim('sensor', 'unknown', { friendly_name: 'Kitchen next Timer', timer: null, total_active: 0 });
+  assert.equal(idle.d, 'sensor');
+  assert.equal(idle.timerSensor, true);
+  assert.deepEqual(idle.timers, []);
+  // an ordinary sensor in 'unknown' is still unavailable
+  assert.equal(slim('sensor', 'unknown', { friendly_name: 'Temp' }).d, 'unavailable');
+});
+
+test('Alexa timers: the serial number and the rest of the notification never leave pickAttrs, and slim() takes what it kept', () => {
+  for (const sorted_active of [[ECHO()], JSON.stringify([[ECHO().id, ECHO()]])]) {
+    const raw = { ...TIMER_ATTRS, sorted_active, sorted_all: [ECHO()], access_token: 'secret' };
+    const kept = pickAttrs(raw);
+    const text = JSON.stringify(kept);
+    for (const bad of ['G090XX0000000000', 'A2CUSTOMER', 'Kitchen Echo', 'A1RABVCI4QCIKC', 'secret', 'sorted_all', 'process_timestamp']) assert.equal(text.includes(bad), false, bad);
+    assert.ok(Array.isArray(kept.sorted_active) && kept.sorted_active.length === 1);
+    // slim() of what the server keeps equals slim() of what Home Assistant sent
+    assert.deepEqual(slim('sensor', 'x', kept), slim('sensor', 'x', raw));
+    assert.equal(JSON.stringify(slim('sensor', 'x', raw)).includes('G090XX'), false);
+    // the same list kept again (a later event merged over it) is the same list
+    assert.deepEqual(pickAttrs(kept).sorted_active, kept.sorted_active);
+  }
+  // the next timer's name and the count, kept small
+  assert.equal(pickAttrs({ timer: 'z'.repeat(500), total_active: '3' }).timer.length, 80);
+  assert.equal(pickAttrs({ timer: { deep: 1 }, total_active: '3' }).timer, null);
+  assert.equal(pickAttrs({ total_active: '3' }).total_active, 3);
 });

@@ -168,7 +168,8 @@ export async function listEntities(domains = []) {
     .map((s) => {
       const a = s.attributes || {};
       const attrs = pickAttrs(a);
-      for (const k of ['friendly_name', 'unit_of_measurement', 'device_class', 'supported_features', 'icon', 'entity_picture']) delete attrs[k];
+      // (and an Alexa timer list, already reduced: the builder needs none of it)
+      for (const k of ['friendly_name', 'unit_of_measurement', 'device_class', 'supported_features', 'icon', 'entity_picture', 'sorted_active', 'timer', 'total_active']) delete attrs[k];
       return {
         entity_id: s.entity_id,
         name: a.friendly_name || s.entity_id,
