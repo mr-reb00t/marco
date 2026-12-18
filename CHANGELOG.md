@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.66.1] - 2026-12-18
 
 ### Added
 - A one-line script for Proxmox VE: run in the host's shell, it creates a small unprivileged Debian container
