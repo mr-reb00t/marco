@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- Install guide for a Proxmox LXC container: creating a small Debian container (in the web interface or with `pct`),
+  its size, running the one-line installer inside it, updates, backups and what differs in a container (#66).
+- The installer now reads the package index first when the system has none yet, as in a fresh container template.
+  Before, it skipped packages such as `qrencode` as "not available".
+
 ### Changed
 - Slow devices (a Raspberry Pi, a TV or monitor with a Mali GPU): the weather effects over the photo are drawn at half
   resolution and scaled up, and the raindrops show a small copy of the photo instead of copying the whole screen on

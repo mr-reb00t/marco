@@ -6,7 +6,7 @@ kiosk. For the settings in `.env` see [CONFIGURATION.md](CONFIGURATION.md); for 
 
 **Contents:** [Ways to install](#ways-to-install) · [One-line installer](#one-line-installer) ·
 [The `marco` command](#the-marco-command) · [Updates](#updates) · [Docker](#docker) ·
-[Manual install](#manual-install-nodejs) · [Setup wizard](#first-steps-the-setup-wizard) ·
+[Proxmox LXC](#proxmox-lxc-container) · [Manual install](#manual-install-nodejs) · [Setup wizard](#first-steps-the-setup-wizard) ·
 [Try it](#try-it-in-one-minute) · [Raspberry Pi kiosk](#raspberry-pi-kiosk) ·
 [Remote access](#remote-access-with-https) · [Troubleshooting](#troubleshooting)
 
@@ -16,6 +16,7 @@ kiosk. For the settings in `.env` see [CONFIGURATION.md](CONFIGURATION.md); for 
 |---|---|
 | [One-line installer](#one-line-installer) | A Raspberry Pi, home server or any Debian / Ubuntu machine. Prebuilt release, systemd service, kiosk and the `marco` command |
 | [Docker](#docker) | A NAS or a machine that already runs containers |
+| [Proxmox LXC](#proxmox-lxc-container) | A Proxmox host: a small Debian container with the one-line installer inside |
 | [Manual install](#manual-install-nodejs) | macOS, Windows, other Linux systems, or if you want to see every step |
 | [Try it](#try-it-in-one-minute) | A throw-away demo with a fictional family, nothing to set up |
 
@@ -186,6 +187,103 @@ To update: `git pull && docker compose up -d --build`.
 > cookie is not marked `Secure`. **Compose only passes the variables listed in `docker-compose.yml`** to the
 > container (`SETUP_TOKEN`, `SETUP_REQUIRE_TOKEN`, `ADMIN_PASSWORD`, `PUBLIC_URL`, `ALLOWED_HOSTS`, `TRUST_PROXY`,
 > `COOKIE_SECURE`, `SESSION_SECRET`, `LAN_ADDRESS`, the Google keys); add others there yourself.
+
+## Proxmox LXC container
+
+On Proxmox VE, Marco runs well in a small Debian container. There is no special image: create a Debian 12 (or 13)
+container and run the [one-line installer](#one-line-installer) inside it. You get the same install as on any Debian
+machine: a systemd service, the `marco` command and the admin's **Update now** button. The screens are other devices
+(a TV, a tablet, a Raspberry Pi kiosk) that open the container's address.
+
+**Size.** Marco itself is small: Node.js 22 (the installer downloads it) and Marco take less than 200 MB on disk,
+and the server uses about 50 to 150 MB of memory (its heap is capped at 256 MB). A good starting point:
+
+| Setting | Value |
+|---|---|
+| Template | `debian-12-standard` (or `debian-13-standard`) |
+| Unprivileged | yes |
+| Nesting | on (`--features nesting=1`) |
+| Cores | 1 |
+| Memory | 512 MB, swap 512 MB (1 GB if you use many calendars and photos) |
+| Disk | 8 GB; photos and videos you upload go to `/opt/marco/data`, so add what your gallery needs |
+| Network | `vmbr0`, IPv4 DHCP (better a DHCP reservation or a static address: the screens keep the address) |
+
+### Create the container in the web interface
+
+1. **Download the template:** select the storage that holds templates (usually `local`), open **CT Templates**,
+   press **Templates** and download `debian-12-standard`.
+2. Press **Create CT** and fill in:
+   - **General:** a hostname (`marco`), a root password, **Unprivileged container** ticked, **Nesting** ticked.
+   - **Template:** the `debian-12-standard` you downloaded.
+   - **Disks:** 8 GB.
+   - **CPU:** 1 core. **Memory:** 512 MB, swap 512 MB.
+   - **Network:** bridge `vmbr0`, IPv4 **DHCP** (or a static address), IPv6 as on your network.
+   - **DNS:** use the host settings.
+   - **Confirm:** tick **Start after created**.
+3. In the container's **Options**, set **Start at boot** to *Yes*.
+4. Open the container's **Console**, log in as root and run:
+
+   ```bash
+   apt update && apt install -y curl ca-certificates
+   curl -fsSL https://marcohome.app/install | bash -s -- --mode server
+   ```
+
+### The same with `pct` on the Proxmox host
+
+```bash
+pveam update
+TEMPLATE=$(pveam available --section system | awk '/debian-12-standard/ {print $2}' | tail -n1)
+pveam download local "$TEMPLATE"
+
+CTID=$(pvesh get /cluster/nextid)
+pct create "$CTID" "local:vztmpl/$TEMPLATE" \
+  --hostname marco --unprivileged 1 --features nesting=1 --onboot 1 \
+  --cores 1 --memory 512 --swap 512 --rootfs local-lvm:8 \
+  --net0 name=eth0,bridge=vmbr0,ip=dhcp
+pct start "$CTID"
+
+pct exec "$CTID" -- bash -c 'apt-get update && apt-get install -y curl ca-certificates'
+pct exec "$CTID" -- bash -c 'curl -fsSL https://marcohome.app/install | bash -s -- --mode server --yes'
+```
+
+Change `local` (templates) and `local-lvm` (container disks) if your storages have other names (`pvesm status`
+lists them). The container has no root password this way: `pct enter "$CTID"` opens a root shell, where
+`passwd` sets one. Without a terminal (`pct exec`), the installer needs `--yes` and uses the
+defaults: server only, port 3000, folder `/opt/marco`, a system user `marco`.
+
+At the end the installer prints the admin address, for example `http://192.168.1.50:3000/admin/`. Open it on a phone
+or computer on your network and follow the [setup wizard](#first-steps-the-setup-wizard). The container sits on your
+network bridge, so the wizard sees your devices as local clients, as on any home server (in Docker it cannot tell).
+
+### Updates and backups
+
+- **Marco:** **Update now** in the admin, automatic updates in *Status → Updates*, or `marco update` in the
+  container (`pct exec <ctid> -- marco update` from the host). Each update checks the checksum and rolls back if
+  the new version does not start. See [Updates](#updates).
+- **Debian:** `apt update && apt full-upgrade` in the container from time to time, or install
+  `unattended-upgrades`. Node.js is not a Debian package here: the installer keeps its own copy in
+  `/usr/local/lib/nodejs`.
+- **Backups:** a Proxmox backup of the container (*Datacenter → Backup*, or `vzdump <ctid> --mode snapshot`)
+  keeps everything: system, Marco, settings and photos. Everything of Marco's own is in `/opt/marco/data` plus
+  `/opt/marco/.env`. Inside Marco, *System → Backups* exports the settings as one file and
+  *Download photos (.zip)* saves the gallery (see [Backups](GUIDE.md#backups-and-activity)).
+
+### Notes for containers
+
+- **Nesting:** keep it on. Marco's service uses systemd's `PrivateTmp` and `ProtectSystem`, which need it in an
+  unprivileged container; without it the service can fail to start with `status=226/NAMESPACE`
+  (`marco logs` shows it). For a container that exists already: *Options → Features → Nesting*, then restart it.
+- **No kiosk here:** a container has no screen, so use `--mode server` (it is also the default when no desktop is
+  found). The *Shut down* card stays off: it would only power off the container.
+- **Time zone:** Marco uses the zone you choose in *Date & time*, not the container's. Set the container's zone only
+  if you want the logs in local time: `timedatectl set-timezone Europe/Madrid`.
+- **Locale:** the template has no locale set, so `apt` may print `perl: warning: Setting locale failed`. It is
+  harmless; `dpkg-reconfigure locales` silences it.
+- **Network:** the installer downloads from `deb.debian.org`, `nodejs.org` and `github.com`. If it hangs there, check
+  DNS and the route in the container (`curl -I https://github.com`). A common cause is IPv6 set to SLAAC or DHCP on a
+  network without working IPv6: set IPv6 to *Static* with no address, or fix the IPv6 route.
+- **Remote access:** to reach the admin from outside your home, see [Remote access with HTTPS](#remote-access-with-https).
+  Put the reverse proxy in this container or in another one.
 
 ## Manual install (Node.js)
 
