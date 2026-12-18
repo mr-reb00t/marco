@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Alexa timers on the Home Assistant *Sensor* card (#68, thanks @mlacroix-cpu): add an Echo's `*_next_timer` sensor
+  from Alexa Media Player and the card lists its running timers, each with its name, the time left counting down and a
+  bar of the time gone. The one-line size shows the next timer. Only the name, length and end time of each timer reach
+  the screen.
+
 ## [0.65.1] - 2026-12-16
 
 ### Fixed
