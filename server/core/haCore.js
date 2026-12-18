@@ -46,7 +46,11 @@ export function pickAttrs(attrs) {
   const out = {};
   if (!attrs || typeof attrs !== 'object') return out;
   for (const k of ATTR_WHITELIST) if (attrs[k] !== undefined) out[k] = attrs[k];
-  if (out.sorted_active !== undefined) out.sorted_active = alexaTimerList(out.sorted_active, Date.parse(str(attrs.process_timestamp, 40) ?? ''));
+  if (out.sorted_active !== undefined) {
+    // when Home Assistant read the list; a change event without it was read just now (a later merge keeps the ends)
+    const read = Date.parse(str(attrs.process_timestamp, 40) ?? '');
+    out.sorted_active = alexaTimerList(out.sorted_active, Number.isFinite(read) ? read : Date.now());
+  }
   if (out.timer !== undefined) out.timer = str(out.timer, 80);
   if (out.total_active !== undefined) out.total_active = finite(out.total_active);
   return out;

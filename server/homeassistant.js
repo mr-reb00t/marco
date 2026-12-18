@@ -116,7 +116,13 @@ async function allStates() {
   if (statesCache?.list && now - statesCache.at < ENTITY_TTL) return statesCache.list;
   if (statesCache?.promise) return statesCache.promise;
   const promise = haGet('/api/states', haSettings(), { timeout: 15_000 }).then((list) => {
-    statesCache = { at: Date.now(), list: Array.isArray(list) ? list : [] };
+    // an Alexa timer list (device serials and all) is not kept, not even for these 30 s: the builder needs none of it
+    const clean = (Array.isArray(list) ? list : []).map((x) => {
+      if (!x?.attributes || x.attributes.sorted_active === undefined) return x;
+      const { sorted_active: _drop, ...attributes } = x.attributes;
+      return { ...x, attributes };
+    });
+    statesCache = { at: Date.now(), list: clean };
     return statesCache.list;
   }, (err) => {
     statesCache = null;
