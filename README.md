@@ -81,6 +81,16 @@ It installs the server as a service and, if you want, the kiosk for a screen on 
 shows a QR code that opens the setup wizard on your phone. [Read the script first](docs/INSTALL.md#read-it-before-you-run-it)
 if you like; `--dry-run` shows what it would do.
 
+**Proxmox VE** (run it in the host's shell):
+
+```bash
+bash -c "$(curl -fsSL https://marcohome.app/proxmox)"
+```
+
+It creates a small unprivileged Debian container and installs Marco in it. It asks which storage to use when there
+are several and whether to set a root password; `-- --dry-run` only prints the commands.
+[Proxmox guide](docs/INSTALL.md#proxmox-lxc-container).
+
 **Docker:**
 
 ```bash
@@ -105,10 +115,6 @@ gives you the screen's private link. Just want to look? `npm ci && npm run demo`
 
 Manual install, all installer options, kiosk details, remote access and troubleshooting:
 [docs/INSTALL.md](docs/INSTALL.md).
-
-On Proxmox VE, one line in the host's shell creates a small Debian container with Marco in it
-([Proxmox LXC](docs/INSTALL.md#proxmox-lxc-container)):
-`bash -c "$(curl -fsSL https://github.com/mr-reb00t/marco/releases/latest/download/proxmox-lxc.sh)"`
 
 ## Updating
 

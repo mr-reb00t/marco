@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Marco in a Proxmox LXC container: run this on the Proxmox VE host, as root, in the host's shell.
 #
-#   bash -c "$(curl -fsSL https://github.com/mr-reb00t/marco/releases/latest/download/proxmox-lxc.sh)"
+#   bash -c "$(curl -fsSL https://marcohome.app/proxmox)"
 #
 # It creates a small unprivileged Debian container, starts it and runs the Marco installer inside it
 # (server mode, the same release as this script). At the end it prints the admin address.

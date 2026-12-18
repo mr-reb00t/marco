@@ -86,6 +86,16 @@ Instala el servidor como servicio y, si quieres, el kiosco para una pantalla en 
 un código QR que abre el asistente de configuración en tu móvil. Puedes
 [leer el script antes](docs/INSTALL.md#read-it-before-you-run-it); `--dry-run` enseña lo que haría.
 
+**Proxmox VE** (en la consola del host):
+
+```bash
+bash -c "$(curl -fsSL https://marcohome.app/proxmox)"
+```
+
+Crea un contenedor Debian pequeño sin privilegios e instala Marco dentro. Pregunta en qué almacenamiento ponerlo si
+hay varios y si quieres una contraseña de root; con `-- --dry-run` solo enseña los comandos.
+[Guía de Proxmox](docs/INSTALL.md#proxmox-lxc-container).
+
 **Docker:**
 
 ```bash

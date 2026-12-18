@@ -201,8 +201,11 @@ machine: a systemd service, the `marco` command and the admin's **Update now** b
 Open the host's shell (in the web interface: select the node, then **Shell**) and run, as root:
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/mr-reb00t/marco/releases/latest/download/proxmox-lxc.sh)"
+bash -c "$(curl -fsSL https://marcohome.app/proxmox)"
 ```
+
+`marcohome.app/proxmox` sends you to the script of the latest release, the same as
+`https://github.com/mr-reb00t/marco/releases/latest/download/proxmox-lxc.sh`.
 
 The script ([deploy/proxmox-lxc.sh](../deploy/proxmox-lxc.sh)) does the steps of
 [the same with `pct`](#the-same-with-pct-on-the-proxmox-host) below:
