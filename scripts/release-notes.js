@@ -29,5 +29,11 @@ const install = [
   `The tarball \`marco-${version}.tar.gz\` is what the installer downloads; its SHA-256 is in the \`.sha256\` file next to it.`,
   'To read the installer before running it, download `install.sh` and `install.sh.sha256` from this release and run',
   '`sha256sum -c install.sh.sha256`, then `bash install.sh`.',
+  '',
+  'Proxmox VE: in the host\'s shell, as root, this creates a Debian container with this release of Marco in it:',
+  '',
+  '```sh',
+  `bash -c "$(curl -fsSL https://github.com/mr-reb00t/marco/releases/download/v${version}/proxmox-lxc.sh)"`,
+  '```',
 ];
 process.stdout.write(`${body}\n${install.join('\n')}\n`);

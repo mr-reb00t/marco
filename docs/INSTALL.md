@@ -16,7 +16,7 @@ kiosk. For the settings in `.env` see [CONFIGURATION.md](CONFIGURATION.md); for 
 |---|---|
 | [One-line installer](#one-line-installer) | A Raspberry Pi, home server or any Debian / Ubuntu machine. Prebuilt release, systemd service, kiosk and the `marco` command |
 | [Docker](#docker) | A NAS or a machine that already runs containers |
-| [Proxmox LXC](#proxmox-lxc-container) | A Proxmox host: a small Debian container with the one-line installer inside |
+| [Proxmox LXC](#proxmox-lxc-container) | A Proxmox host: one command on the host creates a small Debian container with Marco |
 | [Manual install](#manual-install-nodejs) | macOS, Windows, other Linux systems, or if you want to see every step |
 | [Try it](#try-it-in-one-minute) | A throw-away demo with a fictional family, nothing to set up |
 
@@ -190,10 +190,69 @@ To update: `git pull && docker compose up -d --build`.
 
 ## Proxmox LXC container
 
-On Proxmox VE, Marco runs well in a small Debian container. There is no special image: create a Debian 12 (or 13)
-container and run the [one-line installer](#one-line-installer) inside it. You get the same install as on any Debian
+On Proxmox VE, Marco runs well in a small Debian container. There is no special image: a Debian 12 (or 13)
+container runs the [one-line installer](#one-line-installer). One command on the host does it all for you, or you
+can create the container yourself. You get the same install as on any Debian
 machine: a systemd service, the `marco` command and the admin's **Update now** button. The screens are other devices
 (a TV, a tablet, a Raspberry Pi kiosk) that open the container's address.
+
+### Quick: one line on the Proxmox host
+
+Open the host's shell (in the web interface: select the node, then **Shell**) and run, as root:
+
+```bash
+bash -c "$(curl -fsSL https://github.com/mr-reb00t/marco/releases/latest/download/proxmox-lxc.sh)"
+```
+
+The script ([deploy/proxmox-lxc.sh](../deploy/proxmox-lxc.sh)) does the steps of
+[the same with `pct`](#the-same-with-pct-on-the-proxmox-host) below:
+
+1. Checks that it runs as root on a Proxmox VE host and picks the defaults: the next free container ID, the
+   `local-lvm` storage for the disk and `local` for the template (or the first active storage of each kind).
+2. Shows the settings. In a terminal you can change them before anything happens; with `--yes`, or without a
+   terminal, it goes ahead with the defaults and the environment variables below.
+3. Downloads the newest `debian-13-standard` template (`debian-12-standard` when there is no 13) if the storage
+   does not have it yet.
+4. Downloads the Marco installer of the same release and checks it against its `.sha256`. Nothing is created when
+   the check fails.
+5. Creates an unprivileged container with nesting on, 1 core, 1 GB of memory, 512 MB of swap, an 8 GB disk,
+   `vmbr0` with DHCP, the host's time zone and *Start at boot* on, then starts it.
+6. Waits for the network, installs `curl` and `ca-certificates` in it and runs the installer there with
+   `--mode server --yes`.
+7. Prints the admin address (`http://<container address>:3000/admin/`) and the commands for later.
+
+If a step fails after the container exists, the script stops, leaves the container as it is and prints how to look
+inside (`pct enter <ctid>`) and how to remove it (`pct stop <ctid>; pct destroy <ctid>`). It never removes it.
+`--dry-run` prints the commands that would change something and runs none of them (it also works on a machine
+without Proxmox, with example values). It sends nothing anywhere: the only downloads are the template, the installer
+and, inside the container, the Debian packages and what the installer needs (Node.js and the Marco release).
+
+Settings, all optional, as environment variables in front of the command (`CT_MEMORY=2048 bash -c "$(curl ...)"`):
+
+| Variable | Default | |
+|---|---|---|
+| `CTID` | next free ID | Container ID |
+| `CT_HOSTNAME` | `marco` | Hostname |
+| `CT_CORES`, `CT_MEMORY`, `CT_SWAP` | `1`, `1024`, `512` | Cores, memory and swap in MB |
+| `CT_DISK` | `8` | Disk in GB |
+| `CT_STORAGE` | `local-lvm` | Storage for the disk |
+| `TEMPLATE_STORAGE` | `local` | Storage for the template |
+| `CT_DEBIAN` | newest | `13` or `12` |
+| `CT_BRIDGE` | `vmbr0` | Network bridge |
+| `CT_IP`, `CT_GATEWAY` | `dhcp` | Or a static address: `CT_IP=192.168.1.50/24 CT_GATEWAY=192.168.1.1` |
+| `CT_VLAN` | none | VLAN tag |
+| `CT_UNPRIVILEGED` | `1` | `0` for a privileged container (not needed) |
+| `CT_ONBOOT` | `1` | Start with the host |
+| `CT_PASSWORD` | none | Root password (otherwise `pct enter <ctid>` opens a root shell) |
+| `CT_SSH_KEY` | none | A public key file for root over SSH |
+| `MARCO_PORT` | `3000` | Marco's port |
+| `MARCO_VERSION` | this release | Another Marco version (or `--version x.y.z`) |
+
+To read the script before running it, download `proxmox-lxc.sh` and `proxmox-lxc.sh.sha256` from the
+[latest release](https://github.com/mr-reb00t/marco/releases/latest), run `sha256sum -c proxmox-lxc.sh.sha256`,
+then `bash proxmox-lxc.sh` (add `--dry-run` to see the commands first).
+
+If you prefer to do it by hand, the next two sections show the same steps in the web interface and with `pct`.
 
 **Size.** Marco itself is small: Node.js 22 (the installer downloads it) and Marco take less than 200 MB on disk,
 and the server uses about 50 to 150 MB of memory (its heap is capped at 256 MB). A good starting point:
