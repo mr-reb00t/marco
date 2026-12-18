@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.66.0] - 2026-12-18
 
 ### Added
 - Sports card: American college football (*College Football*, shown as NCAAF) and men's college basketball
