@@ -429,11 +429,11 @@ function widget(item0: DisplayCanvasItem): CanvasAdapter {
 }
 
 // ------------------------------------------------------------------------------------------------ value
-/** The value as text: a number with the item's decimals, true/false as Sí/No, a word as it came. */
+/** The value as text: a number with the item's decimals, true/false as Sí/No, a word as it came, a list's items with commas. */
 export function valueText(v: DisplayValue['v'], decimals: number): string {
   if (typeof v === 'number') return fmtNum(v, decimals);
   if (typeof v === 'boolean') return ctx.t(v ? 'valYes' : 'valNo');
-  if (Array.isArray(v)) return '';
+  if (Array.isArray(v)) return v.join(', ');
   return v;
 }
 

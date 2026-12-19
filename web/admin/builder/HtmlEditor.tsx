@@ -55,6 +55,7 @@ export function cardErrorMessage(e: CardError): string {
     case 'place': return t('Línea {line}: los datos solo pueden ir en el texto y en class, title, data-* y style.', v);
     case 'styleNum': return t('Línea {line}: dentro de style un dato necesita | num, | pct o | clamp.', v);
     case 'section': return t('Línea {line}: la sección {detail} no está bien cerrada.', v);
+    case 'dot': return t('Línea {line}: {{.}} solo puede ir en el texto, dentro de una lista: {{#nombre}}…{{/nombre}}.', v);
     case 'unknown': return t('Línea {line}: {detail} no está entre los datos de la tarjeta. Añádelo abajo.', v);
     default: return e.code;
   }
@@ -75,7 +76,7 @@ function previewValue(b: Bind | undefined, s: HaState | null, field: string, val
       if (field === 'unit') return x.unit ?? '';
       if (field === 'name') return x.label ?? '';
       if (field === 'ago') return t('hace {n} min', { n: Math.max(0, Math.round((Date.now() - Date.parse(x.updatedAt)) / 60_000)) });
-      if (field === 'on') return x.value === true || (typeof x.value === 'number' && x.value !== 0) || x.value === 'on';
+      if (field === 'on') return x.value === true || (typeof x.value === 'number' && x.value !== 0) || x.value === 'on' || (Array.isArray(x.value) && x.value.length > 0);
       return field === '' ? x.value : null;
     }
     default: {

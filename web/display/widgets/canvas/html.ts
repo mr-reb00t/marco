@@ -94,7 +94,7 @@ function values(env: AdapterEnv, binds: Bind[]): Map<string, (field: string) => 
         if (f === 'unit') return r.u ?? '';
         if (f === 'name') return r.l ?? '';
         if (f === 'ago') return ago(r.at);
-        if (f === 'on') return r.v === true || (typeof r.v === 'number' && r.v !== 0) || r.v === 'on';
+        if (f === 'on') return r.v === true || (typeof r.v === 'number' && r.v !== 0) || r.v === 'on' || (Array.isArray(r.v) && r.v.length > 0);
         if (f === 'time') return formatTime(new Date(r.at), ctx.tz, dt.format24, dt.showAmPm);
         return null;
       });

@@ -2401,6 +2401,7 @@ const FALSE_WORDS = ['false', 'off', '0', 'no'];
 /**
  * True when `when` holds for `raw` (a Home Assistant state string, or a Valor value): equals and not equals compare
  * numbers as numbers and text without case (a Valor true/false also matches on/off), above and below need numbers.
+ * A Valor list is its number of items ("above 0": the list has something in it).
  * Nothing known (null or undefined) never holds, so the item stays hidden until its state comes. A condition with
  * no entity or key yet always holds.
  */
@@ -2408,6 +2409,7 @@ export function conditionMet(when, raw) {
   if (!when) return true;
   if ((when.src === 'ha' && !when.entity) || (when.src === 'value' && !when.key)) return true;
   if (raw === undefined || raw === null) return false;
+  if (Array.isArray(raw)) raw = raw.length;
   const want = String(when.value ?? '').trim();
   if (typeof raw === 'boolean') {
     const w = want.toLowerCase();

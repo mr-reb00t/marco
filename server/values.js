@@ -36,8 +36,12 @@ function load() {
     for (const [k, r] of Object.entries(raw?.values ?? {})) {
       if (!VALUE_KEY_RE.test(k) || !r || typeof r !== 'object') continue;
       const v = r.value;
-      if (!(typeof v === 'number' && Number.isFinite(v)) && typeof v !== 'string' && typeof v !== 'boolean') continue;
-      const rec = { value: typeof v === 'string' ? v.slice(0, VALUES_LIMITS.valueChars) : v, at: Number(r.at) || 0 };
+      let value;
+      if ((typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean') value = v;
+      else if (typeof v === 'string') value = v.slice(0, VALUES_LIMITS.valueChars);
+      else if (Array.isArray(v) && v.length <= VALUES_LIMITS.listItems && v.every((x) => typeof x === 'string')) value = v.map((x) => x.slice(0, VALUES_LIMITS.valueChars));
+      else continue;
+      const rec = { value, at: Number(r.at) || 0 };
       if (typeof r.unit === 'string' && r.unit) rec.unit = r.unit.slice(0, VALUES_LIMITS.unitChars);
       if (typeof r.label === 'string' && r.label) rec.label = r.label.slice(0, VALUES_LIMITS.labelChars);
       if (typeof r.by === 'string') rec.by = r.by.slice(0, 60);

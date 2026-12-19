@@ -10,7 +10,7 @@ let seq = 0;
 
 /** A value as the admin reads it: a number in the admin's language, true/false, or the text. */
 export function valueLabel(x: HookValueInfo): string {
-  const v = typeof x.value === 'number' ? new Intl.NumberFormat(locale(), { maximumFractionDigits: 3 }).format(x.value) : String(x.value);
+  const v = typeof x.value === 'number' ? new Intl.NumberFormat(locale(), { maximumFractionDigits: 3 }).format(x.value) : Array.isArray(x.value) ? x.value.join(', ') : String(x.value);
   return x.unit && typeof x.value === 'number' ? `${v} ${x.unit}` : v;
 }
 

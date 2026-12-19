@@ -290,6 +290,11 @@ test('data/values.json is written later and read back after a restart', async ()
     // a restart (the module forgets its memory) reads the file again
     _resetValues();
     assert.equal((await hook('GET', '/values')).json.values[0].value, 4.2);
+    // a list comes back as a list
+    putValues([{ key: 'shopping', value: ['Milk', 'Eggs'] }]);
+    flushValues();
+    _resetValues();
+    assert.deepEqual((await hook('GET', '/values')).json.values.find((x) => x.key === 'shopping')?.value, ['Milk', 'Eggs']);
     // a broken file is ignored
     fs.writeFileSync(path.join(dir, 'values.json'), '{nope');
     _resetValues();

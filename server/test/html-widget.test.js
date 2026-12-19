@@ -135,8 +135,9 @@ test('placeholders: string-list iteration, escaping and context validation', () 
   );
 
   // Dot is not a normal binding and cannot be used outside a list.
-  assert.ok(codes('{{.}}').includes('placeholder'));
-  assert.ok(codes('<div class="{{.}}">').includes('place'));
+  assert.ok(codes('{{.}}').includes('dot'));
+  assert.ok(codes('{{#on.on}}{{.}}{{/on.on}}', '', ['on']).includes('dot'), 'a field section is no list');
+  assert.ok(codes('<div class="{{.}}">').includes('dot'));
   assert.ok(codes('{{#.}}x{{/.}}').includes('placeholder'));
 
   // Nested list iteration is intentionally unsupported; scalar conditionals still work.

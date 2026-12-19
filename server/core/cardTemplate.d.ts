@@ -2,7 +2,7 @@
 
 export type CardErrorCode =
   | 'element' | 'attr' | 'dupAttr' | 'src' | 'css' | 'cssBlock' | 'svgUrl' | 'unclosed' | 'markup' | 'triple' | 'placeholder'
-  | 'field' | 'filter' | 'place' | 'styleNum' | 'section' | 'unknown';
+  | 'field' | 'filter' | 'place' | 'styleNum' | 'section' | 'unknown' | 'dot';
 export interface CardError {
   code: CardErrorCode;
   el?: string;

@@ -2763,6 +2763,7 @@ export const PL: Record<string, string> = {
   'Línea {line}: los datos solo pueden ir en el texto y en class, title, data-* y style.': 'Wiersz {line}: wartości mogą być tylko w tekście oraz w class, title, data-* i style.',
   'Línea {line}: dentro de style un dato necesita | num, | pct o | clamp.': 'Wiersz {line}: wewnątrz style wartość wymaga | num, | pct lub | clamp.',
   'Línea {line}: la sección {detail} no está bien cerrada.': 'Wiersz {line}: sekcja {detail} nie jest poprawnie zamknięta.',
+  'Línea {line}: {{.}} solo puede ir en el texto, dentro de una lista: {{#nombre}}…{{/nombre}}.': 'Wiersz {line}: {{.}} może być tylko w tekście, wewnątrz listy: {{#nazwa}}…{{/nazwa}}.',
   'Línea {line}: {detail} no está entre los datos de la tarjeta. Añádelo abajo.': 'Wiersz {line}: {detail} nie jest jedną z wartości karty. Dodaj ją poniżej.',
   'Despejado': 'Bezchmurnie',
   'Cena con los abuelos': 'Kolacja z dziadkami',

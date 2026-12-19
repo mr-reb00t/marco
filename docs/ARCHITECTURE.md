@@ -447,7 +447,8 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   time, the date, the weather, the next event). `server/core/cardTemplate.js` (the same file in the admin's editor,
   the validation and the display) reads the HTML with a small tokenizer and writes it out again from what it read:
   only an allowlist of elements and attributes, every value escaped, placeholders only in text and in `class`,
-  `title`, `data-*` and (behind `| num`, `| pct` or `| clamp`) `style`. Anything else is a validation error that
+  `title`, `data-*` and (behind `| num`, `| pct` or `| clamp`) `style`. A section over a pushed list repeats once
+  per item with `{{.}}` (text only, one level: a list inside a list is not repeated). Anything else is a validation error that
   names it. The display checks the card again, and the filled HTML once more, before it builds the frame:
   `<iframe sandbox="" srcdoc>` with a meta CSP `default-src 'none'; style-src 'unsafe-inline'; img-src data:;
   font-src 'none'`, `pointer-events: none`, `tabindex=-1`, no referrer and no permissions. The theme comes in as CSS

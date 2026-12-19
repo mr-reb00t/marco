@@ -343,7 +343,11 @@ function checkAttr(el, attr, rawValue, at, errors) {
   }
   const parts = splitPlaceholders(rawValue, at, errors);
   if (!parts) return null;
-  if (parts.some((p) => typeof p !== 'string' && (p.kind !== '=' || p.name === '.'))) {
+  if (parts.some((p) => typeof p !== 'string' && p.name === '.')) {
+    errors.push({ code: 'dot', detail: '{{.}}', el, at });
+    return null;
+  }
+  if (parts.some((p) => typeof p !== 'string' && p.kind !== '=')) {
     errors.push({ code: 'place', detail: attr, el, at });
     return null;
   }
@@ -379,7 +383,7 @@ function checkSections(nodes, errors) {
       if (typeof p === 'string') continue;
       if (p.kind === '=') {
         if (p.name === '.' && !stack.some(({ p: section }) => section.kind === '#' && !section.field)) {
-          errors.push({ code: 'placeholder', detail: '{{.}} outside a list section', at: p.at });
+          errors.push({ code: 'dot', detail: '{{.}}', at: p.at });
           return;
         }
         continue;

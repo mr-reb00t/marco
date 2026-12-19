@@ -182,6 +182,11 @@ test('conditionMet: equals, not equals, above, below; numbers as numbers; nothin
   assert.equal(conditionMet(v('gt', '1'), true), false);
   assert.equal(conditionMet(v('gt', '100'), 612), true);
   assert.equal(conditionMet(v('eq', 'Terminado'), 'terminado'), true);
+  // a list is its number of items: "above 0" shows a card while the list has something in it
+  assert.equal(conditionMet(v('gt', '0'), ['Milk']), true);
+  assert.equal(conditionMet(v('gt', '0'), []), false);
+  assert.equal(conditionMet(v('eq', '2'), ['Milk', 'Eggs']), true);
+  assert.equal(conditionMet(v('eq', 'Milk'), ['Milk']), false, 'an item is not the list');
   assert.equal(conditionMet(null, null), true);
 });
 
