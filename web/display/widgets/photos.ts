@@ -402,10 +402,10 @@ export class Photos {
 
   /**
    * A carousel switch: show `list[idx]` right now if prepare() has it ready, with no crossfade (the switch animation
-   * carries the change) and the tone set at once. `crossfade`: the slideshow's usual crossfade instead (the light
-   * switch on a Raspberry Pi is too short to carry a photo change). False when it is not ready: go on as before.
+   * carries the change, the light one too: it fades the photo with the page) and the tone set at once. False when it
+   * is not ready: go on as before.
    */
-  takeover(list: Photo[], idx: number, crossfade = false): boolean {
+  takeover(list: Photo[], idx: number): boolean {
     const a = this.ahead;
     const p = list[idx];
     const l = a?.loaded;
@@ -417,7 +417,7 @@ export class Photos {
     this.restart();
     this.list = list.slice();
     this.idx = idx;
-    this.display(p, l, crossfade ? undefined : 0);
+    this.display(p, l, 0);
     applyTone(l.tone, true);
     this.failures = 0;
     this.schedule(true);
@@ -482,6 +482,20 @@ export class Photos {
   restart(): void {
     this.gen++;
     this.loading = false;
+  }
+
+  /**
+   * Take the photo on screen off, with nothing in its place until the next one is loaded, which then fades in from
+   * the dark: the light carousel switch to a screen with other photos, when the new screen's first photo is not ready
+   * (the old one must not show in the new layout meanwhile).
+   */
+  clear(): void {
+    this.glLayer?.clear();
+    // a photo still fading out under the current one goes too
+    for (const n of Array.from(this.area.querySelectorAll<PhNode>('.ph-stack > .ph'))) dropNode(n);
+    this.domCur = null;
+    this.onScreen = null;
+    this.meta.style.display = 'none';
   }
 
   private showCurrentAgain(): void {

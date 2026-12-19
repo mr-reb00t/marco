@@ -149,6 +149,14 @@ export class PhotoLayer implements GLLayer {
     this.mat.uniforms.uSeed.value = Math.random() * 50;
   }
 
+  /** Take the photo off (a carousel switch to other photos whose first one is not loaded yet): the next fades in. */
+  clear(): void {
+    this.cur?.tex.dispose();
+    this.nxt?.tex.dispose();
+    this.cur = this.nxt = null;
+    this.fadeStart = -1;
+  }
+
   /** Crop window (uFit), zoom anchor (uAnc) and Ken Burns state (uKB) of a slot for the current panel size. */
   private place(s: Slot, rect: Rect, fit: Vector4, anc: Vector2, kb: Vector3): void {
     let ax = 0.5, ay = 0.5;

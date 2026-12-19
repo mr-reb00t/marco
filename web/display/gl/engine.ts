@@ -158,6 +158,12 @@ export class Engine {
     return this.raf !== 0 && !this.dead;
   }
 
+  /** Draw a frame at the next display frame, whatever the idle cap (a photo was just taken off the canvas). */
+  redraw(): void {
+    this.lastFrame = 0;
+    this.invalidate();
+  }
+
   invalidate(): void {
     this.emptyDrawn = false;
     this.frameN = 0;

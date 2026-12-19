@@ -2201,8 +2201,20 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
     }
     saveShown(b);
     const spot = newPhotos ? photoSpots.get(sig) : undefined;
-    // the light switch (lite mode, reduced motion) is a short fade of #app only: the photo keeps the slideshow's own crossfade
-    const takeover = () => !!start && photos.takeover(start.list, start.idx, !!plan?.light);
+    // the new screen's first photo goes in at once, the switch carries the change. On the light switch (lite, reduced
+    // motion, a Mali GPU) the photo fades with the page (screenSwitch.ts fade): when it is not loaded yet the old one
+    // is taken off, never shown in the new layout, and the new one fades in once it is loaded
+    const clearPhoto = () => {
+      if (!plan?.light) return;
+      photos.clear();
+      // the canvas still holds the old photo until the engine draws again (a few times a second when idle)
+      engine?.redraw();
+    };
+    const takeover = () => {
+      if (start && photos.takeover(start.list, start.idx)) return true;
+      clearPhoto();
+      return false;
+    };
     // a photo of the screen that left, still loading, is not shown on this one
     if (newPhotos) photos.restart();
     if (spot) {
@@ -2212,7 +2224,10 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
       if (b.photos) {
         set('photos', b.photos as PhotosResponse);
         if (!takeover()) void photos.next();
-      } else void fetchPhotos();
+      } else {
+        clearPhoto();
+        void fetchPhotos();
+      }
     }
     if (!weatherByLang.has(weatherSig(b.config))) void fetchWeather();
   };
@@ -2227,7 +2242,9 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
     // the light fade: a slow browser, a Mali GPU, or a device whose GL effects had to step down already (glTune.ts)
     const light = switchLight || maliGPU || (tuner?.tier ?? 0) > 0;
     plan = planSwitch(sw, { reduced: reducedMotion(), lowPower: light, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
-    switcher.switch(plan, apply);
+    // other photos: the light fade takes the GL photo with the page
+    const photoChange = !!photoSig && !!b.config && photoSigOf(slideBgOf(b.config), b.photos?.rule) !== photoSig;
+    switcher.switch(plan, apply, photoChange);
   };
   if (!start || !b.config) return go();
   const ready = photos.prepare(start.list, start.idx, b.config.background);

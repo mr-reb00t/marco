@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Carousel on a Mali GPU (Samsung TVs and monitors), with `?lowpower=1` or in lite mode: when the next screen has
+  other photos, the photo of the screen that left no longer shows for a moment on the new screen (for example big,
+  behind a whole Custom page, after a calendar with the photo in its side panel). The short fade now takes the
+  photo with the page and puts the new photo in at once; when it is not loaded yet, nothing shows there until it fades in.
+
 ## [0.66.2] - 2026-12-18
 
 ### Fixed

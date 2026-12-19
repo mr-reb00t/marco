@@ -14,8 +14,9 @@
 //    the GL dissolve layer (web/display/gl/dissolveLayer.ts) and crossfades the content above it.
 // 4. The overlay is removed. A switch that arrives while one runs finishes that one at once.
 //
-// A light plan (reduced motion, lite mode, very little memory) skips all of that: #app fades out, the new screen goes
-// in and #app fades back in, with no copy of the page or of the GL frame.
+// A light plan (reduced motion, lite mode, very little memory, a Mali GPU) skips all of that: #app fades out, the new
+// screen goes in and #app fades back in, with no copy of the page or of the GL frame. When the photos change the GL
+// canvas fades with #app.
 import type { SwitchPlan } from './switchPlan';
 
 export interface SwitchGL {
@@ -53,11 +54,14 @@ export class ScreenSwitcher {
 
   constructor(private app: HTMLElement, private gl: () => SwitchGL | null) {}
 
-  /** Put the new screen on (apply renders it into #app) with the planned animation. */
-  switch(plan: SwitchPlan, apply: () => void): void {
+  /**
+   * Put the new screen on (apply renders it into #app) with the planned animation. `photos`: the new screen has other
+   * photos than the one that leaves (the light fade takes the GL canvas with #app then, see fade()).
+   */
+  switch(plan: SwitchPlan, apply: () => void, photos = false): void {
     this.finish();
     if (plan.effect === 'none' || plan.ms <= 0 || document.hidden || typeof this.app.animate !== 'function') return apply();
-    if (plan.light) return this.fade(plan.ms, apply);
+    if (plan.light) return this.fade(plan.ms, apply, photos);
     let shot: { overlay: HTMLElement; ready: Promise<unknown> };
     let glShot: HTMLCanvasElement | null = null;
     const gl = this.glOn();
@@ -172,13 +176,20 @@ export class ScreenSwitcher {
     }
   }
 
-  /** The light switch: #app fades out, the new screen goes in, #app fades back in (half of `ms` each). */
-  private fade(ms: number, apply: () => void): void {
+  /**
+   * The light switch: #app fades out, the new screen goes in, #app fades back in (half of `ms` each). With other
+   * photos on the new screen the GL canvas (the photo drawn outside #app) fades with it, so the photo of the screen
+   * that leaves is never seen in the new layout (main.ts puts the new photo in at the middle with no crossfade, or
+   * none until it is loaded). Opacity only, nothing copied: cheap on a TV's GPU.
+   */
+  private fade(ms: number, apply: () => void, photos = false): void {
     const half = Math.max(1, Math.round(ms / 2));
-    const out = this.app.animate([{ opacity: 1 }, { opacity: 0 }], { duration: half, easing: 'ease-in', fill: 'forwards' });
-    const run: Running = { overlay: null, anims: [out], gl: null, pending: apply, timer: setTimeout(() => this.finish(), ms + 600) };
+    const gl = photos ? this.glOn() : null;
+    const layers: HTMLElement[] = gl ? [this.app, gl.canvas] : [this.app];
+    const outs = layers.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: half, easing: 'ease-in', fill: 'forwards' }));
+    const run: Running = { overlay: null, anims: outs, gl: null, pending: apply, timer: setTimeout(() => this.finish(), ms + 600) };
     this.run = run;
-    void out.finished.then(() => {
+    void outs[0].finished.then(() => {
       if (this.run !== run) return;
       const put = run.pending;
       run.pending = null;
@@ -187,12 +198,14 @@ export class ScreenSwitcher {
       } catch (e) {
         console.warn('[switch] render failed', e);
       }
-      const back = this.app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: half, easing: 'ease-out', fill: 'backwards' });
-      run.anims = [back];
-      try {
-        out.cancel();
-      } catch { /* ignore */ }
-      void back.finished.then(() => this.run === run && this.finish(), () => undefined);
+      const backs = layers.map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: half, easing: 'ease-out', fill: 'backwards' }));
+      run.anims = backs;
+      for (const a of outs) {
+        try {
+          a.cancel();
+        } catch { /* ignore */ }
+      }
+      void backs[0].finished.then(() => this.run === run && this.finish(), () => undefined);
     }, () => undefined);
   }
 
