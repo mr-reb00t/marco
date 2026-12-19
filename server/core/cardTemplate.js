@@ -90,7 +90,7 @@ export function escapeHtml(s) {
 // ---- placeholders ------------------------------------------------------------------------------------------------
 
 // the spaces around a section's sign are one optional group, so a long run of spaces is read once (no backtracking)
-const PH_RE = /^\s*(?:([#^/])\s*)?([a-zA-Z][a-zA-Z0-9_]{0,23})(?:\.([a-zA-Z]+))?\s*((?:\|\s*[a-zA-Z]+\s*(?::\s*-?\d+(?:\.\d+)?\s*)*)*)$/;
+const PH_RE = /^\s*(?:([#^/])\s*)?(?:([a-zA-Z][a-zA-Z0-9_]{0,23})|(\.))(?:\.([a-zA-Z]+))?\s*((?:\|\s*[a-zA-Z]+\s*(?::\s*-?\d+(?:\.\d+)?\s*)*)*)$/;
 
 /**
  * Split `raw` (a text node or an attribute value as written) into literal strings and placeholders. Problems are
@@ -118,9 +118,10 @@ function splitPlaceholders(raw, at, errors) {
       errors.push({ code: 'placeholder', detail: `{{${body.slice(0, 40)}}}`, at: at + open });
       return null;
     }
-    const field = (m[3] ?? '').toLowerCase();
+    const name = m[3] ? '.' : m[2];
+    const field = (m[4] ?? '').toLowerCase();
     const filters = [];
-    for (const f of (m[4] ?? '').split('|').slice(1)) {
+    for (const f of (m[5] ?? '').split('|').slice(1)) {
       const [fname, ...args] = f.split(':').map((x) => x.trim());
       const name = fname.toLowerCase();
       const want = CARD_FILTERS[name];
@@ -134,9 +135,13 @@ function splitPlaceholders(raw, at, errors) {
       }
       filters.push({ name, args: args.map(Number) });
     }
-    const ph = { kind: m[1] || '=', name: m[2], field, filters, at: at + open };
+    if (m[3] && (m[1] || field || filters.length)) {
+      errors.push({ code: 'placeholder', detail: `{{${body.trim()}}}`, at: at + open });
+      return null;
+    }
+    const ph = { kind: m[1] || '=', name, field, filters, at: at + open };
     if (!CARD_FIELDS.includes(field)) {
-      errors.push({ code: 'field', detail: `${m[2]}.${m[3]}`, at: at + open });
+      errors.push({ code: 'field', detail: `${name}.${m[4]}`, at: at + open });
       return null;
     }
     if (ph.kind !== '=' && filters.length) {
@@ -338,7 +343,7 @@ function checkAttr(el, attr, rawValue, at, errors) {
   }
   const parts = splitPlaceholders(rawValue, at, errors);
   if (!parts) return null;
-  if (parts.some((p) => typeof p !== 'string' && p.kind !== '=')) {
+  if (parts.some((p) => typeof p !== 'string' && (p.kind !== '=' || p.name === '.'))) {
     errors.push({ code: 'place', detail: attr, el, at });
     return null;
   }
@@ -371,7 +376,14 @@ function checkSections(nodes, errors) {
   for (const nd of nodes) {
     if (nd.t !== 'text') continue;
     for (const p of nd.parts) {
-      if (typeof p === 'string' || p.kind === '=') continue;
+      if (typeof p === 'string') continue;
+      if (p.kind === '=') {
+        if (p.name === '.' && !stack.some(({ p: section }) => section.kind === '#' && !section.field)) {
+          errors.push({ code: 'placeholder', detail: '{{.}} outside a list section', at: p.at });
+          return;
+        }
+        continue;
+      }
       const key = `${p.name}.${p.field}`;
       if (p.kind === '/') {
         const top = stack.pop();
@@ -409,7 +421,7 @@ export function checkCard(html, css = '', names = null) {
     const known = new Set(names);
     const told = new Set();
     for (const p of placeholdersOf(nodes)) {
-      if (known.has(p.name) || told.has(p.name)) continue;
+      if (p.name === '.' || known.has(p.name) || told.has(p.name)) continue;
       told.add(p.name);
       errors.push({ code: 'unknown', detail: p.name, at: p.at, line: lineOf(String(html ?? ''), p.at) });
     }
@@ -488,37 +500,88 @@ const truthy = (v) => v !== null && v !== undefined && v !== '' && v !== false;
  * `fmt(n, decimals|null)` writes a number for text (the screen's locale; decimals null = as it is). Returns HTML made
  * only of allowlisted elements and attributes, with every value escaped.
  */
+
 export function renderCard(nodes, value, fmt = (n, d) => (d === null ? String(n) : n.toFixed(d))) {
-  let out = '';
-  const stack = [];
-  const shown = () => stack.every(Boolean);
-  const one = (p) => escapeHtml(applyFilters(value(p.name, p.field), p.filters, fmt));
+  const tokens = [];
   for (const nd of nodes) {
     if (nd.t === 'text') {
-      for (const p of nd.parts) {
-        if (typeof p === 'string') {
-          if (shown()) out += escapeHtml(p);
-        } else if (p.kind === '#' || p.kind === '^') {
-          const v = truthy(value(p.name, p.field));
-          stack.push(p.kind === '#' ? v : !v);
-        } else if (p.kind === '/') stack.pop();
-        else if (shown()) out += one(p);
-      }
-      continue;
-    }
-    if (!shown()) continue;
-    if (nd.t === 'close') {
-      if (!VOID.has(nd.name)) out += `</${nd.name}>`;
-      continue;
-    }
-    out += `<${nd.name}`;
-    for (const a of nd.attrs) out += ` ${a.name}="${a.parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : one(p))).join('')}"`;
-    if (SVG.has(nd.name) && nd.self) out += '/>';
-    else out += '>';
-    // "<div/>" is an open div to the browser; written out with its end so what is drawn is what was read
-    if (nd.self && !VOID.has(nd.name) && !SVG.has(nd.name)) out += `</${nd.name}>`;
+      for (const p of nd.parts) tokens.push({ t: 'part', p });
+    } else tokens.push({ t: 'node', nd });
   }
-  return out;
+
+  // Pair section markers so a section body can be rendered more than once.
+  const sections = new Map();
+  const pending = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const p = tokens[i].p;
+    if (tokens[i].t !== 'part' || typeof p === 'string' || p.kind === '=') continue;
+    if (p.kind === '#' || p.kind === '^') pending.push(i);
+    else if (p.kind === '/') {
+      const start = pending.pop();
+      if (start !== undefined) {
+        sections.set(start, i);
+        sections.set(i, start);
+      }
+    }
+  }
+
+  const one = (p, currentItem) => {
+    const v = p.name === '.' ? currentItem : value(p.name, p.field);
+    return escapeHtml(Array.isArray(v) ? '' : applyFilters(v, p.filters, fmt));
+  };
+
+  const renderRange = (start, end, currentItem = '', insideList = false) => {
+    let out = '';
+    for (let i = start; i < end; i++) {
+      const token = tokens[i];
+
+      if (token.t === 'part') {
+        const p = token.p;
+        if (typeof p === 'string') {
+          out += escapeHtml(p);
+        } else if (p.kind === '#' || p.kind === '^') {
+          const close = sections.get(i);
+          if (close === undefined) continue;
+          const v = value(p.name, p.field);
+
+          if (Array.isArray(v)) {
+            // Lists iterate once per item. Nested list iteration is intentionally unsupported.
+            if (!insideList && p.kind === '#') {
+              for (const item of v) {
+                if (typeof item === 'string') out += renderRange(i + 1, close, item, true);
+              }
+            } else if (!insideList && p.kind === '^' && v.length === 0) {
+              out += renderRange(i + 1, close, currentItem, false);
+            }
+          } else if (p.kind === '#' ? truthy(v) : !truthy(v)) {
+            out += renderRange(i + 1, close, currentItem, insideList);
+          }
+          i = close;
+        } else if (p.kind === '=') {
+          out += one(p, currentItem);
+        }
+        continue;
+      }
+
+      const nd = token.nd;
+      if (nd.t === 'close') {
+        if (!VOID.has(nd.name)) out += `</${nd.name}>`;
+        continue;
+      }
+
+      out += `<${nd.name}`;
+      for (const a of nd.attrs) {
+        out += ` ${a.name}="${a.parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : one(p, currentItem))).join('')}"`;
+      }
+      if (SVG.has(nd.name) && nd.self) out += '/>';
+      else out += '>';
+      // "<div/>" is an open div to the browser; written out with its end so what is drawn is what was read
+      if (nd.self && !VOID.has(nd.name) && !SVG.has(nd.name)) out += `</${nd.name}>`;
+    }
+    return out;
+  };
+
+  return renderRange(0, tokens.length);
 }
 
 /** CSS variable names and values Marco passes in (its theme), kept to plain tokens. */
@@ -546,5 +609,5 @@ export function cardDocument({ body = '', css = '', vars = {}, scheme = 'dark' }
 
 /** Placeholder names a card's HTML uses (for the editor's binding table). */
 export function cardNames(html) {
-  return [...new Set(placeholdersOf(parseCard(html).nodes).map((p) => p.name))];
+  return [...new Set(placeholdersOf(parseCard(html).nodes).filter((p) => p.name !== '.').map((p) => p.name))];
 }

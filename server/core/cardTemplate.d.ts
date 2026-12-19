@@ -25,7 +25,7 @@ export type CardNode =
   | { t: 'text'; parts: CardPart[] }
   | { t: 'open'; name: string; attrs: { name: string; parts: CardPart[] }[]; self: boolean }
   | { t: 'close'; name: string };
-export type CardValue = string | number | boolean | null | undefined;
+export type CardValue = string | number | boolean | string[] | null | undefined;
 
 export declare const CARD_ELEMENTS: readonly string[];
 export declare const CARD_FIELDS: readonly string[];

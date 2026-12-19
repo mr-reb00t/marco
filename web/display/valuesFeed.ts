@@ -26,8 +26,13 @@ const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'obj
 function clean(v: unknown): DisplayValue | null {
   if (!isObj(v)) return null;
   const x = v.v;
-  if (!(typeof x === 'number' && Number.isFinite(x)) && typeof x !== 'string' && typeof x !== 'boolean') return null;
-  const out: DisplayValue = { v: typeof x === 'string' ? x.slice(0, 120) : x, at: Number(v.at) || 0 };
+  if (Array.isArray(x)) {
+    if (x.length > 40 || !x.every((item) => typeof item === 'string' && item.length <= 120)) return null;
+  } else if (!(typeof x === 'number' && Number.isFinite(x)) && typeof x !== 'string' && typeof x !== 'boolean') {
+    return null;
+  }
+  const value = Array.isArray(x) ? x.map((item: string) => item.slice(0, 120)) : typeof x === 'string' ? x.slice(0, 120) : x;
+  const out: DisplayValue = { v: value, at: Number(v.at) || 0 };
   if (typeof v.u === 'string' && v.u) out.u = v.u.slice(0, 16);
   if (typeof v.l === 'string' && v.l) out.l = v.l.slice(0, 40);
   return out;

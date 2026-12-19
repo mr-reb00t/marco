@@ -3781,7 +3781,7 @@ export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
   key: string;
-  value: number | string | boolean;
+  value: number | string | boolean | string[];
   unit?: string;
   label?: string;
   updatedAt: string;
@@ -3791,7 +3791,7 @@ export interface HookValueInfo {
 
 /** A pushed value as a display gets it (GET /api/display/values, the SSE `values` event). `at` in ms. */
 export interface DisplayValue {
-  v: number | string | boolean;
+  v: number | string | boolean | string[];
   u?: string;
   l?: string;
   at: number;

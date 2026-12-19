@@ -45,6 +45,8 @@ export const VALUES_LIMITS = Object.freeze({
   bodyBytes: 8 * 1024,
   /** characters of a string value */
   valueChars: 120,
+  /** items in one string-list value */
+  listItems: 40,
   unitChars: 16,
   labelChars: 40,
   /** one stored update per key in this window; later ones inside it overwrite it (last value wins, no 429) */
@@ -59,7 +61,8 @@ const clean = (s, max) => String(s).replace(CONTROL, ' ').replace(/\s+/g, ' ').t
 /**
  * Check the body of POST /api/hooks/values: { values: [{ key, value, unit?, label? }] } (a single { key, value } is
  * accepted too). Returns { values } (later entries of a key replace earlier ones, order kept) or { error }.
- * Values are numbers (finite), booleans or strings (at most 120 characters); they stay plain text everywhere.
+ * Values are finite numbers, booleans, strings (at most 120 characters), or lists of up to 40 strings (each at most
+ * 120 characters); they stay plain text everywhere.
  */
 export function parseValues(body, limits = VALUES_LIMITS) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'body must be a JSON object' };
@@ -79,7 +82,14 @@ export function parseValues(body, limits = VALUES_LIMITS) {
     } else if (typeof v === 'string') {
       if (v.length > limits.valueChars) return { error: `${at}.value is longer than ${limits.valueChars} characters` };
       v = clean(v, limits.valueChars);
-    } else if (typeof v !== 'boolean') return { error: `${at}.value must be a number, a string or true/false` };
+    } else if (Array.isArray(v)) {
+      if (v.length > limits.listItems) return { error: `${at}.value has more than ${limits.listItems} list items` };
+      for (let j = 0; j < v.length; j++) {
+        if (typeof v[j] !== 'string') return { error: `${at}.value[${j}] must be a string` };
+        if (v[j].length > limits.valueChars) return { error: `${at}.value[${j}] is longer than ${limits.valueChars} characters` };
+      }
+      v = v.map((item) => clean(item, limits.valueChars));
+    } else if (typeof v !== 'boolean') return { error: `${at}.value must be a number, a string, a string list or true/false` };
     const x = { key: e.key, value: v };
     if (e.unit !== undefined && e.unit !== null) {
       if (typeof e.unit !== 'string') return { error: `${at}.unit must be a string` };
