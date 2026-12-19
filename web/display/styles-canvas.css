@@ -517,6 +517,8 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-wx-forecast.is-column .di svg { width: 3.4rem; height: 3.4rem; }
 #app.preset-canvas .cv-wx-forecast.is-column .rng { display: block; position: relative; flex: 1; height: 0.6rem; border-radius: 0.3rem; background: rgb(255 255 255 / 0.12); }
 #app.preset-canvas .cv-wx-forecast.is-column .rng i { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #64b5ff, #ffb347); }
+/* #69: the chance of rain, the low and the high each in a column of their own, whatever their width */
+#app.preset-canvas .cv-wx-forecast.is-column .d :is(.p, .dmn, .dmx) { flex: none; min-width: 4ch; text-align: right; }
 
 /* ------------------------------------------------------------------------------- content */
 #app.preset-canvas .cv-msg { justify-content: center; align-items: center; text-align: center; }

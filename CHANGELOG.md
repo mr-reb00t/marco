@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- Pushed values can be lists of up to 40 short texts, for a shopping list from Home Assistant's To-do (#70, thanks
+  @mlacroix-cpu). A custom HTML card repeats a section once per item: `{{#shopping}}<li>{{.}}</li>{{/shopping}}`.
+  The Valor card and the Value widget show the items separated by commas, and a condition counts them (*above 0*:
+  the list is not empty). Lists are kept in `data/values.json` across restarts like any other value.
+
+### Changed
+- Weather *Previsión* and *Por horas* cards: when some of the days or hours shown have a chance of rain, the others
+  keep an empty place of the same size, so every high and low stays on one line (#69, thanks @KWottrich). With no
+  rain in sight they look as before.
+
 ### Fixed
 - Carousel on a Mali GPU (Samsung TVs and monitors), with `?lowpower=1` or in lite mode: when the next screen has
   other photos, the photo of the screen that left no longer shows for a moment on the new screen (for example big,

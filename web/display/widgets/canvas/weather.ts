@@ -64,12 +64,15 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
     update: () => render(true),
     layout(box) {
       last = box;
+      // the empty places for the chance of rain are fitted in, then dropped when no hour or day in sight has one
+      for (const b of root.querySelectorAll<HTMLElement>('.p.is-blank')) b.style.display = '';
       // today's high and low once on a screen: a forecast on it already opens with today's row
       if (cls === 'cv-wx-now') root.classList.toggle('no-hl', !!(root.closest('#app') ?? document).querySelector('.cv-wx-forecast'));
       // a small box (the compact look): one line (or a small block) of its own (miniNow, miniStrip)
       if (root.dataset.mini !== undefined) {
         if (cls === 'cv-wx-now') return miniNow(root, box, Number(env.item().style?.scale) || 1);
-        return miniStrip(root, box);
+        miniStrip(root, box);
+        return dropBlankRain(root);
       }
       root.classList.remove('is-mstack', 'no-cond', 'is-few');
       for (const c of root.querySelectorAll<HTMLElement>('.cv-wx-hours .h[hidden], .cv-wx-days .d[hidden]')) c.hidden = false;
@@ -79,7 +82,7 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
       shape?.(root, box, env);
       // a place's name over the hours or the days: only when everything still fits with it
       if (caption && overflows(root)) caption.hidden = true;
-      if (!nominal) return;
+      if (!nominal) return dropBlankRain(root);
       const [h, w] = nominal(root, box);
       bigType(root, box, h, Number(env.item().style?.scale) || 1, w, 4);
       // laid out over its height and still too big: as before, side by side
@@ -88,6 +91,7 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
         bigType(root, box, 18, Number(env.item().style?.scale) || 1, 18 * 2.2, 4);
       }
       if (cls === 'cv-wx-now') fillNow(root, box);
+      dropBlankRain(root);
     },
     tick(t) {
       if (t.minuteChanged) render();
@@ -335,18 +339,47 @@ function placeCaption(root: HTMLElement, p: Props): void {
   if (name) root.appendChild(el('div', 'cv-wx-place', name));
 }
 
+/**
+ * The chance of rain of an hour or a day once any of the row has one (#69): the chance from `min` %, else an empty
+ * place of the same size, so the temperatures of the row stay on one line.
+ */
+function rain(chance: number | null | undefined, min: number): HTMLElement {
+  if (has(chance) && chance >= min) return el('span', 'p', `${r(chance)}%`);
+  const blank = el('span', 'p is-blank', '0%');
+  blank.style.visibility = 'hidden';
+  blank.setAttribute('aria-hidden', 'true');
+  return blank;
+}
+
+/** The empty places of rain() go when no hour or day that shows (not left out, not past the edge) has a chance. */
+function dropBlankRain(root: HTMLElement): void {
+  for (const row of root.querySelectorAll<HTMLElement>('.cv-wx-hours, .cv-wx-days')) {
+    const blanks = row.querySelectorAll<HTMLElement>('.p.is-blank');
+    if (!blanks.length) continue;
+    const edge = row.getBoundingClientRect();
+    const wet = [...row.children].some((c) => {
+      if (!(c instanceof HTMLElement) || c.hidden || !c.querySelector('.p:not(.is-blank)')) return false;
+      const q = c.getBoundingClientRect();
+      return q.right <= edge.right + 1 && q.bottom <= edge.bottom + 1;
+    });
+    if (!wet) for (const b of blanks) b.style.display = 'none';
+  }
+}
+
 function drawHourly(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): void {
   const p = env.item().props as Props;
   const n = [6, 12, 24].includes(Number(p.hours)) ? Number(p.hours) : 12;
   const dt = env.cfg().datetime;
   placeCaption(root, p);
   const row = el('div', 'cv-wx-hours');
-  (w.hourly ?? []).slice(0, n).forEach((h, i) => {
+  const hours = (w.hourly ?? []).slice(0, n);
+  const wet = hours.some((h) => has(h.precipChance) && h.precipChance >= 20);
+  hours.forEach((h, i) => {
     const z = zonedParts(new Date(h.time), ctx.tz);
     const lbl = i === 0 ? ctx.t('now') : dt.format24 ? `${z.hour}` : `${z.hour % 12 === 0 ? 12 : z.hour % 12}${z.hour < 12 ? 'a' : 'p'}`;
     const cell = el('div', 'h');
     cell.append(el('span', 'hl', lbl), icon('hi', weatherIcon(h.code, h.isDay)));
-    if (has(h.precipChance) && h.precipChance >= 20) cell.append(el('span', 'p', `${r(h.precipChance)}%`));
+    if (wet) cell.append(rain(h.precipChance, 20));
     cell.append(el('span', 'hv', `${r(h.temp)}°`));
     row.appendChild(cell);
   });
@@ -364,11 +397,12 @@ function drawForecast(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): v
   // touch (#51): a day opens its hours
   const tap = weatherZone(root, calTouchOn(env.cfg()), { w, cfg: env.cfg, today });
   const list = el('div', 'cv-wx-days');
+  const wet = days.some((d) => has(d.precipChance) && d.precipChance >= 30);
   for (const d of days) {
     const cell = el('div', `d${diffDays(today, d.date) === 0 ? ' today' : ''}`);
     if (tap && d.hours?.length) cell.dataset.wday = d.date;
     cell.append(el('span', 'dn', diffDays(today, d.date) === 0 ? ctx.t('today') : weekdayName(ctx.lang, d.date, 'short')), icon('di', weatherIcon(d.code, true)));
-    if (has(d.precipChance) && d.precipChance >= 30) cell.append(el('span', 'p', `${r(d.precipChance)}%`));
+    if (wet) cell.append(rain(d.precipChance, 30));
     const bar = el('span', 'rng');
     const fill = el('i', '');
     fill.style.left = `${(((d.min - lo) / span) * 100).toFixed(0)}%`;
