@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Weather *Previsión* and *Por horas* cards: with a chance of rain only on the last day or hour shown, the others did
+  not keep their empty place, so the temperatures were still out of line (#69). It happened when the row's edge cut
+  that day by a few pixels, as with 4 days on a 7×6 card.
+
 ## [0.67.0] - 2026-12-19
 
 ### Added

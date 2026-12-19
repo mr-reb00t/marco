@@ -1075,6 +1075,11 @@ function sizeProps(kind: string, n: number): Record<string, unknown> {
   // a longer name now and then, as people write them
   const name = n % 3 === 2 ? 'Luces de la piscina del jardín de atrás' : '';
   switch (kind) {
+    // &rainlast=<n>: n days, the last one rainy (mock.ts)
+    case 'weather.forecast': {
+      const days = Number(new URLSearchParams(location.search).get('rainlast'));
+      return days ? { days } : {};
+    }
     case 'ha.tile': return { entity: one(TILE[n % TILE.length]), name };
     case 'ha.light': return { entity: one('light'), name };
     case 'ha.switch': return { entity: one('switch'), name };

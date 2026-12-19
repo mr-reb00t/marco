@@ -864,7 +864,11 @@ function baseWeather(now: Date): WeatherResponse {
     { date: addDays(T, 4), code: 0, min: 13, max: 23, precipChance: 0, windKmh: 8 },
     { date: addDays(T, 5), code: 3, min: 14, max: 20, precipChance: 20, windKmh: 12 },
     { date: addDays(T, 6), code: 95, min: 13, max: 18, precipChance: 80, windKmh: 30 },
-  ].map((d, di): WeatherResponse['daily'][number] => {
+  ].map((d, di) => {
+    // &rainlast=<n>: only the last of n days has a chance of rain (with &shot=size:weather.forecast, n days on each card: #69)
+    const n = Number(new URLSearchParams(location.search).get('rainlast'));
+    return n ? { ...d, precipChance: di === n - 1 ? 67 : 5 } : d;
+  }).map((d, di): WeatherResponse['daily'][number] => {
     // every 3 hours (today's from now on), as the server sends them for a touch screen to open a day
     const hours = [];
     for (let h = 0; h < 24; h += 3) {

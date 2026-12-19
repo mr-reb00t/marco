@@ -351,7 +351,10 @@ function rain(chance: number | null | undefined, min: number): HTMLElement {
   return blank;
 }
 
-/** The empty places of rain() go when no hour or day that shows (not left out, not past the edge) has a chance. */
+/**
+ * The empty places of rain() go when no hour or day that shows has a chance: one left out, or wholly past the row's
+ * edge, does not count; one the edge only cuts a little (the last day, a few pixels wider than the row) does (#69).
+ */
 function dropBlankRain(root: HTMLElement): void {
   for (const row of root.querySelectorAll<HTMLElement>('.cv-wx-hours, .cv-wx-days')) {
     const blanks = row.querySelectorAll<HTMLElement>('.p.is-blank');
@@ -360,7 +363,7 @@ function dropBlankRain(root: HTMLElement): void {
     const wet = [...row.children].some((c) => {
       if (!(c instanceof HTMLElement) || c.hidden || !c.querySelector('.p:not(.is-blank)')) return false;
       const q = c.getBoundingClientRect();
-      return q.right <= edge.right + 1 && q.bottom <= edge.bottom + 1;
+      return q.left < edge.right - 1 && q.top < edge.bottom - 1;
     });
     if (!wet) for (const b of blanks) b.style.display = 'none';
   }
