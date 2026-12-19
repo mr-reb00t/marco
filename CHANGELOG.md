@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.67.1] - 2026-12-19
 
 ### Fixed
 - Weather *Previsión* and *Por horas* cards: with a chance of rain only on the last day or hour shown, the others did
