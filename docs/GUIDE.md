@@ -475,7 +475,8 @@ A few things worth knowing:
 - **Wind:** the *Wind* card shows the wind now, its gusts and where it comes from, then hour by hour for one to
   three days: an arrow to where it blows, the strength and the gusts on colours from calm blue to storm purple. The
   hours that fit the card are shown, every hour or every few hours, each column with the strongest wind and gust until
-  the next one, in two or three rows on a tall card. In km/h, m/s, knots, mph or Beaufort. *Gust alert* outlines the
+  the next one, in two or three rows on a tall card. A small card, from 6×4, shows fewer hours rather than smaller
+  ones, with the alert under the wind now. In km/h, m/s, knots, mph or Beaufort. *Gust alert* outlines the
   hours whose gusts reach that value and says on top when the first one comes. For official warnings and phone
   notifications use Home Assistant, and set a card's *Show* to only while its sensor is on.
 - **Touch screens:** the *Navigation* cards are buttons to another screen of the house (*Go to screen*, or *Home*),

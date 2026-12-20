@@ -699,9 +699,10 @@ export const CANVAS_KINDS = {
     }),
   },
   // "Viento": the wind now and hour by hour for the next one to three days (strength, gusts, where it comes from),
-  // coloured by strength; `alert` (km/h, 0 = off) marks the hours whose gusts reach it and names the first one on top
+  // coloured by strength; `alert` (km/h, 0 = off) marks the hours whose gusts reach it and names the first one on top.
+  // A small box shows fewer hours (from "Ahora" and three more), not smaller ones.
   'weather.wind': {
-    cat: 'weather', sizes: ['w', 'l', 'xl', 'band'], def: 'l', cells: [6, 2, 12, 8], side: true, edition: 'all',
+    cat: 'weather', sizes: ['s', 'm', 't', 'w', 'l', 'xl', 'band'], def: 'l', cells: [3, 2, 12, 8], side: true, edition: 'all',
     defaults: () => ({ hours: 48, unit: 'auto', alert: 50, now: true, place: null }),
     props: (c, p, x) => ({
       hours: P.oneOf(c, `${p}.hours`, x.hours, 48, WIND_HOUR_CHOICES),

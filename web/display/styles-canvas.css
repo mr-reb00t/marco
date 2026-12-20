@@ -524,6 +524,9 @@ html.low-power.style-modern *, html.low-power.style-modern *::before, html.low-p
 #app.preset-canvas .cv-wx-wind { display: flex; flex-direction: column; justify-content: center; gap: 0.5em; min-width: 0; overflow: hidden; line-height: 1.15; }
 #app.preset-canvas .cv-wx-wind .wn-top { display: flex; align-items: center; gap: 0.8em; min-width: 0; height: 2.7em; }
 #app.preset-canvas .cv-wx-wind .wn-top[hidden], #app.preset-canvas .cv-wx-wind .wn-c[hidden] { display: none; }
+/* a narrow box: the alert (and the place) under the wind now */
+#app.preset-canvas .cv-wx-wind .wn-top.is-two { flex-wrap: wrap; align-content: center; row-gap: 0.3em; height: 4.6em; }
+#app.preset-canvas .cv-wx-wind .wn-top.is-two .wn-alert { max-width: 100%; }
 #app.preset-canvas .cv-wx-wind .wn-now { display: flex; align-items: center; gap: 0.3em; flex: none; white-space: nowrap; }
 #app.preset-canvas .cv-wx-wind .wn-now .wn-ar svg { width: 1.7em; height: 1.7em; }
 #app.preset-canvas .cv-wx-wind .wn-v { font-size: 2.2em; font-weight: 600; font-family: var(--font-num); line-height: 1; }

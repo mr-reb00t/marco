@@ -85,21 +85,30 @@ function hoursOf(w: WeatherResponse, n: number, nowMs: number, tz: string): Hour
   return out;
 }
 
-/** Sizes at a type size of 1em (the card's root): a column, the strip, the line on top. */
+/**
+ * Sizes at a type size of 1em (the card's root): a column, the strip, the line on top, and the top on two lines (the
+ * alert under the wind now, when both do not fit one line).
+ */
 const COL_EM = 3.4;
 const STRIP_EM = 8.6;
 const TOP_EM = 3.2;
+const TOP2_EM = 5.1;
 /** The type size, in rem, from the box: from 1 to 3.2. */
 const FONT_MIN = 1, FONT_MAX = 3.2;
-/** Columns the strip keeps before its type gets smaller (a large card shows more hours, not larger ones). */
+/**
+ * Columns the strip keeps before its type gets smaller (a large card shows more hours, not larger ones); a small box
+ * keeps the type at READ_EM rem or what FEW_COLS columns allow, whichever is smaller, and shows fewer hours.
+ */
 const MIN_COLS = 9;
+const FEW_COLS = 4;
+const READ_EM = 2.1;
 const STEPS = [1, 2, 3, 6, 12];
 /**
  * A tall box: the hours in up to three rows, ROW_GAP_EM apart, when their type is at least ROWS_MIN rem and
  * ROWS_KEEP of what one row would have (more hours, not much smaller ones).
  */
 const MAX_ROWS = 3;
-const ROWS_MIN = 1.4;
+const ROWS_MIN = 1.8;
 const ROWS_KEEP = 0.75;
 const ROW_GAP_EM = 0.6;
 
@@ -214,6 +223,15 @@ function windAdapter(): CanvasAdapter {
       const max = FONT_MAX * box.rem;
       root.style.fontSize = `${max}px`;
       const legEm = legs[0].offsetWidth / max + 0.4;
+      // the line on top at its natural width, in em: past the box's width the alert goes under the wind now
+      let lineEm = 0;
+      if (top) {
+        top.hidden = false;
+        top.classList.remove('is-two');
+        top.style.width = 'max-content';
+        lineEm = top.offsetWidth / max;
+        top.style.width = '';
+      }
       // the hours that fit `rows` rows at a type size of `size` px: every hour, or every `step`
       const perRow = (size: number) => Math.max(1, Math.floor((box.w / size - legEm) / COL_EM));
       const stepFor = (size: number, rows: number) => STEPS.find((s) => shown(s).length <= rows * perRow(size)) ?? 12;
@@ -222,16 +240,24 @@ function windAdapter(): CanvasAdapter {
       // the height allows); then the layout that shows the hours closest together (every 3 hours or closer counts the
       // same: the larger type wins)
       const scale = Number(env.item().style?.scale) || 1;
-      const sizeFor = (rows: number, withTop: boolean) => {
-        const high = box.h / ((withTop ? TOP_EM : 0) + rows * STRIP_EM + (rows - 1) * ROW_GAP_EM);
-        return Math.min(high, Math.min(high, box.w / (legEm + MIN_COLS * COL_EM), max) * scale);
+      const wide = Math.max(box.w / (legEm + MIN_COLS * COL_EM), Math.min(box.w / (legEm + FEW_COLS * COL_EM), READ_EM * box.rem));
+      const sizeFor = (rows: number, topEm: number) => {
+        const high = box.h / (topEm + rows * STRIP_EM + (rows - 1) * ROW_GAP_EM);
+        return Math.min(high, Math.min(high, wide, max) * scale);
       };
-      const withTop = !!top && sizeFor(1, true) >= min * Math.min(1, scale);
-      if (top) top.hidden = !withTop;
-      const one = Math.max(min * Math.min(1, scale), sizeFor(1, withTop));
+      const floor = min * Math.min(1, scale);
+      let topEm = 0;
+      if (top) {
+        const two = top.childElementCount > 1 && sizeFor(1, TOP_EM) * lineEm > box.w;
+        topEm = two ? TOP2_EM : TOP_EM;
+        if (sizeFor(1, topEm) < floor) topEm = 0;
+        top.hidden = !topEm;
+        top.classList.toggle('is-two', two);
+      }
+      const one = Math.max(floor, sizeFor(1, topEm));
       let best = { rows: 1, px: one };
       for (let rows = 2; rows <= MAX_ROWS; rows++) {
-        const px = sizeFor(rows, withTop);
+        const px = sizeFor(rows, topEm);
         if (px < ROWS_MIN * box.rem || px < one * ROWS_KEEP) break;
         const a = Math.max(3, stepFor(best.px, best.rows));
         const b = Math.max(3, stepFor(px, rows));

@@ -2,7 +2,7 @@
 // gale tomorrow with gusts past 50 km/h): at every named size, landscape and portrait, nothing cut; the first hour whose
 // gusts reach the alert (50 km/h by default) named on top; a column every few hours shows the strongest gust until the
 // next one, so the highest gust on the card is the one the alert names and it is outlined; a tall box lays the hours
-// out in rows, each with its legend. Skipped without Chrome.
+// out in rows, each with its legend; a small box shows fewer hours at about the same type. Skipped without Chrome.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,6 +16,8 @@ const CARDS = `(() => [...document.querySelectorAll('.cv-item[data-kind="weather
   const b = e.querySelector('.cv-body');
   const shown = (x) => !x.closest('[hidden]');
   return {
+    px: parseFloat(b.style.fontSize),
+    two: !!b.querySelector('.wn-top.is-two'),
     alert: b.querySelector('.wn-alert-t')?.textContent ?? '',
     top: shown(b.querySelector('.wn-top')),
     rows: [...b.querySelectorAll('.wn-leg')].filter(shown).length,
@@ -64,7 +66,7 @@ describe('Viento in a browser', { skip: !chrome && 'no Chrome' }, () => {
           const named = Number(c.alert.match(/de (\d+) km/)[1]);
           assert.ok(named >= 50, `${what}: ${c.alert}`);
           assert.equal(c.hours[0], 'Ahora', what);
-          assert.ok(c.hours.length >= 8, `${what}: ${c.hours.length} hours`);
+          assert.ok(c.hours.length >= (['s', 'm', 't'].includes(size) ? 4 : 8), `${what}: ${c.hours.length} hours`);
           // the gale's peak stays on the card, outlined, whichever hours the columns are on
           assert.equal(Math.max(...c.gusts), Math.max(...c.over), `${what}: ${c.gusts}`);
           assert.ok(c.over.every((g) => g >= 50), `${what}: ${c.over}`);
@@ -82,5 +84,13 @@ describe('Viento in a browser', { skip: !chrome && 'no Chrome' }, () => {
     assert.ok(l.hours.length > w.hours.length, `${l.hours.length} / ${w.hours.length}`);
     // every 3 hours on the clock after "Ahora"
     assert.ok(l.hours.slice(1).every((h) => Number(h) % 3 === 0), String(l.hours));
+  });
+
+  test('a small box: fewer hours, not much smaller type, the alert under the wind now', async () => {
+    const s = (await look('s', 'landscape')).cards[0];
+    const w = (await look('w', 'landscape')).cards[0];
+    assert.ok(s.top && s.two && !w.two);
+    assert.ok(s.hours.length < w.hours.length, `${s.hours.length} / ${w.hours.length}`);
+    assert.ok(s.px >= w.px * 0.8, `${s.px}px / ${w.px}px`);
   });
 });
