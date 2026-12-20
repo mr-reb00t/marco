@@ -58,6 +58,43 @@ const ROWS: [string, string, string, string, string, string, string][] = [
   ['Máxima y mínima de hoy', 'Today’s high and low', 'Máxima e mínima de hoje', 'Hoogste en laagste van vandaag', 'Dagens højeste og laveste', 'Höchst- und Tiefstwert von heute', "Màxima i mínima d'avui"],
   ['Tiempo en varias ciudades', 'Weather in several cities', 'Tempo em várias cidades', 'Weer in meerdere steden', 'Vejret i flere byer', 'Wetter in mehreren Städten', 'Temps en diverses ciutats'],
   ['El tiempo de ahora en dos a ocho lugares.', 'The weather right now in two to eight places.', 'O tempo de agora em dois a oito lugares.', 'Het weer van nu op twee tot acht plekken.', 'Vejret lige nu på to til otte steder.', 'Das aktuelle Wetter an zwei bis acht Orten.', "El temps d'ara en dos a vuit llocs."],
+  // the Viento card
+  ['Viento', 'Wind', 'Vento', 'Wind', 'Vind', 'Wind', 'Vent'],
+  [
+    'El viento de ahora y hora a hora: fuerza, rachas y de dónde viene.',
+    'The wind now and hour by hour: strength, gusts and where it comes from.',
+    'O vento de agora e hora a hora: força, rajadas e de onde vem.',
+    'De wind van nu en per uur: kracht, windstoten en waar hij vandaan komt.',
+    'Vinden lige nu og time for time: styrke, vindstød og hvor den kommer fra.',
+    'Der Wind jetzt und Stunde für Stunde: Stärke, Böen und woher er kommt.',
+    "El vent d'ara i hora a hora: força, ràfegues i d'on ve.",
+  ],
+  ['km/h', 'km/h', 'km/h', 'km/u', 'km/t', 'km/h', 'km/h'],
+  ['m/s', 'm/s', 'm/s', 'm/s', 'm/s', 'm/s', 'm/s'],
+  ['mph', 'mph', 'mph', 'mph', 'mph', 'mph', 'mph'],
+  ['Nudos', 'Knots', 'Nós', 'Knopen', 'Knob', 'Knoten', 'Nusos'],
+  ['Beaufort', 'Beaufort', 'Beaufort', 'Beaufort', 'Beaufort', 'Beaufort', 'Beaufort'],
+  [
+    'Automática: km/h, o mph si el tiempo está en unidades imperiales.',
+    'Automatic: km/h, or mph when the weather is in imperial units.',
+    'Automática: km/h, ou mph se o tempo estiver em unidades imperiais.',
+    'Automatisch: km/u, of mph als het weer in Engelse eenheden staat.',
+    'Automatisk: km/t, eller mph hvis vejret er i britiske enheder.',
+    'Automatisch: km/h, oder mph, wenn das Wetter in imperialen Einheiten ist.',
+    'Automàtica: km/h, o mph si el temps està en unitats imperials.',
+  ],
+  ['Aviso de rachas (km/h)', 'Gust alert (km/h)', 'Aviso de rajadas (km/h)', 'Waarschuwing voor windstoten (km/u)', 'Advarsel om vindstød (km/t)', 'Böenwarnung (km/h)', 'Avís de ràfegues (km/h)'],
+  ['Sin aviso', 'No alert', 'Sem aviso', 'Geen waarschuwing', 'Ingen advarsel', 'Keine Warnung', 'Sense avís'],
+  [
+    'Marca las horas con rachas desde ese valor y dice arriba cuándo llega la primera.',
+    'Marks the hours with gusts from that value and says on top when the first one comes.',
+    'Marca as horas com rajadas a partir desse valor e diz em cima quando chega a primeira.',
+    'Markeert de uren met windstoten vanaf die waarde en zegt bovenaan wanneer de eerste komt.',
+    'Markerer timerne med vindstød fra den værdi og viser øverst, hvornår det første kommer.',
+    'Markiert die Stunden mit Böen ab diesem Wert und sagt oben, wann die erste kommt.',
+    "Marca les hores amb ràfegues des d'aquest valor i diu a dalt quan arriba la primera.",
+  ],
+  ['Viento de ahora', 'Wind right now', 'Vento de agora', 'Wind van nu', 'Vinden lige nu', 'Wind jetzt', "Vent d'ara"],
 ];
 
 export const ROWS_WXPLACES: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

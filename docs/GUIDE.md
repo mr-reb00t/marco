@@ -472,6 +472,12 @@ A few things worth knowing:
 - **Weather in several places:** each screen can show the weather of its own place (*Weather → Location of this
   screen*), each weather card can have a place of its own, and the *Weather in several cities* card shows 2 to 8
   places at once, as a list, a grid or a single row. Every place is fetched once and shared by all the screens.
+- **Wind:** the *Wind* card shows the wind now, its gusts and where it comes from, then hour by hour for one to
+  three days: an arrow to where it blows, the strength and the gusts on colours from calm blue to storm purple. The
+  hours that fit the card are shown, every hour or every few hours, each column with the strongest wind and gust until
+  the next one, in two or three rows on a tall card. In km/h, m/s, knots, mph or Beaufort. *Gust alert* outlines the
+  hours whose gusts reach that value and says on top when the first one comes. For official warnings and phone
+  notifications use Home Assistant, and set a card's *Show* to only while its sensor is on.
 - **Touch screens:** the *Navigation* cards are buttons to another screen of the house (*Go to screen*, or *Home*),
   *Pause carousel* and *Carousel progress*. With touch on, a swipe left or right moves the carousel to the next or
   the previous screen. After a few minutes without a touch the screen goes back to what it usually shows. On an

@@ -468,6 +468,10 @@ function inkProps(c, p, x, kind) {
 /** "Tiempo en varias ciudades": a new card's two places, and how it lays them out. */
 export const CITIES_DEFAULT = [{ name: 'London', lat: 51.507, lon: -0.128 }, { name: 'New York', lat: 40.713, lon: -74.006 }];
 export const CITIES_LAYOUTS = ['list', 'grid'];
+/** Viento: how many hours it shows, its unit ('auto': km/h, or mph with imperial units) and its alert (gusts, km/h; 0 = off). */
+export const WIND_HOUR_CHOICES = [24, 48, 72];
+export const WIND_UNITS = ['auto', 'kmh', 'ms', 'kn', 'mph', 'bft'];
+export const WIND_ALERTS = [0, 30, 40, 50, 60, 70, 80, 90];
 
 /** "Ir a pantalla": what the button shows (icon and text, the icon alone, the text alone). */
 export const NAV_SHOW = ['both', 'icon', 'text'];
@@ -691,6 +695,19 @@ export const CANVAS_KINDS = {
     props: (c, p, x) => ({
       days: P.num(c, `${p}.days`, x.days, 5, 3, 7),
       layout: P.oneOf(c, `${p}.layout`, x.layout, 'row', ['row', 'column']),
+      place: cleanPlace(c, `${p}.place`, x.place),
+    }),
+  },
+  // "Viento": the wind now and hour by hour for the next one to three days (strength, gusts, where it comes from),
+  // coloured by strength; `alert` (km/h, 0 = off) marks the hours whose gusts reach it and names the first one on top
+  'weather.wind': {
+    cat: 'weather', sizes: ['w', 'l', 'xl', 'band'], def: 'l', cells: [6, 2, 12, 8], side: true, edition: 'all',
+    defaults: () => ({ hours: 48, unit: 'auto', alert: 50, now: true, place: null }),
+    props: (c, p, x) => ({
+      hours: P.oneOf(c, `${p}.hours`, x.hours, 48, WIND_HOUR_CHOICES),
+      unit: P.oneOf(c, `${p}.unit`, x.unit, 'auto', WIND_UNITS),
+      alert: P.oneOf(c, `${p}.alert`, x.alert, 50, WIND_ALERTS),
+      now: P.bool(c, `${p}.now`, x.now, true),
       place: cleanPlace(c, `${p}.place`, x.place),
     }),
   },
@@ -1699,6 +1716,8 @@ const FINE_MIN = {
   'weather.hourly': [4, 2],
   'weather.forecast': [4, 2],
   'weather.cities': [4, 1],
+  // the strip of hours needs its rows: no compact look
+  'weather.wind': null,
   'message': [4, 1],
   'todo': [4, 2],
   'news': [6, 1],

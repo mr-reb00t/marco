@@ -843,6 +843,27 @@ export function mockPlaceWeather(now: Date, place: { name: string; lat: number; 
   return w;
 }
 
+/**
+ * The wind of the demo, hour by hour for three days from the current hour: a calm night, a north-westerly breeze by
+ * day and a gale tomorrow afternoon (gusts past 50 km/h, the Viento card's alert).
+ */
+function mockWind(now: Date): NonNullable<WeatherResponse['wind']> {
+  const t0 = Math.floor(now.getTime() / 3600_000) * 3600_000;
+  const kmh: number[] = [];
+  const gust: number[] = [];
+  const dir: number[] = [];
+  for (let i = 0; i < 72; i++) {
+    const h = zonedParts(new Date(t0 + i * 3600_000), TZ).hour;
+    const day = Math.max(0, Math.sin(((h - 7) / 24) * 2 * Math.PI));
+    const gale = i >= 22 && i <= 34 ? Math.sin(((i - 22) / 12) * Math.PI) : 0;
+    const v = Math.round(6 + 16 * day + 22 * gale + (i % 5));
+    kmh.push(v);
+    gust.push(Math.round(v * 1.6 + 2));
+    dir.push(gale > 0.2 ? 290 + Math.round(gale * 30) : 200 + ((i * 7) % 140));
+  }
+  return { from: new Date(t0).toISOString(), kmh, gust, dir, dirs: ['N', 'NE', 'E', 'SE', 'S', L('SW', 'SO', 'SO'), L('W', 'O', 'O'), L('NW', 'NO', 'NO')] };
+}
+
 function baseWeather(now: Date): WeatherResponse {
   const T = dateKeyInTz(now, TZ);
   const p = zonedParts(now, TZ);
@@ -886,12 +907,12 @@ function baseWeather(now: Date): WeatherResponse {
     // ?place= another place name (screenshots for a demo elsewhere)
     locationName: new URLSearchParams(location.search).get('place') || L('Lisbon, Portugal', 'Lisboa, Portugal', 'Lisboa, Portugal'),
     current: {
-      temp: 19.4, feelsLike: 18.6, humidity: 68, windKmh: 14, windDir: 315, windDirLabel: L('NW', 'NO', 'NO'), code: 2,
+      temp: 19.4, feelsLike: 18.6, humidity: 68, windKmh: 14, windDir: 315, windDirLabel: L('NW', 'NO', 'NO'), gustKmh: 26, code: 2,
       // day between the sunrise (07:39) and the sunset (19:07) of `today` below
       isDay: p.hour * 60 + p.minute >= 7 * 60 + 39 && p.hour * 60 + p.minute < 19 * 60 + 7, description: L('Partly cloudy', 'Parcialmente nublado', 'Parcialmente nublado'), pressure: 1017, uv: 4,
     },
     today: { sunrise: isoAt(T, 7, 39), sunset: isoAt(T, 19, 7), min: 14, max: 22, precipChance: 10 },
-    daily, hourly, indoor: { temp: 22.3, humidity: 54 },
+    daily, hourly, wind: mockWind(now), indoor: { temp: 22.3, humidity: 54 },
     source: {
       provider: 'open-meteo', name: 'Open-Meteo', model: null, modelName: null, url: 'https://open-meteo.com/',
       licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',

@@ -90,6 +90,58 @@ test('open-meteo: URL asks for a model only when one is chosen; mapOpenMeteo kee
   assert.equal(out.source.provider, 'open-meteo');
 });
 
+test('wind (Viento card): Open-Meteo hours from the current one, at most 72, gusts, names in the language', () => {
+  const j = json('open-meteo-lisbon.json');
+  const n = j.hourly.time.length;
+  j.hourly.wind_speed_10m = j.hourly.time.map((_, i) => 5 + (i % 40) + 0.4);
+  j.hourly.wind_gusts_10m = j.hourly.time.map((_, i) => 9 + (i % 40) * 1.5);
+  j.hourly.wind_direction_10m = j.hourly.time.map((_, i) => (i * 15) % 360);
+  j.current.wind_gusts_10m = 33.6;
+  assert.ok(n > 14 + 72, `hours: ${n}`);
+  const now = new Date(`${j.current.time}:00+01:00`); // 14:45
+  const w = localizeWeather(baseFromOpenMeteo(j, { tz: 'Europe/Lisbon' }), { lang: 'es', forecastDays: 5, now });
+  assert.equal(w.current.gustKmh, 34);
+  assert.equal(w.wind.from, '2026-10-10T14:00:00+01:00', 'the current hour first');
+  assert.equal(w.wind.kmh.length, 72);
+  assert.deepEqual(w.wind.kmh.slice(0, 3), [19, 20, 21]);
+  assert.deepEqual(w.wind.gust.slice(0, 2), [30, 32]);
+  assert.deepEqual(w.wind.dir.slice(0, 2), [210, 225]);
+  assert.deepEqual(w.wind.dirs, ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']);
+  assert.equal(localizeWeather(baseFromOpenMeteo(j, { tz: 'Europe/Lisbon' }), { lang: 'de', now }).wind.dirs[1], 'NO');
+  // the URL asks for them
+  assert.match(openMeteoUrl({ lat: 38.72, lon: -9.14, units: 'metric', forecastDays: 5 }, 'Europe/Lisbon'), /hourly=[^&]*wind_gusts_10m[^&]*wind_direction_10m/);
+  // an answer cached before the wind was asked for: no wind, the card stays hidden
+  assert.equal(localizeWeather(baseFromOpenMeteo(json('open-meteo-lisbon.json'), { tz: 'Europe/Lisbon' }), { lang: 'es', now }).wind, null);
+});
+
+test('wind (Viento card): MET Norway stops where its hours stop following each other; no gusts outside its area', () => {
+  const j = json('met-norway-new-york.json');
+  const ts = j.properties.timeseries;
+  const now = new Date(Date.parse(ts[0].time) + 20 * 60_000);
+  const w = localizeWeather(baseFromMetNorway(j, { tz: 'America/New_York', lat: 40.71, lon: -74.01, now }), { lang: 'en', now });
+  let hourly = 1;
+  while (Date.parse(ts[hourly + 1].time) - Date.parse(ts[hourly].time) === 3600_000) hourly++;
+  assert.equal(w.wind.kmh.length, Math.min(72, hourly), 'the hourly part only');
+  assert.equal(w.wind.kmh[0], Math.round(ts[0].data.instant.details.wind_speed * 3.6));
+  assert.equal(w.wind.dir[0], Math.round(ts[0].data.instant.details.wind_from_direction));
+  assert.ok(w.wind.gust.every((g) => g === null));
+  assert.equal(w.current.gustKmh, null);
+  assert.deepEqual(w.wind.dirs, ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
+});
+
+test('wind (Viento card): Pirate Weather gusts and bearings, mph stored as km/h', () => {
+  const j = json('pirate-weather-docs-sample.json');
+  const now = new Date(j.currently.time * 1000);
+  const metric = localizeWeather(basePirateWeather(j, { tz: 'America/Toronto', units: 'metric', now }), { lang: 'en', now });
+  const h0 = j.hourly.data.find((h) => h.time * 1000 + 3600_000 > now.getTime());
+  assert.equal(metric.wind.kmh[0], Math.round(h0.windSpeed));
+  assert.equal(metric.wind.gust[0], Math.round(h0.windGust));
+  assert.equal(metric.wind.dir[0], Math.round(h0.windBearing));
+  assert.equal(metric.current.gustKmh, Math.round(j.currently.windGust));
+  const imperial = localizeWeather(basePirateWeather(j, { tz: 'America/Toronto', units: 'imperial', now }), { lang: 'en', now });
+  assert.equal(imperial.wind.gust[0], Math.round(h0.windGust * 1.609344));
+});
+
 // --------------------------------------------------------------------------------------------- MET Norway
 
 test('met-norway: New York answer → local days, computed sun times, no probability', () => {

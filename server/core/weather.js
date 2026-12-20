@@ -10,7 +10,7 @@
 // Every provider is normalized into one language-free "base" ({ current, days, hourly, source, ... }) that is
 // cached per place, then localizeWeather() turns it into the WeatherResponse a screen reads (descriptions and wind
 // labels in the screen's language). Fields a provider does not have stay null and the display leaves them out.
-import { wmoDescription, windDirLabel } from './lib/i18n.js';
+import { wmoDescription, windDirLabel, windDirNames } from './lib/i18n.js';
 import { isoWithOffset, localDate } from './lib/tz.js';
 import { hash } from './lib/text.js';
 
@@ -54,6 +54,8 @@ const round1 = (n) => (n == null || n === '' || Number.isNaN(+n) ? null : Math.r
 const round0 = (n) => (n == null || n === '' || Number.isNaN(+n) ? null : Math.round(+n));
 const num = (n) => (n == null || n === '' || Number.isNaN(+n) ? null : +n);
 const cToF = (c) => (c == null ? null : c * 9 / 5 + 32);
+/** m/s → km/h, whole (MET Norway gives its wind in m/s). */
+const kmhOf = (ms) => (num(ms) == null ? null : round0(ms * 3.6));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Coordinates as they are sent to a provider and used in cache keys: 2 decimals (about 1 km). */
@@ -159,8 +161,8 @@ export function openMeteoUrl(w, tz) {
   const q = new URLSearchParams({
     latitude: String(w.lat),
     longitude: String(w.lon),
-    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index',
-    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
+    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,uv_index',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset,uv_index_max',
     timezone: tz || 'auto',
     wind_speed_unit: 'kmh',
@@ -183,6 +185,7 @@ export function baseFromOpenMeteo(j, { model = 'best_match', tz = null } = {}) {
     humidity: round0(c.relative_humidity_2m),
     windKmh: round0(c.wind_speed_10m),
     windDir: round0(c.wind_direction_10m),
+    gustKmh: round0(c.wind_gusts_10m),
     code: c.weather_code ?? null,
     isDay: c.is_day === 1 || c.is_day === true,
     pressure: round0(c.pressure_msl),
@@ -204,6 +207,9 @@ export function baseFromOpenMeteo(j, { model = 'best_match', tz = null } = {}) {
     code: h.weather_code?.[i] ?? null,
     precipChance: round0(h.precipitation_probability?.[i]),
     isDay: h.is_day?.[i] === 1,
+    windKmh: round0(h.wind_speed_10m?.[i]),
+    gustKmh: round0(h.wind_gusts_10m?.[i]),
+    windDir: round0(h.wind_direction_10m?.[i]),
   })).filter((x) => x.temp != null);
   return { provider: 'open-meteo', model, tz: tz || j.timezone || 'UTC', current, days, hourly };
 }
@@ -247,8 +253,9 @@ export function baseFromMetNorway(j, { tz, units = 'metric', lat, lon, now = new
     temp: temp(ci.air_temperature),
     feelsLike: ci.apparent_air_temperature != null ? temp(ci.apparent_air_temperature) : null,
     humidity: round0(ci.relative_humidity),
-    windKmh: round0(num(ci.wind_speed) == null ? null : ci.wind_speed * 3.6),
+    windKmh: kmhOf(ci.wind_speed),
     windDir: round0(ci.wind_from_direction),
+    gustKmh: kmhOf(ci.wind_speed_of_gust),
     code: metSymbolToWmo(curSym),
     isDay: dayFlag(curSym, new Date(Date.parse(cur.time))),
     pressure: round0(ci.air_pressure_at_sea_level),
@@ -262,12 +269,16 @@ export function baseFromMetNorway(j, { tz, units = 'metric', lat, lon, now = new
     if (!next || Date.parse(next.time) - Date.parse(e.time) > 3600_000) break; // hourly part only
     const sym = e.data?.next_1_hours?.summary?.symbol_code;
     const at = new Date(Date.parse(e.time));
+    const di = e.data?.instant?.details || {};
     hourly.push({
       time: isoWithOffset(at, tz),
-      temp: temp(e.data?.instant?.details?.air_temperature),
+      temp: temp(di.air_temperature),
       code: metSymbolToWmo(sym),
       precipChance: round0(probOf(e)),
       isDay: dayFlag(sym, at),
+      windKmh: kmhOf(di.wind_speed),
+      gustKmh: kmhOf(di.wind_speed_of_gust),
+      windDir: round0(di.wind_from_direction),
     });
   }
 
@@ -355,6 +366,7 @@ export function basePirateWeather(j, { tz, units = 'metric', lat, lon, now = new
     humidity: pct(c.humidity),
     windKmh: wind(c.windSpeed),
     windDir: round0(c.windBearing),
+    gustKmh: wind(c.windGust),
     code: pirateIconToWmo(c.icon, c.cloudCover),
     isDay: isDayIcon(c.icon, nowAt),
     pressure: round0(c.pressure),
@@ -368,6 +380,9 @@ export function basePirateWeather(j, { tz, units = 'metric', lat, lon, now = new
       code: pirateIconToWmo(h.icon, h.cloudCover),
       precipChance: pct(h.precipProbability),
       isDay: isDayIcon(h.icon, at),
+      windKmh: wind(h.windSpeed),
+      gustKmh: wind(h.windGust),
+      windDir: round0(h.windBearing),
     };
   }).filter((h) => h.temp != null);
   const days = (Array.isArray(j.daily?.data) ? j.daily.data : []).filter((d) => num(d?.time) != null).map((d) => ({
@@ -521,6 +536,7 @@ export function localizeWeather(base, { lang, locationName = '', forecastDays = 
     windKmh: c.windKmh ?? null,
     windDir: c.windDir ?? null,
     windDirLabel: windDirLabel(c.windDir, lang),
+    gustKmh: c.gustKmh ?? null,
     code: c.code ?? null,
     isDay: c.isDay !== false,
     description: wmoDescription(c.code, lang),
@@ -547,9 +563,40 @@ export function localizeWeather(base, { lang, locationName = '', forecastDays = 
     today,
     daily: days.slice(0, forecastDays).map(({ sunrise, sunset, ...rest }) => withHours(rest, base.hourly, nowMs)),
     hourly,
+    wind: windOf(base.hourly, nowMs, lang),
     indoor: null,
     source: weatherSource(base.provider, base.model),
   };
+}
+
+/** Hours of wind a WeatherResponse carries (the Viento card shows up to three days). */
+export const WIND_HOURS = 72;
+
+/**
+ * The wind hour by hour (the Viento card), from the current hour on while the source's hours follow one another an
+ * hour apart (MET Norway: its first two or three days), at most WIND_HOURS: { from, kmh, gust, dir, dirs }, parallel
+ * lists from `from` (km/h; degrees the wind comes from) and `dirs`, the eight compass names (N, NE ... NW) in the
+ * language. null when the source gives no wind for its hours (an answer cached before the wind was asked for).
+ */
+function windOf(all, nowMs, lang) {
+  const kmh = [];
+  const gust = [];
+  const dir = [];
+  let from = null;
+  let prev = 0;
+  for (const h of all || []) {
+    const t = Date.parse(h?.time);
+    if (!Number.isFinite(t) || t + 3600_000 <= nowMs) continue;
+    if (from !== null && t - prev !== 3600_000) break;
+    from ??= h.time;
+    prev = t;
+    kmh.push(h.windKmh ?? null);
+    gust.push(h.gustKmh ?? null);
+    dir.push(h.windDir ?? null);
+    if (kmh.length >= WIND_HOURS) break;
+  }
+  if (from === null || !kmh.some((v) => v != null)) return null;
+  return { from, kmh, gust, dir, dirs: windDirNames(lang) };
 }
 
 /**

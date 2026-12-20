@@ -98,11 +98,11 @@ export const BLUR_BUDGET = 26;
 /**
  * Kinds whose renderers apply the item's "Tamaño del texto" themselves: the Casa, data and Navegación cards read --cv-scale, the
  * clocks, the date, the weather now, the value, the heading and the HTML card multiply their fitted type (--wk,
- * --size) by it. Every other card is drawn in rem by renderers it shares with the other layouts, so its body is
- * zoomed instead: its text, icons and gaps grow or shrink together inside the same box, and the card's own fitting
+ * --size) by it, and Viento its type size. Every other card is drawn in rem by renderers it shares with the other
+ * layouts, so its body is zoomed instead: its text, icons and gaps grow or shrink together inside the same box, and the card's own fitting
  * (the agenda's "+N more", the cramped mark) measures the zoomed content.
  */
-const OWN_SCALE = /^(?:ha\.|clock\.|nav\.|date$|weather\.now$|value$|heading$|html$|market$|sports$|stocks$|currency$|commute$)/;
+const OWN_SCALE = /^(?:ha\.|clock\.|nav\.|date$|weather\.now$|weather\.wind$|value$|heading$|html$|market$|sports$|stocks$|currency$|commute$)/;
 
 /** The text size of a card on its body: --cv-scale for the kinds that read it, a zoom for the others (none at 100 %). */
 function applyScale(e: { kind: string; item: DisplayCanvasItem; body: HTMLElement }): void {

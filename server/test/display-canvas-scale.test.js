@@ -45,7 +45,7 @@ const LAST = new Set(['widget']);
 // box holds it, so 150 % is never smaller than 100 % and never cramped
 // cards that already fill their box at 100 % (the navigation buttons, the clocks; the lists, the forecasts, the message and the next
 // event grown to a box larger than their content): 150 % may not grow them further, it must not shrink them
-const FILLS = new Set(['nav.button', 'nav.pause', 'nav.kiosk', 'nav.poweroff', 'clock.digital', 'clock.flip', 'announcement', 'birthdays', 'calendar.next', 'family.points', 'family.rewards', 'meals.today', 'message', 'news', 'todo', 'weather.forecast', 'weather.hourly']);
+const FILLS = new Set(['nav.button', 'nav.pause', 'nav.kiosk', 'nav.poweroff', 'clock.digital', 'clock.flip', 'announcement', 'birthdays', 'calendar.next', 'family.points', 'family.rewards', 'meals.today', 'message', 'news', 'todo', 'weather.forecast', 'weather.hourly', 'weather.wind']);
 const shotOf = (kind) => {
   if (SHOT[kind]) return SHOT[kind];
   const sizes = CANVAS_KINDS[kind].sizes;
@@ -63,7 +63,7 @@ test('the text size reaches every card: its own type, or the zoom of its body, n
   // the kinds that size their own type read the scale; the others do not (or they would grow twice)
   const readsScale = (k) => re.test(k);
   for (const k of Object.keys(CANVAS_KINDS)) {
-    if (k.startsWith('ha.') || k.startsWith('nav.') || ['market', 'sports', 'stocks', 'currency', 'commute', 'clock.digital', 'clock.analog', 'clock.flip', 'clock.world', 'date', 'weather.now', 'value', 'heading', 'html'].includes(k)) assert.ok(readsScale(k), k);
+    if (k.startsWith('ha.') || k.startsWith('nav.') || ['market', 'sports', 'stocks', 'currency', 'commute', 'clock.digital', 'clock.analog', 'clock.flip', 'clock.world', 'date', 'weather.now', 'weather.wind', 'value', 'heading', 'html'].includes(k)) assert.ok(readsScale(k), k);
     else assert.ok(!readsScale(k), k);
   }
 });

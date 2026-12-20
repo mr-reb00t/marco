@@ -258,6 +258,21 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
     { k: 'days', type: 'num', label: 'Días', min: 3, max: 7, unit: 'days' },
     { k: 'layout', type: 'seg', label: 'Orden', opts: [{ v: 'row', l: 'En fila' }, { v: 'column', l: 'En columna' }] },
   ],
+  'weather.wind': [
+    PLACE,
+    { k: 'hours', type: 'seg', label: 'Horas', opts: [{ v: 24, l: '24' }, { v: 48, l: '48' }, { v: 72, l: '72' }] },
+    {
+      k: 'unit', type: 'select', label: 'Unidad',
+      opts: [{ v: 'auto', l: 'Automática' }, { v: 'kmh', l: 'km/h' }, { v: 'ms', l: 'm/s' }, { v: 'kn', l: 'Nudos' }, { v: 'mph', l: 'mph' }, { v: 'bft', l: 'Beaufort' }],
+      hint: 'Automática: km/h, o mph si el tiempo está en unidades imperiales.',
+    },
+    {
+      k: 'alert', type: 'select', label: 'Aviso de rachas (km/h)',
+      opts: [{ v: 0, l: 'Sin aviso' }, ...[30, 40, 50, 60, 70, 80, 90].map((v) => ({ v, l: String(v) }))],
+      hint: 'Marca las horas con rachas desde ese valor y dice arriba cuándo llega la primera.',
+    },
+    { k: 'now', type: 'bool', label: 'Viento de ahora' },
+  ],
   'weather.cities': [
     { k: 'places', type: 'places', label: 'Lugares' },
     { k: 'layout', type: 'seg', label: 'Forma', opts: [{ v: 'list', l: 'Lista' }, { v: 'grid', l: 'Cuadrícula' }] },

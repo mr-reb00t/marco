@@ -12,6 +12,7 @@ import { placeWeather } from '../../weatherPlaces';
 import { sourceCredit } from '../weather';
 import { bigType, isMini, keepInBox, shrinkToBox } from './clock';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
+import { WIND_ADAPTERS } from './wind';
 
 type Props = Record<string, any>;
 const r = (n: number | null | undefined) => (n === null || n === undefined || Number.isNaN(n) ? '–' : String(Math.round(n)));
@@ -586,4 +587,5 @@ export const WEATHER_ADAPTERS: Record<string, (item: DisplayCanvasItem) => Canva
   'weather.now': () => weatherAdapter('cv-wx-now', drawNow, nowNominal),
   'weather.hourly': () => weatherAdapter('cv-wx-hourly', drawHourly, null, hourlyShape),
   'weather.forecast': () => weatherAdapter('cv-wx-forecast', drawForecast, null, forecastShape),
+  ...WIND_ADAPTERS,
 };

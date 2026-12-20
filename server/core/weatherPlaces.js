@@ -17,7 +17,7 @@ export const MAX_WEATHER_PLACES = 32;
 export const CITIES_MIN = 2;
 export const CITIES_MAX = 8;
 /** The weather cards that may have a place of their own ("Igual que la pantalla" when they do not). */
-export const WEATHER_PLACE_KINDS = ['weather.now', 'weather.hourly', 'weather.forecast'];
+export const WEATHER_PLACE_KINDS = ['weather.now', 'weather.hourly', 'weather.forecast', 'weather.wind'];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const r2 = (n) => Math.round(Number(n) * 100) / 100;

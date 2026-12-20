@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- *Wind* card for Custom screens: the wind now with its gusts and where it comes from, and hour by hour for the
+  next one to three days, on colours from calm to storm, in km/h, m/s, knots, mph or Beaufort. *Gust alert* (30 to
+  90 km/h) outlines the hours whose gusts reach it and says on top when the first one comes. `GET /api/weather` now
+  carries the wind of every hour (`wind`) and the gusts now (`current.gustKmh`) from Open-Meteo, MET Norway and Pirate
+  Weather.
+
 ## [0.67.1] - 2026-12-19
 
 ### Fixed

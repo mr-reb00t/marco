@@ -1322,7 +1322,7 @@ export type CanvasCategory = 'time' | 'calendar' | 'weather' | 'content' | 'nav'
 export type CanvasKind =
   | 'clock.digital' | 'clock.analog' | 'clock.flip' | 'clock.world' | 'date'
   | 'calendar.month' | 'calendar.week' | 'calendar.agenda' | 'calendar.today' | 'calendar.next' | 'calendar.people' | 'countdowns'
-  | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities'
+  | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind'
   | 'message' | 'todo' | 'news' | 'photo' | 'widget' | 'value' | 'spacer' | 'heading'
   // Rotativa: one slot that shows its cards one after another (RotatorProps)
   | 'rotator'
@@ -2341,6 +2341,8 @@ export interface WeatherCurrent {
   windKmh: number | null;
   windDir: number | null; // degrees
   windDirLabel: string;
+  /** km/h, when the source has gusts */
+  gustKmh?: number | null;
   code: number; // WMO
   isDay: boolean;
   description: string;
@@ -2375,6 +2377,19 @@ export interface WeatherHourly {
   isDay: boolean;
 }
 
+/**
+ * The wind hour by hour from the current hour (the Viento card), up to 72 hours: parallel lists, one entry an hour from
+ * `from`. `kmh` and `gust` in km/h, `dir` the degrees the wind comes from; `dirs` the eight compass names (N, NE ... NW)
+ * in the screen's language. A value the source does not have is null.
+ */
+export interface WeatherWind {
+  from: string;
+  kmh: (number | null)[];
+  gust: (number | null)[];
+  dir: (number | null)[];
+  dirs: string[];
+}
+
 /** Where the weather comes from: the display shows `name` (and `modelName`) small, as the licences ask. */
 export interface WeatherSource {
   provider: Exclude<WeatherProvider, 'homeassistant'>;
@@ -2400,6 +2415,8 @@ export interface WeatherResponse {
   today: WeatherToday;
   daily: WeatherDaily[];
   hourly: WeatherHourly[];
+  /** null or missing: the source gives no wind for its hours */
+  wind?: WeatherWind | null;
   indoor: { temp: number | null; humidity: number | null } | null;
   /** since 0.5; missing from older servers (then it is Open-Meteo) */
   source?: WeatherSource;

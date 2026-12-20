@@ -272,3 +272,7 @@ export function kindFor(item: { kind: string; props?: Record<string, unknown> } 
 /** "Tiempo en varias ciudades": a new card's places, and its layouts. */
 export const CITIES_DEFAULT: { name: string; lat: number; lon: number }[];
 export const CITIES_LAYOUTS: ('list' | 'grid')[];
+/** Viento: its hours, units and alert thresholds (gusts in km/h; 0 = off). */
+export const WIND_HOUR_CHOICES: number[];
+export const WIND_UNITS: ('auto' | 'kmh' | 'ms' | 'kn' | 'mph' | 'bft')[];
+export const WIND_ALERTS: number[];

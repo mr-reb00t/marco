@@ -54,6 +54,9 @@ const DIRS = {
   ca: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
 };
 
+/** The eight compass names, N, NE ... NW, in a language (the Viento card names each hour's wind from them). */
+export const windDirNames = (l) => DIRS[lang(l)].slice();
+
 export function windDirLabel(deg, l) {
   if (deg == null || Number.isNaN(+deg)) return '';
   const i = Math.round((((+deg % 360) + 360) % 360) / 45) % 8;
