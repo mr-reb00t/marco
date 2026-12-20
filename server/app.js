@@ -34,7 +34,7 @@ import { spotifyAdminRouter, spotifyCallbackHandler, spotifyConnectHandler, spot
 import { checkTrustProxy } from './lib/trustProxy.js';
 import { immichMedia, immichVideoMedia } from './immich.js';
 import { mealieMedia } from './mealie.js';
-import { galleryMedia, thumbMedia } from './photos.js';
+import { galleryMedia, gallerySized, thumbMedia } from './photos.js';
 import { videoMedia, videoPosterMedia } from './videos.js';
 import { videosAdminRouter, videosDisplayRouter } from './routes/videos.js';
 import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
@@ -202,7 +202,8 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.get('/media/mealie/:id', (req, res, next) => mealieMedia(req, res).catch(next));
   // Gallery URLs carry ?v=<mtime> (replaced photos get a new URL), so they can be cached for long, privately. A
   // display reads only photos in the rotation of a screen its credential may read (photos.js galleryMedia).
-  app.use('/media/photos', galleryMedia, express.static(paths.photos, {
+  // ?w=&h=: the photo cut to that size around its focal point (photos.js gallerySized, imageOps.js), same access.
+  app.use('/media/photos', galleryMedia, gallerySized, express.static(paths.photos, {
     maxAge: '30d', dotfiles: 'deny', index: false, fallthrough: false,
     setHeaders: (res) => res.set('cache-control', res.locals.mediaNoStore ? 'private, no-store' : 'private, max-age=2592000'),
   }));

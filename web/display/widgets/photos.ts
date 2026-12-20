@@ -10,6 +10,7 @@ import { ctx } from '../ctx';
 import { el, esc, reducedMotion } from '../dom';
 import { mediaUrl } from '../identity';
 import type { PhotoLayer } from '../gl/photoLayer';
+import { TONE_H, TONE_W, sampleStats, validStats, type ToneStats } from '../../../server/core/photoTone.js';
 
 const MAX_TEX = 2560;
 /** Longest side of a composed (blurred fill) frame. */
@@ -418,7 +419,7 @@ export class Photos {
     this.list = list.slice();
     this.idx = idx;
     this.display(p, l, 0);
-    applyTone(l.tone, true);
+    applyTone(l.tone, true, l.composed ? null : validStats(p));
     this.failures = 0;
     this.schedule(true);
     return true;
@@ -461,7 +462,7 @@ export class Photos {
             break;
           }
           this.display(p, loaded);
-          applyTone(loaded.tone);
+          applyTone(loaded.tone, false, loaded.composed ? null : validStats(p));
           this.failures = 0;
           break;
         } catch (e) {
@@ -561,6 +562,8 @@ export let photoStats: PhotoStats | null = null;
 /** The 48×32 sample of the latest photo (RGBA) and the photo's width / height, for toneOf(). */
 let toneBuf: Uint8ClampedArray | null = null;
 let toneAspect = 0;
+/** The latest photo when the server measured it (its sample is read only once toneOf() asks for it). */
+let toneImg: CanvasImageSource | null = null;
 let toneSeq = 0;
 const toneCache = new Map<string, RegionTone>();
 
@@ -582,9 +585,20 @@ export interface RegionTone extends PhotoStats {
  * null until a photo could be read. Cached per photo and region.
  */
 export function toneOf(x0: number, y0: number, x1: number, y1: number, frameAspect: number): RegionTone | null {
+  if (!toneBuf && toneImg) {
+    // the server gave the photo's tone: its sample is read now, for the cards of a Personalizado screen only
+    const img = toneImg;
+    toneImg = null;
+    try {
+      toneBuf = new Uint8ClampedArray(samplePixels(img));
+      toneAspect = aspectOf(img);
+    } catch {
+      /* unreadable: the cards use the whole photo's tone */
+    }
+  }
   const px = toneBuf;
   if (!px) return null;
-  const W = 48, H = 32;
+  const W = TONE_W, H = TONE_H;
   // the part of the photo the frame shows (object-fit: cover, centred)
   let ox = 0, oy = 0, sx = 1, sy = 1;
   if (toneAspect && frameAspect) {
@@ -623,48 +637,42 @@ export function toneOf(x0: number, y0: number, x1: number, y1: number, frameAspe
   toneCache.set(key, out);
   return out;
 }
-function applyTone(img: CanvasImageSource, instant = false): void {
+/** The 48×32 RGBA sample of a photo (core/photoTone.js); throws on a tainted (non-CORS) image. */
+function samplePixels(img: CanvasImageSource): Uint8ClampedArray {
+  toneCanvas.width = TONE_W; toneCanvas.height = TONE_H;
+  const g = toneCanvas.getContext('2d', { willReadFrequently: true });
+  if (!g) throw new Error('no 2d context');
+  g.drawImage(img, 0, 0, TONE_W, TONE_H);
+  return g.getImageData(0, 0, TONE_W, TONE_H).data;
+}
+
+/**
+ * The tone of the photo on screen. `known`: the tone the server measured (GET /api/photos tone, toneTop, rgb), used
+ * instead of reading the photo here (its sample is read later, only if a card asks toneOf); null: measured here.
+ */
+function applyTone(img: CanvasImageSource, instant = false, known: ToneStats | null = null): void {
   try {
-    const W = 48, H = 32;
-    toneCanvas.width = W; toneCanvas.height = H;
-    const g = toneCanvas.getContext('2d', { willReadFrequently: true });
-    if (!g) return;
-    g.drawImage(img, 0, 0, W, H);
-    const px = g.getImageData(0, 0, W, H).data; // throws on tainted (non-CORS) images → keep defaults
-    const region = (y0: number, y1: number) => {
-      let sum = 0, sq = 0, n = 0;
-      for (let y = Math.floor(y0 * H); y < Math.ceil(y1 * H); y++) {
-        for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4;
-          const l = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
-          sum += l; sq += l * l; n++;
-        }
-      }
-      const mean = sum / n, std = Math.sqrt(Math.max(0, sq / n - mean * mean));
-      const bright = Math.min(1, Math.max(0, (mean - 0.18) / 0.5));
-      const busy = Math.min(1, std / 0.22);
-      return Math.min(1, bright * 0.75 + busy * 0.35);
-    };
+    let stats: ToneStats;
+    if (known) {
+      stats = known;
+      toneBuf = null;
+      toneImg = img;
+    } else {
+      const px = samplePixels(img); // throws on tainted (non-CORS) images → keep defaults
+      stats = sampleStats(px, TONE_W, TONE_H, 4);
+      // kept for toneOf(): the cards of a Personalizado screen each read the part of the photo right behind them
+      toneBuf = new Uint8ClampedArray(px);
+      toneImg = null;
+    }
     const root = document.documentElement.style;
     // The first photo sets the tone at once: easing it in from the default made the glass cards and the chips
     // visibly change a second after the screen appeared. Later photos still ease (with the photo crossfade).
     const first = !toneSeen || instant;
     toneSeen = true;
     if (first) document.documentElement.classList.add('tone-instant');
-    root.setProperty('--tone-top', region(0, 0.4).toFixed(3));
-    const toneBottom = region(0.5, 1);
-    root.setProperty('--tone-bottom', toneBottom.toFixed(3));
-    // whole frame: saturation-weighted colour (the dominant hue, not the grey average of everything)
-    let wr = 0, wg = 0, wb = 0, ws = 0;
-    for (let i = 0; i < px.length; i += 4) {
-      const r = px[i], g2 = px[i + 1], b = px[i + 2];
-      const mx = Math.max(r, g2, b), mn = Math.min(r, g2, b);
-      const w = 0.05 + (mx ? (mx - mn) / mx : 0) * Math.min(1, mx / 96);
-      wr += r * w; wg += g2 * w; wb += b * w; ws += w;
-    }
-    photoStats = { tone: toneBottom, rgb: [wr / ws, wg / ws, wb / ws].map(Math.round) as [number, number, number] };
-    // kept for toneOf(): the cards of a Personalizado screen each read the part of the photo right behind them
-    toneBuf = new Uint8ClampedArray(px);
+    root.setProperty('--tone-top', stats.toneTop.toFixed(3));
+    root.setProperty('--tone-bottom', stats.tone.toFixed(3));
+    photoStats = { tone: stats.tone, rgb: stats.rgb };
     toneAspect = aspectOf(img);
     toneSeq++;
     toneCache.clear();

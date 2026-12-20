@@ -2,14 +2,16 @@ import { VIDEO_DEFAULTS, VideoSettingsFields } from './Videos';
 import type { ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CALENDAR_BLUR_DEFAULT, CALENDAR_OPACITY_DEFAULT, GLASS_DEFAULTS, GLASS_MATERIAL_KEYS, glassVars, normalizeGlass, SCREEN_PHOTO_PRESETS, type PhotoStats } from '../../shared/glass';
-import type { BackgroundScope, CanvasConfig, DisplayStyle, FrameCorner, GlassConfig, LayoutPreset, LiquidGlassConfig, PlannerBar, WidgetPlacement } from '../../shared/types';
+import type { BackgroundScope, CanvasConfig, DisplayInfo, DisplayStyle, FrameCorner, GlassConfig, LayoutPreset, LiquidGlassConfig, PlannerBar, WidgetPlacement } from '../../shared/types';
 import { CANVAS_GLASS_DEFAULTS, defaultCanvas, startCanvasGlass, canvasCards } from '../../../server/core/canvasCore.js';
 import { CanvasStyleThumb, CanvasThumb } from '../builder/thumb';
 import { Icon } from '../components/icons';
 import { EventStyleField, PLANNER_CALENDAR, undoPlannerPick, weeksCap, WeeksField } from '../components/PlannerFields';
 import { Button, Callout, Card, ColorPicker, Field, PageHeader, ReorderButtons, Segmented, Select, Slider, ToggleRow } from '../components/ui';
+import { api } from '../api';
 import { has } from '../caps';
 import { t } from '../i18n';
+import { supportGaps, type SupportConfig, type SupportTarget } from '../nativeSupport';
 import { allSourceOptions, MAX_SCREEN_WIDGETS, moveItem } from '../util';
 import type { SectionProps } from './common';
 import { FamilyScreenOptions } from './Family';
@@ -39,6 +41,48 @@ export const PRESETS: { id: LayoutPreset; name: string; desc: string; wizard?: b
   { id: 'canvas', name: 'Personalizado', desc: 'Coloca tú los widgets en una cuadrícula: relojes, calendarios, el tiempo, fotos y más, cada uno con su tamaño y su aspecto.' },
 ];
 const isKidsPreset = (id: string) => PRESETS.some((p) => p.id === id && p.group === 'kids');
+
+/** The displays GET /api/admin/displays lists, read once (null until then, or when it fails). */
+export function useDisplays(): DisplayInfo[] | null {
+  const [list, setList] = useState<DisplayInfo[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.displays().then(
+      (r) => live && setList(r.displays),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return list;
+}
+
+/**
+ * A note for each connected native app (the Tizen app…) that shows `target` and did not list its layout or some of
+ * its cards among what it can draw (web/admin/nativeSupport.ts). The card names load with the builder's list.
+ */
+export function SupportNotice({ displays, cfg, target }: { displays: DisplayInfo[] | null; cfg: SupportConfig; target: SupportTarget }) {
+  const gaps = displays ? supportGaps(displays, cfg, target) : [];
+  const cards = gaps.some((g) => g.missing.some((m) => m.startsWith('canvas:')));
+  const [kindName, setKindName] = useState<((k: string) => string) | null>(null);
+  useEffect(() => {
+    if (cards && !kindName) import('../builder/kinds').then((m) => setKindName(() => m.kindName), () => undefined);
+  }, [cards]);
+  if (!gaps.length || (cards && !kindName)) return null;
+  const name = (m: string) => {
+    if (!m.startsWith('canvas:')) return t('el diseño {name}', { name: t(PRESETS.find((p) => p.id === m)?.name ?? m) });
+    const k = m.slice(7);
+    return t(k === 'group' ? 'Grupo' : kindName!(k));
+  };
+  return (
+    <Callout kind="info">
+      {gaps.map((g) => (
+        <div key={g.clientId}>{t('{device} no sabe mostrar: {items}.', { device: g.device, items: g.missing.map(name).join(', ') })}</div>
+      ))}
+    </Callout>
+  );
+}
 
 /**
  * The planner's drawing: the month with cards, and the clock and the weather in the side column (layout.plannerBar
@@ -1003,6 +1047,7 @@ export function LayoutSection(props: SectionProps) {
       .catch((e) => console.warn('[builder] load', e));
   // the page closes the editor when another screen is picked
   useEffect(() => setBuilder(null), [props.screenId]);
+  const displays = useDisplays();
   const pickStyle = (v: StyleChoice) => {
     if (v === 'canvas') {
       const empty = !(cfg.canvas?.items?.length);
@@ -1050,6 +1095,7 @@ export function LayoutSection(props: SectionProps) {
   return (
     <>
       <PageHeader title={t('Diseño')} scope="screen" desc={t('Elige cómo se distribuyen los elementos en la pantalla.')} />
+      <SupportNotice displays={displays} cfg={props.full} target={{ kind: 'screen', id: props.screenId }} />
       <Card
         id="layout-style"
         scope="screen"

@@ -149,4 +149,8 @@ export const ROWS_CAROUSELS: [string, string, string][] = [
     'On a Raspberry Pi or with “Reduce motion” it is always a short fade.',
     'Num Raspberry Pi ou com «Reduzir movimento» é sempre um desvanecer curto.',
   ],
+  // native apps (the Tizen app…): Dispositivos conectados, and the note in Carruseles, Diseño and the screen builder
+  ['Aplicación', 'App', 'Aplicação'],
+  ['el diseño {name}', 'the {name} layout', 'a disposição {name}'],
+  ['{device} no sabe mostrar: {items}.', '{device} cannot show: {items}.', '{device} não consegue mostrar: {items}.'],
 ];

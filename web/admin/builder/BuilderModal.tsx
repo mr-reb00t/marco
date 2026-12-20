@@ -13,7 +13,7 @@ import { displayValues, useHookValues } from './valuesPreview';
 import { useDataPreview } from './dataPreview';
 import { api } from '../api';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { CanvasConfig, CanvasItem, DisplayConfig, GlassConfig, LayoutPreset } from '../../shared/types';
+import type { CanvasConfig, CanvasItem, DisplayConfig, DisplayInfo, GlassConfig, LayoutPreset } from '../../shared/types';
 import type { ScreenOrientation } from './draftStore';
 import {
   CANVAS_FILE_MAX, CLOUD_CANVAS_KINDS, DEFAULT_CANVAS_KINDS, canvasFromDesign, canvasFromTemplate, defaultCanvas, exportCanvasFile, newCanvasId, startCanvasGlass,
@@ -29,6 +29,7 @@ import { Button, Callout, Modal, Segmented } from '../components/ui';
 import { t } from '../i18n';
 import { draftDisplayConfig } from '../livePreview';
 import type { SectionProps } from '../sections/common';
+import { SupportNotice } from '../sections/Layout';
 import { allSourceOptions } from '../util';
 import { clearDraft, loadDraft, pruneDrafts, saveDraft, tenantOf, type CanvasDraft } from './draftStore';
 import { push, redo, startHistory, undo, type History } from './history';
@@ -140,11 +141,13 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   // the windows of the screens that show this one (their heartbeats): the frame takes the shape of the latest one of
   // each orientation, so the cells, the type and the fit of every card are the ones that screen really has
   const [seen, setSeen] = useState<{ w: number; h: number; name: string; at: number }[]>([]);
+  const [displays, setDisplays] = useState<DisplayInfo[] | null>(null);
   useEffect(() => {
     let live = true;
     api.displays().then(
       (r) => {
         if (!live) return;
+        setDisplays(r.displays);
         const mine = r.displays.filter((d) => d.viewport && d.viewport.w >= 320 && d.viewport.h >= 320 && (d.screenId === screenId || d.showingScreenId === screenId));
         setSeen(mine.map((d) => ({ w: d.viewport!.w, h: d.viewport!.h, name: d.deviceName || d.uaShort || t('Pantalla conectada'), at: Date.parse(d.lastSeen) || 0 })).sort((a, b) => b.at - a.at));
       },
@@ -839,6 +842,11 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
           </aside>
         )}
         <section class="bld-center">
+          <SupportNotice
+            displays={displays}
+            cfg={{ screens: [{ id: screenId, layout: { preset: 'canvas' }, canvas: cv }], carousels: full.carousels }}
+            target={{ kind: 'screen', id: screenId }}
+          />
           {recover && (
             <Callout kind="info">
               {t('Tienes cambios sin guardar de hace {n} min. ¿Recuperarlos?', { n: Math.max(1, Math.round((Date.now() - recover.at) / 60000)) })}{' '}

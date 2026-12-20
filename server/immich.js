@@ -18,6 +18,8 @@ import {
   IMMICH_ID_RE, IMMICH_IMAGE_TYPES, MAX_IMMICH_ALBUMS, compactAsset, compactVideo, errorCodeFor, mapAlbum, mergeItems, missingScopes,
   normalizeImmichUrl, parseVersion, showableAsset, sniffImageType, usesSearch, versionText,
 } from './core/immichCore.js';
+import { validStats } from './core/photoTone.js';
+import { badSize, parseSize, sendSized, toneStatsOf } from './imageOps.js';
 
 const LIST_TTL = 30 * 60_000;
 const FAIL_TTL = 60_000;
@@ -450,6 +452,51 @@ function schedulePrune() {
   pruneTimer.unref?.();
 }
 
+// The light and colour of each photo (GET /api/photos tone, toneTop, rgb), measured once from its cached preview and
+// kept in data/immich/stats.json by asset and version (a few hundred bytes each, at most STATS_MAX).
+const STATS_MAX = 5000;
+const statsFile = () => path.join(paths.data, 'immich', 'stats.json');
+let statsMap = null;
+let statsTimer = null;
+const statsPending = new Set();
+
+function statsStore() {
+  if (statsMap) return statsMap;
+  statsMap = new Map();
+  try {
+    const j = JSON.parse(fs.readFileSync(statsFile(), 'utf8'));
+    for (const [k, v] of Object.entries(j && typeof j === 'object' ? j : {})) if (validStats(v)) statsMap.set(k, validStats(v));
+  } catch { /* none yet */ }
+  return statsMap;
+}
+
+/** { tone, toneTop, rgb } of an asset version once measured, else null. */
+export function immichStats(id, v) {
+  return statsStore().get(`${id}-${v}`) ?? null;
+}
+
+/** Measure a cached preview in the background, once. */
+function measure(base, file) {
+  if (statsPending.has(base) || statsStore().has(base)) return;
+  statsPending.add(base);
+  void toneStatsOf(file).then((s) => {
+    if (!s) return;
+    const m = statsStore();
+    m.set(base, s);
+    while (m.size > STATS_MAX) m.delete(m.keys().next().value);
+    if (!statsTimer) {
+      statsTimer = setTimeout(() => {
+        statsTimer = null;
+        try {
+          fs.mkdirSync(path.dirname(statsFile()), { recursive: true });
+          writeFileAtomic(statsFile(), JSON.stringify(Object.fromEntries(statsStore())));
+        } catch (err) { console.warn('[immich] stats write failed:', err.message); }
+      }, 5000);
+      statsTimer.unref?.();
+    }
+  }).finally(() => statsPending.delete(base));
+}
+
 /** Image of an asset (`size` preview or thumbnail) from the disk cache, fetched from Immich on a miss. */
 export async function cachedImage(id, v, size = 'preview') {
   const base = `${id}-${v}${size === 'thumbnail' ? '-t' : ''}`;
@@ -457,6 +504,7 @@ export async function cachedImage(id, v, size = 'preview') {
   if (hit) {
     const now = new Date();
     try { fs.utimesSync(hit.file, now, now); } catch { /* LRU only */ }
+    if (size === 'preview') measure(base, hit.file);
     return hit;
   }
   if (imageInflight.has(base)) return imageInflight.get(base);
@@ -474,6 +522,7 @@ export async function cachedImage(id, v, size = 'preview') {
     const file = path.join(cacheDir(), `${base}.${IMMICH_IMAGE_TYPES[type]}`);
     writeFileAtomic(file, res.buffer);
     schedulePrune();
+    if (size === 'preview') measure(base, file);
     return { file, type };
   }).finally(() => { if (imageInflight.get(base) === p) imageInflight.delete(base); });
   imageInflight.set(base, p);
@@ -541,6 +590,9 @@ export async function immichMedia(req, res) {
   if (!IMMICH_ID_RE.test(id)) return fail(404, 'not found');
   const access = req.displayAccess || {};
   const thumb = req.query.s === 'thumb';
+  // ?w=&h=: the photo cut to that size (imageOps.js), the album covers excepted
+  const want = thumb ? null : parseSize(req.query);
+  if (want === 'bad') return badSize(res);
   let v;
   if (thumb) {
     if (access.via !== 'session') return fail(404, 'not found');
@@ -557,8 +609,12 @@ export async function immichMedia(req, res) {
   try {
     const { file, type } = await cachedImage(id, v, thumb ? 'thumbnail' : 'preview');
     res.set('cache-control', 'private, max-age=2592000');
-    res.type(type);
-    res.sendFile(file, (err) => { if (err && !res.headersSent) fail(502, 'immich unavailable'); });
+    const plain = () => {
+      res.type(type);
+      res.sendFile(file, (err) => { if (err && !res.headersSent) fail(502, 'immich unavailable'); });
+    };
+    if (want) await sendSized(res, file, `immich|${id}|${v}`, want, null, plain);
+    else plain();
   } catch (err) {
     if (!(err instanceof ImmichError)) console.warn('[immich] image failed:', err.message);
     fail(502, 'immich unavailable');
@@ -650,4 +706,6 @@ export function _reset() {
   coverIds.clear();
   versions.clear();
   imageInflight.clear();
+  statsMap = null;
+  statsPending.clear();
 }

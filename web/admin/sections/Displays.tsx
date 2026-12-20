@@ -11,6 +11,7 @@ import { has } from '../caps';
 import { screenHref, useDisplayLinks } from '../displayLinks';
 import { formatDuration, relTime, nScreens, t } from '../i18n';
 import { withPollNote } from '../liveNote';
+import { clientLabel } from '../nativeSupport';
 import type { SectionProps } from './common';
 import { PrivacyMenu, usePrivacy } from '../components/Privacy';
 
@@ -68,10 +69,17 @@ function DisplayCard({ d, saved, serverVersion, onCmd, onForget, busy }: { d: Di
         <span class={`badge ${d.connected ? 'badge--ok' : 'badge--soft'}`}>{d.connected ? t('En línea') : t('Desconectada')}</span>
       </header>
       <dl class="disp__facts">
-        <div>
-          <dt>{t('Navegador')}</dt>
-          <dd title={d.userAgent}>{d.uaShort || '–'}</dd>
-        </div>
+        {d.client?.kind === 'native' ? (
+          <div>
+            <dt>{t('Aplicación')}</dt>
+            <dd title={d.userAgent}>{clientLabel(d.client) || '–'}</dd>
+          </div>
+        ) : (
+          <div>
+            <dt>{t('Navegador')}</dt>
+            <dd title={d.userAgent}>{d.uaShort || '–'}</dd>
+          </div>
+        )}
         <div>
           <dt>{t('Resolución')}</dt>
           <dd>
