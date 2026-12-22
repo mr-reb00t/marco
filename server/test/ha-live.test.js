@@ -12,6 +12,7 @@ import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { validateConfig } from '../core/validate.js';
 import * as pollHub from '../pollHub.js';
 import { hasWebSocket } from '../haWs.js';
+import { setLiveSubscribe, wsSubscribe } from '../homeassistant.js';
 
 // the live mirror needs Node's global WebSocket (Node 22 and later); on Node 20 the server polls over REST instead
 // ("no global WebSocket" in ha-live.test.js), and these tests are skipped
@@ -269,6 +270,107 @@ test('a WebSocket command over the mirror connection (registry, statistics)', NE
   } finally {
     live.stop();
     await ha.close();
+  }
+});
+
+test('a persistent WebSocket subscription over the mirror connection', NEEDS_WS, async () => {
+  const ha = await fakeHa({ states: STATES });
+  const { live } = mirror(ha);
+  const events = [];
+
+  try {
+    assert.equal(await live.subscribe(
+      {
+        type: 'camera/webrtc/offer',
+        entity_id: 'camera.test',
+        offer: 'test-offer-sdp',
+      },
+      (event) => events.push(event),
+    ), undefined, 'not connected yet');
+
+    live.start();
+    await until(() => live.status().state === 'connected');
+
+    const sub = await live.subscribe(
+      {
+        type: 'camera/webrtc/offer',
+        entity_id: 'camera.test',
+        offer: 'test-offer-sdp',
+      },
+      (event) => events.push(event),
+    );
+
+    assert.ok(sub?.id, 'subscription should return an id');
+
+    await until(() => events.length === 1);
+    assert.deepEqual(events, [{
+      type: 'session',
+      session_id: `fake-session-${sub.id}`,
+    }]);
+
+    ha.emitWsEvent(sub.id, { type: 'answer', answer: 'test answer' });
+    await until(() => events.length === 2);
+    assert.deepEqual(events[1], { type: 'answer', answer: 'test answer' });
+
+    await sub.unsubscribe();
+
+    ha.emitWsEvent(sub.id, { answer: 'should not arrive' });
+    await wait(50);
+
+    assert.deepEqual(events, [
+      {
+        type: 'session',
+        session_id: `fake-session-${sub.id}`,
+      },
+      { type: 'answer', answer: 'test answer' },
+    ]);
+    assert.ok(
+      ha.wsLog.some((m) => m.type === 'unsubscribe_events' && m.subscription === sub.id),
+      'should tell HA to unsubscribe',
+    );
+  } finally {
+    live.stop();
+    await ha.close();
+  }
+});
+
+test('wsSubscribe delegates to the persistent HA connection and fails when unavailable', async () => {
+  const expected = { id: 42, unsubscribe: async () => {} };
+  const received = [];
+  const handler = (event) => received.push(event);
+
+  try {
+    setLiveSubscribe(async (msg, onEvent) => {
+      assert.deepEqual(msg, {
+        type: 'camera/webrtc/offer',
+        entity_id: 'camera.test',
+        offer: 'test-offer-sdp',
+      });
+      onEvent({ answer: 'test answer' });
+      return expected;
+    });
+
+    assert.equal(
+      await wsSubscribe({
+        type: 'camera/webrtc/offer',
+        entity_id: 'camera.test',
+        offer: 'test-offer-sdp',
+}, handler),
+      expected,
+    );
+    assert.deepEqual(received, [{ answer: 'test answer' }]);
+
+    setLiveSubscribe(null);
+    await assert.rejects(
+      wsSubscribe({
+        type: 'camera/webrtc/offer',
+        entity_id: 'camera.test',
+        offer: 'test-offer-sdp',
+}, handler),
+      /live connection is not available/,
+    );
+  } finally {
+    setLiveSubscribe(null);
   }
 });
 

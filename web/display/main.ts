@@ -242,8 +242,10 @@ const ownPhotos = new OwnPhotos({
   changed: () => canvasView.onData('photos'),
 });
 // Personalizado (layout 'canvas'): the owner's widgets on a grid (widgets/canvas.ts)
+let displayStreamToken = '';
 const canvasView = new Canvas($('#canvas'), $('#canvas-side'), {
   events: () => eventsNormalized(),
+  streamToken: () => displayStreamToken,
   low: () => canvasLow(),
   calm: () => lite || ctx.cfg?.canvas?.perf === 'low',
   photoArea: () => photoArea,
@@ -3012,6 +3014,7 @@ async function goLive(): Promise<void> {
   liveStream = connectStream({
     ...liveHandlers,
     hello: onHello,
+    webrtc: (d) => canvasView.webrtc(d),
     down: () => {
       setOnline(false);
       void checkTarget();
@@ -3022,6 +3025,7 @@ async function goLive(): Promise<void> {
 /** SSE `hello`, and the first answer (or a reset) of the poll channel. */
 function onHello(d: Partial<StreamHello>): void {
   setOnline(true);
+  if (typeof d.streamToken === 'string') displayStreamToken = d.streamToken;
   setServerNow(d.now);
   if (Array.isArray(d.activeAnnouncementIds)) announcements.sync(d.activeAnnouncementIds);
   doorbell.sync(d.doorbellId);

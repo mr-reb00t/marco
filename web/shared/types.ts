@@ -3614,6 +3614,8 @@ export interface StreamHello {
   activeAnnouncementIds: string[];
   /** doorbell ring on this screen right now, null = none (older servers: absent) */
   doorbellId?: string | null;
+  /** opaque token identifying this display's current SSE connection */
+  streamToken?: string;
 }
 
 /**

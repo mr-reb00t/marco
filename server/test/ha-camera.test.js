@@ -200,10 +200,39 @@ async function withApp(fn, { mutate = () => {} } = {}) {
     })();
     return out;
   };
+  /** Open a display SSE stream and capture its per-connection token. */
+  const stream = async (slug = 'main') => {
+    const ctl = new AbortController();
+    const r = await realFetch(`${base}/api/stream?client=test-${slug}&k=${encodeURIComponent(key(slug))}`, { signal: ctl.signal });
+    assert.equal(r.status, 200);
+    const reader = r.body.getReader();
+    const out = { token: '', close: () => ctl.abort() };
+    void (async () => {
+      let buf = '';
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += Buffer.from(value).toString('utf8');
+          let i;
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const chunk = buf.slice(0, i);
+            buf = buf.slice(i + 2);
+            if (/^event: hello$/m.test(chunk)) {
+              const data = /^data: (.*)$/m.exec(chunk)?.[1];
+              if (data) out.token = JSON.parse(data).streamToken || '';
+            }
+          }
+        }
+      } catch { /* aborted */ }
+    })();
+    await until(() => out.token, 4000, 'SSE stream token');
+    return out;
+  };
   try {
     await until(() => ha.connections().some((x) => x.subs.length), 4000, 'mirror subscribed');
     await wait(80);
-    await fn({ call, display, key, login, ha, base, camHits, live });
+    await fn({ call, display, key, login, ha, base, camHits, live, stream });
     for (const b of bodies) {
       assert.equal(b.includes(FAKE_HA_TOKEN), false, 'the Home Assistant token reached a display');
       assert.equal(b.includes('should-not-pass'), false, 'a Home Assistant header was passed on');
@@ -340,6 +369,62 @@ test('admin preview: one picture by entity for a session, never a live picture',
     assert.equal(r.status, 403);
     assert.equal(r.json.error, 'preview');
     assert.ok(base);
+  });
+});
+
+test('WebRTC candidate: accepts a null sdpMLineIndex when sdpMid is present', NEEDS_WS, async () => {
+  await withApp(async ({ call, key, stream, ha }) => {
+    const sse = await stream();
+    try {
+      const headers = { 'x-marco-key': key('main') };
+      const url = '/api/display/ha/camera/cv_cama0002/webrtc';
+
+      let r = await call('POST', `${url}/config`, {
+        headers, body: { streamToken: sse.token },
+      });
+      assert.equal(r.status, 200, r.text);
+
+      r = await call('POST', `${url}/offer`, {
+        headers, body: { streamToken: sse.token, offer: 'fake-offer' },
+      });
+      assert.equal(r.status, 200, r.text);
+      const { sessionId } = r.json;
+      assert.ok(sessionId);
+
+      // A candidate without either media-section identifier must be rejected.
+      r = await call('POST', `${url}/candidate`, {
+        headers,
+        body: {
+          streamToken: sse.token,
+          sessionId,
+          candidate: { candidate: 'candidate:invalid' },
+        },
+      });
+      assert.equal(r.status, 400, 'missing both sdpMLineIndex and sdpMid');
+
+      // A null index is valid when sdpMid identifies the media section.
+      r = await call('POST', `${url}/candidate`, {
+        headers,
+        body: {
+          streamToken: sse.token,
+          sessionId,
+          candidate: {
+            candidate: 'candidate:valid',
+            sdpMLineIndex: null,
+            sdpMid: '0',
+          },
+        },
+      });
+      assert.equal(r.status, 200, r.text);
+      assert.ok(ha.wsLog.some((m) =>
+        m.type === 'camera/webrtc/candidate' &&
+        m.candidate?.candidate === 'candidate:valid' &&
+        m.candidate?.sdpMLineIndex === null &&
+        m.candidate?.sdpMid === '0'
+      ));
+    } finally {
+      sse.close();
+    }
   });
 });
 

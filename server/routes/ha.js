@@ -33,10 +33,11 @@ import {
   ENTITY_RE, CHART_PERIODS, CONTROL_TABLE, aliasesFor, aliasControls, aliasFlagged, clampValue, controlsFor, downsample, isGasValve, isHighRisk,
   pickAttrs, periodRange, roundPoints, serviceCall, slim as slimOf, MAX_POINTS,
 } from '../core/haCore.js';
-import { haConn, haLive, haStatus, mirroredState, screenSnapshot } from '../haLive.js';
+import { haConn, haLive, haStatus, mirroredState, screenSnapshot, setHaConnectionChange } from '../haLive.js';
 import { hasConditions, hiddenItems } from '../canvasConditions.js';
 import { STAT_PERIODS, STAT_TYPES } from '../core/canvasCore.js';
-import { send } from '../sse.js';
+import { findClientByToken, send } from '../sse.js';
+import { randomUUID } from 'node:crypto';
 
 const HISTORY_SHORT_TTL = 2 * 60_000;
 const HISTORY_LONG_TTL = 15 * 60_000;
@@ -57,6 +58,9 @@ const LIVE_CHECK_MS = 5000;
 /** Live pictures one display credential may hold open at once (a screen shows one; one more for a reconnect). */
 export const LIVE_PER_CREDENTIAL = 2;
 const liveByCred = new Map(); // credential (or open-mode address) → open live pictures
+const webrtcByCred = new Map(); // credential → active WebRTC sessions
+const WEBRTC_PER_CREDENTIAL = 2;
+const WEBRTC_CHECK_MS = 5000;
 
 const actionsByScreen = new Map(); // screen id → ms[]
 const actionsByCred = new Map(); // credential hash → ms[]
@@ -72,6 +76,10 @@ export function _resetHaRoutes() {
   actionsByScreen.clear();
   actionsByCred.clear();
   liveByCred.clear();
+  for (const sessions of webrtcByCred.values()) {
+    for (const session of sessions) session.close();
+  }
+  webrtcByCred.clear();
 }
 
 /** A sliding-window limit: true (and counted) when `key` has room in `map`. */
@@ -324,6 +332,26 @@ export function statValue(entity, stat, period) {
   return promise;
 }
 
+function closeWebrtcSession(session) {
+  if (!session || session.closed) return;
+  session.closed = true;
+  clearTimeout(session.maxTimer);
+  clearInterval(session.checkTimer);
+  try { session.subscription?.unsubscribe(); } catch {}
+
+  const sessions = webrtcByCred.get(session.cred);
+  if (sessions) {
+    sessions.delete(session);
+    if (!sessions.size) webrtcByCred.delete(session.cred);
+  }
+}
+setHaConnectionChange((state) => {
+  if (state === 'connected') return;
+  for (const sessions of webrtcByCred.values()) {
+    for (const session of sessions) session.close();
+  }
+});
+
 /**
  * A stream just opened: the full Home Assistant snapshot of its screen (each screen of its carousel), so a display
  * that reconnects never keeps states it missed.
@@ -335,6 +363,16 @@ export function haStreamHello(client) {
   for (const id of ids) {
     const screen = cfg.screens.find((x) => x.id === id);
     if (screen && (aliasesFor(screen).size || hasConditions(screen))) send(client, 'ha', screenSnapshot(cfg, screen));
+  }
+}
+
+/** Close WebRTC sessions owned by a disconnected display stream. */
+export function haStreamClose(client) {
+  if (!client?.token) return;
+  for (const sessions of webrtcByCred.values()) {
+    for (const session of sessions) {
+      if (session.streamToken === client.token) session.close();
+    }
   }
 }
 
@@ -501,6 +539,243 @@ export function haDisplayRouter() {
       if (!liveStillAllowed(screenId, item.id, entity)) end();
     }, LIVE_CHECK_MS);
     res.on('close', end);
+  });
+  // WebRTC signaling: SDP and ICE only; media travels directly between the browser and Home Assistant.
+  r.post('/display/ha/camera/:item/webrtc/config', async (req, res) => {
+    res.set('cache-control', 'no-store');
+    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
+    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
+      return res.status(415).json({ error: 'json_required' });
+    }
+    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
+
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+    if (!body || typeof body.streamToken !== 'string') {
+      return res.status(400).json({ error: 'bad_request' });
+    }
+
+    const item = screenItem(req, res, ['ha.camera']);
+    if (!item) return;
+    const entity = cameraOf(item);
+    if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
+    if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
+
+    const screenId = requestScreen(getConfig(), req).screen.id;
+    const streamClient = findClientByToken(body.streamToken);
+    if (!streamClient || streamClient.screenId !== screenId) {
+      return res.status(403).json({ error: 'stream_invalid' });
+    }
+
+    try {
+      const result = await ha.wsCommand({
+        type: 'camera/webrtc/get_client_config',
+        entity_id: entity,
+      });
+      if (!result?.configuration || !liveStillAllowed(screenId, item.id, entity) ||
+          findClientByToken(body.streamToken) !== streamClient) {
+        return res.status(503).json({ error: 'camera_unavailable' });
+      }
+      res.json({ configuration: result.configuration });
+    } catch (err) {
+      console.warn('[ha] WebRTC config:', redactSecrets(err.message));
+      res.status(502).json({ error: 'ha_error' });
+    }
+  });
+  r.post('/display/ha/camera/:item/webrtc/offer', async (req, res) => {
+    res.set('cache-control', 'no-store');
+    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
+    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
+      return res.status(415).json({ error: 'json_required' });
+    }
+    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
+
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+    if (!body || typeof body.streamToken !== 'string' ||
+        typeof body.offer !== 'string' || !body.offer || body.offer.length > 50_000) {
+      return res.status(400).json({ error: 'bad_request' });
+    }
+
+    const item = screenItem(req, res, ['ha.camera']);
+    if (!item) return;
+    const entity = cameraOf(item);
+    if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
+    if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
+
+    const screenId = requestScreen(getConfig(), req).screen.id;
+    const streamClient = findClientByToken(body.streamToken);
+    if (!streamClient || streamClient.screenId !== screenId) {
+      return res.status(403).json({ error: 'stream_invalid' });
+    }
+
+    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
+    const active = webrtcByCred.get(cred) ?? new Set();
+    if (active.size >= WEBRTC_PER_CREDENTIAL) return res.status(503).json({ error: 'busy' });
+
+    const session = {
+      id: randomUUID(),
+      cred,
+      streamToken: body.streamToken,
+      screenId,
+      itemId: item.id,
+      entity,
+      haSessionId: '',
+      subscription: null,
+      closed: false,
+      maxTimer: null,
+      checkTimer: null,
+      close: null,
+    };
+    session.close = () => closeWebrtcSession(session);
+
+    // Reserve the credential slot before awaiting HA, preventing concurrent offers from exceeding the limit.
+    active.add(session);
+    webrtcByCred.set(cred, active);
+
+    // If the browser abandons the offer request while HA is still responding,
+    // release the reserved session and its resources.
+    res.once('close', () => {
+      if (!res.writableFinished) session.close();
+    });
+
+    try {
+      if (!liveStillAllowed(screenId, item.id, entity) ||
+          findClientByToken(body.streamToken) !== streamClient) {
+        session.close();
+        return res.status(503).json({ error: 'camera_unavailable' });
+      }
+
+      session.maxTimer = setTimeout(session.close, LIVE_CONN_MS);
+      session.checkTimer = setInterval(() => {
+        if (!liveStillAllowed(screenId, item.id, entity) ||
+            findClientByToken(session.streamToken) !== streamClient) session.close();
+      }, WEBRTC_CHECK_MS);
+
+      try {
+        const subscription = await ha.wsSubscribe(
+          { type: 'camera/webrtc/offer', entity_id: entity, offer: body.offer },
+          (event) => {
+            if (session.closed || !event || typeof event !== 'object') return;
+            let data;
+            if (event.type === 'session' && typeof event.session_id === 'string') {
+              session.haSessionId = event.session_id;
+              data = { sessionId: session.id, itemId: session.itemId, type: 'session' };
+            } else if (event.type === 'answer' && typeof event.answer === 'string') {
+              data = { sessionId: session.id, itemId: session.itemId, type: 'answer', answer: event.answer };
+            } else if (event.type === 'candidate' && event.candidate && typeof event.candidate === 'object') {
+              data = { sessionId: session.id, itemId: session.itemId, type: 'candidate', candidate: event.candidate };
+            }
+            if (data && !send(streamClient, 'webrtc', data)) session.close();
+          },
+        );
+        if (session.closed) {
+          try { subscription.unsubscribe(); } catch {}
+          return res.status(410).json({ error: 'session_closed' });
+        }
+        session.subscription = subscription;
+      } catch (err) {
+        session.close();
+        throw err;
+      }
+
+      if (session.closed) {
+        if (!res.headersSent) res.status(410).json({ error: 'session_closed' });
+        return;
+      }
+      res.json({ sessionId: session.id });
+    } catch (err) {
+      if (!res.headersSent) {
+        console.warn('[ha] WebRTC offer:', redactSecrets(err.message));
+        res.status(502).json({ error: 'ha_error' });
+      }
+    }
+  });
+  r.post('/display/ha/camera/:item/webrtc/candidate', async (req, res) => {
+    res.set('cache-control', 'no-store');
+    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
+    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
+      return res.status(415).json({ error: 'json_required' });
+    }
+    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
+
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+    const c = body?.candidate;
+    if (!body || typeof body.streamToken !== 'string' ||
+        typeof body.sessionId !== 'string' ||
+        !c || typeof c !== 'object' || Array.isArray(c) ||
+        typeof c.candidate !== 'string' || !c.candidate || c.candidate.length > 4096 ||
+        (c.sdpMLineIndex != null &&
+          (!Number.isInteger(c.sdpMLineIndex) || c.sdpMLineIndex < 0 || c.sdpMLineIndex > 2)) ||
+        (c.sdpMid != null && typeof c.sdpMid !== 'string') ||
+        (c.sdpMLineIndex == null && (typeof c.sdpMid !== 'string' || !c.sdpMid)) ||
+        (c.usernameFragment !== undefined && typeof c.usernameFragment !== 'string')) {
+      return res.status(400).json({ error: 'bad_request' });
+    }
+
+    const item = screenItem(req, res, ['ha.camera']);
+    if (!item) return;
+    const entity = cameraOf(item);
+    if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
+    if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
+
+    const screenId = requestScreen(getConfig(), req).screen.id;
+    const streamClient = findClientByToken(body.streamToken);
+    if (!streamClient || streamClient.screenId !== screenId) {
+      return res.status(403).json({ error: 'stream_invalid' });
+    }
+
+    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
+    const session = [...(webrtcByCred.get(cred) ?? [])].find((s) =>
+      s.id === body.sessionId && s.streamToken === body.streamToken &&
+      s.screenId === screenId && s.itemId === item.id && s.entity === entity && !s.closed);
+
+    if (!session || !session.haSessionId ||
+        !liveStillAllowed(screenId, item.id, entity)) {
+      return res.status(404).json({ error: 'session_not_found' });
+    }
+
+    try {
+      await ha.wsCommand({
+        type: 'camera/webrtc/candidate',
+        entity_id: entity,
+        session_id: session.haSessionId,
+        candidate: c,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      console.warn('[ha] WebRTC candidate:', redactSecrets(err.message));
+      res.status(502).json({ error: 'ha_error' });
+    }
+  });
+  r.post('/display/ha/camera/:item/webrtc/close', (req, res) => {
+    res.set('cache-control', 'no-store');
+    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
+    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
+      return res.status(415).json({ error: 'json_required' });
+    }
+    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
+
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+    if (!body || typeof body.streamToken !== 'string' || typeof body.sessionId !== 'string') {
+      return res.status(400).json({ error: 'bad_request' });
+    }
+
+    const screenId = requestScreen(getConfig(), req).screen.id;
+    const streamClient = findClientByToken(body.streamToken);
+    if (!streamClient || streamClient.screenId !== screenId) {
+      return res.status(403).json({ error: 'stream_invalid' });
+    }
+
+    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
+    const session = [...(webrtcByCred.get(cred) ?? [])].find((s) =>
+      s.id === body.sessionId && s.streamToken === body.streamToken &&
+      s.screenId === screenId && s.itemId === req.params.item && !s.closed);
+
+    session?.close();
+    res.json({ ok: true });
   });
   return r;
 }

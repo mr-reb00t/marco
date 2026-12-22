@@ -25,7 +25,7 @@ import { itemCfg, posFor, sideTracks, sidebarSide, sourceFilter } from './canvas
 
 export { sidebarSide };
 import { adapterFor } from './canvas/registry';
-import type { AdapterEnv, CanvasAdapter, CanvasTopic, FamilyView, NavSource } from './canvas/types';
+import type { AdapterEnv, CanvasAdapter, CanvasTopic, FamilyView, NavSource, WebrtcEvent } from './canvas/types';
 import type { HaSource } from '../haFeed';
 import type { ValueSource } from '../valuesFeed';
 import type { DataSource } from '../dataFeed';
@@ -38,6 +38,8 @@ import { isTap } from '../taps';
 export interface CanvasDeps {
   /** every normalised event of the screen */
   events(): NEvent[];
+  /** opaque token for this display's current SSE connection */
+  streamToken(): string;
   /** lite mode, a low-power device or canvas.perf 'low' (no blur, no flip, no seconds hand; ?blur=1 lifts it) */
   low(): boolean;
   /** lite mode or canvas.perf 'low' only, not a slow device (AdapterEnv.calm) */
@@ -532,6 +534,17 @@ export class Canvas {
     if (topic !== 'ha' && topic !== 'values' && topic !== 'data' && topic !== 'nowplaying' && topic !== 'commute' && topic !== 'photos' && topic !== 'nav') for (const e of this.every()) if (FILL[e.kind]) this.relayoutSoon(e.parent?.id ?? e.id);
   }
 
+  /** Home Assistant WebRTC signaling reached the display. */
+  webrtc(event: WebrtcEvent): void {
+    if (!this.cv) return;
+    for (const e of this.every()) {
+      if (e.id === event.itemId) {
+        e.adapter.webrtc?.(event);
+        return;
+      }
+    }
+  }
+
   /** Fit every card to its box again (resize, fonts, the sidebar changed size), or only the cards of `only`. */
   relayout(only: Set<string> | null = null): void {
     if (!this.cv) return;
@@ -784,6 +797,7 @@ export class Canvas {
       cfg: () => e.cfg,
       item: () => e.item,
       events: () => this.eventsFor(e.item),
+      streamToken: () => this.deps.streamToken(),
       now: () => current(),
       low: () => this.deps.low(),
       calm: () => this.deps.calm(),
