@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.68.0] - 2026-12-22
 
 ### Added
 - *Wind* card for Custom screens: the wind now with its gusts and where it comes from, and hour by hour for the
@@ -12,6 +12,12 @@ All notable changes to this project are documented here. The format is based on
   90 km/h) outlines the hours whose gusts reach it and says on top when the first one comes. `GET /api/weather` now
   carries the wind of every hour (`wind`) and the gusts now (`current.gustKmh`) from Open-Meteo, MET Norway and Pirate
   Weather.
+
+### Fixed
+- Photos on a page that was hidden (another tab in front, an app that shows several pages in turn): the photo changed
+  with its fade right when the page came back. Now the next photo loads while the page is hidden and is already on
+  screen when it shows again, with no fade. The *Photos* card of Custom screens does the same. Nothing changes on a
+  screen that is always in view.
 
 ## [0.67.1] - 2026-12-19
 
