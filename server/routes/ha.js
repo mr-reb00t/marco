@@ -671,7 +671,10 @@ export function haDisplayRouter() {
         );
         if (session.closed) {
           try { subscription.unsubscribe(); } catch {}
-          return res.status(410).json({ error: 'session_closed' });
+          if (!res.destroyed && !res.writableEnded) {
+            return res.status(410).json({ error: 'session_closed' });
+          }
+          return;
         }
         session.subscription = subscription;
       } catch (err) {
@@ -680,12 +683,18 @@ export function haDisplayRouter() {
       }
 
       if (session.closed) {
-        if (!res.headersSent) res.status(410).json({ error: 'session_closed' });
+        if (!res.headersSent && !res.destroyed && !res.writableEnded) {
+          res.status(410).json({ error: 'session_closed' });
+        }
+        return;
+      }
+      if (res.destroyed || res.writableEnded) {
+        session.close();
         return;
       }
       res.json({ sessionId: session.id });
     } catch (err) {
-      if (!res.headersSent) {
+      if (!res.headersSent && !res.destroyed && !res.writableEnded) {
         console.warn('[ha] WebRTC offer:', redactSecrets(err.message));
         res.status(502).json({ error: 'ha_error' });
       }

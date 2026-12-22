@@ -85,6 +85,7 @@ export async function fakeHa(opts = {}) {
     camera: 'ok',
     cameraEveryMs: 40,
     cameraDelay: 0,
+    webrtcOfferDelay: 0,
     cameraJpeg: null, // the picture cameras send (default FAKE_JPEG, which no browser can decode)
   };
   /** live camera streams open now */
@@ -272,15 +273,25 @@ export async function fakeHa(opts = {}) {
         conn.eventSubs ??= new Set();
         conn.eventSubs.add(m.id);
         const sessionId = `fake-session-${m.id}`;
-        ok();
-        conn.send({
-          id: m.id,
-          type: 'event',
-          event: {
-            type: 'session',
-            session_id: sessionId,
-          },
-        });
+
+        const acceptOffer = () => {
+          if (conn.socket.destroyed) return;
+          ok();
+          conn.send({
+            id: m.id,
+            type: 'event',
+            event: {
+              type: 'session',
+              session_id: sessionId,
+            },
+          });
+        };
+
+        if (state.webrtcOfferDelay > 0) {
+          setTimeout(acceptOffer, state.webrtcOfferDelay);
+        } else {
+          acceptOffer();
+        }
         return;
       }
 

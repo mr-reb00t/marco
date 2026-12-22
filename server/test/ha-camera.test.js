@@ -428,6 +428,55 @@ test('WebRTC candidate: accepts a null sdpMLineIndex when sdpMid is present', NE
   });
 });
 
+test('WebRTC offer: releases reserved sessions when the browser disconnects while HA is pending', NEEDS_WS, async () => {
+  await withApp(async ({ key, stream, ha, base }) => {
+    const sse = await stream();
+    const headers = {
+      'content-type': 'application/json',
+      'x-marco-key': key('main'),
+    };
+    const url = '/api/display/ha/camera/cv_cama0002/webrtc/offer';
+
+    try {
+      ha.state.webrtcOfferDelay = 300;
+
+      for (let i = 0; i < 3; i++) {
+        const before = ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer').length;
+        const controller = new AbortController();
+
+        const pending = realFetch(`${base}${url}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ streamToken: sse.token, offer: `fake-offer-${i}` }),
+          signal: controller.signal,
+        });
+
+        await until(
+          () => ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer').length > before,
+          3000,
+          `HA offer ${i + 1}`,
+        );
+
+        controller.abort();
+        await assert.rejects(pending, { name: 'AbortError' });
+        await wait(350);
+      }
+
+      // Three abandoned offers must not consume the two-session limit.
+      ha.state.webrtcOfferDelay = 0;
+      const r = await realFetch(`${base}${url}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ streamToken: sse.token, offer: 'final-offer' }),
+      });
+
+      assert.equal(r.status, 200, await r.text());
+    } finally {
+      sse.close();
+    }
+  });
+});
+
 test('live: one upstream per camera for every viewer, Marco\'s own framing, closed when the last viewer leaves', NEEDS_WS, async () => {
   await withApp(async ({ live, ha, display }) => {
     assert.equal((await display('/api/display/ha/camera/cv_cama0001/live')).json.error, 'not_live', 'a snapshot card has no live picture');
