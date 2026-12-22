@@ -54,7 +54,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 }
 function arrow(cls: string, deg: number | null): HTMLElement {
   const e = el('span', cls);
-  if (has(deg)) e.innerHTML = windArrow(deg);
+  if (!has(deg)) return e;
+  const icon = windArrow(0);
+  e.innerHTML = icon;
+  (e.firstElementChild as SVGElement).style.transform = `rotate(${Math.round(deg + 180) % 360}deg)`;
   return e;
 }
 /** A strength or gust chip: its value in the unit on the colour of its strength, outlined from `alert` km/h. */

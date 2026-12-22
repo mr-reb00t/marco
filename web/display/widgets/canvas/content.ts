@@ -6,6 +6,7 @@ import { mountCardWeather, type CardWeather } from '../../cardWeather';
 import { ctx } from '../../ctx';
 import { takenDay } from '../../photoFit';
 import { mediaUrl } from '../../identity';
+import { noPhotoFade } from '../../pageAway';
 import { reducedMotion } from '../../dom';
 import { state } from '../../store';
 import { renderMessage, renderTodo, todoDue, todoHeadOf, todoItemsOf } from '../extras';
@@ -188,6 +189,8 @@ function news(): CanvasAdapter {
  * Its own slideshow: a crossfade every intervalSec, starting at a different photo per item. The screen's photos, or
  * with "Fotos: Propias" (#41, props.photoSource mode 'own') a list of its own (ownPhotos.ts, the server reads the
  * card's saved source, order and special backgrounds), with its own "Efecto del tiempo" over it (cardWeather.ts).
+ * While the page is hidden the photo stays and the next one loads; it goes in at once when the page shows again
+ * after a while, with no crossfade (as the screen's photos do, widgets/photos.ts).
  */
 function photo(item0: DisplayCanvasItem): CanvasAdapter {
   let env: AdapterEnv;
@@ -200,8 +203,12 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   let listSrc = '';
   // photos of this list shown so far: once it is all of them, the card asks for the next batch (env.morePhotos)
   let round = 0;
-  // the image loading now: one that an earlier change started and that ends later neither shows nor sets the timer
-  let seq = 0;
+  // the photo loading now, or loaded while the page is hidden; `due`: it goes on screen as soon as it can. One that an
+  // earlier change started and that ends later neither shows nor sets the timer
+  interface Coming { p: Photo; img: HTMLImageElement; loaded: boolean; due: boolean }
+  let coming: Coming | null = null;
+  // when the next change is due (ms)
+  let dueAt = 0;
   let rule = state.photos?.rule ?? '';
   // its list (ownPhotos.ts): its own, the Fondo's while the sidebar has photos of its own, or the screen's; null while
   // its own is on its way
@@ -242,15 +249,28 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   const everyMs = () => Math.min(86400, Math.max(10, Number(resp()?.intervalSec ?? (env.item().props as Props).intervalSec) || 60)) * 1000;
   // the pace the timer was set with: a new one (a rule began, ended or was edited) sets it again from now
   let timerMs = 0;
-  const show = () => {
+  /** The next change `ms` from now; a hidden page keeps only its time (onVisibility). */
+  const arm = (ms = everyMs()) => {
+    if (timer) clearTimeout(timer);
+    timerMs = everyMs();
+    dueAt = Date.now() + ms;
+    timer = document.hidden && cur ? null : setTimeout(change, ms);
+  };
+  /** The next photo now, or as soon as it loads. */
+  const show = () => bring(true);
+  const change = () => (coming && !coming.due ? showComing() : show());
+  /** The photo loaded ahead goes on screen, now or when it is loaded. */
+  const showComing = () => {
+    if (!coming) return;
+    coming.due = true;
+    arm();
+    if (coming.loaded) put(coming);
+  };
+  const bring = (due: boolean) => {
     const photos = list();
     if (timer) clearTimeout(timer);
     timer = null;
-    // a hidden page loads nothing: the next photo comes once it is visible again
-    if (document.hidden && cur) {
-      timer = setTimeout(show, 30_000);
-      return;
-    }
+    coming = null;
     if (!photos.length) {
       // its list is still on its way: the photo on screen stays until it comes
       if (!ownResp && cur) return;
@@ -264,45 +284,70 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     if (++round >= photos.length && photos.length > 1) {
       if (!env.moreOwnPhotos(p.file || p.id || '')) env.morePhotos(p.file || p.id || '');
     }
-    const props = env.item().props as Props;
     const img = new Image();
-    const mine = ++seq;
+    const mine: Coming = { p, img, loaded: false, due };
+    coming = mine;
     img.decoding = 'async';
     img.alt = '';
     img.referrerPolicy = 'no-referrer';
     img.onload = () => {
-      if (!root.isConnected || mine !== seq) return;
-      const node = document.createElement('div');
-      node.className = `cv-ph${props.fit === 'contain' ? ' contain' : ''}`;
-      node.style.backgroundImage = `url("${img.src.replace(/["\\\n]/g, '')}")`;
-      if (typeof p.focusX === 'number' && typeof p.focusY === 'number') node.style.backgroundPosition = `${(p.focusX * 100).toFixed(1)}% ${(p.focusY * 100).toFixed(1)}%`;
-      // under the weather effect and the caption
-      root.insertBefore(node, root.querySelector('.cv-phfx') ?? root.querySelector('.cv-ph-cap'));
-      const old = cur;
-      cur = node;
-      if (old) {
-        if (reducedMotion() || env.low()) old.remove();
-        else {
-          node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, easing: 'ease-out' });
-          setTimeout(() => old.remove(), 1250);
-        }
-      }
-      shownPh = { src: img.src, p };
-      const cap = root.querySelector<HTMLElement>('.cv-ph-cap')!;
-      const day = env.cfg().background.showDate ? takenDay(p.takenAt, ctx.lang) : '';
-      cap.textContent = props.caption ? [p.title, p.place, day, p.author].filter(Boolean).join(' · ') : '';
+      if (!root.isConnected || coming !== mine) return;
+      mine.loaded = true;
+      if (mine.due && !(document.hidden && cur)) put(mine);
     };
     // a photo that does not load: the next one soon, not after a long interval (up to a day, #41)
     img.onerror = () => {
-      if (!root.isConnected || mine !== seq) return;
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(show, Math.min(everyMs(), 60_000));
+      if (!root.isConnected || coming !== mine) return;
+      coming = null;
+      arm(Math.min(everyMs(), 60_000));
     };
     // a gallery photo carries the display's credential (?k=): an <img> sends no header, and without it a screen on a
     // private link or a paired device gets 401 and the card stays black (only an admin session's cookie got through)
     img.src = mediaUrl(p.url);
-    timerMs = everyMs();
-    timer = setTimeout(show, timerMs);
+    if (due) arm();
+  };
+  /** A loaded photo on screen, over the one before. */
+  const put = ({ p, img }: Coming) => {
+    coming = null;
+    const props = env.item().props as Props;
+    const node = document.createElement('div');
+    node.className = `cv-ph${props.fit === 'contain' ? ' contain' : ''}`;
+    node.style.backgroundImage = `url("${img.src.replace(/["\\\n]/g, '')}")`;
+    if (typeof p.focusX === 'number' && typeof p.focusY === 'number') node.style.backgroundPosition = `${(p.focusX * 100).toFixed(1)}% ${(p.focusY * 100).toFixed(1)}%`;
+    // under the weather effect and the caption
+    root.insertBefore(node, root.querySelector('.cv-phfx') ?? root.querySelector('.cv-ph-cap'));
+    const old = cur;
+    cur = node;
+    if (old) {
+      if (reducedMotion() || env.low() || noPhotoFade()) old.remove();
+      else {
+        node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, easing: 'ease-out' });
+        setTimeout(() => old.remove(), 1250);
+      }
+    }
+    shownPh = { src: img.src, p };
+    const cap = root.querySelector<HTMLElement>('.cv-ph-cap')!;
+    const day = env.cfg().background.showDate ? takenDay(p.takenAt, ctx.lang) : '';
+    cap.textContent = props.caption ? [p.title, p.place, day, p.author].filter(Boolean).join(' · ') : '';
+    // the first photo of a page opened hidden: the one after it loads for when it shows
+    if (document.hidden) hold();
+  };
+  /** The page is hidden: no timer, the next photo loads and waits. */
+  const hold = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    if (!coming) bring(false);
+  };
+  const onVisibility = () => {
+    if (document.hidden) {
+      if (cur) hold();
+      return;
+    }
+    // back after a while, or with a change due: the next photo now, the timer from here; else it goes on where it was
+    if (noPhotoFade() || coming?.due || dueAt <= Date.now()) {
+      if (coming) showComing();
+      else show();
+    } else timer = setTimeout(change, dueAt - Date.now());
   };
   // its "Oscurecer foto" (0 to 0.6, styles-canvas.css)
   const shade = () => {
@@ -313,11 +358,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   const onList = () => {
     const sig = list().map((p) => p.url).join('|');
     const src = srcOf(ownBlock());
-    if (timer && cur && everyMs() !== timerMs) {
-      clearTimeout(timer);
-      timerMs = everyMs();
-      timer = setTimeout(show, timerMs);
-    }
+    if (timer && cur && everyMs() !== timerMs) arm();
     if (sig === listSig) return;
     listSig = sig;
     // a new batch: from its start at the next change (the photo on screen stays until then)
@@ -333,6 +374,8 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       }
       show();
     } else if (!cur) show();
+    // (hidden: the photo waiting is one of the new list, never one that was just taken out)
+    else if (document.hidden) bring(coming?.due ?? false);
   };
   return {
     mount(r, e) {
@@ -353,6 +396,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       listSig = list().map((p) => p.url).join('|');
       listSrc = srcOf(ownBlock());
       rule = resp()?.rule ?? '';
+      document.addEventListener('visibilitychange', onVisibility);
       show();
     },
     update() {
@@ -378,8 +422,10 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       onList();
     },
     destroy() {
+      document.removeEventListener('visibilitychange', onVisibility);
       if (timer) clearTimeout(timer);
       timer = null;
+      coming = null;
       fx?.destroy();
       fx = null;
       env.releasePhotos();

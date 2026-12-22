@@ -58,6 +58,8 @@ export class PhotoLayer implements GLLayer {
   private transDur = 2.6;
   /** when a photo was put in with no transition: a few frames at full rate so it shows at once */
   private cutAt = -1;
+  /** that photo was not drawn yet: its time counts from its first frame (`time` is old after a hidden page) */
+  private cutNew = false;
   private fadeStart = -1;
   private time = 0;
   brightness = 0.85;
@@ -131,6 +133,7 @@ export class PhotoLayer implements GLLayer {
       this.nxt = null;
       this.fadeStart = -1;
       this.cutAt = this.time;
+      this.cutNew = true;
       return;
     }
     if (!this.cur) {
@@ -191,6 +194,10 @@ export class PhotoLayer implements GLLayer {
     this.time = time;
     const u = this.mat.uniforms;
     if (!this.cur) return;
+    if (this.cutNew) {
+      this.cutNew = false;
+      this.cur.born = this.cutAt = time;
+    }
     u.uRes.value.set(rect.w, rect.h);
     u.uBright.value = this.brightness;
     u.uFade.value = this.fadeStart < 0 ? 1 : Math.min(1, (time - this.fadeStart) / 1.6);

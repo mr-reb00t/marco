@@ -9,6 +9,7 @@ import { photoCaption, wantsBlurFill } from '../photoFit';
 import { ctx } from '../ctx';
 import { el, esc, reducedMotion } from '../dom';
 import { mediaUrl } from '../identity';
+import { noPhotoFade } from '../pageAway';
 import type { PhotoLayer } from '../gl/photoLayer';
 
 const MAX_TEX = 2560;
@@ -25,8 +26,9 @@ interface Loaded {
   composed?: { w: number; h: number; url: string };
 }
 
-/** A photo loaded ahead for the next carousel screen (Photos.prepare / takeover). */
+/** A photo loaded ahead: for the next carousel screen (Photos.prepare / takeover), or while the page is hidden. */
 interface Ahead {
+  p: Photo;
   key: string;
   /** photo panel size it was framed for (a blurred fill frame only fits that size) */
   aw: number;
@@ -122,6 +124,14 @@ export class Photos {
   /** bumped when a carousel switch puts a photo on screen: a photo still loading from before is dropped */
   private gen = 0;
   private ahead: Ahead | null = null;
+  /** the slideshow's next photo, loaded while the page is hidden (preload) */
+  private spare: Ahead | null = null;
+  /** the photo next() is loading, already counted in `idx` */
+  private trying: Photo | null = null;
+  /** a change asked for while the page was hidden: made when it shows, however short that was */
+  private owed = false;
+  /** preload() is waiting for the next batch */
+  private fetching = false;
   /** Called when the batch has been shown completely; may replace the list (awaited before wrapping around). */
   onExhausted: (() => Promise<void> | void) | null = null;
   /** Free band of the photo panel (not covered by clock / weather card / side widgets); reported in heartbeats. */
@@ -130,6 +140,7 @@ export class Photos {
 
   constructor(private area: HTMLElement, metaEl: HTMLElement) {
     this.meta = metaEl;
+    document.addEventListener('visibilitychange', () => (document.hidden ? this.onHidden() : this.onVisible()));
   }
 
   /** The photo on screen and the address it was loaded from (a tap opens it whole, touch #51). */
@@ -218,6 +229,7 @@ export class Photos {
       this.idx = 0;
       this.showCurrentAgain();
     }
+    if (document.hidden) void this.preload();
   }
 
   /**
@@ -277,7 +289,8 @@ export class Photos {
   /**
    * Set the timer for the next photo. A config refresh (every carousel switch brings one) keeps a running timer, so
    * the slideshow goes on at its own pace; only a new interval, or `restart` after a photo, sets it again. A change
-   * that would come within a few seconds of a carousel switch moves to the middle of the next screen's turn.
+   * that would come within a few seconds of a carousel switch moves to the middle of the next screen's turn. No timer
+   * runs while the page is hidden: the next photo is loaded instead, for when it shows again (onVisible).
    */
   private schedule(restart = false): void {
     const b = ctx.cfg.background;
@@ -288,6 +301,16 @@ export class Photos {
       return;
     }
     const sec = this.every(b);
+    if (document.hidden) {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      if (restart) {
+        this.dueAt = now + sec * 1000;
+        this.dueSec = sec;
+      }
+      void this.preload();
+      return;
+    }
     if (!restart && this.timer && sec === this.dueSec && this.dueAt > now) return;
     let at = now + sec * 1000;
     const sw = this.switchAt?.() ?? null;
@@ -302,22 +325,112 @@ export class Photos {
     this.dueSec = sec;
   }
 
+  /** The page went out of sight: the photo stays, the next one loads. A load under way would only end once it shows. */
+  private onHidden(): void {
+    const cut = this.loading;
+    if (cut) this.cancel();
+    if (cut || !this.shown) void this.next();
+    else this.schedule();
+  }
+
+  /**
+   * The page shows again. After AWAY_MS hidden (or with a change due) the next photo goes in now and the timer starts
+   * from here (display: with no fade after a long time away); else the timer goes on where it was.
+   */
+  private onVisible(): void {
+    const change = this.owed || !this.shown || noPhotoFade() || this.dueAt <= Date.now();
+    this.owed = false;
+    if (!this.list.length || !ctx.cfg.background.enabled) {
+      this.drop('spare');
+      this.schedule(true);
+      return;
+    }
+    if (!change) {
+      this.drop('spare');
+      this.timer = setTimeout(() => this.next(), this.dueAt - Date.now());
+      this.schedule();
+      return;
+    }
+    this.cancel();
+    if (this.showSpare()) return;
+    if (!this.spare) return void this.next();
+    // still loading: it goes in as soon as it is here
+    this.loading = true;
+    const gen = this.gen;
+    void this.spare.ready.then(() => {
+      if (gen !== this.gen) return;
+      this.loading = false;
+      if (!this.showSpare()) void this.next();
+    });
+  }
+
+  /** Drop the load under way; its photo is the next one again. */
+  private cancel(): void {
+    if (this.loading && this.trying && this.list[this.idx] === this.trying) this.idx--;
+    this.trying = null;
+    this.restart();
+  }
+
+  /** Load the photo after the one on screen while the page is hidden (a finished batch is fetched again first). */
+  private async preload(): Promise<void> {
+    const can = () => document.hidden && !this.loading && this.shown && this.list.length > 0 && ctx.cfg.background.enabled;
+    if (this.fetching || !can() || this.spareFits()) return;
+    this.drop('spare');
+    if (this.idx + 1 >= this.list.length && this.onExhausted) {
+      this.fetching = true;
+      try {
+        await this.onExhausted();
+      } catch {
+        /* keep the old list */
+      } finally {
+        this.fetching = false;
+      }
+      if (!can()) return;
+    }
+    this.loadAhead('spare', this.list[(this.idx + 1) % this.list.length], ctx.cfg.background);
+  }
+
+  /** The spare is still the photo after the one on screen, framed as now. */
+  private spareFits(): boolean {
+    return !!this.spare && this.spare.p === this.list[(this.idx + 1) % this.list.length] && this.fits(this.spare, this.spare.p);
+  }
+
+  /** Put the spare on screen if it is loaded; one that is no longer the next photo is dropped. */
+  private showSpare(): boolean {
+    if (this.spare && !this.spareFits()) this.drop('spare');
+    const l = this.spare?.loaded;
+    if (!l) return false;
+    const p = this.spare!.p;
+    this.spare = null;
+    this.idx = (this.idx + 1) % this.list.length;
+    const still = noPhotoFade();
+    this.display(p, l);
+    applyTone(l.tone, still);
+    this.failures = 0;
+    this.schedule(true);
+    return true;
+  }
+
   private async load(p: Photo, b: BackgroundConfig = ctx.cfg.background, gl = this.usingGL): Promise<Loaded> {
     const url = p.url;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.src = mediaUrl(url);
-    try {
-      await img.decode();
-    } catch (e) {
-      // decode() can reject spuriously (e.g. under memory pressure); fall back to the load event
-      if (!(img.complete && img.naturalWidth)) {
-        await new Promise<void>((res, rej) => {
-          img.onload = () => res();
-          img.onerror = () => rej(e);
-          if (img.complete) (img.naturalWidth ? res() : rej(e));
-        });
+    const arrived = (e: unknown) => new Promise<void>((res, rej) => {
+      img.onload = () => res();
+      img.onerror = () => rej(e);
+      if (img.complete) (img.naturalWidth ? res() : rej(e));
+    });
+    // a hidden page is not painted and its decode() waits until it shows: the load event is enough there
+    const hidden = document.hidden;
+    if (hidden) await arrived(new Error('photo did not load'));
+    else {
+      try {
+        await img.decode();
+      } catch (e) {
+        // decode() can reject spuriously (e.g. under memory pressure); fall back to the load event
+        if (!(img.complete && img.naturalWidth)) await arrived(e);
       }
     }
     let src: TexImageSource & { width: number; height: number } = img;
@@ -334,8 +447,9 @@ export class Photos {
         console.warn('[photos] blurred fill failed', e);
       }
     }
-    if (gl && (w > MAX_TEX || h > MAX_TEX) && 'createImageBitmap' in window) {
-      const s = MAX_TEX / Math.max(w, h);
+    // (loaded while hidden: decoded here too, so the first frame back does not wait for it)
+    if (gl && (hidden || w > MAX_TEX || h > MAX_TEX) && 'createImageBitmap' in window) {
+      const s = Math.min(1, MAX_TEX / Math.max(w, h));
       // WebGL ignores UNPACK_FLIP_Y for ImageBitmaps (three uploads them unflipped): flip at decode time;
       // PhotoLayer sets texture.flipY = false for bitmaps so both paths end up upright.
       src = await createImageBitmap(img, {
@@ -370,14 +484,18 @@ export class Photos {
   prepare(list: Photo[], idx: number, b: BackgroundConfig): Promise<boolean> {
     const p = list[idx];
     if (!p || !b.enabled) return Promise.resolve(false);
-    const key = this.aheadKey(p.url, b);
-    if (this.ahead?.key === key) return this.ahead.ready.then((l) => !!l);
-    this.dropAhead();
+    if (this.ahead?.key === this.aheadKey(p.url, b)) return this.ahead.ready.then((l) => !!l);
+    this.drop('ahead');
+    return this.loadAhead('ahead', p, b).ready.then((l) => !!l);
+  }
+
+  /** Start loading `p` into a slot; the slot is empty again when it fails. */
+  private loadAhead(slot: 'ahead' | 'spare', p: Photo, b: BackgroundConfig): Ahead {
     const a: Ahead = {
-      key, aw: this.area.clientWidth, ah: this.area.clientHeight, loaded: null,
+      p, key: this.aheadKey(p.url, b), aw: this.area.clientWidth, ah: this.area.clientHeight, loaded: null,
       ready: this.load(p, b, this.glFor(b)).then(
         (l) => {
-          if (this.ahead !== a) {
+          if (this[slot] !== a) {
             release(l);
             return null;
           }
@@ -385,19 +503,25 @@ export class Photos {
           return l;
         },
         () => {
-          // failed: the next prepare tries again
-          if (this.ahead === a) this.ahead = null;
+          // failed: the next one tries again
+          if (this[slot] === a) this[slot] = null;
           return null;
         },
       ),
     };
-    this.ahead = a;
-    return a.ready.then((l) => !!l);
+    this[slot] = a;
+    return a;
   }
 
-  private dropAhead(): void {
-    release(this.ahead?.loaded ?? null);
-    this.ahead = null;
+  private drop(slot: 'ahead' | 'spare'): void {
+    release(this[slot]?.loaded ?? null);
+    this[slot] = null;
+  }
+
+  /** `a` is `p` loaded for the renderer, the framing and (a blurred fill frame, composed for one size) the panel of now. */
+  private fits(a: Ahead, p: Photo): boolean {
+    return a.key === this.aheadKey(p.url, ctx.cfg.background)
+      && !(a.loaded?.composed && (Math.abs(a.aw - this.area.clientWidth) > 2 || Math.abs(a.ah - this.area.clientHeight) > 2));
   }
 
   /**
@@ -409,10 +533,7 @@ export class Photos {
     const a = this.ahead;
     const p = list[idx];
     const l = a?.loaded;
-    const b = ctx.cfg.background;
-    if (!a || !l || !p || !b.enabled || a.key !== this.aheadKey(p.url, b)) return false;
-    // a blurred fill frame is composed for one panel size
-    if (l.composed && (Math.abs(a.aw - this.area.clientWidth) > 2 || Math.abs(a.ah - this.area.clientHeight) > 2)) return false;
+    if (!a || !l || !p || !ctx.cfg.background.enabled || !this.fits(a, p)) return false;
     this.ahead = null;
     this.restart();
     this.list = list.slice();
@@ -429,11 +550,17 @@ export class Photos {
       this.schedule(true);
       return;
     }
+    // hidden: the photo on screen stays, this change comes when the page shows again
+    if (document.hidden && this.shown) {
+      this.owed = true;
+      this.schedule(true);
+      return;
+    }
     this.loading = true;
     const gen = this.gen;
     try {
       let tries = 0;
-      while (tries++ < Math.min(5, this.list.length)) {
+      while (gen === this.gen && tries++ < Math.min(5, this.list.length)) {
         if (this.idx + 1 >= this.list.length && this.onExhausted) {
           // batch done: fetch the next one first (it continues the rotation), then show its first photo
           try {
@@ -446,6 +573,7 @@ export class Photos {
         this.idx++;
         if (this.idx >= this.list.length) this.idx = 0;
         const p = this.list[this.idx];
+        this.trying = p;
         try {
           const loaded = await this.load(p).catch(async () => {
             await new Promise((r) => setTimeout(r, 1500)); // one retry for transient network/decoder hiccups
@@ -460,8 +588,10 @@ export class Photos {
             release(loaded);
             break;
           }
+          this.trying = null;
+          const still = noPhotoFade();
           this.display(p, loaded);
-          applyTone(loaded.tone);
+          applyTone(loaded.tone, still);
           this.failures = 0;
           break;
         } catch (e) {
@@ -504,8 +634,11 @@ export class Photos {
     if (p) this.load(p).then((l) => (gen === this.gen ? this.display(p, l) : release(l))).catch(() => {});
   }
 
-  /** `cut`: undefined = the usual transition; 0 = no transition; > 0 = a WebGL transition of that many seconds. */
-  private display(p: Photo, l: Loaded, cut?: number): void {
+  /**
+   * `cut`: undefined = the usual transition (none on a hidden page or one just back, pageAway.ts); 0 = no transition;
+   * > 0 = a WebGL transition of that many seconds.
+   */
+  private display(p: Photo, l: Loaded, cut: number | undefined = noPhotoFade() ? 0 : undefined): void {
     const { img, src, composed } = l;
     const b = ctx.cfg.background;
     this.shown = true;
