@@ -1,21 +1,20 @@
-// Personalizado Cámara card: the picture of a Home Assistant camera, proxied by this server (routes/ha.js, the
-// shared server/haCamera.js), so this page never sees an entity id, a Home Assistant address or a token.
+// Home Assistant camera cards: snapshots are proxied by this server (routes/ha.js and server/haCamera.js).
+// The display never sees a Home Assistant entity id, address or token.
 //
-// - Snapshots are the default: a new picture every `everySec` seconds (2 s at the fastest, 10 s in lite mode or on a
-//   low-power device), decoded off screen and swapped in, so the picture never flickers (the doorbell's pattern).
-//   After 3 pictures in a row that did not come the card says "Sin señal" over the last one it had.
-// - "Directo" opens the live picture (one per screen at most, checked by the server) when this is not lite mode, not a
-//   low-power device, not the admin's preview and the page is on screen. It is read with fetch and drawn in the same
-//   two images, so a camera that stops sending shows "Sin señal" (an <img> with an MJPEG source gives no sign when
-//   the stream stops). Pictures that come faster than 10 a second are skipped. When the live picture fails (the
-//   server is busy, the camera breaks) the card goes back to snapshots and tries live again later.
+// - Snapshots are the default: a new picture every `everySec` seconds. Low-power mode may enforce a slower
+//   minimum interval. Pictures are decoded off screen and swapped in to avoid flicker.
+//   After 3 consecutive missed pictures, the card says "Sin señal" over the last one it had.
+// - "Directo" uses Home Assistant WebRTC when the camera integration supports it. Marco relays the connection
+//   setup (signaling); video travels directly between this display and Home Assistant. Live is disabled in the
+//   editor preview and while the page is hidden. If live cannot connect or stops, the card returns to snapshots
+//   and retries later.
 // - `showWhen`: the card is shown only while that binary sensor is on (and asks for nothing while it is off). The
-//   admin's preview keeps it in view, dimmed, with a line that says why.
-// - Nothing is asked while the page is hidden. destroy() stops everything and revokes every object URL.
+//   admin preview keeps it in view, dimmed, with a line that says why.
+// - Nothing is requested while the page is hidden. destroy() stops everything and revokes every object URL.
 // - A Marco camera (#57, props.camera with props.cam from the server) needs no Home Assistant: its pictures come from
-//   /api/display/camera/<item>, every cam.everySec seconds; "Directo" is the server's MJPEG stream for an MJPEG
-//   camera, or go2rtc itself for a go2rtc camera (go2rtc.ts: MSE or WebRTC from this page, on the home network), with
-//   the still picture under it until the video plays and again if it stops. The go2rtc address comes from
+//   /api/display/camera/<item>, every cam.everySec seconds. "Directo" is the server MJPEG stream for an MJPEG
+//   camera, or go2rtc itself for a go2rtc camera (go2rtc.ts: MSE or WebRTC from this page, on the home network),
+//   with the still picture under it until the video plays and again if it stops. The go2rtc address comes from
 //   /api/display/camera/<item>/go2rtc right before it plays (the server says no from outside the home network).
 import type { DisplayCanvasItem, HaState } from '../../../shared/types';
 import { ctx } from '../../ctx';
