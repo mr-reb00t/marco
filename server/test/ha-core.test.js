@@ -383,6 +383,21 @@ test('Alexa timer sensors: retain only safe active timer fields in the display p
   const state = slim('sensor', '2026-12-17T01:26:50+00:00', attrs);
   assert.equal(state.timerSensor, true);
   assert.equal(state.timers.length, 1);
+  const expiredTimer = slim('sensor', 'unknown', {
+    sorted_active: [
+      { status: 'ON', remainingTime: 0, timerLabel: 'Expired timer' },
+    ],
+  });
+
+  assert.equal(expiredTimer.timers.length, 0, 'expired Alexa timers must be excluded');
+
+  const runningTimer = slim('sensor', 'unknown', {
+    sorted_active: [
+      { status: 'ON', remainingTime: 10000, timerLabel: 'Running timer' },
+    ],
+  });
+
+  assert.equal(runningTimer.timers.length, 1, 'running Alexa timers must remain visible');
   assert.deepEqual(state.timers[0], {
     status: 'ON', remainingTime: 104000, originalDurationInMillis: 120000, triggerTime: 1797470810809,
     timerLabel: 'Laundry', alarmLabel: null, reminderLabel: null, label: null,

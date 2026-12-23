@@ -388,7 +388,10 @@ function drawAlexaTimers(root: HTMLElement, p: Props, s: Extract<HaState, { d: '
   txt.append(el('span', 'cv-ha-ago', 'Alexa timers'));
   head.append(entityIcon(p.entity, s, p.icon), txt);
   root.appendChild(head);
-  const timers = (s.timers ?? []).filter((t) => t.status.toUpperCase() === 'ON');
+  const timers = (s.timers ?? []).filter(
+    (t) => t.status.toUpperCase() === 'ON' &&
+      (t.remainingTime === null || t.remainingTime > 0)
+  );
   if (!timers.length) {
     root.appendChild(el('div', 'cv-ha-timer-empty', 'No active timers'));
     return;

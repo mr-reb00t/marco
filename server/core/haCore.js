@@ -57,7 +57,13 @@ const round = (n, d = 1) => (n === null ? null : Math.round(n * 10 ** d) / 10 **
 function alexaTimerList(value) {
   if (!Array.isArray(value)) return [];
   return value
-    .filter((x) => x && typeof x === 'object' && !Array.isArray(x) && str(x.status, 12)?.toUpperCase() === 'ON')
+    .filter((x) => {
+      if (!x || typeof x !== 'object' || Array.isArray(x) || str(x.status, 12)?.toUpperCase() !== 'ON') {
+        return false;
+      }
+      const remaining = finite(x.remainingTime);
+      return remaining === null || remaining > 0;
+    })
     .slice(0, 12)
     .map((x) => ({
       status: str(x.status, 12) ?? '',
