@@ -182,9 +182,10 @@ describe('light carousel switch: the leaving photo never shows on the new screen
       let switchedAt = 0;
       const stop = Date.now() + STEP_SEC * 1000 + 6000;
       while (Date.now() < stop) {
+        // the state first: a switch between the two would count a frame of the old screen as the new one's
+        const st = await p.eval(STATE).catch(() => null);
         const shot = await p.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 960, height: 540, scale: 0.1 } });
         const at = Date.now();
-        const st = await p.eval(STATE).catch(() => null);
         if (isTo(st) && !switchedAt) switchedAt = at;
         frames.push({ at, to: isTo(st), png: shot.data });
         if (switchedAt && at - switchedAt > 5000) break;
