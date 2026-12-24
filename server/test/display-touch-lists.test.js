@@ -56,7 +56,8 @@ describe('touch: lists that scroll, the hours of a day, a headline, a photo, in 
   });
 
   async function open(q, expr, size = { width: 1920, height: 1080 }) {
-    const p = await browser.page(`${web.url}/?demo=1&lite=1&lang=en&style=modern&${q}`, size);
+    // a fixed time: with no event left in the day the demo has one row less, and the side panel fits
+    const p = await browser.page(`${web.url}/?demo=1&lite=1&lang=en&style=modern&now=2026-10-09T10:43&${q}`, size);
     try {
       await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1500)))');
       const value = await p.eval(expr);

@@ -120,7 +120,8 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
     await p.eval(`(async () => {
       localStorage.setItem('calendar-admin.lang', 'en');
       localStorage.setItem('marco-welcome-dismissed', '1');
-      await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+      // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
+      if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
       window.__before = 1;
       location.reload();
     })()`).catch(() => {});

@@ -241,7 +241,8 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     try {
       await p.eval(`(async () => {
         localStorage.setItem('calendar-admin.lang', 'es');
-        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
+        if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
         location.hash = '#/cameras';
         location.reload();
       })()`).catch(() => {});
@@ -269,7 +270,8 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     try {
       await p.eval(`(async () => {
         localStorage.setItem('calendar-admin.lang', 'es');
-        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
+        if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
         location.hash = '#/cameras';
         location.reload();
       })()`).catch(() => {});
@@ -317,7 +319,8 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await p.eval(`(async () => {
         localStorage.setItem('calendar-admin.lang', 'es');
         localStorage.setItem('calendar-admin.screen', 's_bld');
-        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
+        if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
         location.hash = '#/layout';
         location.reload();
       })()`).catch(() => {});
@@ -494,7 +497,8 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       a = await admin.page(`${web.url}/admin/`, { width: 1600, height: 1000 });
       await a.eval(`(async () => {
         localStorage.setItem('calendar-admin.lang', 'es');
-        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
+        if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
         location.hash = '#/cameras';
         location.reload();
       })()`).catch(() => {});
