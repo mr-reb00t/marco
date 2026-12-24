@@ -64,6 +64,8 @@ export async function launchChrome(bin = findChrome(), { gl = false, online = fa
     '--headless=new', '--no-sandbox', ...gpu, '--no-first-run', '--no-default-browser-check', '--mute-audio',
     // videos may start with sound (still silent, --mute-audio): the tests of the video player see what the settings ask
     '--autoplay-policy=no-user-gesture-required',
+    // two pages of a test may talk over WebRTC: their address as it is, not a .local name nothing here resolves
+    '--disable-features=WebRtcHideLocalIpsWithMdns',
     '--hide-scrollbars', '--force-device-scale-factor=1', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
     // only this machine: nothing reaches the internet (pages see the offline photo below instead of picsum.photos)
     ...(online ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']), 'about:blank',

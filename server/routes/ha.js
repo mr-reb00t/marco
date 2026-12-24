@@ -6,6 +6,7 @@
 //     GET /display/ha/art/:item       → the cover art of a media item (image bytes; home network only by default)
 //     GET /display/ha/camera/:item    → one picture of a Cámara card (image bytes; home network only by default)
 //     GET /display/ha/camera/:item/live → its live picture (multipart/x-mixed-replace, Marco's own boundary)
+//     POST /display/ha/camera/:item/webrtc/config|offer|candidate|close → its live video: the WebRTC setup only
 //     POST /display/ha/action         → a tap on a control (the checks of displayAction(), in order)
 //   haAdminRouter() mounted at /api/admin (session):
 //     POST /homeassistant/action      → the builder's Probar button (the same allowlist, no touch switch)
@@ -15,6 +16,7 @@
 //     GET  /homeassistant/statistic   → ?entity=sensor.x&stat=&period= preview of a Estadística card
 //     GET  /homeassistant/camera      → ?entity=camera.x one picture for the builder's preview
 // Displays never get an entity id, a Home Assistant URL or an entity_picture; private screens get no states.
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { requireAuth, foreignOrigin } from '../auth.js';
 import { logActivity, logActivityThrottled } from '../activity.js';
@@ -37,7 +39,6 @@ import { haConn, haLive, haStatus, mirroredState, screenSnapshot, setHaConnectio
 import { hasConditions, hiddenItems } from '../canvasConditions.js';
 import { STAT_PERIODS, STAT_TYPES } from '../core/canvasCore.js';
 import { findClientByToken, send } from '../sse.js';
-import { randomUUID } from 'node:crypto';
 
 const HISTORY_SHORT_TTL = 2 * 60_000;
 const HISTORY_LONG_TTL = 15 * 60_000;
@@ -58,9 +59,15 @@ const LIVE_CHECK_MS = 5000;
 /** Live pictures one display credential may hold open at once (a screen shows one; one more for a reconnect). */
 export const LIVE_PER_CREDENTIAL = 2;
 const liveByCred = new Map(); // credential (or open-mode address) → open live pictures
-const webrtcByCred = new Map(); // credential → active WebRTC sessions
-const WEBRTC_PER_CREDENTIAL = 2;
-const WEBRTC_CHECK_MS = 5000;
+
+/** Open WebRTC sessions (LIVE_PER_CREDENTIAL of them per credential, WEBRTC_MAX in all). */
+const webrtcSessions = new Set();
+const WEBRTC_MAX = 8;
+/** ICE candidates one session may send (a browser sends a handful per network it has). */
+const WEBRTC_CANDIDATES = 100;
+/** Configurations and offers a credential may ask Home Assistant for. */
+const webrtcAsks = new Map(); // credential → ms[]
+const WEBRTC_RATE = { n: 30, ms: 60_000 };
 
 const actionsByScreen = new Map(); // screen id → ms[]
 const actionsByCred = new Map(); // credential hash → ms[]
@@ -76,10 +83,8 @@ export function _resetHaRoutes() {
   actionsByScreen.clear();
   actionsByCred.clear();
   liveByCred.clear();
-  for (const sessions of webrtcByCred.values()) {
-    for (const session of sessions) session.close();
-  }
-  webrtcByCred.clear();
+  for (const s of [...webrtcSessions]) s.close(false);
+  webrtcAsks.clear();
 }
 
 /** A sliding-window limit: true (and counted) when `key` has room in `map`. */
@@ -332,24 +337,144 @@ export function statValue(entity, stat, period) {
   return promise;
 }
 
-function closeWebrtcSession(session) {
-  if (!session || session.closed) return;
-  session.closed = true;
-  clearTimeout(session.maxTimer);
-  clearInterval(session.checkTimer);
-  try { session.subscription?.unsubscribe(); } catch {}
+// ---- live video over WebRTC ---------------------------------------------------------------------------------------
 
-  const sessions = webrtcByCred.get(session.cred);
-  if (sessions) {
-    sessions.delete(session);
-    if (!sessions.size) webrtcByCred.delete(session.cred);
-  }
+/** Who a request or a stream belongs to: its display credential, or its address in open mode (as liveByCred). */
+const credOf = (access, ip) => access?.credHash || `${access?.via}:${ip}`;
+
+/**
+ * The checks every WebRTC route shares: home network only (unless turned off), never the admin's preview, JSON from
+ * this origin, and a `streamToken` of an event stream open now under the same credential (the answers of Home
+ * Assistant go to that stream, so one display can never have them sent to another). Answers and returns null, or
+ * { body, client, cred }.
+ */
+function webrtcCaller(req, res) {
+  res.set('cache-control', 'no-store');
+  const no = (status, error) => {
+    res.status(status).json({ error });
+    return null;
+  };
+  if (cameraLanBlocked(req)) return no(403, 'lan_only');
+  if (req.displayAccess?.via === 'session') return no(403, 'preview');
+  if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) return no(415, 'json_required');
+  if (foreignOrigin(req)) return no(403, 'cross_origin');
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+  if (!body || typeof body.streamToken !== 'string') return no(400, 'bad_request');
+  const cred = credOf(req.displayAccess, req.ip);
+  const client = findClientByToken(body.streamToken);
+  if (!client || client.preview || credOf(client.access, client.ip) !== cred) return no(403, 'stream_invalid');
+  return { body, client, cred };
 }
-setHaConnectionChange((state) => {
-  if (state === 'connected') return;
-  for (const sessions of webrtcByCred.values()) {
-    for (const session of sessions) session.close();
+
+/** webrtcCaller() for a live Cámara card the requesting screen may show now: adds { item, entity, screenId }. */
+function webrtcCard(req, res) {
+  const x = webrtcCaller(req, res);
+  const item = x && screenItem(req, res, ['ha.camera']);
+  if (!item) return null;
+  const entity = cameraOf(item);
+  if (!entity || item.props?.mode !== 'live') {
+    res.status(404).json({ error: 'not_live' });
+    return null;
   }
+  if (gatedOff(item)) {
+    res.status(404).json({ error: 'hidden' });
+    return null;
+  }
+  return { ...x, item, entity, screenId: requestScreen(getConfig(), req).screen.id };
+}
+
+const webrtcAllowed = ({ client, screenId, item, entity }) => findClientByToken(client.token) === client && liveStillAllowed(screenId, item.id, entity);
+
+/** The open session a request names, when it is the caller's own. */
+const webrtcSession = ({ body, client, item }) => [...webrtcSessions].find((s) => s.id === body.sessionId && s.client === client && s.itemId === item.id);
+
+/** What a display needs of Home Assistant's client configuration (WebRTCClientConfiguration), and nothing else. */
+function clientConfig(c) {
+  const servers = Array.isArray(c?.configuration?.iceServers) ? c.configuration.iceServers : [];
+  return {
+    iceServers: servers.slice(0, 10).filter((x) => x?.urls).map(({ urls, username, credential }) => ({
+      urls, ...(username ? { username } : {}), ...(credential ? { credential } : {}),
+    })),
+    // some cameras (Nest) only answer an offer with a data channel and every candidate already in it
+    ...(typeof c?.dataChannel === 'string' && c.dataChannel ? { dataChannel: c.dataChannel.slice(0, 100) } : {}),
+    ...(c?.getCandidatesUpfront === true ? { candidatesUpfront: true } : {}),
+  };
+}
+
+/** An ICE candidate with only its own four fields, or null (Home Assistant 2024.11 sent the bare text). */
+function iceCandidate(c) {
+  if (typeof c === 'string') c = { candidate: c };
+  if (!c || typeof c !== 'object' || typeof c.candidate !== 'string' || !c.candidate || c.candidate.length > 1024) return null;
+  const mid = c.sdpMid ?? null;
+  const line = c.sdpMLineIndex ?? null;
+  const ufrag = c.usernameFragment ?? null;
+  if (mid !== null && (typeof mid !== 'string' || mid.length > 64)) return null;
+  if (line !== null && (!Number.isInteger(line) || line < 0 || line > 15)) return null;
+  if (ufrag !== null && (typeof ufrag !== 'string' || ufrag.length > 256)) return null;
+  return {
+    candidate: c.candidate,
+    ...(mid ? { sdpMid: mid } : {}),
+    // one of the two has to say which part of the offer it is for
+    ...(line !== null || !mid ? { sdpMLineIndex: line ?? 0 } : {}),
+    ...(ufrag ? { usernameFragment: ufrag } : {}),
+  };
+}
+
+/** Codes of HaWsError that say nothing about the camera: the connection, not an answer. */
+const WS_DOWN = new Set(['', 'closed', 'timeout', 'unreachable', 'auth']);
+/** Home Assistant said no: this camera (or this version) has no WebRTC. Anything else may work in a while. */
+function webrtcFailed(res, err, what) {
+  const refused = typeof err?.code === 'string' && !WS_DOWN.has(err.code);
+  if (!refused) console.warn(`[ha] WebRTC ${what}:`, redactSecrets(String(err?.message)));
+  res.status(refused ? 409 : 502).json({ error: refused ? 'no_webrtc' : 'ha_error' });
+}
+
+/**
+ * A session: one offer of one card, for at most LIVE_CONN_MS, ended as soon as the card may not show the camera, its
+ * stream closes or Home Assistant goes away. The video does not pass through here, so the display is told when a
+ * session ends (`close(false)`: it knows already) and Home Assistant stops sending when the subscription goes.
+ */
+function openWebrtcSession(x) {
+  const tell = (data) => send(x.client, 'webrtc', { sessionId: session.id, itemId: x.item.id, ...data });
+  const session = {
+    id: randomUUID(), client: x.client, cred: x.cred, itemId: x.item.id, haSessionId: '', subscription: null, candidates: 0, closed: false, failed: false,
+    close(notify = true) {
+      if (session.closed) return;
+      session.closed = true;
+      webrtcSessions.delete(session);
+      clearTimeout(maxTimer);
+      clearInterval(checkTimer);
+      session.subscription?.unsubscribe();
+      if (notify) tell({ type: 'closed', ...(session.failed ? { failed: true } : {}) });
+    },
+    onEvent(e) {
+      if (session.closed || !e || typeof e !== 'object') return;
+      if (e.type === 'session' && typeof e.session_id === 'string') {
+        session.haSessionId = e.session_id;
+        tell({ type: 'session' });
+      } else if (e.type === 'answer' && typeof e.answer === 'string') tell({ type: 'answer', answer: e.answer });
+      else if (e.type === 'candidate') {
+        const candidate = iceCandidate(e.candidate);
+        if (candidate) tell({ type: 'candidate', candidate });
+      } else if (e.type === 'error') {
+        console.warn('[ha] WebRTC:', redactSecrets(String(e.message ?? e.code ?? 'error').slice(0, 200)));
+        session.failed = true;
+        session.close();
+      }
+    },
+  };
+  webrtcSessions.add(session);
+  const maxTimer = setTimeout(() => session.close(), LIVE_CONN_MS);
+  const checkTimer = setInterval(() => {
+    if (!webrtcAllowed(x)) session.close();
+  }, LIVE_CHECK_MS);
+  maxTimer.unref?.();
+  checkTimer.unref?.();
+  return session;
+}
+
+setHaConnectionChange((state) => {
+  if (state !== 'connected') for (const s of [...webrtcSessions]) s.close();
 });
 
 /**
@@ -366,14 +491,9 @@ export function haStreamHello(client) {
   }
 }
 
-/** Close WebRTC sessions owned by a disconnected display stream. */
+/** A display's stream closed: its WebRTC sessions go with it (their answers have nowhere to go). */
 export function haStreamClose(client) {
-  if (!client?.token) return;
-  for (const sessions of webrtcByCred.values()) {
-    for (const session of sessions) {
-      if (session.streamToken === client.token) session.close();
-    }
-  }
+  for (const s of [...webrtcSessions]) if (s.client === client) s.close(false);
 }
 
 export function haDisplayRouter() {
@@ -540,250 +660,73 @@ export function haDisplayRouter() {
     }, LIVE_CHECK_MS);
     res.on('close', end);
   });
-  // WebRTC signaling: SDP and ICE only; media travels directly between the browser and Home Assistant.
+  // the live video of a Home Assistant camera over WebRTC: these routes and the `webrtc` SSE event carry only the
+  // connection setup (SDP and ICE), the video goes straight from Home Assistant (or its go2rtc) to the display
   r.post('/display/ha/camera/:item/webrtc/config', async (req, res) => {
-    res.set('cache-control', 'no-store');
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
-    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
-    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
-      return res.status(415).json({ error: 'json_required' });
-    }
-    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
-
-    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
-    if (!body || typeof body.streamToken !== 'string') {
-      return res.status(400).json({ error: 'bad_request' });
-    }
-
-    const item = screenItem(req, res, ['ha.camera']);
-    if (!item) return;
-    const entity = cameraOf(item);
-    if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
-    if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
-
-    const screenId = requestScreen(getConfig(), req).screen.id;
-    const streamClient = findClientByToken(body.streamToken);
-    if (!streamClient || streamClient.screenId !== screenId) {
-      return res.status(403).json({ error: 'stream_invalid' });
-    }
-
+    const x = webrtcCard(req, res);
+    if (!x) return;
+    if (!allow(webrtcAsks, x.cred, WEBRTC_RATE)) return res.status(429).json({ error: 'rate' });
     try {
-      const result = await ha.wsCommand({
-        type: 'camera/webrtc/get_client_config',
-        entity_id: entity,
-      });
-      if (!result?.configuration || !liveStillAllowed(screenId, item.id, entity) ||
-          findClientByToken(body.streamToken) !== streamClient) {
-        return res.status(503).json({ error: 'camera_unavailable' });
-      }
-      res.json({ configuration: result.configuration });
+      const c = await ha.wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: x.entity });
+      if (!webrtcAllowed(x)) return res.status(503).json({ error: 'camera_unavailable' });
+      res.json(clientConfig(c));
     } catch (err) {
-      console.warn('[ha] WebRTC config:', redactSecrets(err.message));
-      res.status(502).json({ error: 'ha_error' });
+      webrtcFailed(res, err, 'config');
     }
   });
+
   r.post('/display/ha/camera/:item/webrtc/offer', async (req, res) => {
-    res.set('cache-control', 'no-store');
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
-    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
-    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
-      return res.status(415).json({ error: 'json_required' });
-    }
-    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
-
-    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
-    if (!body || typeof body.streamToken !== 'string' ||
-        typeof body.offer !== 'string' || !body.offer || body.offer.length > 50_000) {
-      return res.status(400).json({ error: 'bad_request' });
-    }
-
-    const item = screenItem(req, res, ['ha.camera']);
-    if (!item) return;
-    const entity = cameraOf(item);
-    if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
-    if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
-
-    const screenId = requestScreen(getConfig(), req).screen.id;
-    const streamClient = findClientByToken(body.streamToken);
-    if (!streamClient || streamClient.screenId !== screenId) {
-      return res.status(403).json({ error: 'stream_invalid' });
-    }
-
-    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
-    const active = webrtcByCred.get(cred) ?? new Set();
-    if (active.size >= WEBRTC_PER_CREDENTIAL) return res.status(503).json({ error: 'busy' });
-
-    const session = {
-      id: randomUUID(),
-      cred,
-      streamToken: body.streamToken,
-      screenId,
-      itemId: item.id,
-      entity,
-      haSessionId: '',
-      subscription: null,
-      closed: false,
-      maxTimer: null,
-      checkTimer: null,
-      close: null,
-    };
-    session.close = () => closeWebrtcSession(session);
-
-    // Reserve the credential slot before awaiting HA, preventing concurrent offers from exceeding the limit.
-    active.add(session);
-    webrtcByCred.set(cred, active);
-
-    // If the browser abandons the offer request while HA is still responding,
-    // release the reserved session and its resources.
+    const x = webrtcCard(req, res);
+    if (!x) return;
+    const { offer } = x.body;
+    if (typeof offer !== 'string' || !offer.startsWith('v=0') || offer.length > 50_000) return res.status(400).json({ error: 'bad_request' });
+    if (!allow(webrtcAsks, x.cred, WEBRTC_RATE)) return res.status(429).json({ error: 'rate' });
+    // a card that asks again has given up on the video it had
+    for (const s of [...webrtcSessions]) if (s.client === x.client && s.itemId === x.item.id) s.close(false);
+    const mine = [...webrtcSessions].filter((s) => s.cred === x.cred).length;
+    if (mine >= LIVE_PER_CREDENTIAL || webrtcSessions.size >= WEBRTC_MAX) return res.status(503).json({ error: 'busy' });
+    // counted before Home Assistant answers, so offers sent together cannot pass the limit
+    const session = openWebrtcSession(x);
+    // the display gave up while Home Assistant was still answering
     res.once('close', () => {
-      if (!res.writableFinished) session.close();
+      if (!res.writableFinished) session.close(false);
     });
-
     try {
-      if (!liveStillAllowed(screenId, item.id, entity) ||
-          findClientByToken(body.streamToken) !== streamClient) {
-        session.close();
-        return res.status(503).json({ error: 'camera_unavailable' });
-      }
-
-      session.maxTimer = setTimeout(session.close, LIVE_CONN_MS);
-      session.checkTimer = setInterval(() => {
-        if (!liveStillAllowed(screenId, item.id, entity) ||
-            findClientByToken(session.streamToken) !== streamClient) session.close();
-      }, WEBRTC_CHECK_MS);
-
-      try {
-        const subscription = await ha.wsSubscribe(
-          { type: 'camera/webrtc/offer', entity_id: entity, offer: body.offer },
-          (event) => {
-            if (session.closed || !event || typeof event !== 'object') return;
-            let data;
-            if (event.type === 'session' && typeof event.session_id === 'string') {
-              session.haSessionId = event.session_id;
-              data = { sessionId: session.id, itemId: session.itemId, type: 'session' };
-            } else if (event.type === 'answer' && typeof event.answer === 'string') {
-              data = { sessionId: session.id, itemId: session.itemId, type: 'answer', answer: event.answer };
-            } else if (event.type === 'candidate' && event.candidate && typeof event.candidate === 'object') {
-              data = { sessionId: session.id, itemId: session.itemId, type: 'candidate', candidate: event.candidate };
-            }
-            if (data && !send(streamClient, 'webrtc', data)) session.close();
-          },
-        );
-        if (session.closed) {
-          try { subscription.unsubscribe(); } catch {}
-          if (!res.destroyed && !res.writableEnded) {
-            return res.status(410).json({ error: 'session_closed' });
-          }
-          return;
-        }
-        session.subscription = subscription;
-      } catch (err) {
-        session.close();
-        throw err;
-      }
-
+      const sub = await ha.wsSubscribe({ type: 'camera/webrtc/offer', entity_id: x.entity, offer }, (event) => session.onEvent(event));
       if (session.closed) {
-        if (!res.headersSent && !res.destroyed && !res.writableEnded) {
-          res.status(410).json({ error: 'session_closed' });
-        }
+        sub.unsubscribe();
+        if (!res.destroyed) res.status(410).json({ error: session.failed ? 'webrtc_failed' : 'session_closed' });
         return;
       }
-      if (res.destroyed || res.writableEnded) {
-        session.close();
-        return;
-      }
+      session.subscription = sub;
       res.json({ sessionId: session.id });
     } catch (err) {
-      if (!res.headersSent && !res.destroyed && !res.writableEnded) {
-        console.warn('[ha] WebRTC offer:', redactSecrets(err.message));
-        res.status(502).json({ error: 'ha_error' });
-      }
+      session.close(false);
+      if (!res.destroyed) webrtcFailed(res, err, 'offer');
     }
   });
+
   r.post('/display/ha/camera/:item/webrtc/candidate', async (req, res) => {
-    res.set('cache-control', 'no-store');
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
-    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
-    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
-      return res.status(415).json({ error: 'json_required' });
-    }
-    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
-
-    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
-    const c = body?.candidate;
-    if (!body || typeof body.streamToken !== 'string' ||
-        typeof body.sessionId !== 'string' ||
-        !c || typeof c !== 'object' || Array.isArray(c) ||
-        typeof c.candidate !== 'string' || !c.candidate || c.candidate.length > 4096 ||
-        (c.sdpMLineIndex != null &&
-          (!Number.isInteger(c.sdpMLineIndex) || c.sdpMLineIndex < 0 || c.sdpMLineIndex > 2)) ||
-        (c.sdpMid != null && typeof c.sdpMid !== 'string') ||
-        (c.sdpMLineIndex == null && (typeof c.sdpMid !== 'string' || !c.sdpMid)) ||
-        (c.usernameFragment !== undefined && typeof c.usernameFragment !== 'string')) {
-      return res.status(400).json({ error: 'bad_request' });
-    }
-
-    const item = screenItem(req, res, ['ha.camera']);
-    if (!item) return;
-    const entity = cameraOf(item);
-    if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
-    if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
-
-    const screenId = requestScreen(getConfig(), req).screen.id;
-    const streamClient = findClientByToken(body.streamToken);
-    if (!streamClient || streamClient.screenId !== screenId) {
-      return res.status(403).json({ error: 'stream_invalid' });
-    }
-
-    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
-    const session = [...(webrtcByCred.get(cred) ?? [])].find((s) =>
-      s.id === body.sessionId && s.streamToken === body.streamToken &&
-      s.screenId === screenId && s.itemId === item.id && s.entity === entity && !s.closed);
-
-    if (!session || !session.haSessionId ||
-        !liveStillAllowed(screenId, item.id, entity)) {
-      return res.status(404).json({ error: 'session_not_found' });
-    }
-
+    const x = webrtcCard(req, res);
+    if (!x) return;
+    const candidate = iceCandidate(x.body.candidate);
+    if (!candidate) return res.status(400).json({ error: 'bad_request' });
+    const session = webrtcSession(x);
+    if (!session?.haSessionId) return res.status(404).json({ error: 'session_not_found' });
+    if (++session.candidates > WEBRTC_CANDIDATES) return res.status(429).json({ error: 'rate' });
     try {
-      await ha.wsCommand({
-        type: 'camera/webrtc/candidate',
-        entity_id: entity,
-        session_id: session.haSessionId,
-        candidate: c,
-      });
+      await ha.wsCommand({ type: 'camera/webrtc/candidate', entity_id: x.entity, session_id: session.haSessionId, candidate });
       res.json({ ok: true });
     } catch (err) {
-      console.warn('[ha] WebRTC candidate:', redactSecrets(err.message));
-      res.status(502).json({ error: 'ha_error' });
+      webrtcFailed(res, err, 'candidate');
     }
   });
+
+  // (the card may be gone, hidden or private by now: closing asks only for the credential that opened it)
   r.post('/display/ha/camera/:item/webrtc/close', (req, res) => {
-    res.set('cache-control', 'no-store');
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
-    if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
-    if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) {
-      return res.status(415).json({ error: 'json_required' });
-    }
-    if (foreignOrigin(req)) return res.status(403).json({ error: 'cross_origin' });
-
-    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
-    if (!body || typeof body.streamToken !== 'string' || typeof body.sessionId !== 'string') {
-      return res.status(400).json({ error: 'bad_request' });
-    }
-
-    const screenId = requestScreen(getConfig(), req).screen.id;
-    const streamClient = findClientByToken(body.streamToken);
-    if (!streamClient || streamClient.screenId !== screenId) {
-      return res.status(403).json({ error: 'stream_invalid' });
-    }
-
-    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
-    const session = [...(webrtcByCred.get(cred) ?? [])].find((s) =>
-      s.id === body.sessionId && s.streamToken === body.streamToken &&
-      s.screenId === screenId && s.itemId === req.params.item && !s.closed);
-
-    session?.close();
+    const x = webrtcCaller(req, res);
+    if (!x) return;
+    webrtcSession({ ...x, item: { id: req.params.item } })?.close(false);
     res.json({ ok: true });
   });
   return r;

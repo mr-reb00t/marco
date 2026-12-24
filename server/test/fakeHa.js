@@ -85,7 +85,10 @@ export async function fakeHa(opts = {}) {
     camera: 'ok',
     cameraEveryMs: 40,
     cameraDelay: 0,
+    webrtc: 'ok', // 'none': the camera (or this Home Assistant) has no WebRTC
+    webrtcConfig: { configuration: { iceServers: [] }, getCandidatesUpfront: false },
     webrtcOfferDelay: 0,
+    onWebrtcOffer: null, // (message, emit(event)) after an offer is accepted and its session event is sent
     cameraJpeg: null, // the picture cameras send (default FAKE_JPEG, which no browser can decode)
   };
   /** live camera streams open now */
@@ -262,41 +265,21 @@ export async function fakeHa(opts = {}) {
         conn.subs.delete(m.subscription);
         conn.eventSubs?.delete(m.subscription);
         return ok();
-
       case 'camera/webrtc/get_client_config':
-        return ok({
-          configuration: { iceServers: [] },
-          getCandidatesUpfront: false,
-        });
-
+        return state.webrtc === 'none' ? err('webrtc_get_client_config_failed', 'Camera does not support WebRTC') : ok(state.webrtcConfig);
       case 'camera/webrtc/offer': {
-        conn.eventSubs ??= new Set();
-        conn.eventSubs.add(m.id);
-        const sessionId = `fake-session-${m.id}`;
-
-        const acceptOffer = () => {
+        const accept = () => {
           if (conn.socket.destroyed) return;
+          (conn.eventSubs ??= new Set()).add(m.id);
+          const emit = (event) => conn.send({ id: m.id, type: 'event', event });
           ok();
-          conn.send({
-            id: m.id,
-            type: 'event',
-            event: {
-              type: 'session',
-              session_id: sessionId,
-            },
-          });
+          emit({ type: 'session', session_id: `fake-session-${m.id}` });
+          state.onWebrtcOffer?.(m, emit);
         };
-
-        if (state.webrtcOfferDelay > 0) {
-          setTimeout(acceptOffer, state.webrtcOfferDelay);
-        } else {
-          acceptOffer();
-        }
+        if (state.webrtcOfferDelay) setTimeout(accept, state.webrtcOfferDelay); else accept();
         return;
       }
-
-      case 'camera/webrtc/candidate':
-        return ok();
+      case 'camera/webrtc/candidate': return ok();
       case 'get_states': return ok([...states.values()]);
       case 'config/area_registry/list':
         return state.nonAdmin ? err('unauthorized', 'Unauthorized') : ok(opts.areas ?? []);

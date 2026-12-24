@@ -63,7 +63,7 @@ export interface AdapterEnv {
   item(): DisplayCanvasItem;
   /** normalised events, already filtered to the item's calendars */
   events(): NEvent[];
-  /** opaque token for this display's current SSE connection */
+  /** the name of this page's live stream (StreamHello.streamToken), '' without one: WebRTC answers come on it */
   streamToken(): string;
   /** the current tick */
   now(): Tick;
@@ -135,7 +135,7 @@ export interface CanvasAdapter {
   /** Every second (`minuteChanged` once a minute). */
   tick?(t: Tick): void;
   data?(topic: CanvasTopic): void;
-  /** Home Assistant WebRTC signaling for this camera adapter. */
+  /** a step of this card's WebRTC setup (Cámara) */
   webrtc?(event: WebrtcEvent): void;
   /** Nothing to show (an empty message, no countdowns): the controller hides the card. */
   empty?(): boolean;

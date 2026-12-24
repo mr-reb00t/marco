@@ -200,39 +200,36 @@ async function withApp(fn, { mutate = () => {} } = {}) {
     })();
     return out;
   };
-  /** Open a display SSE stream and capture its per-connection token. */
+  /** A display's event stream: { token, events: [webrtc events], close() }. */
   const stream = async (slug = 'main') => {
     const ctl = new AbortController();
-    const r = await realFetch(`${base}/api/stream?client=test-${slug}&k=${encodeURIComponent(key(slug))}`, { signal: ctl.signal });
+    const r = await realFetch(`${base}/api/stream?client=test-${slug}-${Math.random().toString(36).slice(2)}&k=${encodeURIComponent(key(slug))}`, { signal: ctl.signal });
     assert.equal(r.status, 200);
-    const reader = r.body.getReader();
-    const out = { token: '', close: () => ctl.abort() };
+    const out = { token: '', events: [], close: () => ctl.abort() };
     void (async () => {
       let buf = '';
       try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buf += Buffer.from(value).toString('utf8');
-          let i;
-          while ((i = buf.indexOf('\n\n')) >= 0) {
-            const chunk = buf.slice(0, i);
-            buf = buf.slice(i + 2);
-            if (/^event: hello$/m.test(chunk)) {
-              const data = /^data: (.*)$/m.exec(chunk)?.[1];
-              if (data) out.token = JSON.parse(data).streamToken || '';
-            }
+        for await (const chunk of r.body) {
+          buf += Buffer.from(chunk).toString('utf8');
+          for (let i; (i = buf.indexOf('\n\n')) >= 0; buf = buf.slice(i + 2)) {
+            const [, name] = /^event: (.*)$/m.exec(buf.slice(0, i)) ?? [];
+            const data = /^data: (.*)$/m.exec(buf.slice(0, i))?.[1];
+            if (name === 'hello') out.token = JSON.parse(data).streamToken;
+            if (name === 'webrtc') out.events.push(JSON.parse(data));
           }
         }
       } catch { /* aborted */ }
     })();
-    await until(() => out.token, 4000, 'SSE stream token');
+    await until(() => out.token, 4000, 'stream token');
     return out;
   };
+  /** One step of a camera card's WebRTC setup. */
+  const rtc = (step, body, { slug = 'main', item = slug === 'hall' ? 'cv_hall0001' : 'cv_cama0002', headers = {}, screen = '' } = {}) => call(
+    'POST', `/api/display/ha/camera/${item}/webrtc/${step}${screen ? `?screen=${screen}` : ''}`, { headers: { 'x-marco-key': key(slug), ...headers }, body });
   try {
     await until(() => ha.connections().some((x) => x.subs.length), 4000, 'mirror subscribed');
     await wait(80);
-    await fn({ call, display, key, login, ha, base, camHits, live, stream });
+    await fn({ call, display, key, login, ha, base, camHits, live, stream, rtc });
     for (const b of bodies) {
       assert.equal(b.includes(FAKE_HA_TOKEN), false, 'the Home Assistant token reached a display');
       assert.equal(b.includes('should-not-pass'), false, 'a Home Assistant header was passed on');
@@ -372,108 +369,159 @@ test('admin preview: one picture by entity for a session, never a live picture',
   });
 });
 
-test('WebRTC candidate: accepts a null sdpMLineIndex when sdpMid is present', NEEDS_WS, async () => {
-  await withApp(async ({ call, key, stream, ha }) => {
-    const sse = await stream();
-    try {
-      const headers = { 'x-marco-key': key('main') };
-      const url = '/api/display/ha/camera/cv_cama0002/webrtc';
+const OFFER = 'v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\n';
+const sent = (ha, type) => ha.wsLog.filter((m) => m.type === type);
 
-      let r = await call('POST', `${url}/config`, {
-        headers, body: { streamToken: sse.token },
-      });
-      assert.equal(r.status, 200, r.text);
+test('WebRTC: the offer and the candidates reach Home Assistant, its answers come back on the stream that asked', NEEDS_WS, async () => {
+  await withApp(async ({ stream, rtc, ha }) => {
+    ha.state.webrtcConfig = {
+      configuration: { iceServers: [{ urls: 'turn:turn.example:3478', username: 'u', credential: 'c', internal: 'x' }], secret: 'should-not-pass' },
+      dataChannel: 'dataSendChannel', getCandidatesUpfront: true, other: 'should-not-pass',
+    };
+    ha.state.onWebrtcOffer = (m, emit) => {
+      emit({ type: 'answer', answer: 'v=0 answer' });
+      emit({ type: 'candidate', candidate: { candidate: 'candidate:1', sdpMLineIndex: 1, extra: 'should-not-pass' } });
+      emit({ type: 'candidate', candidate: 'candidate:2' }); // Home Assistant 2024.11
+    };
+    const s = await stream();
+    const other = await stream();
+    let r = await rtc('config', { streamToken: s.token });
+    assert.deepEqual(r.json, { iceServers: [{ urls: 'turn:turn.example:3478', username: 'u', credential: 'c' }], dataChannel: 'dataSendChannel', candidatesUpfront: true });
+    r = await rtc('offer', { streamToken: s.token, offer: OFFER });
+    assert.equal(r.status, 200, r.text);
+    const { sessionId } = r.json;
+    assert.equal(sent(ha, 'camera/webrtc/offer')[0].entity_id, 'camera.garden');
+    await until(() => s.events.length === 4, 2000, 'answers');
+    const to = { sessionId, itemId: 'cv_cama0002' };
+    assert.deepEqual(s.events, [
+      { ...to, type: 'session' },
+      { ...to, type: 'answer', answer: 'v=0 answer' },
+      { ...to, type: 'candidate', candidate: { candidate: 'candidate:1', sdpMLineIndex: 1 } },
+      { ...to, type: 'candidate', candidate: { candidate: 'candidate:2', sdpMLineIndex: 0 } },
+    ]);
+    assert.deepEqual(other.events, [], 'another stream of the same screen hears nothing');
 
-      r = await call('POST', `${url}/offer`, {
-        headers, body: { streamToken: sse.token, offer: 'fake-offer' },
-      });
-      assert.equal(r.status, 200, r.text);
-      const { sessionId } = r.json;
-      assert.ok(sessionId);
-
-      // A candidate without either media-section identifier must be rejected.
-      r = await call('POST', `${url}/candidate`, {
-        headers,
-        body: {
-          streamToken: sse.token,
-          sessionId,
-          candidate: { candidate: 'candidate:invalid' },
-        },
-      });
-      assert.equal(r.status, 400, 'missing both sdpMLineIndex and sdpMid');
-
-      // A null index is valid when sdpMid identifies the media section.
-      r = await call('POST', `${url}/candidate`, {
-        headers,
-        body: {
-          streamToken: sse.token,
-          sessionId,
-          candidate: {
-            candidate: 'candidate:valid',
-            sdpMLineIndex: null,
-            sdpMid: '0',
-          },
-        },
-      });
-      assert.equal(r.status, 200, r.text);
-      assert.ok(ha.wsLog.some((m) =>
-        m.type === 'camera/webrtc/candidate' &&
-        m.candidate?.candidate === 'candidate:valid' &&
-        m.candidate?.sdpMLineIndex === null &&
-        m.candidate?.sdpMid === '0'
-      ));
-    } finally {
-      sse.close();
+    // a candidate: only its own fields go on; the media line by its id, its number, or the first one
+    const c = (candidate, extra = {}) => rtc('candidate', { streamToken: s.token, sessionId, candidate, ...extra });
+    assert.equal((await c({ candidate: 'candidate:3', sdpMLineIndex: null, sdpMid: '0', evil: { deep: 1 } })).status, 200);
+    assert.equal((await c({ candidate: 'candidate:4' })).status, 200);
+    assert.deepEqual(sent(ha, 'camera/webrtc/candidate').map((m) => [m.session_id, m.candidate]), [
+      [`fake-session-${sent(ha, 'camera/webrtc/offer')[0].id}`, { candidate: 'candidate:3', sdpMid: '0' }],
+      [`fake-session-${sent(ha, 'camera/webrtc/offer')[0].id}`, { candidate: 'candidate:4', sdpMLineIndex: 0 }],
+    ]);
+    for (const bad of [undefined, '', {}, { candidate: '' }, { candidate: 'x'.repeat(1025) }, { candidate: 'x', sdpMLineIndex: -1 }, { candidate: 'x', sdpMid: 5 }]) {
+      assert.equal((await c(bad)).status, 400, JSON.stringify(bad)?.slice(0, 60));
     }
+    assert.equal((await c({ candidate: 'x' }, { sessionId: 'other' })).status, 404);
+    assert.equal((await c({ candidate: 'x' }, { streamToken: other.token })).status, 404, 'the session of another stream');
+
+    // closing it tells Home Assistant to stop
+    assert.equal((await rtc('close', { streamToken: s.token, sessionId })).status, 200);
+    await until(() => sent(ha, 'unsubscribe_events').some((m) => m.subscription === sent(ha, 'camera/webrtc/offer')[0].id), 2000, 'unsubscribed');
+    assert.equal((await c({ candidate: 'x' })).status, 404);
+    s.close();
+    other.close();
   });
 });
 
-test('WebRTC offer: releases reserved sessions when the browser disconnects while HA is pending', NEEDS_WS, async () => {
-  await withApp(async ({ key, stream, ha, base }) => {
-    const sse = await stream();
-    const headers = {
-      'content-type': 'application/json',
-      'x-marco-key': key('main'),
-    };
-    const url = '/api/display/ha/camera/cv_cama0002/webrtc/offer';
-
-    try {
-      ha.state.webrtcOfferDelay = 300;
-
-      for (let i = 0; i < 3; i++) {
-        const before = ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer').length;
-        const controller = new AbortController();
-
-        const pending = realFetch(`${base}${url}`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ streamToken: sse.token, offer: `fake-offer-${i}` }),
-          signal: controller.signal,
-        });
-
-        await until(
-          () => ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer').length > before,
-          3000,
-          `HA offer ${i + 1}`,
-        );
-
-        controller.abort();
-        await assert.rejects(pending, { name: 'AbortError' });
-        await wait(350);
+test('WebRTC: the rules of the pictures, and a stream of the same credential', NEEDS_WS, async () => {
+  await withApp(async ({ call, stream, rtc, login, ha }) => {
+    const s = await stream();
+    const hall = await stream('hall');
+    const offer = { streamToken: s.token, offer: OFFER };
+    const no = async (status, error, body, o) => {
+      for (const step of ['config', 'offer']) {
+        const r = await rtc(step, body, o);
+        assert.equal(r.status, status, `${step} ${error}: ${r.text}`);
+        if (error) assert.equal(r.json.error, error);
       }
+    };
+    await no(403, 'lan_only', offer, { headers: { 'x-forwarded-for': '203.0.113.9' } });
+    await no(403, 'cross_origin', offer, { headers: { origin: 'http://evil.example', 'sec-fetch-site': 'cross-site' } });
+    await no(400, 'bad_request', { offer: OFFER });
+    await no(403, 'stream_invalid', { ...offer, streamToken: 'x' });
+    await no(403, 'stream_invalid', { ...offer, streamToken: hall.token });
+    await no(404, 'not_live', offer, { item: 'cv_cama0001' });
+    await no(404, 'not found', offer, { item: 'cv_hall0001' });
+    await no(413, null, { ...offer, pad: 'x'.repeat(70_000) });
+    assert.equal((await rtc('offer', { streamToken: s.token, offer: 'not sdp' })).status, 400);
+    const cookie = await login();
+    const r = await call('POST', '/api/display/ha/camera/cv_cama0002/webrtc/offer', { headers: { cookie }, body: offer });
+    assert.equal(r.json.error, 'preview', 'never for the admin\'s preview');
+    assert.equal(sent(ha, 'camera/webrtc/offer').length + sent(ha, 'camera/webrtc/get_client_config').length, 0, 'Home Assistant was never asked');
+    s.close();
+    hall.close();
+  });
+});
 
-      // Three abandoned offers must not consume the two-session limit.
-      ha.state.webrtcOfferDelay = 0;
-      const r = await realFetch(`${base}${url}`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ streamToken: sse.token, offer: 'final-offer' }),
-      });
-
-      assert.equal(r.status, 200, await r.text());
-    } finally {
-      sse.close();
+test('WebRTC on a carousel: its stream carries every screen of it', NEEDS_WS, async () => {
+  await withApp(async ({ stream, rtc, ha }) => {
+    const s = await stream('loop');
+    for (const [screen, item, entity] of [[store.getConfig().screens[0].slug, 'cv_cama0002', 'camera.garden'], ['hall', 'cv_hall0001', 'camera.garden']]) {
+      assert.equal((await rtc('config', { streamToken: s.token }, { slug: 'loop', item, screen })).status, 200, screen);
+      const r = await rtc('offer', { streamToken: s.token, offer: OFFER }, { slug: 'loop', item, screen });
+      assert.equal(r.status, 200, r.text);
+      assert.equal(sent(ha, 'camera/webrtc/offer').at(-1).entity_id, entity);
+      await until(() => s.events.some((e) => e.itemId === item), 2000, 'session event');
     }
+    s.close();
+  }, { mutate: (c) => { c.carousels = { items: [{ id: 'v_loop', name: 'Loop', slug: 'loop', steps: [{ screenId: c.screens[0].id, seconds: 300 }, { screenId: 's_hall', seconds: 300 }] }] }; } });
+});
+
+test('WebRTC: what Home Assistant refuses, and a camera that does not start', NEEDS_WS, async () => {
+  await withApp(async ({ stream, rtc, ha }) => {
+    const s = await stream();
+    ha.state.webrtc = 'none';
+    let r = await rtc('config', { streamToken: s.token });
+    assert.deepEqual([r.status, r.json.error], [409, 'no_webrtc']);
+    ha.state.webrtc = 'ok';
+    ha.state.onWebrtcOffer = (m, emit) => setTimeout(() => emit({ type: 'error', code: 'webrtc_offer_failed', message: `no stream at ${ha.url}` }), 50);
+    r = await rtc('offer', { streamToken: s.token, offer: OFFER });
+    assert.equal(r.status, 200);
+    await until(() => s.events.length === 2, 2000, 'closed');
+    assert.deepEqual(s.events[1], { sessionId: r.json.sessionId, itemId: 'cv_cama0002', type: 'closed', failed: true }, 'told, without the reason (it can name addresses)');
+    await until(() => sent(ha, 'unsubscribe_events').length, 2000, 'unsubscribed');
+    s.close();
+  });
+});
+
+test('WebRTC sessions: two per credential, one per card and stream, none left behind', NEEDS_WS, async () => {
+  await withApp(async ({ call, stream, rtc, login, ha, key, base }) => {
+    const streams = [await stream(), await stream(), await stream()];
+    const offer = (i) => rtc('offer', { streamToken: streams[i].token, offer: OFFER });
+    const open = () => sent(ha, 'camera/webrtc/offer').length - sent(ha, 'unsubscribe_events').length;
+    assert.equal((await offer(0)).status, 200);
+    assert.equal((await offer(0)).status, 200, 'the same card again replaces its video');
+    assert.equal((await offer(1)).status, 200);
+    assert.equal((await offer(2)).json.error, 'busy');
+    await until(() => open() === 2, 2000, 'two open');
+    // a stream that closes takes its video with it
+    streams[0].close();
+    await until(() => open() === 1, 2000, 'one open');
+
+    // a display that gives up while Home Assistant is still answering frees its place
+    ha.state.webrtcOfferDelay = 200;
+    for (let i = 0; i < 3; i++) {
+      const before = sent(ha, 'camera/webrtc/offer').length;
+      const ctl = new AbortController();
+      const p = realFetch(`${base}/api/display/ha/camera/cv_cama0002/webrtc/offer`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-marco-key': key('main') }, body: JSON.stringify({ streamToken: streams[2].token, offer: OFFER }), signal: ctl.signal,
+      });
+      await until(() => sent(ha, 'camera/webrtc/offer').length > before, 3000, 'offer sent on');
+      ctl.abort();
+      await assert.rejects(p, { name: 'AbortError' });
+    }
+    await until(() => open() === 1, 3000, 'the abandoned ones are closed');
+    ha.state.webrtcOfferDelay = 0;
+    assert.equal((await offer(2)).status, 200);
+
+    // private now: the displays are told within seconds, and nothing new starts
+    const cookie = await login();
+    await call('POST', '/api/admin/privacy', { body: { mode: 'on', screens: [store.getConfig().screens[0].id] }, headers: { cookie } });
+    await until(() => streams[1].events.at(-1)?.type === 'closed' && streams[2].events.at(-1)?.type === 'closed', 8000, 'closed');
+    assert.equal(open(), 0);
+    assert.equal((await offer(1)).json.error, 'private');
+    for (const s of streams) s.close();
   });
 });
 

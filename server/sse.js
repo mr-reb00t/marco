@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
 // Server-Sent Events: client registry, targeted broadcast, heartbeat.
 // See docs/API.md and docs/ARCHITECTURE.md. Each client remembers the screen key it asked for (?screen=), the resolved
 // screen id and its display clientId (?client=), so events can target screens or single displays.
+import { randomUUID } from 'node:crypto';
+
 let seq = 0;
 const clients = new Set();
 let heartbeat = null;
@@ -10,6 +11,7 @@ export const MAX_STREAMS_PER_IP = 24;
 /**
  * @typedef {object} SseClient
  * @property {number} n           internal sequence number
+ * @property {string} token       random name of this connection, told only to its display (hello.streamToken)
  * @property {import('node:http').ServerResponse} res
  * @property {string} ip
  * @property {string} userAgent

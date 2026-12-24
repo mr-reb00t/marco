@@ -1046,7 +1046,13 @@ Marco's own cameras (#57), for a home without Home Assistant. The routes and fie
   `web/display/widgets/canvas/go2rtc.ts` (MSE over go2rtc's WebSocket, else WebRTC with a POSTed offer), drawn over
   the still picture, which shows again if the video stops. go2rtc.ts watches the video once it plays (no progress
   for 6 s, a decode error or the end: stopped) and camera.ts stops it after 10 minutes and asks the server again.
-  Not in the preview, lite mode or low power.
+  Not in the preview, lite mode or low power. A Home Assistant camera tries WebRTC first (`haWebrtc.ts`, also in lite
+  mode and low power; the same watch, which counts pictures there) and falls back to `/live`.
+- **Home Assistant over WebRTC** (`server/routes/ha.js`, `openWebrtcSession`): the offer is a subscription on the
+  mirror's WebSocket (`haLive.subscribe`), whose events go to the one event stream that asked. A request names that
+  stream by its `streamToken` and must carry the same credential, which also covers carousels and screens reached from
+  a card. The video is not in the server's hands, so a session that may not go on is ended at Home Assistant and the
+  display is told (`closed`).
 - **Access**: a display names a card of its own screen, never a camera. Privacy, hidden cards, `showWhen` and
   `homeassistant.cameraLanOnly` apply as for Home Assistant cameras; a live MJPEG connection checks them again every
   5 s (cards inside a Rotativa too). go2rtc plays outside the server: the address route checks them before each play,

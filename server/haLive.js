@@ -18,11 +18,10 @@ import { conditionChanged, forgetHide, hasConditions, hiddenItems, hideChanged, 
 export const TIMING = Object.freeze({ backoffMin: 5000, backoffMax: 60_000, pollMs: 15_000, failuresBeforePoll: 3, pingMs: 30_000, coalesceMs: 1000 });
 
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
-let onHaConnectionChange = () => {};
 
-export function setHaConnectionChange(callback) {
-  onHaConnectionChange = typeof callback === 'function' ? callback : () => {};
-}
+/** Told the mirror's new connection state ('connected', 'polling', 'error', 'off'): the camera sessions of routes/ha.js. */
+let onHaConnectionChange = () => {};
+export function setHaConnectionChange(fn) { onHaConnectionChange = fn; }
 
 /**
  * A mirror. `settings()` → { url, token, enabled }; `watched()` → Set of entity ids; `onChange(entities, kind)`
@@ -314,7 +313,7 @@ export function createHaLive({ settings, watched, onChange = () => {}, fetchStat
       return { value: await sock.call(msg, timeout) };
     },
 
-    /** A persistent HA subscription; returns its subscription id, or undefined when disconnected. */
+    /** A subscription over this connection: { id, unsubscribe() } once Home Assistant accepts it, undefined when not connected. */
     async subscribe(msg, onEvent) {
       if (!sock?.open || status.state !== 'connected') return undefined;
       const c = sock;

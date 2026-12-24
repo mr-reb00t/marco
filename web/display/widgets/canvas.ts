@@ -38,7 +38,7 @@ import { isTap } from '../taps';
 export interface CanvasDeps {
   /** every normalised event of the screen */
   events(): NEvent[];
-  /** opaque token for this display's current SSE connection */
+  /** the name of this page's live stream, '' without one (AdapterEnv.streamToken) */
   streamToken(): string;
   /** lite mode, a low-power device or canvas.perf 'low' (no blur, no flip, no seconds hand; ?blur=1 lifts it) */
   low(): boolean;
@@ -534,15 +534,10 @@ export class Canvas {
     if (topic !== 'ha' && topic !== 'values' && topic !== 'data' && topic !== 'nowplaying' && topic !== 'commute' && topic !== 'photos' && topic !== 'nav') for (const e of this.every()) if (FILL[e.kind]) this.relayoutSoon(e.parent?.id ?? e.id);
   }
 
-  /** Home Assistant WebRTC signaling reached the display. */
+  /** A step of a live camera's WebRTC setup, for its card. */
   webrtc(event: WebrtcEvent): void {
     if (!this.cv) return;
-    for (const e of this.every()) {
-      if (e.id === event.itemId) {
-        e.adapter.webrtc?.(event);
-        return;
-      }
-    }
+    for (const e of this.every()) if (e.id === event.itemId) e.adapter.webrtc?.(event);
   }
 
   /** Fit every card to its box again (resize, fonts, the sidebar changed size), or only the cards of `only`. */

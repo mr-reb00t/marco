@@ -3,6 +3,28 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Live Home Assistant cameras over WebRTC (#72, thanks @mlacroix-cpu): a *Camera* card set to *Live* plays smooth video
+  straight from Home Assistant (2024.11 or later), also on a Raspberry Pi and in lite mode. Marco passes on only the
+  connection setup, with the same rules as the pictures (home network only by default, private screens, conditions).
+  The screen has to reach Home Assistant itself (port 8555). Cameras without WebRTC keep the live picture they had, and
+  the card shows a first still while the video connects.
+- Docker images on GitHub (#71, thanks @KWottrich): every release publishes `ghcr.io/mr-reb00t/marco` for amd64, arm64 and
+  arm/v7, with the tags `latest`, `0.69` and `0.69.0`. No clone and no build any more: download `docker-compose.yml`,
+  `docker compose up -d`, and update with `docker compose pull && docker compose up -d`. `MARCO_VERSION` in `.env` keeps
+  a version. From a clone of 0.68 or older run `git pull && docker compose up -d` once; the data stays where it is.
+
+### Fixed
+- Alexa timers that ended no longer stay on the card at 0:00 when Alexa Media Player keeps them in its list (#73, thanks
+  @mlacroix-cpu).
+- A live camera over WebRTC (go2rtc's too) that stops sending no longer leaves a frozen picture.
+
+### Security
+- Updated body-parser, multer, qs and fast-xml-parser, which had published ways to overload a server with a crafted
+  request, upload or feed.
+
 ## [0.68.0] - 2026-12-22
 
 ### Added

@@ -407,7 +407,7 @@ function timerTime(t: HaAlexaTimer, s: SensorState, cls = 'cv-ha-timer-time'): H
 }
 /**
  * The times left and the bars, as of now in the server's clock (a screen with a wrong clock counts right). A timer
- * at its end stays at 0:00 until Home Assistant drops it.
+ * at its end stays at 0:00 until Alexa Media Player reports it with no time left (haCore.js alexaTimerList) or drops it.
  */
 function paintTimers(root: HTMLElement): void {
   const now = serverNow();

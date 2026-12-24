@@ -79,20 +79,13 @@ export function startConfigPoll(o: ConfigPollOptions): { close(): void; tick(): 
 // ---------------------------------------------------------------------------------------------
 // Event dispatch, shared by the SSE stream and the poll channel
 // ---------------------------------------------------------------------------------------------
-export type WebrtcEvent =
-  | { sessionId: string; itemId: string; type: 'session' }
-  | { sessionId: string; itemId: string; type: 'answer'; answer: string }
-  | {
-      sessionId: string;
-      itemId: string;
-      type: 'candidate';
-      candidate: {
-        candidate: string;
-        sdpMLineIndex?: number | null;
-        sdpMid?: string;
-        usernameFragment?: string;
-      };
-    };
+/** One step of a Home Assistant camera's WebRTC setup for the card `itemId` (docs/API.md, the `webrtc` event). */
+export type WebrtcEvent = { sessionId: string; itemId: string } & (
+  | { type: 'session' }
+  | { type: 'answer'; answer: string }
+  | { type: 'candidate'; candidate: RTCIceCandidateInit }
+  | { type: 'closed'; failed?: true }
+);
 
 export interface StreamHandlers {
   hello?: (d: Partial<StreamHello>) => void;
@@ -129,7 +122,7 @@ export interface StreamHandlers {
   revoked?: (d: { code: string }) => void;
   open?: () => void;
   down?: () => void;
-  /** Home Assistant WebRTC signaling events for a live camera. */
+  /** a step of a live Home Assistant camera's WebRTC setup */
   webrtc?: (d: WebrtcEvent) => void;
 }
 
@@ -163,22 +156,8 @@ export function dispatch(name: string, d: any, h: StreamHandlers): boolean {
       if (d && typeof d.rev === 'number' && d.values && typeof d.values === 'object' && !Array.isArray(d.values)) h.values?.(d);
       return true;
     case 'webrtc':
-      if (d && typeof d.sessionId === 'string' && d.sessionId && typeof d.itemId === 'string' && d.itemId) {
-        if (d.type === 'session') h.webrtc?.(d);
-        else if (d.type === 'answer' && typeof d.answer === 'string') h.webrtc?.(d);
-        else if (
-          d.type === 'candidate' &&
-          d.candidate &&
-          typeof d.candidate.candidate === 'string' &&
-          (d.candidate.sdpMLineIndex == null
-            ? typeof d.candidate.sdpMid === 'string' && !!d.candidate.sdpMid
-            : Number.isInteger(d.candidate.sdpMLineIndex) &&
-              d.candidate.sdpMLineIndex >= 0 &&
-              d.candidate.sdpMLineIndex <= 2) &&
-          (d.candidate.sdpMid === undefined || typeof d.candidate.sdpMid === 'string') &&
-          (d.candidate.usernameFragment === undefined || typeof d.candidate.usernameFragment === 'string')
-        ) h.webrtc?.(d);
-      }
+      if (d && typeof d.sessionId === 'string' && typeof d.itemId === 'string' && (d.type === 'session' || d.type === 'closed'
+        || (d.type === 'answer' && typeof d.answer === 'string') || (d.type === 'candidate' && typeof d.candidate?.candidate === 'string'))) h.webrtc?.(d);
       return true;
     case 'access-code':
       // { clear: true, id }: the code was used, replaced or withdrawn before it ran out

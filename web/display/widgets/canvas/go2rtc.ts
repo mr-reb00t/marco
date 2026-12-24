@@ -18,6 +18,30 @@ export interface Go2rtcPlayer {
   stop(): void;
 }
 
+/**
+ * After a video starts: a camera that drops while the connection stays open, or a video that fails to decode, would
+ * leave a frozen picture. `end` is called when it does not move for a few seconds. Returns how to stop watching.
+ */
+export function watchVideo(video: HTMLVideoElement, end: () => void): () => void {
+  video.addEventListener('error', end);
+  video.addEventListener('ended', end);
+  // (over WebRTC the time goes on without pictures: they are counted)
+  const progress = () => (video.srcObject ? video.getVideoPlaybackQuality().totalVideoFrames : video.currentTime);
+  let last = progress();
+  let still = 0;
+  const timer = setInterval(() => {
+    const now = progress();
+    still = now > last ? 0 : still + 1;
+    last = now;
+    if (still >= STALL_CHECKS) end();
+  }, WATCH_MS);
+  return () => {
+    clearInterval(timer);
+    video.removeEventListener('error', end);
+    video.removeEventListener('ended', end);
+  };
+}
+
 /** The go2rtc WebSocket address for a server address (http → ws, https → wss). */
 export const go2rtcWsUrl = (base: string, src: string) => `${base.replace(/^http/i, 'ws')}/api/ws?src=${encodeURIComponent(src)}`;
 
@@ -32,7 +56,7 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
   let url = '';
   let stopped = false;
   let started = false;
-  let watch: ReturnType<typeof setInterval> | null = null;
+  let unwatch: (() => void) | null = null;
   const end = () => {
     if (stopped) return;
     stop();
@@ -42,10 +66,8 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
   function stop() {
     if (stopped) return;
     stopped = true;
-    if (watch) clearInterval(watch);
-    watch = null;
-    video.removeEventListener('error', end);
-    video.removeEventListener('ended', end);
+    unwatch?.();
+    unwatch = null;
     try {
       ws?.close();
     } catch { /* closed */ }
@@ -64,25 +86,6 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
     url = '';
   }
 
-  /**
-   * After it starts: a camera that drops while go2rtc keeps the connection open, or a video that fails to decode,
-   * would leave a frozen picture. A video whose time does not move for a few seconds has ended.
-   */
-  function watchVideo() {
-    if (watch || stopped) return;
-    video.addEventListener('error', end);
-    video.addEventListener('ended', end);
-    let last = video.currentTime;
-    let still = 0;
-    watch = setInterval(() => {
-      if (stopped) return;
-      const now = video.currentTime;
-      still = now > last ? 0 : still + 1;
-      last = now;
-      if (still >= STALL_CHECKS) end();
-    }, WATCH_MS);
-  }
-
   /** Resolves once the video plays. */
   const playing = () =>
     new Promise<void>((resolve, reject) => {
@@ -90,7 +93,7 @@ export function go2rtcPlayer(video: HTMLVideoElement, base: string, src: string,
       video.addEventListener('playing', () => {
         clearTimeout(t);
         started = true;
-        watchVideo();
+        if (!stopped) unwatch ??= watchVideo(video, end);
         resolve();
       }, { once: true });
       video.addEventListener('error', () => {

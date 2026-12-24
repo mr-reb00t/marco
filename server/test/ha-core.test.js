@@ -383,21 +383,6 @@ test('Alexa timer sensors: retain only safe active timer fields in the display p
   const state = slim('sensor', '2026-12-17T01:26:50+00:00', attrs);
   assert.equal(state.timerSensor, true);
   assert.equal(state.timers.length, 1);
-  const expiredTimer = slim('sensor', 'unknown', {
-    sorted_active: [
-      { status: 'ON', remainingTime: 0, timerLabel: 'Expired timer' },
-    ],
-  });
-
-  assert.equal(expiredTimer.timers.length, 0, 'expired Alexa timers must be excluded');
-
-  const runningTimer = slim('sensor', 'unknown', {
-    sorted_active: [
-      { status: 'ON', remainingTime: 10000, timerLabel: 'Running timer' },
-    ],
-  });
-
-  assert.equal(runningTimer.timers.length, 1, 'running Alexa timers must remain visible');
   assert.deepEqual(state.timers[0], {
     status: 'ON', remainingTime: 104000, originalDurationInMillis: 120000, triggerTime: 1797470810809,
     // (with an end to count to, the time left as read is not sent: it changes on every poll)
@@ -443,6 +428,18 @@ test('Alexa timers: the JSON text of [id, timer] pairs (5.8 and before) and the 
   const bare = slim('sensor', 'x', { timer: null, sorted_active: [ECHO({ triggerTime: null, remainingTime: 5000 })] });
   assert.equal(bare.timers[0].triggerTime, null);
   assert.equal(bare.timers[0].remainingTime, 5000);
+});
+
+test('Alexa timers: one at zero is over, even when Alexa Media Player keeps it ON (#73)', () => {
+  const timers = (...list) => slim('sensor', 'x', { ...TIMER_ATTRS, sorted_active: list }).timers.map((t) => t.timerLabel);
+  // with and without the time it ended at, which would leave it at 0:00 for good
+  assert.deepEqual(timers(ECHO({ remainingTime: 0 }), ECHO({ remainingTime: 0, triggerTime: null }), ECHO({ remainingTime: -5 }), ECHO({ remainingTime: '0' })), []);
+  assert.deepEqual(timers(ECHO({ remainingTime: 0, timerLabel: 'Over' }), ECHO({ remainingTime: 1 })), ['Pasta'], 'the others stay');
+  // no time left said: the time it ends counts
+  assert.deepEqual(timers(ECHO({ remainingTime: null }), ECHO({ remainingTime: undefined })), ['Pasta', 'Pasta']);
+  // what the server keeps (the end, no time left) is still a running timer when it is read again
+  const kept = pickAttrs({ ...TIMER_ATTRS, sorted_active: [ECHO()] });
+  assert.equal(pickAttrs(kept).sorted_active.length, 1);
 });
 
 test('Alexa timers: text too long, junk and other types are no timers; an Echo without timers is not unavailable', () => {

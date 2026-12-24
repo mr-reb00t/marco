@@ -1,0 +1,186 @@
+// A live Home Assistant camera on a real display page (PR #72): the fake Home Assistant (fakeHa.js) hands the offer to
+// a second Chrome page that plays the camera, so real video goes over WebRTC and is seen on the card. Without WebRTC,
+// or when no video comes, the card shows the server's live picture; a video that stops goes back to stills. Skipped
+// without a browser (set CHROME_PATH).
+import { test, describe, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import * as store from '../store.js';
+import { defaultConfig } from '../core/defaults.js';
+import { validateConfig } from '../core/validate.js';
+import { canvasDefaults, defaultCanvas, defaultItemStyle } from '../core/canvasCore.js';
+import { ensurePassword, hashPassword } from '../auth.js';
+import { createApp } from '../app.js';
+import { closeAll } from '../sse.js';
+import { _resetDisplays, setServerVersion } from '../displays.js';
+import { _resetPoll } from '../pollHub.js';
+import { _resetDisplayAccess, listDisplayLinks, syncDisplayKeys } from '../displayAccess.js';
+import { _resetPrivacy } from '../privacy.js';
+import { startHomeAssistantLive, stopHomeAssistantLive } from '../haService.js';
+import { _resetHaRoutes } from '../routes/ha.js';
+import { _setLiveLimits } from '../haCamera.js';
+import { fakeHa, FAKE_HA_TOKEN } from './fakeHa.js';
+import { findChrome, launchChrome, startWeb } from './browser.js';
+
+const realFetch = globalThis.fetch;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, what, ms = 20000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await wait(100);
+  }
+}
+
+/** The camera: answers an offer with a 320×180 canvas that changes 15 times a second. */
+const CAMERA = `
+  window.peers = [];
+  const cv = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });
+  const g = cv.getContext('2d');
+  let n = 0;
+  setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ' 80% 50%)'; g.fillRect(0, 0, 320, 180); }, 66);
+  window.answer = async (sdp) => {
+    const pc = new RTCPeerConnection();
+    peers.push(pc);
+    await pc.setRemoteDescription({ type: 'offer', sdp });
+    const track = cv.captureStream(15).getVideoTracks()[0];
+    pc.addTrack(track);
+    const done = new Promise((r) => { pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && r(); });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await done;
+    return pc.localDescription.sdp;
+  };
+  window.add = (c) => peers.at(-1).addIceCandidate(c);
+  true`;
+
+const chrome = findChrome();
+describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chrome' }, () => {
+  let dir, server, web, browser, ha, camera;
+  before(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-rtc-'));
+    globalThis.fetch = (url, opts) => (/^https?:\/\/127\.0\.0\.1[:/]/.test(String(url)) ? realFetch(url, opts) : Promise.reject(new Error('offline test')));
+    ha = await fakeHa({ states: [{ entity_id: 'camera.garden', state: 'streaming', attributes: { friendly_name: 'Garden' } }] });
+    ha.state.cameraJpeg = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAF0lEQVR42mOMymtiIAUwMZAIRjXQRAMARxYBXP/o5IYAAAAASUVORK5CYII=', 'base64');
+    ha.state.cameraEveryMs = 200;
+    const c = defaultConfig();
+    c.calendar.sources = [];
+    c.news.feeds = [];
+    c.security.displayAccess = 'private';
+    // the browser reaches the server through Vite's proxy, which looks like a relayed request
+    c.homeassistant = { ...c.homeassistant, enabled: true, url: ha.url, cameraLanOnly: false };
+    c.screens[0].layout.preset = 'canvas';
+    c.screens[0].canvas = {
+      ...defaultCanvas(), background: 'ambient',
+      items: [{ id: 'cv_cam00001', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera'), entity: 'camera.garden', mode: 'live', everySec: 2 } }],
+    };
+    const v = validateConfig(c);
+    assert.deepEqual(v.errors ?? [], []);
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(v.value));
+    fs.writeFileSync(path.join(dir, 'secrets.json'), JSON.stringify({ passwordHash: await hashPassword('secret-pass-123'), passwordIsDefault: false, homeassistant: { token: FAKE_HA_TOKEN } }));
+    store.initStore(dir);
+    _resetDisplays();
+    _resetPoll();
+    _resetDisplayAccess();
+    _resetPrivacy();
+    _setLiveLimits();
+    setServerVersion('test');
+    await ensurePassword();
+    syncDisplayKeys();
+    startHomeAssistantLive({ timing: { backoffMin: 30, backoffMax: 100, pollMs: 80, failuresBeforePoll: 3, pingMs: 60_000 }, coalesceMs: 50 });
+    const app = createApp({ version: 'test', dist: path.join(dir, 'no-dist') });
+    server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    web = await startWeb({ api: `http://127.0.0.1:${server.address().port}` });
+    browser = await launchChrome(chrome);
+    camera = await browser.page('about:blank');
+    await camera.eval(CAMERA);
+  });
+  after(async () => {
+    await browser?.close();
+    await web?.close();
+    stopHomeAssistantLive();
+    closeAll();
+    server?.closeAllConnections?.();
+    if (server) await new Promise((r) => server.close(r));
+    await ha?.close();
+    globalThis.fetch = realFetch;
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  });
+  beforeEach(() => {
+    _resetHaRoutes();
+    ha.wsLog.length = 0;
+    ha.state.webrtc = 'ok';
+    ha.state.onWebrtcOffer = async (m, emit) => {
+      const answer = await camera.eval(`window.answer(${JSON.stringify(m.offer)})`);
+      // (what arrived meanwhile, and what comes after)
+      for (const c of ha.wsLog.filter((x) => x.type === 'camera/webrtc/candidate')) await camera.eval(`window.add(${JSON.stringify(c.candidate)})`);
+      emit({ type: 'answer', answer });
+    };
+  });
+
+  const card = (p) => p.eval(`(() => {
+    const r = document.querySelector('.cv-item[data-kind="ha.camera"] .cv-ha-cam') || document.querySelector('.cv-ha-cam');
+    if (!r) return null;
+    const v = r.querySelector('video');
+    return { live: r.classList.contains('is-live'), frame: r.classList.contains('has-frame'), video: !!v && !v.hidden, w: v?.videoWidth || 0, t: v?.currentTime || 0 };
+  })()`);
+  const open = (q = '') => browser.page(`${web.url}/d/${listDisplayLinks()[0].key}?lang=es${q}`, { width: 1280, height: 720 });
+  const offers = () => ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer').length;
+
+  for (const [name, q] of [['', ''], [', also in lite mode', '&lite=1']]) {
+    test(`the video plays on the card${name}, with a still under it, and never through the server`, async () => {
+      const p = await open(q);
+      try {
+        const c = await until(async () => { const x = await card(p); return x?.live && x.video && x; }, 'the video');
+        assert.equal(c.w, 320);
+        assert.equal(c.frame, true, 'a still came first');
+        await wait(1000);
+        assert.ok((await card(p)).t > c.t, 'it moves');
+        assert.equal(ha.liveStreams().length, 0, 'no picture stream through the server');
+        assert.equal(offers(), 1);
+        // the camera goes: no frozen picture, the stills are back
+        await camera.eval('peers.at(-1).getSenders().forEach((s) => s.replaceTrack(null)), true');
+        await until(async () => { const x = await card(p); return !x.live && !x.video; }, 'back to stills');
+        await until(() => ha.wsLog.some((m) => m.type === 'unsubscribe_events'), 'Home Assistant told to stop');
+      } finally {
+        await p.close();
+      }
+    });
+  }
+
+  test('a camera without WebRTC, or one whose video never starts, shows the live picture of the server', async () => {
+    for (const how of ['none', 'error']) {
+      ha.wsLog.length = 0;
+      ha.state.webrtc = how === 'none' ? 'none' : 'ok';
+      ha.state.onWebrtcOffer = (m, emit) => emit({ type: 'error', code: 'webrtc_offer_failed', message: 'no' });
+      const p = await open();
+      try {
+        const c = await until(async () => { const x = await card(p); return x?.live && x; }, `${how}: live`);
+        assert.equal(c.video, false);
+        assert.equal(ha.liveStreams().length, 1, how);
+        assert.equal(offers(), how === 'none' ? 0 : 1);
+      } finally {
+        await p.close();
+      }
+      await until(() => !ha.liveStreams().length, 'the picture stream closed');
+    }
+  });
+
+  test('lite mode without WebRTC: stills, never the picture stream', async () => {
+    ha.state.webrtc = 'none';
+    const p = await open('&lite=1');
+    try {
+      await until(async () => (await card(p))?.frame, 'a still');
+      await until(() => ha.wsLog.some((m) => m.type === 'camera/webrtc/get_client_config'), 'asked once');
+      await wait(1500);
+      const c = await card(p);
+      assert.deepEqual([c.live, c.video, ha.liveStreams().length], [false, false, 0]);
+      assert.equal(ha.wsLog.filter((m) => m.type === 'camera/webrtc/get_client_config').length, 1);
+    } finally {
+      await p.close();
+    }
+  });
+});

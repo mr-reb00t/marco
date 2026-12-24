@@ -87,14 +87,8 @@ export async function getState(entityId) {
 /** Where WebSocket commands and subscriptions go when the mirror (haLive.js) is connected. */
 let liveCommand = null;
 let liveSubscribe = null;
-
-export function setLiveCommand(fn) {
-  liveCommand = fn;
-}
-
-export function setLiveSubscribe(fn) {
-  liveSubscribe = fn;
-}
+export function setLiveCommand(fn) { liveCommand = fn; }
+export function setLiveSubscribe(fn) { liveSubscribe = fn; }
 
 /** One WebSocket command: over the mirror's connection when it is up, else a short connection of its own. */
 export async function wsCommand(msg, { timeout = 15_000 } = {}) {

@@ -2740,7 +2740,7 @@ export const PL: Record<string, string> = {
   'parece una puerta': 'wygląda na drzwi',
   'Cada pocos segundos': 'Co kilka sekund',
   'En directo': 'Na żywo',
-  'En directo usa WebRTC cuando la cámara de Home Assistant es compatible. El vídeo viaja directamente entre esta pantalla y Home Assistant, así que la pantalla debe poder acceder a sus endpoints multimedia WebRTC. Si no conecta o se interrumpe, la tarjeta vuelve a las imágenes. No está disponible en la vista previa del editor.': 'Tryb na żywo używa WebRTC, jeśli kamera Home Assistant go obsługuje. Obraz jest przesyłany bezpośrednio między tym ekranem a Home Assistant, więc ekran musi mieć dostęp do punktów końcowych multimediów WebRTC Home Assistant. Jeśli połączenie nie zostanie nawiązane lub zostanie przerwane, karta wraca do zdjęć. Tryb na żywo jest niedostępny w podglądzie edytora.',
+  'En directo usa WebRTC en las cámaras de Home Assistant que lo tienen: vídeo fluido, directo de Home Assistant a la pantalla. En las demás, las que envían MJPEG se ven fluidas y el resto a unas dos imágenes por segundo. Una cámara en directo por pantalla. En el modo ligero solo con WebRTC, y nunca en esta vista previa.': 'Na żywo używa WebRTC w kamerach Home Assistant, które go mają: płynne wideo, prosto z Home Assistant na ekran. Z pozostałych te, które wysyłają MJPEG, są płynne, a reszta pokazuje około dwóch obrazów na sekundę. Jedna kamera na żywo na ekran. W trybie lekkim tylko z WebRTC, a w tym podglądzie nigdy.',
   'Nueva imagen cada': 'Nowy obraz co',
   'Imagen entera': 'Cały obraz',
   'Nombre de la cámara': 'Nazwa kamery',
