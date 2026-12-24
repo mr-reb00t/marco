@@ -168,6 +168,13 @@ npm run build        # production build into dist/
 | `scripts/` | `npm run demo`, release packaging and release notes |
 | `docs/` | The guides above, screenshots, logo and README media |
 
+## Support Marco
+
+Marco is free and open source, and it stays that way: no paid features, and sponsors get no priority. Using it, reporting
+bugs and sharing ideas already helps a lot. If you also want to chip in, you can
+[sponsor it on GitHub](https://github.com/sponsors/mr-reb00t), once or monthly. It goes towards the AI tokens used to develop
+Marco and the Cloudflare Worker that runs Marco Cloud.
+
 ## License
 
 [MIT](LICENSE) © 2026 Marco contributors. Third-party components keep their own licenses, notably the

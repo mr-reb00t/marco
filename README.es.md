@@ -176,6 +176,13 @@ npm run build        # compilación de producción en dist/
 | `scripts/` | `npm run demo`, empaquetado y notas de versión |
 | `docs/` | Las guías de arriba, capturas, logo y medios del README |
 
+## Apoyar a Marco
+
+Marco es gratis y de código abierto, y lo seguirá siendo: sin funciones de pago y sin prioridad para quien aporta. Usarlo,
+avisar de errores y compartir ideas ya ayuda mucho. Si además quieres aportar algo, puedes
+[patrocinarlo en GitHub](https://github.com/sponsors/mr-reb00t), una vez o cada mes. Va para los tokens de IA con los que se
+desarrolla Marco y para el Worker de Cloudflare que mueve Marco Cloud.
+
 ## Licencia
 
 [MIT](LICENSE) © 2026 Marco contributors. Los componentes de terceros mantienen sus propias licencias, en especial el
