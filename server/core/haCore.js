@@ -93,9 +93,9 @@ function alexaEntries(value) {
 }
 
 /**
- * The running timers of a sorted_active value (status ON, a timer or of no stated type), at most 12, with only the
- * fields a display needs. `processedAt` (ms): when Alexa Media Player read the list, which its remainingTime counts
- * from; it gives the end of a timer that has no triggerTime. Taking its own output gives the same list back.
+ * The running timers of a sorted_active value (status ON, not at zero, a timer or of no stated type), at most 12, with
+ * only the fields a display needs. `processedAt` (ms): when Alexa Media Player read the list, which its remainingTime
+ * counts from; it gives the end of a timer that has no triggerTime. Taking its own output gives the same list back.
  */
 export function alexaTimerList(value, processedAt = NaN) {
   const out = [];
@@ -104,6 +104,8 @@ export function alexaTimerList(value, processedAt = NaN) {
     const type = str(x.type, 20);
     if (type && type.toLowerCase() !== 'timer') continue;
     const remainingTime = finite(x.remainingTime);
+    // ended: Alexa Media Player can keep a timer that was stopped in the list, still ON with no time left (#73)
+    if (remainingTime !== null && remainingTime <= 0) continue;
     let triggerTime = finite(x.triggerTime);
     // (to the second: the list is read again every poll, and the same timer must give the same end)
     if (triggerTime === null && remainingTime !== null && Number.isFinite(processedAt)) triggerTime = Math.round((processedAt + remainingTime) / 1000) * 1000;
