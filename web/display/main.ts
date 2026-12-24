@@ -2214,7 +2214,11 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
       engine?.redraw();
     };
     const takeover = () => {
-      if (start && photos.takeover(start.list, start.idx)) return true;
+      if (start && photos.takeover(start.list, start.idx)) {
+        // drawn with this frame: the idle cap could skip it, and a slow device shows the old photo until the next one
+        engine?.redraw();
+        return true;
+      }
       clearPhoto();
       return false;
     };

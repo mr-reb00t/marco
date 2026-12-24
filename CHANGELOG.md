@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Carousels on a slow device (`?lowpower=1`, lite mode, a Mali GPU): the photo of the screen that leaves could still show
+  for a moment on the new screen, even with the new photo already loaded.
+
 ## [0.69.0] - 2026-12-24
 
 ### Added

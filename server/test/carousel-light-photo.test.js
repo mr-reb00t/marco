@@ -73,6 +73,31 @@ const MALI = `(() => {
   }
 })()`;
 
+// a slow TV at the worst moment: a frame every 120 ms, the switch right after one, and the frame after the switch's late
+const SLOW_FRAMES = `(() => {
+  const raf = window.requestAnimationFrame.bind(window);
+  let queue = [], armed = false, last = -1e9, given = 0, until = 0, was = null, id = 0;
+  const frame = (ts) => {
+    armed = false;
+    const app = document.getElementById('app');
+    const is = !!app && app.classList.contains('preset-canvas');
+    const switched = was !== null && is !== was;
+    was = is;
+    if (switched || (ts >= until && ts - last >= 120)) {
+      given = switched ? given + 16 : ts;
+      last = ts;
+      if (switched) until = ts + 600;
+      const run = queue;
+      queue = [];
+      for (const [, cb] of run) cb(given);
+    }
+    if (queue.length) arm();
+  };
+  const arm = () => { if (!armed) { armed = true; raf(frame); } };
+  window.requestAnimationFrame = (cb) => { queue.push([++id, cb]); arm(); return id; };
+  window.cancelAnimationFrame = (n) => { queue = queue.filter(([i]) => i !== n); };
+})()`;
+
 const chrome = findChrome();
 describe('light carousel switch: the leaving photo never shows on the new screen', { skip: !chrome && 'no Chrome' }, () => {
   let dir, server, proxy, web, browser;
@@ -153,7 +178,7 @@ describe('light carousel switch: the leaving photo never shows on the new screen
    * back), the first one after both screens were on once (both photos shown, as on a TV that has run a while).
    * Returns the frames: { t (ms from the switch), to (the new screen is on), green, magenta (share of the screen) }.
    */
-  async function run(query, { mali = false, to = 'salon', slowFiles = null } = {}) {
+  async function run(query, { mali = false, slowFrames = false, to = 'salon', slowFiles = null } = {}) {
     slow = null;
     const p = await browser.page('about:blank', { width: 960, height: 540 });
     try {
@@ -161,6 +186,7 @@ describe('light carousel switch: the leaving photo never shows on the new screen
       await p.send('Network.enable');
       await p.send('Network.setCacheDisabled', { cacheDisabled: true });
       if (mali) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: MALI });
+      if (slowFrames) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: SLOW_FRAMES });
       await p.send('Page.navigate', { url: `${web.url}/?screen=cocina-casa&${query}` });
       const STATE = `(() => ({ salon: document.getElementById('app').classList.contains('preset-canvas'), gl: document.documentElement.classList.contains('gl') }))()`;
       const isTo = (st) => !!st && st.salon === (to === 'salon');
@@ -239,6 +265,10 @@ describe('light carousel switch: the leaving photo never shows on the new screen
   }
   test('?lowpower=1: Salón 2 back to Entrada Agenda, the next photo slow to load', { timeout: 120_000 }, async () => {
     check(await run('lowpower=1&lang=en', { to: 'entrada', slowFiles: /entrada\d\.png/ }), 'back slow', 'entrada');
+  });
+
+  test('a slow TV, the switch right after a drawn frame: the new photo is on the first frame of the new screen', { timeout: 120_000 }, async () => {
+    check(await run('lowpower=1&lang=en', { slowFrames: true }), 'slow frames');
   });
 
   test('a switch to a screen with the same photos keeps the photo still: the GL canvas does not fade', { timeout: 120_000 }, async () => {
