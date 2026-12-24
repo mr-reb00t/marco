@@ -84,9 +84,17 @@ export async function getState(entityId) {
 
 // ---- WebSocket commands ------------------------------------------------------------------------------------------
 
-/** Where WebSocket commands go when the mirror (haLive.js) is connected: set by haLive. */
+/** Where WebSocket commands and subscriptions go when the mirror (haLive.js) is connected. */
 let liveCommand = null;
-export function setLiveCommand(fn) { liveCommand = fn; }
+let liveSubscribe = null;
+
+export function setLiveCommand(fn) {
+  liveCommand = fn;
+}
+
+export function setLiveSubscribe(fn) {
+  liveSubscribe = fn;
+}
 
 /** One WebSocket command: over the mirror's connection when it is up, else a short connection of its own. */
 export async function wsCommand(msg, { timeout = 15_000 } = {}) {
@@ -102,6 +110,14 @@ export async function wsCommand(msg, { timeout = 15_000 } = {}) {
   } finally {
     sock.close();
   }
+}
+
+/** Persistent subscription: requires the mirror connection; never falls back to a short-lived socket. */
+export async function wsSubscribe(msg, onEvent) {
+  if (!liveSubscribe) throw new Error('Home Assistant live connection is not available');
+  const r = await liveSubscribe(msg, onEvent);
+  if (!r) throw new Error('Home Assistant live connection is not connected');
+  return r;
 }
 
 // ---- entities for the builder -------------------------------------------------------------------------------------

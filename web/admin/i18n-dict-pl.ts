@@ -2740,7 +2740,7 @@ export const PL: Record<string, string> = {
   'parece una puerta': 'wygląda na drzwi',
   'Cada pocos segundos': 'Co kilka sekund',
   'En directo': 'Na żywo',
-  'En directo se ve fluido en las cámaras que envían MJPEG. La mayoría de las demás (Reolink, Tapo, UniFi y otras que llegan a Home Assistant por RTSP) se ven a unas dos imágenes por segundo. Solo una cámara en directo por pantalla, y nunca en el modo ligero ni en esta vista previa.': 'Na żywo obraz jest płynny w kamerach wysyłających MJPEG. Większość pozostałych (Reolink, Tapo, UniFi i inne, które trafiają do Home Assistant przez RTSP) pokazuje około dwóch klatek na sekundę. Tylko jedna kamera na żywo na ekran i nigdy w trybie lekkim ani w tym podglądzie.',
+  'En directo usa WebRTC cuando la cámara de Home Assistant es compatible. El vídeo viaja directamente entre esta pantalla y Home Assistant, así que la pantalla debe poder acceder a sus endpoints multimedia WebRTC. Si no conecta o se interrumpe, la tarjeta vuelve a las imágenes. No está disponible en la vista previa del editor.': 'Tryb na żywo używa WebRTC, jeśli kamera Home Assistant go obsługuje. Obraz jest przesyłany bezpośrednio między tym ekranem a Home Assistant, więc ekran musi mieć dostęp do punktów końcowych multimediów WebRTC Home Assistant. Jeśli połączenie nie zostanie nawiązane lub zostanie przerwane, karta wraca do zdjęć. Tryb na żywo jest niedostępny w podglądzie edytora.',
   'Nueva imagen cada': 'Nowy obraz co',
   'Imagen entera': 'Cały obraz',
   'Nombre de la cámara': 'Nazwa kamery',

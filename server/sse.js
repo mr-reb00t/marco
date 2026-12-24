@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 // Server-Sent Events: client registry, targeted broadcast, heartbeat.
 // See docs/API.md and docs/ARCHITECTURE.md. Each client remembers the screen key it asked for (?screen=), the resolved
 // screen id and its display clientId (?client=), so events can target screens or single displays.
@@ -45,19 +46,24 @@ export function sseHandler(hooks) {
     });
     res.write('retry: 5000\n\n');
     const client = {
-      n: ++seq, res, ip: req.ip || '', userAgent: String(req.get?.('user-agent') || '').slice(0, 300), since: Date.now(),
+      n: ++seq, token: randomUUID(), res, ip: req.ip || '', userAgent: String(req.get?.('user-agent') || '').slice(0, 300), since: Date.now(),
       screenKey: '', screenId: '', clientId: '', anonymous: true,
       ...hooks.init(req),
     };
     clients.add(client);
-    // A write after end / on a reset socket emits 'error' asynchronously: never let it crash the process.
-    res.on?.('error', () => clients.delete(client));
-    send(client, 'hello', hooks.hello(client));
-    try { hooks.onOpen?.(client, req); } catch (err) { console.warn('[sse] onOpen:', err.message); }
-    req.on('close', () => {
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
       clients.delete(client);
       try { hooks.onClose?.(client); } catch (err) { console.warn('[sse] onClose:', err.message); }
-    });
+    };
+
+    // A write after end / on a reset socket emits 'error' asynchronously: never let it crash the process.
+    res.on?.('error', close);
+    send(client, 'hello', { ...hooks.hello(client), streamToken: client.token });
+    try { hooks.onOpen?.(client, req); } catch (err) { console.warn('[sse] onOpen:', err.message); }
+    req.on('close', close);
     startHeartbeat();
   };
 }
@@ -164,4 +170,13 @@ export function closeAll() {
   clients.clear();
   if (heartbeat) clearInterval(heartbeat);
   heartbeat = null;
+}
+
+/** Find a currently connected SSE client by its opaque per-connection token. */
+export function findClientByToken(token) {
+  if (typeof token !== 'string' || !token) return null;
+  for (const client of clients) {
+    if (client.token === token && writable(client)) return client;
+  }
+  return null;
 }

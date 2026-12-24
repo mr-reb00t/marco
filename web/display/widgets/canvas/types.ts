@@ -9,6 +9,8 @@ import type { DataSource } from '../../dataFeed';
 import type { NowPlayingSource } from '../../nowPlayingFeed';
 import type { CommuteSource } from '../../commuteFeed';
 import type { BigView } from '../../cardSheetCore';
+import type { WebrtcEvent } from '../../live';
+export type { WebrtcEvent } from '../../live';
 
 /** Data topics an adapter can be told about. */
 export type CanvasTopic = 'events' | 'weather' | 'news' | 'countdowns' | 'photos' | 'family' | 'announcements' | 'config' | 'ha' | 'values' | 'data' | 'nowplaying' | 'commute' | 'nav';
@@ -61,6 +63,8 @@ export interface AdapterEnv {
   item(): DisplayCanvasItem;
   /** normalised events, already filtered to the item's calendars */
   events(): NEvent[];
+  /** opaque token for this display's current SSE connection */
+  streamToken(): string;
   /** the current tick */
   now(): Tick;
   /** lite mode or a low-power device: no animation, no seconds hands */
@@ -131,6 +135,8 @@ export interface CanvasAdapter {
   /** Every second (`minuteChanged` once a minute). */
   tick?(t: Tick): void;
   data?(topic: CanvasTopic): void;
+  /** Home Assistant WebRTC signaling for this camera adapter. */
+  webrtc?(event: WebrtcEvent): void;
   /** Nothing to show (an empty message, no countdowns): the controller hides the card. */
   empty?(): boolean;
   /** A Rotativa: its slides (one per card, made by the controller) changed, or one of them became empty or not. */

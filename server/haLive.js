@@ -18,6 +18,11 @@ import { conditionChanged, forgetHide, hasConditions, hiddenItems, hideChanged, 
 export const TIMING = Object.freeze({ backoffMin: 5000, backoffMax: 60_000, pollMs: 15_000, failuresBeforePoll: 3, pingMs: 30_000, coalesceMs: 1000 });
 
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+let onHaConnectionChange = () => {};
+
+export function setHaConnectionChange(callback) {
+  onHaConnectionChange = typeof callback === 'function' ? callback : () => {};
+}
 
 /**
  * A mirror. `settings()` → { url, token, enabled }; `watched()` → Set of entity ids; `onChange(entities, kind)`
@@ -46,7 +51,10 @@ export function createHaLive({ settings, watched, onChange = () => {}, fetchStat
   const setStatus = (state, reason = '') => {
     const before = status.state;
     status = { ...status, state, reason };
-    if (before !== state) onChange([], 'conn');
+    if (before !== state) {
+      onChange([], 'conn');
+      onHaConnectionChange(state);
+    }
   };
 
   const put = (id, rec) => {
@@ -304,6 +312,21 @@ export function createHaLive({ settings, watched, onChange = () => {}, fetchStat
     async command(msg, timeout) {
       if (!sock?.open || status.state !== 'connected') return undefined;
       return { value: await sock.call(msg, timeout) };
+    },
+
+    /** A persistent HA subscription; returns its subscription id, or undefined when disconnected. */
+    async subscribe(msg, onEvent) {
+      if (!sock?.open || status.state !== 'connected') return undefined;
+      const c = sock;
+      const id = await c.subscribe(msg, onEvent);
+      if (sock !== c || !c.open) {
+        c.forget(id);
+        return undefined;
+      }
+      return { id, unsubscribe: () => {
+        c.forget(id);
+        if (c.open) c.call({ type: 'unsubscribe_events', subscription: id }).catch(() => {});
+      } };
     },
   };
 }

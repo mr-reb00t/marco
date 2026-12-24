@@ -452,7 +452,7 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
     { k: 'entity', type: 'entity', label: 'Cámara' },
     {
       k: 'mode', type: 'seg', label: 'Imagen', opts: [{ v: 'snapshot', l: 'Cada pocos segundos' }, { v: 'live', l: 'En directo' }],
-      hint: 'En directo se ve fluido en las cámaras que envían MJPEG. La mayoría de las demás (Reolink, Tapo, UniFi y otras que llegan a Home Assistant por RTSP) se ven a unas dos imágenes por segundo. Solo una cámara en directo por pantalla, y nunca en el modo ligero ni en esta vista previa.',
+      hint: 'En directo usa WebRTC cuando la cámara de Home Assistant es compatible. El vídeo viaja directamente entre esta pantalla y Home Assistant, así que la pantalla debe poder acceder a sus endpoints multimedia WebRTC. Si no conecta o se interrumpe, la tarjeta vuelve a las imágenes. No está disponible en la vista previa del editor.',
     },
     { k: 'everySec', type: 'num', label: 'Nueva imagen cada', min: 2, max: 60, unit: 'sec' },
     { k: 'fit', type: 'seg', label: 'Encaje', opts: [{ v: 'cover', l: 'Llenar la tarjeta' }, { v: 'contain', l: 'Imagen entera' }] },

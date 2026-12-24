@@ -29,7 +29,7 @@ import { screenPrivacy, screenPrivacyNext } from '../privacy.js';
 import { privatizeEvents } from '../core/privacy.js';
 import { hash } from '../lib/text.js';
 import { allowDisplayToggle, familyQrUrl, trustedDisplay } from '../family.js';
-import { haStreamHello } from './ha.js';
+import { haStreamHello, haStreamClose } from './ha.js';
 import { valuesStreamHello } from '../values.js';
 import { todoTasks, toggleTask } from '../microsoftTodo.js';
 import { jsonOnly } from './family.js';
@@ -276,7 +276,11 @@ export function publicRouter({ version }) {
 
   // SSE: GET /api/stream?screen=<slug|id>&client=<clientId>[&k=<key|device token>] (docs/ARCHITECTURE.md).
   r.get('/stream', sseHandler({
-    init: streamInit, hello: streamHello, onClose: onStreamClose,
+    init: streamInit, hello: streamHello,
+    onClose: (client) => {
+      onStreamClose(client);
+      haStreamClose(client);
+    },
     onOpen: (client, req) => {
       onStreamOpen(client, req);
       haStreamHello(client);

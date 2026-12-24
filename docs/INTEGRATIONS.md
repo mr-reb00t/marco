@@ -211,8 +211,12 @@ Long-lived access tokens → Create token**; in *Admin → Home Assistant* enter
   gauges and statistics show their state. To control them by touching the screen, turn on *Allow touch on the
   screen* in the editor's *Page* settings; each card can still be left out, and sensitive ones can ask for two taps.
   Locks, alarms, gas valves, garage doors and gates are only ever shown.
-- **Cameras** show a fresh picture every few seconds, or a live view, through Home Assistant's own proxy, and by
-  default only to screens on your home network.
+- **Cameras.** Snapshot mode is the default; the refresh interval is configurable from 2 to 60 seconds. Choose
+  **Live** for WebRTC video when the Home Assistant camera integration supports it. Marco relays the connection
+  setup, but video travels directly between the display and Home Assistant, so the display must be able to reach
+  Home Assistant's WebRTC media endpoints. If live playback cannot connect or stops, the card falls back to
+  snapshots and retries. Live playback is unavailable in the editor preview. By default, **Cameras only on the
+  home network** under *Admin → Home Assistant* restricts camera access to screens on your home network.
 - **Alexa timers.** With the [Alexa Media Player](https://github.com/alandtse/alexa_media_player) integration, add an
   Echo's `sensor.<echo>_next_timer` to a *Sensor* card. It lists the running timers with their names, the time left
   counting down each second and a bar of the time gone; on the one-line size it shows the next timer's time left. A

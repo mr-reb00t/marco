@@ -1,21 +1,20 @@
-// Personalizado Cámara card: the picture of a Home Assistant camera, proxied by this server (routes/ha.js, the
-// shared server/haCamera.js), so this page never sees an entity id, a Home Assistant address or a token.
+// Home Assistant camera cards: snapshots are proxied by this server (routes/ha.js and server/haCamera.js).
+// The display never sees a Home Assistant entity id, address or token.
 //
-// - Snapshots are the default: a new picture every `everySec` seconds (2 s at the fastest, 10 s in lite mode or on a
-//   low-power device), decoded off screen and swapped in, so the picture never flickers (the doorbell's pattern).
-//   After 3 pictures in a row that did not come the card says "Sin señal" over the last one it had.
-// - "Directo" opens the live picture (one per screen at most, checked by the server) when this is not lite mode, not a
-//   low-power device, not the admin's preview and the page is on screen. It is read with fetch and drawn in the same
-//   two images, so a camera that stops sending shows "Sin señal" (an <img> with an MJPEG source gives no sign when
-//   the stream stops). Pictures that come faster than 10 a second are skipped. When the live picture fails (the
-//   server is busy, the camera breaks) the card goes back to snapshots and tries live again later.
+// - Snapshots are the default: a new picture every `everySec` seconds. Low-power mode may enforce a slower
+//   minimum interval. Pictures are decoded off screen and swapped in to avoid flicker.
+//   After 3 consecutive missed pictures, the card says "Sin señal" over the last one it had.
+// - "Directo" uses Home Assistant WebRTC when the camera integration supports it. Marco relays the connection
+//   setup (signaling); video travels directly between this display and Home Assistant. Live is disabled in the
+//   editor preview and while the page is hidden. If live cannot connect or stops, the card returns to snapshots
+//   and retries later.
 // - `showWhen`: the card is shown only while that binary sensor is on (and asks for nothing while it is off). The
-//   admin's preview keeps it in view, dimmed, with a line that says why.
-// - Nothing is asked while the page is hidden. destroy() stops everything and revokes every object URL.
+//   admin preview keeps it in view, dimmed, with a line that says why.
+// - Nothing is requested while the page is hidden. destroy() stops everything and revokes every object URL.
 // - A Marco camera (#57, props.camera with props.cam from the server) needs no Home Assistant: its pictures come from
-//   /api/display/camera/<item>, every cam.everySec seconds; "Directo" is the server's MJPEG stream for an MJPEG
-//   camera, or go2rtc itself for a go2rtc camera (go2rtc.ts: MSE or WebRTC from this page, on the home network), with
-//   the still picture under it until the video plays and again if it stops. The go2rtc address comes from
+//   /api/display/camera/<item>, every cam.everySec seconds. "Directo" is the server MJPEG stream for an MJPEG
+//   camera, or go2rtc itself for a go2rtc camera (go2rtc.ts: MSE or WebRTC from this page, on the home network),
+//   with the still picture under it until the video plays and again if it stops. The go2rtc address comes from
 //   /api/display/camera/<item>/go2rtc right before it plays (the server says no from outside the home network).
 import type { DisplayCanvasItem, HaState } from '../../../shared/types';
 import { ctx } from '../../ctx';
@@ -25,6 +24,7 @@ import { aliasOf } from '../ha/haui';
 import { el } from './ha';
 import { go2rtcPlayer, type Go2rtcPlayer } from './go2rtc';
 import type { AdapterEnv, CanvasAdapter } from './types';
+import type { WebrtcEvent } from '../../live';
 
 type Props = Record<string, any>;
 
@@ -120,6 +120,14 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   let key = '';
   let video: HTMLVideoElement | null = null;
   let player: Go2rtcPlayer | null = null;
+  // Home Assistant WebRTC signaling
+  let peer: RTCPeerConnection | null = null;
+  let webrtcSessionId = '';
+  let haSessionReady = false;
+  let earlyWebrtc: WebrtcEvent[] = [];
+  let localCandidates: RTCIceCandidateInit[] = [];
+  let remoteCandidates: RTCIceCandidateInit[] = [];
+  let remoteDescriptionSet = false;
 
   const props = () => env.item().props as Props;
   /** A Marco camera (#57): its name, type and how it plays; null for a Home Assistant camera. */
@@ -141,11 +149,23 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     return !(s && s.d === 'binary' && s.on);
   };
   const period = () => Math.max(env.low() ? LOW_MIN_MS : MIN_MS, (Number(marco()?.everySec ?? props().everySec) || 5) * 1000);
-  const wantLive = () => props().mode === 'live' && (!marco() || !!marco()!.live) && !env.low() && !isPreview && !env.ha.isDemo() && !document.hidden && Date.now() >= liveAfter;
+  const wantLive = () => props().mode === 'live' && (!marco() || !!marco()!.live) && !isPreview && !env.ha.isDemo() && !document.hidden && Date.now() >= liveAfter;
   const active = () => !dead && hasCam() && !gated() && !document.hidden && !haOff();
   /** Where this card's pictures come from. */
   const base = () => (marco() ? `/api/display/camera/${encodeURIComponent(item0.id)}` : `/api/display/ha/camera/${encodeURIComponent(item0.id)}`);
 
+  const webrtcPost = async <T,>(path: string, body: unknown, signal?: AbortSignal): Promise<T> => {
+    const r = await fetch(withScreen(`${base()}/webrtc/${path}`), {
+      method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      signal,
+    });
+    const data = await r.json().catch(() => null) as { error?: string } | null;
+    if (!r.ok) throw new Error(data?.error || `HTTP ${r.status}`);
+    return data as T;
+  };
   const setUrl = (i: 0 | 1, url: string) => {
     if (urls[i]) URL.revokeObjectURL(urls[i]);
     urls[i] = url;
@@ -208,13 +228,31 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     liveOn = false;
     player?.stop();
     player = null;
-    if (video) video.hidden = true;
+
+    const closingPeer = peer;
+    const closingSession = webrtcSessionId;
+    const streamToken = env.streamToken();
+    peer = null;
+    webrtcSessionId = '';
+    haSessionReady = false;
+    earlyWebrtc = [];
+    localCandidates = [];
+    remoteCandidates = [];
+    remoteDescriptionSet = false;
+    closingPeer?.close();
+
+    if (closingSession && streamToken) {
+      void webrtcPost('close', { streamToken, sessionId: closingSession }).catch(() => {});
+    }
+    if (video) {
+      video.srcObject = null;
+      video.hidden = true;
+    }
     if (liveWatch) clearInterval(liveWatch);
     liveWatch = null;
     if (liveMax) clearTimeout(liveMax);
     liveMax = null;
   };
-
   const stopAll = () => {
     clearTimer();
     ctl?.abort();
@@ -345,8 +383,173 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     liveDone(true);
   };
 
+  const flushLocalCandidates = async () => {
+    const currentPeer = peer;
+    const sessionId = webrtcSessionId;
+    const controller = liveCtl;
+    if (!currentPeer || !sessionId || !haSessionReady || !controller) return;
+
+    const token = env.streamToken();
+    if (!token) return;
+
+    const pending = localCandidates.splice(0);
+    for (const candidate of pending) {
+      if (peer !== currentPeer || webrtcSessionId !== sessionId || liveCtl !== controller) return;
+      try {
+        await webrtcPost(
+          'candidate',
+          { streamToken: token, sessionId, candidate },
+          controller.signal,
+        );
+      } catch {
+        if (peer === currentPeer && webrtcSessionId === sessionId && liveCtl === controller) {
+          liveDone(true);
+        }
+        return;
+      }
+    }
+  };
+
+  const addRemoteCandidate = async (candidate: RTCIceCandidateInit) => {
+    const current = peer;
+    const controller = liveCtl;
+    if (!current) return;
+    if (!remoteDescriptionSet) {
+      remoteCandidates.push(candidate);
+      return;
+    }
+    try {
+      await current.addIceCandidate(candidate);
+    } catch {
+      if (peer === current && liveCtl === controller && controller) liveDone(true);
+    }
+  };
+
+  const handleWebrtc = async (event: WebrtcEvent) => {
+    if (!peer || event.itemId !== item0.id) return;
+    if (!webrtcSessionId) {
+      earlyWebrtc.push(event);
+      return;
+    }
+    if (event.sessionId !== webrtcSessionId) return;
+
+    if (event.type === 'session') {
+      haSessionReady = true;
+      void flushLocalCandidates();
+    } else if (event.type === 'answer') {
+      const current = peer;
+      try {
+        await current.setRemoteDescription({ type: 'answer', sdp: event.answer });
+        if (peer !== current) return;
+        remoteDescriptionSet = true;
+        const pending = remoteCandidates.splice(0);
+        for (const candidate of pending) await addRemoteCandidate(candidate);
+      } catch {
+        if (peer === current && liveCtl) liveDone(true);
+      }
+    } else if (event.type === 'candidate') {
+      await addRemoteCandidate(event.candidate);
+    }
+  };
+  /** Home Assistant WebRTC: Marco relays signaling; media flows directly to this display. */
+  const openHaWebrtcLive = async (): Promise<void> => {
+    const c = new AbortController();
+    liveCtl = c;
+    const token = env.streamToken();
+    if (!token) return liveDone(true);
+
+    try {
+      const config = await webrtcPost<{ configuration: RTCConfiguration }>(
+        'config', { streamToken: token }, c.signal,
+      );
+      if (liveCtl !== c || dead) return;
+
+      const pc = new RTCPeerConnection(config.configuration);
+      peer = pc;
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.addTransceiver('video', { direction: 'recvonly' });
+
+      if (!video) {
+        video = el('video', 'cv-cam-video') as HTMLVideoElement;
+        video.muted = true;
+        video.playsInline = true;
+        video.autoplay = true;
+        video.setAttribute('aria-hidden', 'true');
+        stage.append(video);
+      }
+      const v = video;
+      let videoPlayRequested = false;
+
+      pc.onicecandidate = (event) => {
+        if (peer !== pc || !event.candidate) return;
+        localCandidates.push(event.candidate.toJSON());
+        void flushLocalCandidates();
+      };
+
+      pc.ontrack = (event) => {
+        if (peer !== pc || liveCtl !== c || dead) return;
+        const stream = event.streams[0] ?? (
+          v.srcObject instanceof MediaStream ? v.srcObject : new MediaStream()
+        );
+        if (!event.streams[0] && !stream.getTracks().includes(event.track)) {
+          stream.addTrack(event.track);
+        }
+        if (v.srcObject !== stream) v.srcObject = stream;
+        v.hidden = false;
+
+        if (videoPlayRequested) return;
+        videoPlayRequested = true;
+
+        void v.play().then(() => {
+          if (peer !== pc || liveCtl !== c || dead) return;
+          liveOn = true;
+          liveFails = 0;
+          misses = 0;
+          liveLast = Date.now();
+          paint();
+          liveMax = setTimeout(() => {
+            if (peer === pc && liveCtl === c && !dead) liveDone(false);
+          }, GO2RTC_MAX_MS);
+        }).catch(() => {
+          if (peer === pc && liveCtl === c) liveDone(true);
+        });
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (peer !== pc || liveCtl !== c || dead) return;
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          liveDone(true);
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (peer !== pc || liveCtl !== c || dead) return;
+        if (pc.iceConnectionState === 'failed') liveDone(true);
+      };
+
+      const offer = await pc.createOffer();
+      if (liveCtl !== c || peer !== pc || dead) return;
+      await pc.setLocalDescription(offer);
+      if (liveCtl !== c || peer !== pc || dead) return;
+
+      const result = await webrtcPost<{ sessionId: string }>(
+        'offer',
+        { streamToken: token, offer: pc.localDescription?.sdp },
+        c.signal,
+      );
+      if (liveCtl !== c || dead || peer !== pc) return;
+      if (!result?.sessionId) throw new Error('Missing WebRTC session ID');
+
+      webrtcSessionId = result.sessionId;
+      const queued = earlyWebrtc.splice(0);
+      for (const event of queued) await handleWebrtc(event);
+    } catch {
+      if (liveCtl === c && !dead) liveDone(true);
+    }
+  };
   const openLive = async (): Promise<void> => {
     if (marco()?.type === 'go2rtc') return openGo2rtcLive();
+    if (!marco()) return openHaWebrtcLive();
     const c = new AbortController();
     liveCtl = c;
     const opened = Date.now();
@@ -461,6 +664,9 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     },
     data(topic) {
       if (topic === 'ha' || topic === 'config') sync();
+    },
+    webrtc(event) {
+      void handleWebrtc(event);
     },
     empty() {
       return !isPreview && hasCam() && gated();

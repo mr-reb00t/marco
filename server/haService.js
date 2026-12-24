@@ -19,6 +19,7 @@ export function startHomeAssistantLive(opts = {}) {
     ...opts,
   });
   ha.setLiveCommand((msg, timeout) => haLive()?.command(msg, timeout));
+  ha.setLiveSubscribe((msg, onEvent) => haLive()?.subscribe(msg, onEvent));
   if (!listening) {
     listening = true;
     storeEvents.on('config', (cfg, prev) => {
@@ -37,6 +38,7 @@ export function startHomeAssistantLive(opts = {}) {
 
 export function stopHomeAssistantLive() {
   ha.setLiveCommand(null);
+  ha.setLiveSubscribe(null);
   stopHaLive();
 }
 

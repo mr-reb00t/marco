@@ -85,6 +85,7 @@ export async function fakeHa(opts = {}) {
     camera: 'ok',
     cameraEveryMs: 40,
     cameraDelay: 0,
+    webrtcOfferDelay: 0,
     cameraJpeg: null, // the picture cameras send (default FAKE_JPEG, which no browser can decode)
   };
   /** live camera streams open now */
@@ -259,6 +260,42 @@ export async function fakeHa(opts = {}) {
       }
       case 'unsubscribe_events':
         conn.subs.delete(m.subscription);
+        conn.eventSubs?.delete(m.subscription);
+        return ok();
+
+      case 'camera/webrtc/get_client_config':
+        return ok({
+          configuration: { iceServers: [] },
+          getCandidatesUpfront: false,
+        });
+
+      case 'camera/webrtc/offer': {
+        conn.eventSubs ??= new Set();
+        conn.eventSubs.add(m.id);
+        const sessionId = `fake-session-${m.id}`;
+
+        const acceptOffer = () => {
+          if (conn.socket.destroyed) return;
+          ok();
+          conn.send({
+            id: m.id,
+            type: 'event',
+            event: {
+              type: 'session',
+              session_id: sessionId,
+            },
+          });
+        };
+
+        if (state.webrtcOfferDelay > 0) {
+          setTimeout(acceptOffer, state.webrtcOfferDelay);
+        } else {
+          acceptOffer();
+        }
+        return;
+      }
+
+      case 'camera/webrtc/candidate':
         return ok();
       case 'get_states': return ok([...states.values()]);
       case 'config/area_registry/list':
@@ -318,6 +355,14 @@ export async function fakeHa(opts = {}) {
     remove(id) {
       states.delete(id);
       for (const c of sockets) for (const [sid, ids] of c.subs) if (!ids || ids.includes(id)) c.send({ id: sid, type: 'event', event: { r: [id] } });
+    },
+    /** Send an event to a test WebSocket subscription. */
+    emitWsEvent(subscription, event) {
+      for (const c of sockets) {
+        if (c.eventSubs?.has(subscription)) {
+          c.send({ id: subscription, type: 'event', event });
+        }
+      }
     },
     /** Live camera streams open now: [{ id, sent }]. */
     liveStreams: () => [...liveOpen].map((x) => ({ ...x })),
