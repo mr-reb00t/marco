@@ -94,9 +94,9 @@ are several and whether to set a root password; `-- --dry-run` only prints the c
 **Docker:**
 
 ```bash
-git clone https://github.com/mr-reb00t/marco.git
-cd marco
-docker compose up -d
+mkdir marco && cd marco
+curl -fsSLO https://raw.githubusercontent.com/mr-reb00t/marco/main/docker-compose.yml
+docker compose up -d                     # downloads the image and starts it
 docker compose logs marco | grep setup   # the one-time setup URL
 ```
 
@@ -121,7 +121,8 @@ Manual install, all installer options, kiosk details, remote access and troubles
 - **One-line installer:** *Update now* in the admin when it shows a new version, or `marco update` on the server.
   Each release is checked against its checksum and rolled back if it does not start. Automatic updates can be turned
   on in *Status → Updates*.
-- **Docker:** `git pull && docker compose up -d --build`.
+- **Docker:** `docker compose pull && docker compose up -d`
+  (once from 0.68 or older: `git pull` first, for the new `docker-compose.yml`).
 - **Git checkout:** `git pull && npm ci && npm run build`, then restart.
 
 More in [docs/INSTALL.md](docs/INSTALL.md#updates).

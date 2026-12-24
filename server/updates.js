@@ -146,7 +146,7 @@ const realpath = (p, fsx) => {
  *   release   install.sh, prebuilt release (<dir>/releases/<v>): `marco update`, and the button when the
  *             marco-update.path unit is installed (canApply)
  *   checkout  a git checkout: `marco update` when install.sh manages it (cli), else git pull and a rebuild
- *   docker    a container: git pull and docker compose up -d --build
+ *   docker    a container: docker compose pull and docker compose up -d
  *   manual    anything else (a tarball run by hand): download the release
  * @param {{ root: string, dataDir: string, env?: Record<string, string|undefined>, fsx?: typeof fs }} o
  */

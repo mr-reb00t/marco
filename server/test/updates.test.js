@@ -427,7 +427,7 @@ test('admin banner: available, dismissed, updating, updated, failed; never on Ma
   assert.equal(u.phaseOf(info({ status: st({ state: 'requested', stalled: true }) }), false), 'stalled');
   assert.equal(u.phaseOf(info({ status: st({ state: 'failed' }) }), false), 'failed');
 
-  assert.deepEqual(u.howToUpdate({ kind: 'docker', canApply: false, cli: false }).commands, ['git pull', 'docker compose up -d --build']);
+  assert.deepEqual(u.howToUpdate({ kind: 'docker', canApply: false, cli: false }).commands, ['docker compose pull', 'docker compose up -d']);
   assert.deepEqual(u.howToUpdate({ kind: 'release', canApply: false, cli: true }).commands, ['marco update']);
   assert.deepEqual(u.howToUpdate({ kind: 'checkout', canApply: false, cli: false }).commands, ['git pull', 'npm ci', 'npm run build']);
 

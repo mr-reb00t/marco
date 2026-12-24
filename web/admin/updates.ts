@@ -84,7 +84,7 @@ export function howToUpdate(install: UpdateInstall): UpdateHowTo {
         ? { commands: ['marco update'], where: 'En el servidor (por SSH o en su terminal):' }
         : { commands: ['git pull', 'npm ci', 'npm run build'], where: 'En la carpeta de Marco, y después reinicia el servidor:' };
     case 'docker':
-      return { commands: ['git pull', 'docker compose up -d --build'], where: 'En la carpeta de Marco, donde está docker-compose.yml:' };
+      return { commands: ['docker compose pull', 'docker compose up -d'], where: 'En la carpeta de Marco, donde está docker-compose.yml:' };
     default:
       return { commands: ['curl -fsSL https://marcohome.app/install | bash'], where: 'En el servidor, o descarga la versión desde GitHub:' };
   }

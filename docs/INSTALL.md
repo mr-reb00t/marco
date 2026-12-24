@@ -137,7 +137,7 @@ Once a day the server asks GitHub which release is the latest. When there is a n
 | Install | How to update |
 |---|---|
 | One-line installer | **Update now** in the admin (or `marco update` on the server). The new version is downloaded, its checksum checked, switched in one step and rolled back if it does not start. The admin follows the progress and reloads itself, and the screens reload on their own |
-| Docker | `git pull && docker compose up -d --build` in the folder with `docker-compose.yml` (the admin shows it) |
+| Docker | `docker compose pull && docker compose up -d` in the folder with `docker-compose.yml` (the admin shows it) |
 | Git checkout | `marco update` when it was set up with `deploy/install.sh`, otherwise `git pull && npm ci && npm run build` and a restart |
 
 ### Automatic updates
@@ -161,9 +161,9 @@ not even downloaded again). Turn it off in *Status → Updates*, or for good wit
 ## Docker
 
 ```bash
-git clone https://github.com/mr-reb00t/marco.git
-cd marco
-docker compose up -d        # builds the image and starts it on port 3000
+mkdir marco && cd marco
+curl -fsSLO https://raw.githubusercontent.com/mr-reb00t/marco/main/docker-compose.yml
+docker compose up -d        # downloads the image and starts it on port 3000
 docker compose logs marco | grep setup   # the one-time setup URL
 ```
 
@@ -172,8 +172,16 @@ the [setup wizard](#first-steps-the-setup-wizard). There is **no default passwor
 the wizard **always** asks for this one-time code (the image sets `SETUP_REQUIRE_TOKEN=1`), because inside a container
 every client can look like a LAN client. Data lives in the `marco-data` volume (`/data` in the container).
 The image runs as a non-root user and has a health check on `/api/health`. Without Compose:
-`docker build -t marco . && docker run -d -p 3000:3000 -v marco-data:/data marco`.
-To update: `git pull && docker compose up -d --build`.
+`docker run -d --name marco --restart unless-stopped -p 3000:3000 -v marco-data:/data ghcr.io/mr-reb00t/marco`.
+To update: `docker compose pull && docker compose up -d`.
+
+Every release publishes `ghcr.io/mr-reb00t/marco` for amd64, arm64 (a Raspberry Pi with a 64-bit system) and arm/v7.
+`latest` is the newest release, `0.69` the newest 0.69.x and `0.69.0` exactly that one. To stay on a version, put
+`MARCO_VERSION=0.69.0` in the `.env` next to `docker-compose.yml`. To run your own changes, clone the repository, run
+`docker build -t marco .` in it and set `image: marco` and `pull_policy: never` in `docker-compose.yml`.
+
+**From 0.68 or older**, where Compose built the image from a clone: run `git pull && docker compose up -d` once. The data
+stays in the same `marco-data` volume, as long as the folder keeps its name (Compose puts it in front of the volume's).
 
 > **Exposed or remote installs** (a VPS, a port forward, a reverse proxy): put `SETUP_TOKEN=<long random value>` in
 > the `.env` next to `docker-compose.yml` (e.g. `echo "SETUP_TOKEN=$(openssl rand -hex 16)" >> .env`) *before* the

@@ -3,6 +3,7 @@ name: Release
 # On a version tag (v0.3.0): test, build, package marco-<version>.tar.gz (+ .sha256) and publish a GitHub
 # release with the notes from CHANGELOG.md, plus install.sh and install.sh.sha256 (install.sh downloads that tarball)
 # and proxmox-lxc.sh with proxmox-lxc.sh.sha256 (run on a Proxmox host; it installs the same release in a container).
+# Then the Docker image of the same tag goes to ghcr.io/<owner>/marco (#71).
 # The demo video (marco-demo.mp4) is too big for the repository. The READMEs link to a fixed pre-release tagged
 # "media" (releases/download/media/marco-demo.mp4), created once by hand:
 #   gh release create media marco-demo.mp4 --prerelease --title "Media" --notes "Files linked from the README"
@@ -11,12 +12,14 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +53,7 @@ jobs:
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:3999/api/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:3999/api/health
           kill "$pid"
-      # the image people build with `docker compose up -d --build`: a release never goes out if it does not build
+      # the image published below: a release never goes out if it does not build and start
       - name: Docker image builds and starts
         run: |
           docker build -t marco:release .
@@ -72,3 +75,30 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Marco $v" --notes-file release/notes.md --verify-tag
           fi
+
+  # Only after the release is out (its tests passed and this image was seen to start). The only job that can write
+  # packages; it uses the run's own token and no third-party action.
+  image:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign in to ghcr.io
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # 1.2.3 → 1.2.3, 1.2 and latest; a pre-release (1.2.3-rc.1) only its own tag
+      - name: Build and push
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/marco"
+          tags=(-t "$image:$v")
+          case "$v" in *-*) ;; *) tags+=(-t "$image:${v%.*}" -t "$image:latest") ;; esac
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7 --push "${tags[@]}" \
+            --label "org.opencontainers.image.version=$v" --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+          docker buildx imagetools inspect "$image:$v"

@@ -1,4 +1,4 @@
-# Marco with Docker Compose:  docker compose up -d
+# Marco with Docker Compose:  docker compose up -d      Update:  docker compose pull && docker compose up -d
 # Then get the one-time setup link from the log:  docker compose logs marco | grep setup
 # open it (replace "localhost" with this server's address when you are on another device), and follow the
 # first-run setup wizard (it creates the admin password). The display is at http://<server-ip>:3000/.
@@ -7,8 +7,11 @@
 # next to this file (Compose reads it for the ${...} substitutions); anything else in `.env` is ignored.
 services:
   marco:
-    build: .
-    image: marco:latest
+    # The image of the latest release (amd64, arm64, arm/v7). To stay on one version, put MARCO_VERSION=0.69.0 (or 0.69
+    # for its fixes only) in .env. To build it from this folder instead: docker build -t marco . and image: marco
+    image: ghcr.io/mr-reb00t/marco:${MARCO_VERSION:-latest}
+    # (so `docker compose up -d` updates too)
+    pull_policy: always
     container_name: marco
     restart: unless-stopped
     ports:

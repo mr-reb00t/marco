@@ -1,8 +1,11 @@
 # syntax=docker/dockerfile:1
-# Marco: multi-stage image (build the web UI, then a slim runtime with production deps only).
+# Marco: multi-stage image (build the web UI, then a slim runtime with production deps only). Releases publish it as
+# ghcr.io/mr-reb00t/marco for amd64, arm64 and arm/v7 (.github/workflows/release.yml). Everything that runs, runs in the
+# build stages on the machine that builds (the production deps are plain JavaScript, the same on every platform), and
+# the runtime stage only copies: no emulation is needed for the other platforms.
 
 # ---- build ---------------------------------------------------------------------------------
-FROM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -13,6 +16,14 @@ COPY web ./web
 COPY server ./server
 RUN npm run build
 
+# ---- production dependencies --------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund && mkdir /data
+# (native code would be the building machine's, not each platform's: stop here, and install per platform then)
+RUN ! find node_modules -name '*.node' | grep .
+
 # ---- runtime -------------------------------------------------------------------------------
 FROM node:22-alpine
 # SETUP_REQUIRE_TOKEN: inside a container the client address is not reliable (docker-proxy, Docker Desktop,
@@ -22,7 +33,7 @@ LABEL org.opencontainers.image.title="Marco" \
       org.opencontainers.image.description="Your family's day, framed. Self-hosted family wall calendar and dashboard." \
       org.opencontainers.image.source="https://github.com/mr-reb00t/marco" \
       org.opencontainers.image.licenses="MIT"
-# MARCO_INSTALL=docker: the admin shows how to update a container (git pull, docker compose up -d --build) and never
+# MARCO_INSTALL=docker: the admin shows how to update a container (docker compose pull, docker compose up -d) and never
 # offers the update button.
 ENV NODE_ENV=production \
     MARCO_INSTALL=docker \
@@ -31,10 +42,10 @@ ENV NODE_ENV=production \
     SETUP_REQUIRE_TOKEN=1
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY --from=deps /app/node_modules ./node_modules
 COPY server ./server
 COPY --from=build /app/dist ./dist
-RUN mkdir -p /data && chown node:node /data
+COPY --from=deps --chown=node:node /data /data
 USER node
 VOLUME ["/data"]
 EXPOSE 3000
