@@ -9,7 +9,9 @@ import http from 'node:http';
 import https from 'node:https';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import express from 'express';
 import { request, requestBuffer } from '../lib/http.js';
+import { proxyVideo } from '../lib/videoProxy.js';
 import { digestAuth, parseChallenge } from '../cameras.js';
 
 const TIMEOUT = 400;
@@ -80,6 +82,21 @@ test('a header Node refuses rejects, on every path', async () => {
   }
 });
 
+test('a video whose sign-in Node refuses, at first or after the 401: 502 for the display', async () => {
+  const upstream = http.createServer((req, res) => { res.writeHead(401, { 'www-authenticate': 'Digest nonce="n"' }).end(); });
+  const url = new URL(`http://127.0.0.1:${await listen(upstream)}/v.mp4`);
+  after(() => close(upstream));
+  for (const headers of [() => ({ authorization: 'a\nb' }), (challenge) => (challenge ? { authorization: 'Digest ł' } : {})]) {
+    const app = express();
+    app.get('/', (req, res) => proxyVideo(req, res, { url, headers, label: 'test', type: () => 'video/mp4', fail: (status, text) => res.status(status).send(text) }));
+    const server = http.createServer(app);
+    const port = await listen(server);
+    const r = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(3000) });
+    assert.deepEqual([r.status, await r.text()], [502, 'test unavailable']);
+    await close(server);
+  }
+});
+
 test('Digest with a user name outside ASCII: its UTF-8 bytes, and the server lets it in', async () => {
   const md5 = (s) => createHash('md5').update(s).digest('hex');
   const user = 'łukasz "ñ" 家';
@@ -97,4 +114,5 @@ test('Digest with a user name outside ASCII: its UTF-8 bytes, and the server let
   const auth = (nc) => ({ authorization: digestAuth({ username: user, password: 'pass' }, { realm: 'cam', nonce: 'n1', qop: 'auth' }, 'GET', '/a.jpg', nc) });
   assert.equal((await requestBuffer(url, { headers: auth(1), timeout: TIMEOUT })).status, 200, 'photo folders');
   assert.equal((await fetch(url, { headers: auth(2) })).status, 200, 'cameras');
+  assert.equal((await requestBuffer(url, { headers: auth(3), body: '<ñ/>', timeout: TIMEOUT })).status, 200, 'with a body in the same request');
 });

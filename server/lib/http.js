@@ -134,6 +134,9 @@ function describeNetError(err) {
 /** Text of a person or another server for a header: its UTF-8 bytes, one character each (Node refuses 'ł' as it is). */
 export const headerText = (s) => Buffer.from(String(s), 'utf8').toString('latin1');
 
+/** A body as bytes: Node sends one that is text in one piece with the headers, and writes those as UTF-8 a second time. */
+const bytesOf = (body) => (typeof body === 'string' ? Buffer.from(body) : body);
+
 /**
  * http(s).request. Node throws at once for a header it refuses or a scheme that is not http(s): inside a promise that
  * rejects it, and `timer` must not stay behind for a request that never was.
@@ -218,7 +221,7 @@ function nodeRequest(url, { method, headers, body, timeout, insecure, guard = fa
     req.on('timeout', () => req.destroy(new HttpError(`Timeout (${timeout / 1000}s)`, 0)));
     req.on('error', (e) => done(reject, e instanceof HttpError ? e
       : e.code === 'EBLOCKED' ? blockedError() : new HttpError(describeNetError({ cause: e, message: e.message }), 0)));
-    if (body) req.write(body);
+    if (body) req.write(bytesOf(body));
     req.end();
   });
 }
@@ -276,7 +279,7 @@ export function requestBuffer(url, { method = 'GET', headers = {}, body, insecur
     });
     req.on('timeout', () => req.destroy(new HttpError(`Timeout (${timeout / 1000}s)`, 0)));
     req.on('error', (e) => done(reject, e instanceof HttpError ? e : e.code === 'EBLOCKED' ? blockedError() : new HttpError(describeNetError({ cause: e, message: e.message }), 0)));
-    if (body) req.write(body);
+    if (body) req.write(bytesOf(body));
     req.end();
   });
 }

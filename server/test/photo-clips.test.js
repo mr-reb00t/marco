@@ -148,7 +148,9 @@ for (const type of ['local', 'webdav']) {
     const files = {
       'IMG_1.JPG': await jpeg(), 'IMG_1.MOV': VIDEO, 'IMG_2.HEIC': Buffer.from('x'), 'IMG_2.MOV': VIDEO, 'sub/VID_20240810_101112.mp4': VIDEO, 'otra.jpg': await jpeg(), 'borrada.mp4': VIDEO,
     };
-    const dav = type === 'webdav' ? await fakeDav(files, { user: 'ana', password: 'clave', digest: true }) : null;
+    // (a name outside ASCII: it goes into the Digest header of the list, of the photos and of the videos)
+    const user = 'łukasz';
+    const dav = type === 'webdav' ? await fakeDav(files, { user, password: 'clave', digest: true }) : null;
     try {
       await withApp(async ({ dir, admin, save, call, base }) => {
         const nas = path.join(dir, 'nas');
@@ -157,8 +159,8 @@ for (const type of ['local', 'webdav']) {
           fs.writeFileSync(path.join(nas, rel), body);
         }
         fs.symlinkSync('/etc/hostname', path.join(nas, 'enlace.mp4'));
-        const f = { id: 'pf_nas01', name: 'NAS', type, ...(dav ? { url: dav.url, user: 'ana' } : { path: nas }) };
-        if (dav) await admin('PUT', '/api/admin/photo-folders/pf_nas01/password', { password: 'clave', url: dav.url, user: 'ana' });
+        const f = { id: 'pf_nas01', name: 'NAS', type, ...(dav ? { url: dav.url, user } : { path: nas }) };
+        if (dav) await admin('PUT', '/api/admin/photo-folders/pf_nas01/password', { password: 'clave', url: dav.url, user });
         const set = (clips) => save((c) => { c.photoFolders = [f]; Object.assign(c.screens[0].background, { source: 'folder', order: 'name', folders: [{ id: 'pf_nas01', sub: '' }], clips }); });
         await set({ live: 'once', videos: 'also', maxSec: 10 });
         const st = (await admin('POST', '/api/admin/photo-folders/pf_nas01/scan')).json.folders[0];

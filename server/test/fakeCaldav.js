@@ -4,16 +4,19 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 
 const etagOf = (text) => `"${crypto.createHash('md5').update(text).digest('hex').slice(0, 12)}"`;
+/** What a client sent in a header: Node gives it one character a byte. */
+const utf8 = (h) => Buffer.from(String(h ?? ''), 'latin1').toString('utf8');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * @param {{ user?: string, password?: string, digest?: boolean, ctag?: boolean }} o
- * Returns { url, log, objects: Map(name → text), state, close } ; `state`: { wellKnown, readOnly, down, principalHref }
+ * Returns { url, log, objects: Map(name → text), state, close } ; `state`: { wellKnown, readOnly, down, principalHref,
+ * etag: the version of a text }
  */
 export async function startCaldav({ user = 'ana', password = 'app-pass', digest = false, ctag = true } = {}) {
   const log = [];
   const objects = new Map();
-  const state = { wellKnown: '', readOnly: false, down: false, home: '/dav/calendars/ana/', rootIsDav: true, onPut: null };
+  const state = { wellKnown: '', readOnly: false, down: false, home: '/dav/calendars/ana/', rootIsDav: true, onPut: null, etag: etagOf };
   let version = 1;
   const nonce = 'n0nce';
   const allowed = (req) => {
@@ -21,7 +24,7 @@ export async function startCaldav({ user = 'ana', password = 'app-pass', digest 
     if (!digest) return h === `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`;
     const p = Object.fromEntries([...h.matchAll(/(\w+)=(?:"([^"]*)"|([^,\s]+))/g)].map((m) => [m[1], m[2] ?? m[3]]));
     const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
-    return p.nonce === nonce && p.response === md5(`${md5(`${user}:fake:${password}`)}:${nonce}:${p.nc}:${p.cnonce}:auth:${md5(`${req.method}:${req.url}`)}`);
+    return p.nonce === nonce && utf8(p.username) === user && p.response === md5(`${md5(`${user}:fake:${password}`)}:${nonce}:${p.nc}:${p.cnonce}:auth:${md5(`${req.method}:${req.url}`)}`);
   };
   const CAL = '/dav/calendars/ana/familia/';
   const server = http.createServer((req, res) => {
@@ -57,7 +60,7 @@ export async function startCaldav({ user = 'ana', password = 'app-pass', digest 
         const wanted = [...body.matchAll(/<d:href>([^<]+)<\/d:href>/g)].map((m) => m[1]);
         const all = [...objects].map(([name, text]) => [CAL + name, text]);
         const list = body.includes('calendar-multiget') ? all.filter(([href]) => wanted.includes(href)) : all;
-        return multi(list.map(([href, text]) => [href, `<d:getetag>${esc(etagOf(text))}</d:getetag>${body.includes('calendar-data') ? `<cal:calendar-data>${esc(text)}</cal:calendar-data>` : ''}`]));
+        return multi(list.map(([href, text]) => [href, `<d:getetag>${esc(state.etag(text)).replace(/\n/g, '&#10;')}</d:getetag>${body.includes('calendar-data') ? `<cal:calendar-data>${esc(text)}</cal:calendar-data>` : ''}`]));
       }
       if (pathname.startsWith(CAL) && (req.method === 'PUT' || req.method === 'DELETE')) {
         if (state.readOnly) return res.writeHead(403).end();
@@ -66,7 +69,7 @@ export async function startCaldav({ user = 'ana', password = 'app-pass', digest 
         state.onPut?.(name);
         const now = objects.get(name);
         if (req.headers['if-none-match'] === '*' && now !== undefined) return res.writeHead(412).end();
-        if (req.headers['if-match'] && req.headers['if-match'] !== (now === undefined ? '' : etagOf(now))) return res.writeHead(412).end();
+        if (req.headers['if-match'] && utf8(req.headers['if-match']) !== (now === undefined ? '' : state.etag(now))) return res.writeHead(412).end();
         if (req.method === 'DELETE') {
           if (now === undefined) return res.writeHead(404).end();
           objects.delete(name);

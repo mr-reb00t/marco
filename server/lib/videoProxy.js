@@ -26,10 +26,16 @@ export function proxyVideo(req, res, { url, headers, insecureTls = false, fail, 
   let done = false;
   let up = null;
   let headTimer = null;
+  const broken = (err) => {
+    done = true;
+    if (!res.headersSent) console.warn(`[${label}] video failed:`, err.message);
+    fail(502, `${label} unavailable`);
+  };
   const ask = (extra, last) => {
-    up = mod.request(url, {
+    const options = {
       method: 'GET', headers: { accept: 'video/*, */*;q=0.5', 'accept-encoding': 'identity', ...extra, ...(range ? { range } : {}) }, rejectUnauthorized: !insecureTls,
-    }, (r) => {
+    };
+    const answer = (r) => {
       clearTimeout(headTimer);
       const status = r.statusCode || 0;
       if (status === 401 && !last) {
@@ -55,15 +61,18 @@ export function proxyVideo(req, res, { url, headers, insecureTls = false, fail, 
       r.on('error', () => res.destroy());
       r.on('end', () => { done = true; });
       r.pipe(res);
-    });
+    };
+    // Node throws at once for a header it refuses, and the second request is made from an answer, where nobody catches it
+    try {
+      up = mod.request(url, options, answer);
+    } catch (err) {
+      return broken(err);
+    }
     const mine = up;
     headTimer = setTimeout(() => mine.destroy(new Error('timeout')), HEAD_TIMEOUT);
     up.on('error', (err) => {
       clearTimeout(headTimer);
-      if (done || mine !== up) return;
-      done = true;
-      if (!res.headersSent) console.warn(`[${label}] video failed:`, err.message);
-      fail(502, `${label} unavailable`);
+      if (!done && mine === up) broken(err);
     });
     up.end();
   };

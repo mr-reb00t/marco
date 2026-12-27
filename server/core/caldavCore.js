@@ -134,6 +134,12 @@ export function readState(responses) {
   return { tag: text(p.getctag) || text(p['sync-token']), writable: writable(p) };
 }
 
+/** A version as If-Match can carry it. One with a line break or another control character is none: the text decides then. */
+const etagOf = (v) => {
+  const s = text(v);
+  return /[\0-\x1f\x7f]/.test(s) ? '' : s;
+};
+
 /** [{ href, etag, text }] of a list of events (`text` '' when only versions were asked). */
 export const readEvents = (responses) => responses.filter((r) => r.href && (r.status === 0 || r.status < 300) && ('getetag' in r.props || 'calendar-data' in r.props))
-  .map((r) => ({ href: r.href, etag: text(r.props.getetag), text: text(r.props['calendar-data']) }));
+  .map((r) => ({ href: r.href, etag: etagOf(r.props.getetag), text: text(r.props['calendar-data']) }));

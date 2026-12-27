@@ -11,7 +11,7 @@
 // purpose, as for iCal links. Every request has a timeout and a size cap (lib/http.js requestBuffer).
 import { originOf } from './core/lib/url.js';
 import crypto from 'node:crypto';
-import { requestBuffer } from './lib/http.js';
+import { headerText, requestBuffer } from './lib/http.js';
 import { getSecrets, updateSecrets } from './store.js';
 import {
   CALENDAR_STATE, FIND_HOME, FIND_PRINCIPAL, LIST_CALENDARS, MAX_CALDAV_ACCOUNTS, MAX_OBJECTS, MULTIGET, caldavAddress, getEvents, listEvents,
@@ -93,8 +93,17 @@ function authorization(acc, method, url) {
   const a2 = h(`${method}:${uri}`);
   const response = h(qop ? `${a1}:${c.nonce}:${nc}:${cnonce}:auth:${a2}` : `${a1}:${c.nonce}:${a2}`);
   const q = (s) => String(s ?? '').replace(/["\\]/g, '\\$&');
-  return `Digest username="${q(acc.user)}", realm="${q(c.realm)}", nonce="${q(c.nonce)}", uri="${q(uri)}", response="${response}"`
+  return `Digest username="${q(headerText(acc.user))}", realm="${q(c.realm)}", nonce="${q(c.nonce)}", uri="${q(uri)}", response="${response}"`
     + `${c.algorithm ? `, algorithm=${c.algorithm}` : ''}${c.opaque ? `, opaque="${q(c.opaque)}"` : ''}${qop ? `, qop=auth, nc=${nc}, cnonce="${cnonce}"` : ''}`;
+}
+
+/** An address the server gave, whole. */
+function addressOf(href, base) {
+  try {
+    return new URL(href, base).href;
+  } catch {
+    throw new CaldavError('not_caldav', 'the server gave an address that is not one');
+  }
 }
 
 /** One request, following only the redirects the password may follow. Returns { status, headers, text, url }. */
@@ -116,7 +125,7 @@ async function dav(acc, method, url, { body, depth, headers = {} } = {}) {
       if (c) { challenges.set(challengeKey(acc), c); res = await send(); }
     }
     if ([301, 302, 303, 307, 308].includes(res.status) && res.headers.location) {
-      at = new URL(res.headers.location, at).href;
+      at = addressOf(res.headers.location, at);
       continue;
     }
     return { status: res.status, headers: res.headers, text: res.buffer.toString('utf8'), url: at };
@@ -143,7 +152,7 @@ async function multistatus(acc, method, url, body, depth) {
 
 /** An address of an answer, only where the password may go. */
 function resolve(acc, base, href) {
-  const url = new URL(href, base).href;
+  const url = addressOf(href, base);
   if (!mayFollow(acc.origin, url)) throw new CaldavError('redirected', 'the server sends to another address', { to: originOf(url) });
   return url;
 }
@@ -247,12 +256,12 @@ export async function getObject(source, href) {
 /** Stores an object only if it is still the version `etag`, or a new one only if its address is free. */
 export async function putObject(source, href, text, { etag = null } = {}) {
   const acc = accountOf(source);
-  check(await dav(acc, 'PUT', resolve(acc, source.caldavUrl, href), { body: text, headers: { ...ICS, ...(etag ? { 'if-match': etag } : etag === null ? { 'if-none-match': '*' } : {}) } }));
+  check(await dav(acc, 'PUT', resolve(acc, source.caldavUrl, href), { body: text, headers: { ...ICS, ...(etag ? { 'if-match': headerText(etag) } : etag === null ? { 'if-none-match': '*' } : {}) } }));
 }
 
 export async function deleteObject(source, href, etag) {
   const acc = accountOf(source);
-  check(await dav(acc, 'DELETE', resolve(acc, source.caldavUrl, href), { headers: etag ? { 'if-match': etag } : {} }));
+  check(await dav(acc, 'DELETE', resolve(acc, source.caldavUrl, href), { headers: etag ? { 'if-match': headerText(etag) } : {} }));
 }
 
 /** The address of a new object (its path, as the server itself writes them). */
