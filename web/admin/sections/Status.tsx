@@ -226,9 +226,12 @@ export function StatusSection({ cfg, full, setFull, saved, errors }: SectionProp
                           </td>
                           <td>
                             {s.ok ? (
-                              <span class="ok-text">
-                                <StatusDot state="ok" /> OK
-                              </span>
+                              <>
+                                <span class="ok-text">
+                                  <StatusDot state="ok" /> OK
+                                </span>
+                                {s.limited && <div class="warn-text small">{t('Es demasiado grande o tiene eventos que Marco no puede leer: se muestra una parte.')}</div>}
+                              </>
                             ) : (
                               <span class="err-text" title={s.error ?? ''}>
                                 <StatusDot state={s.lastFetch ? 'error' : 'idle'} /> {fetchErrorText(s.error) || t('Pendiente')}

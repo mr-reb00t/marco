@@ -4097,6 +4097,8 @@ export interface SourceStatus {
   error?: string | null;
   /** a short code of the last failure: auth_failed, fetch_failed or parse_failed */
   errorCode?: string;
+  /** it is too large, or has events that cannot be read: a part of it shows */
+  limited?: boolean;
   /** ISO time when a manual refresh is allowed again; null or absent = now (absent on Marco Cloud). */
   refreshAfter?: string | null;
   /** Seconds until then (0 = now), counted from the server's clock so a device with another time waits right. */

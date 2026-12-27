@@ -10,7 +10,8 @@ export const SHORT_KEYWORD = 4;
  * "treno" in the Spanish "entreno", "loyer" in "employer", "danza" in "mudanza", "bière" in "probieren", "chien" in
  * "misschien"… Folded, as they are compared. */
 const WHOLE_WORDS = new Set(['train', 'treno', 'loyer', 'danza', 'biere', 'interro', 'chien', 'facture']);
-const reCache = new Map();
+/** Keyword as typed → its test on folded text: the same few hundred words are looked for in every event. */
+const tests = new Map();
 
 /**
  * Accent/case-insensitive keyword match on already folded text. Keywords longer than 4 characters match as a
@@ -18,16 +19,20 @@ const reCache = new Map();
  * whole word (and the WHOLE_WORDS), otherwise "car" would hit "Carmen", "Oscar" or "Carlos" and "call" would hit "Calle".
  */
 export function keywordMatches(foldedText, keyword) {
-  const k = foldText(keyword).trim();
-  if (!k) return false;
-  if ([...k].length > SHORT_KEYWORD && !WHOLE_WORDS.has(k)) return foldedText.includes(k);
-  let re = reCache.get(k);
-  if (!re) {
-    re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^\\p{L}\\p{N}])`, 'u');
-    if (reCache.size > 500) reCache.clear();
-    reCache.set(k, re);
+  let test = tests.get(keyword);
+  if (!test) {
+    if (tests.size > 5000) tests.clear();
+    tests.set(keyword, test = testOf(keyword));
   }
-  return re.test(foldedText);
+  return test(foldedText);
+}
+
+function testOf(keyword) {
+  const k = foldText(keyword).trim();
+  if (!k) return () => false;
+  if ([...k].length > SHORT_KEYWORD && !WHOLE_WORDS.has(k)) return (text) => text.includes(k);
+  const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^\\p{L}\\p{N}])`, 'u');
+  return (text) => re.test(text);
 }
 
 /** First (rule, keyword) whose keyword matches `text` (raw, folded here), in rule order; or null. */
