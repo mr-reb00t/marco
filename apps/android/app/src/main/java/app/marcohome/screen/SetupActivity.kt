@@ -138,6 +138,8 @@ class SetupActivity : Activity() {
 
     private fun use(homes: List<Home>, name: String) {
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(address.windowToken, 0)
+        // (a control that is switched off loses the focus: it gets it back below)
+        val at = currentFocus
         busy(true)
         say(getString(R.string.connecting, name), bad = false)
         work.execute {
@@ -145,7 +147,9 @@ class SetupActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 busy(false)
-                if (f == null) say(getString(R.string.no_answer, name)) else save(f)
+                if (f != null) return@runOnUiThread save(f)
+                say(getString(R.string.no_answer, name))
+                at?.requestFocus()
             }
         }
     }

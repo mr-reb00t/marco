@@ -6,6 +6,7 @@
 //     all (keeper.ts); read only on a page that did
 //   - same keys as the other copies (`cs.cache.<screen>.`), so whatever forgets those forgets these (identity.ts
 //     clearCaches), and never in the admin's preview
+import type { PhotosResponse } from '../../shared/types';
 import { isPreview, screenNs } from '../identity';
 import { canStartAlone } from './keeper';
 
@@ -17,6 +18,9 @@ const KEEP = /^\/api\/(?:photos|weather|display\/(?:ha|ha\/(?:history|statistic)
 const MAX_ONE = 200_000;
 const MAX_ALL = 1_200_000;
 const EVERY_MS = 60_000;
+const SHOWN = `${PREFIX}shown`;
+/** How many of the photos shown last are remembered (their files: worker.js, the app's Keeper.kt). */
+const MAX_SHOWN = 40;
 const SEEN_EVERY_MS = 5 * 60_000;
 
 let old = false;
@@ -67,6 +71,32 @@ export function keepPushed(path: string, now: () => unknown): void {
   }, EVERY_MS));
 }
 
+const shownPhotos = (): string[] => {
+  try {
+    const v = JSON.parse((localStorage.getItem(SHOWN) ?? '|[]').split('|').slice(1).join('|')) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+/** A photo of the server's went on screen. */
+export function photoShown(url: string): void {
+  if (!canStartAlone || old || !url.startsWith('/media/')) return;
+  try {
+    localStorage.setItem(SHOWN, `${Date.now()}|${JSON.stringify([url, ...shownPhotos().filter((x) => x !== url)].slice(0, MAX_SHOWN))}`);
+  } catch { /* storage full or off */ }
+}
+/**
+ * A photo list for a start without the server: the photos on it that were on screen, the last one first. Their files
+ * are the ones that are kept, and trying the others would leave the screen without a photo for minutes. The whole
+ * list when none of it was.
+ */
+function onlyShown(r: PhotosResponse): PhotosResponse {
+  const at = new Map(shownPhotos().map((u, i) => [u, i]));
+  const have = (r.photos ?? []).filter((p) => at.has(p.url)).sort((a, b) => at.get(a.url)! - at.get(b.url)!);
+  return have.length ? { ...r, photos: have } : r;
+}
+
 /** The kept answer of `path` while the page starts without the server, else null. */
 export function oldAnswer<T>(path: string): T | null {
   if (!old || isPreview || !KEEP.test(path)) return null;
@@ -76,7 +106,7 @@ export function oldAnswer<T>(path: string): T | null {
     const v = JSON.parse(s.slice(s.indexOf('|') + 1)) as T & { rev?: unknown };
     // the server counts its changes from 0 again after a restart: nothing it says then is older than this
     if (v && typeof v.rev === 'number') v.rev = 0;
-    return v;
+    return path.startsWith('/api/photos') ? (onlyShown(v as unknown as PhotosResponse) as unknown as T) : v;
   } catch {
     return null;
   }

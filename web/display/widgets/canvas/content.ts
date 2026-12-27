@@ -18,6 +18,7 @@ import { showPhoto } from '../../photoTouch';
 import { isTap } from '../../taps';
 import { News } from '../news';
 import { refreshMarquee } from '../../marquee';
+import { photoShown } from '../../offline/answers';
 import { ago, fmtNum } from '../ha/haui';
 import { bigType, fitWidth, fixedText } from './clock';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
@@ -326,6 +327,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       }
     }
     shownPh = { src: img.src, p };
+    photoShown(p.url);
     const cap = root.querySelector<HTMLElement>('.cv-ph-cap')!;
     const day = env.cfg().background.showDate ? takenDay(p.takenAt, ctx.lang) : '';
     cap.textContent = props.caption ? [p.title, p.place, day, p.author].filter(Boolean).join(' · ') : '';
