@@ -139,14 +139,14 @@
 #app.preset-canvas .sh { display: flex; flex-direction: column; gap: 0.9em; }
 #app.preset-canvas .sh-who { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
 #app.preset-canvas .sh-nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#app.preset-canvas .sh-c { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 0.3em; box-sizing: border-box; border-radius: 0.45em; background: var(--c); color: var(--on); font-weight: 700; line-height: 1; text-shadow: none; white-space: nowrap; }
+#app.preset-canvas .sh .sh-c { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 0.3em; box-sizing: border-box; border-radius: 0.45em; background: var(--c); color: var(--on); font-weight: 700; line-height: 1; text-shadow: none; white-space: nowrap; }
 #app.preset-canvas .sh-grid { flex: 1 1 0; min-height: calc(var(--rows) * 2.4em); display: grid; grid-template-columns: minmax(0, max-content) repeat(7, minmax(1.75em, 1fr)); grid-auto-rows: minmax(2.1em, 4em); align-content: center; gap: 0.3em 0.35em; align-items: center; }
 #app.preset-canvas .sh-grid > .sh-who { max-width: 8em; padding-right: 0.5em; }
-#app.preset-canvas .sh-h { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-#app.preset-canvas .sh-h b { font-size: 0.78em; font-weight: 600; color: var(--fg-2); }
-#app.preset-canvas .sh-h em { font-weight: 600; font-variant-numeric: tabular-nums; }
-#app.preset-canvas .sh-h.is-today em { min-width: 1.7em; padding: 0.15em 0.2em; box-sizing: border-box; border-radius: 1em; background: var(--accent); color: #fff; text-align: center; }
-#app.preset-canvas .sh-h.is-past { opacity: 0.55; }
+#app.preset-canvas .sh .sh-h { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+#app.preset-canvas .sh .sh-h b { font-size: 0.78em; font-weight: 600; color: var(--fg-2); }
+#app.preset-canvas .sh .sh-h em { font-weight: 600; font-variant-numeric: tabular-nums; }
+#app.preset-canvas .sh .sh-h.is-today em { min-width: 1.7em; padding: 0.15em 0.2em; box-sizing: border-box; border-radius: 1em; background: var(--accent); color: #fff; text-align: center; }
+#app.preset-canvas .sh .sh-h.is-past { opacity: 0.55; }
 #app.preset-canvas .sh-cell { display: grid; align-self: stretch; }
 #app.preset-canvas .sh-cell > .sh-c { width: 100%; height: 100%; }
 #app.preset-canvas .sh-cell.is-past { opacity: 0.5; }
@@ -167,9 +167,9 @@
 #app.preset-canvas .is-today > .sh-dn { color: var(--fg); }
 #app.preset-canvas .sh-on { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; min-width: 0; }
 #app.preset-canvas .sh-sh { flex: none; display: flex; align-items: center; gap: 0.5em; }
-#app.preset-canvas .sh-c.is-name { font-weight: 600; padding: 0 0.6em; }
+#app.preset-canvas .sh .sh-c.is-name { font-weight: 600; padding: 0 0.6em; }
 #app.preset-canvas .sh-hr { color: var(--fg-2); font-size: 0.86em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#app.preset-canvas .sh-none { color: var(--fg-2); }
+#app.preset-canvas .sh .sh-none { color: var(--fg-2); }
 #app.preset-canvas .sh.is-next.is-cols { flex-direction: row; justify-content: flex-start; gap: 0; }
 #app.preset-canvas .sh.is-cols .sh-day { flex: 1 0 10.6em; display: flex; flex-direction: column; align-items: flex-start; gap: 0.7em; padding: 0 1em; min-width: 0; }
 #app.preset-canvas .sh.is-cols .sh-day:first-child { padding-left: 0; }
@@ -179,7 +179,7 @@
 #app.preset-canvas .sh.is-cols .sh-hr { flex-basis: 100%; }
 /* who is home tonight */
 #app.preset-canvas .sh.is-home { justify-content: center; }
-#app.preset-canvas .sh-t { flex: none; font-size: 0.9em; font-weight: 600; color: var(--fg-2); }
+#app.preset-canvas .sh .sh-t { flex: none; font-size: 0.9em; font-weight: 600; color: var(--fg-2); }
 #app.preset-canvas .sh-people { display: flex; flex-direction: column; gap: 0.8em; min-width: 0; }
 #app.preset-canvas .sh-p { display: flex; align-items: center; gap: 0.8em; min-width: 0; }
 #app.preset-canvas .is-home .sh-p .k-av { width: 2.7em; height: 2.7em; }
