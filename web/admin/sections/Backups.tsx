@@ -238,7 +238,7 @@ export function BackupsSection({ dirty, replaceConfig, full, saved }: SectionPro
     const title = t('¿Restaurar la copia del {date}?', { date: fmtDateTime(b.createdAt) });
     if (historyOn) {
       setBusy(`r-${b.id}`);
-      const c = await confirmRestore(b.id, title, dirty);
+      const c = await confirmRestore(b.id, title, dirty, false);
       setBusy('');
       if (c) restored(c);
       return;

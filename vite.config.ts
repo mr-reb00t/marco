@@ -70,7 +70,8 @@ export default defineConfig({
     rollupOptions: {
       // Android 5 and 6 tablets stay at Chromium 95 and 106 (apps/android), and structuredClone came with 98. In every
       // chunk, because a chunk runs before the one that imports it
-      output: { banner: 'globalThis.structuredClone ??= (v) => JSON.parse(JSON.stringify(v));' },
+      // (written as an ES2020 browser reads it: nothing transforms the banner)
+      output: { banner: 'globalThis.structuredClone || (globalThis.structuredClone = (v) => JSON.parse(JSON.stringify(v)));' },
       input: {
         display: resolve(root, 'web/index.html'),
         admin: resolve(root, 'web/admin/index.html'),

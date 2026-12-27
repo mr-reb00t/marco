@@ -236,7 +236,7 @@ function FolderDialog({ folder, status, onClose, onDone }: { folder: PhotoFolder
     }
   };
   // a name nobody typed: the last part of the address
-  const tail = (d.type === 'local' ? d.path : url).split(/[\\/]/).filter(Boolean).at(-1) ?? '';
+  const tail = (d.type === 'local' ? d.path : url).split(/[\\/]/).filter(Boolean).pop() ?? '';
   let suggested = tail;
   try { suggested = decodeURIComponent(tail); } catch { /* as it is */ }
   const res = test.res;

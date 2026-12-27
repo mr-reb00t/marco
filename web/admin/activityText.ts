@@ -294,8 +294,6 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       const delta = Number(d.delta) > 0 ? `+${str(d.delta)}` : str(d.delta);
       return { icon: 'star', text: t('Estrellas de {member}: {delta} ⭐', { member: str(d.member), delta }) + (d.note ? ` · ${q(d.note)}` : '') };
     }
-    case 'family.meal':
-      return { icon: 'utensils', text: t(d.text ? 'Comida cambiada: {meal}' : 'Comida quitada del {date}', { meal: q(d.text), date: str(d.date) }) + (d.text ? ` · ${str(d.date)}` : '') };
     case 'timer':
       return { icon: 'hourglass', text: t(d.action === 'stop' ? 'Temporizador parado: {name}' : 'Temporizador puesto: {name}', { name: d.name ? q(d.name) : t('{n} min', { n: Math.round((Number(d.seconds) / 60) * 10) / 10 }) }) };
     case 'pin.changed':

@@ -1140,15 +1140,16 @@ initTodoTaps({
     renderTodo($('#todo'));
     canvasView.onData('config');
   },
-  send: async (id, done, undoOf) => {
-    const r = await api.todoToggle(id, done);
+  send: async (id, done, undoOn) => {
+    const screen = undoOn ?? getActiveScreen();
+    const r = await api.todoToggle(id, done, screen);
     void fetchConfig();
     // (a task that repeats went on to its next date: ticking the other way would not bring this one back)
-    if (!undoOf && !r.moved && touchSwitch('undo')) {
+    if (undoOn === undefined && !r.moved && touchSwitch('undo')) {
       const title = state.config?.todo?.items.find((x) => x.id === id)?.text ?? '';
       offerUndo({
         text: ctx.t(done ? 'undoTicked' : 'undoUnticked', { title }),
-        undo: async () => (await todoSet(id, !done) ? null : ctx.t('undoFailed')),
+        undo: async () => (await todoSet(id, !done, screen) ? null : ctx.t('undoFailed')),
       });
     }
     return r;
@@ -1530,7 +1531,7 @@ async function serverBack(): Promise<void> {
     ownPhotos.refresh();
     void fetchCountdowns();
     void fetchFamily();
-    for (const f of [haFeed, valuesFeed, dataFeed, nowPlayingFeed, commuteFeed]) f.refresh();
+    for (const f of [haFeed, valuesFeed, dataFeed, nowPlayingFeed, commuteFeed, houseFeed]) f.refresh();
     if (state.config) keepScreen(state.config);
   }
   comingBack = false;
@@ -1991,6 +1992,8 @@ function toggleChore(choreId: string, done: boolean, memberId?: string, quiet = 
       undo: async () => {
         await sent.catch(() => undefined);
         if (sid === familyScreen) toggleChore(choreId, !done, memberId, true);
+        // the carousel shows another screen by now: that one asks for its routines again when it comes back
+        else return api.familyToggle(choreId, !done, sid, memberId).then(() => null, () => ctx.t('undoFailed'));
         return null;
       },
     });
@@ -2593,10 +2596,12 @@ function navWakes(): boolean {
   return dimmed;
 }
 
-/** "Ir a pantalla" with `target` (a screen id or 'home'). */
-/** `menu`: from the quick menu, which needs no navigation card's permission of a Personalizado screen. */
+/**
+ * "Ir a pantalla" with `target` (a screen id or 'home'). `menu`: from the quick menu, which needs no navigation card's
+ * permission of a Personalizado screen and is read on a dimmed screen too: a tap in it goes there, and wakes it.
+ */
 async function navGo(target: string, returnMin: number, menu = false): Promise<void> {
-  if (!(menu ? !isPreview && !accessDenied : navLive()) || !navIdle || navWakes()) return;
+  if (!(menu ? !isPreview && !accessDenied : navLive()) || !navIdle || (navWakes() && !menu)) return;
   const w = carousel?.where();
   const plan = planNav(target, {
     homeScreen: navHomeScreen,
@@ -2822,8 +2827,19 @@ document.addEventListener('contextmenu', (e) => {
 // display (the demo makes it up), and while a sheet is open or a grid is away from today the carousel holds the
 // screen, going on when it closes or the grid is back (after two minutes without a touch at the latest).
 // ---------------------------------------------------------------------------------------------
-/** The carousel was paused here by the calendar (and is let go by it only). */
-let calHeld = false;
+/** What holds the carousel now; it was paused here for the first of them, and goes on after the last. */
+const holders = new Set<'calendar' | 'menu'>();
+function holdCarousel(by: 'calendar' | 'menu', on: boolean): void {
+  if (on) {
+    if (!holders.size) {
+      if (!carousel || carousel.paused || !carousel.where().rotating) return;
+      carousel.pause(true);
+    }
+    holders.add(by);
+    return;
+  }
+  if (holders.delete(by) && !holders.size && carousel?.paused) carousel.pause(false);
+}
 setCalTouchHost({
   load: async (from, to) => {
     if (state.demo) return mockEvents(new Date(`${addDays(from, 14)}T12:00:00Z`)).events;
@@ -2836,18 +2852,7 @@ setCalTouchHost({
       return null;
     }
   },
-  hold: (on) => {
-    if (on) {
-      if (!calHeld && carousel && !carousel.paused && carousel.where().rotating) {
-        carousel.pause(true);
-        calHeld = true;
-      }
-      return;
-    }
-    if (!calHeld) return;
-    calHeld = false;
-    if (carousel?.paused) carousel.pause(false);
-  },
+  hold: (on) => holdCarousel('calendar', on),
   gen: () => `${state.events?.hash ?? ''}|${state.config?.revision ?? ''}|${state.config?.privacy?.active ? 1 : 0}`,
   wakes: () => navWakes(),
 });
@@ -2895,6 +2900,7 @@ initMealEdit({
   toast: navToast,
 });
 initQuick({
+  hold: (on) => holdCarousel('menu', on),
   night: () => ({ command: nightOverride, on: nightNow }),
   setNight: (m) => {
     // (a tap woke it for a minute: what is asked for now counts at once)
@@ -2907,7 +2913,11 @@ initQuick({
     if (state.demo) return null;
     const r = await withPin('menu', () => withPin(mode === 'off' ? 'private' : 'menu', () => api.privacy(mode, hours)).then((x) => x ?? { code: 'given_up' }));
     if (!r || r.code === 'given_up') return null;
-    if (!r.code) refreshForPrivacy();
+    if (!r.code) {
+      // (the other screens of the carousel are private too, or no longer)
+      carousel?.invalidate();
+      refreshForPrivacy();
+    }
     return r.code ? ctx.t(r.code === 'network' ? 'eeErrNetwork' : 'qmFailed') : null;
   },
   volume: () => (ctx.cfg.alerts?.sound === false && !videosSound() ? null : ctx.cfg.alerts?.volume ?? 0.6),
@@ -2923,7 +2933,10 @@ initQuick({
   },
   away: () => navIdle?.current?.mode === 'visit',
   go: (id) => void navGo(id, Math.max(5, ctx.cfg.screen.touchBack ?? 2), true),
-  home: () => void navGoHome(),
+  home: () => {
+    wakeFromTap();
+    void navGoHome();
+  },
   timers: () => timersTouch(),
   openTimers: () => openTimers(),
   minute: () => { const p = current().parts; return p.hour * 60 + p.minute; },

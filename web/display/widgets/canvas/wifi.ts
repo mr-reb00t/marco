@@ -42,6 +42,7 @@ export const wifiCard = houseCard(() => ({
     }
     if (isPreview && (!d || (d.of !== undefined && d.of !== wifiOf(p)))) return hint('📶', ctx.t('hsWifiSave'));
     if (d?.off === 'untrusted') return hint('📶', ctx.t('hsWifiTrust'));
+    if (d?.off === 'server') return hint('📶', ctx.t('hsWifiServer'));
     if (d?.off === 'password') return hint('🔑', ctx.t('hsWifiNoPass'));
     const svg = d?.qr ? codeSvg(d.qr) : '';
     if (!svg) return '';

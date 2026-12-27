@@ -114,6 +114,35 @@ describe('easier screens in a browser', { skip: !chrome && 'no Chrome' }, () => 
     }
   });
 
+  test('high contrast: a surface with a colour of its own keeps the ink that goes on it', async () => {
+    const lum = (s) => { const c = s.match(/[\d.]+/g).slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const card = (kind, size) => `preset=canvas&style=modern&shot=${encodeURIComponent(`size:${kind}:${size}:landscape:none:photo`)}`;
+    for (const [q, on, text] of [
+      ['preset=bigCalendar&style=modern&warn=yellow', '#weather .wrn-pill', 'b'],
+      [card('note', 's'), '.nt.is-yellow', '.nt-text'],
+      [card('note', 's'), '.nt.is-white', '.nt-text'],
+      [`${card('family.shifts', 's')}&now=2026-10-15T15:42Z`, '.sh-cell:not(.is-past) > .sh-c', ''],
+      ['preset=bigCalendar&style=modern&touch=1&timers=1', '#alerts .an-acts .is-main', ''],
+    ]) {
+      for (const theme of ['dark', 'light']) {
+        // (a warning ends by the real clock, so its page keeps it)
+        const p = await browser.page(`${web.url}/?demo=1&lite=0&soft=0&photos=0&contrast=1&theme=${theme}&${q}`, { width: 1920, height: 1080 });
+        try {
+          await p.eval(READY);
+          if (on.startsWith('#alerts')) await p.eval(`(async () => { (await import('/display/timers.ts')).timers.start(5000, 'Pasta'); const end = Date.now() + 12000; while (!document.querySelector('${on}') && Date.now() < end) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 800)); })()`);
+          const seen = await p.eval(`[...document.querySelectorAll(${JSON.stringify(on)})].map((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(${text ? `e.querySelector('${text}')` : 'e'}).color])`);
+          assert.ok(seen.length, `${on} is there`);
+          for (const [bg, fg] of seen) {
+            const [a, b] = [lum(bg), lum(fg)];
+            assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, `${theme} ${on}: ${fg} on ${bg}`);
+          }
+        } finally {
+          await p.close();
+        }
+      }
+    }
+  });
+
   test('less motion: nothing on the page moves', async () => {
     const p = await open('still=1&preset=bigCalendar');
     try {

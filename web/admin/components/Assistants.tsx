@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import type { ApiTokenCreated, ApiTokenInfo, TokenScope } from '../../shared/types';
 import { api, ApiError } from '../api';
 import { relTime, t } from '../i18n';
+import { noAddress, serverOrigin } from '../origin';
 import { CodeBlock, isLanHost } from '../sections/Api';
 import { toast } from './feedback';
 import { Icon } from './icons';
@@ -23,9 +24,19 @@ const CLIENTS: { value: Client; label: string; name: string }[] = [
 
 /** What to do and to paste in each assistant. */
 function Setup({ client, token }: { client: Client; token: string }) {
-  const url = `${location.origin}/mcp`;
+  const origin = serverOrigin();
+  if (!origin) {
+    return (
+      <div class="stack">
+        <Callout kind="warn">{noAddress()}</Callout>
+        <CodeBlock lang="token" code={token} />
+      </div>
+    );
+  }
+  const { protocol, hostname } = new URL(origin);
+  const url = `${origin}/mcp`;
   const inside = `${url}/${token}`;
-  const reachable = location.protocol === 'https:' && !isLanHost(location.hostname);
+  const reachable = protocol === 'https:' && !isLanHost(hostname);
   const outside = !reachable && (
     <Callout kind="warn">{t('Desde Internet no llegan a esta dirección. Hace falta entrar en Marco con un dominio propio y https, y que el proxy deje pasar /mcp.')}</Callout>
   );
@@ -38,7 +49,7 @@ function Setup({ client, token }: { client: Client; token: string }) {
         {secret}
         {outside}
         <p>{t('En la app de ordenador, dentro de casa: Ajustes > Desarrollador > Editar configuración. Necesita Node.js.')}</p>
-        <CodeBlock lang="json" code={JSON.stringify({ mcpServers: { marco: { command: 'npx', args: ['-y', 'mcp-remote', url, '--header', 'Authorization:${MARCO}', ...(location.protocol === 'http:' ? ['--allow-http'] : [])], env: { MARCO: `Bearer ${token}` } } } }, null, 2)} />
+        <CodeBlock lang="json" code={JSON.stringify({ mcpServers: { marco: { command: 'npx', args: ['-y', 'mcp-remote', url, '--header', 'Authorization:${MARCO}', ...(protocol === 'http:' ? ['--allow-http'] : [])], env: { MARCO: `Bearer ${token}` } } } }, null, 2)} />
       </div>
     );
   }
@@ -136,6 +147,7 @@ function NewAssistant({ onClose, onCreated }: { onClose: () => void; onCreated: 
 
 export function AssistantsCard({ tokens, full, reload }: { tokens: ApiTokenInfo[]; full: boolean; reload: () => void }) {
   const [open, setOpen] = useState(false);
+  const origin = serverOrigin();
   const list = tokens.filter(isAssistant);
   return (
     <Card
@@ -154,7 +166,7 @@ export function AssistantsCard({ tokens, full, reload }: { tokens: ApiTokenInfo[
           ))}
         </ul>
       )}
-      <p class="muted small">{t('Para quitarle el acceso a uno, revoca su token arriba. Dirección del servidor: {url}', { url: `${location.origin}/mcp` })}</p>
+      {origin ? <p class="muted small">{t('Para quitarle el acceso a uno, revoca su token arriba. Dirección del servidor: {url}', { url: `${origin}/mcp` })}</p> : <Callout kind="warn">{noAddress()}</Callout>}
       {open && <NewAssistant onClose={() => setOpen(false)} onCreated={reload} />}
     </Card>
   );

@@ -141,6 +141,20 @@ Once a day the server asks GitHub which release is the latest. When there is a n
 | Docker | `docker compose pull && docker compose up -d` in the folder with `docker-compose.yml` (the admin shows it) |
 | Git checkout | `marco update` when it was set up with `deploy/install.sh`, otherwise `git pull && npm ci && npm run build` and a restart |
 
+### Before you update, and going back to an older version
+
+Download a copy first: *System → Backups → Export*, with the private data included. You only need it to go back: an older
+version does not know what a newer one added.
+
+If you go back to 0.70 or earlier after using the newer version:
+
+- it cannot save anything while there is a CalDAV or Home Assistant calendar, until you delete those calendars
+- its first save drops what it does not know: bins, shifts, weather warnings and reminders, photo folders, MQTT and your
+  extra lists, whose items end up together in one. Your own tasks are cut to 100
+
+To have it all as it was, import the copy you downloaded. The settings of the newer version are not lost either: that first
+save leaves them in `data/backups`, and the newer version can restore them from *System → Backups* once you update again.
+
 ### Automatic updates
 
 Automatic updates are off by default. Turn them on in *Status → Updates* (installs made with the one-line

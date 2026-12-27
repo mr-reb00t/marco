@@ -4029,7 +4029,7 @@ export const FR: Record<string, string> = {
   'Pasar las fotos con el dedo': 'Faire défiler les photos du doigt',
   'En Marco de fotos y en la tarjeta Fotos: la siguiente y la anterior.': 'Avec Cadre photo et la carte Photos : la suivante et la précédente.',
   'Menú rápido': 'Menu rapide',
-  'Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla.': 'Glissez vers le bas depuis le bord du haut : luminosité, volume, mode nuit, mode privé, écran noir et autres écrans. Seul cet écran change.',
+  'Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla; el modo privado, todas las de su carrusel.': 'Glissez vers le bas depuis le bord du haut : luminosité, volume, mode nuit, mode privé, écran noir et autres écrans. Seul cet écran change ; le mode privé, tous ceux de son carrousel.',
   'Pantallas del menú rápido': 'Écrans du menu rapide',
   'Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran.': 'En plus de ceux de son carrousel. Ce qu’ils affichent pourra se voir depuis cet écran.',
   'Cambiar el menú de la semana': 'Changer le menu de la semaine',
@@ -4068,8 +4068,6 @@ export const FR: Record<string, string> = {
   'De 1 a 30 minutos y el tiempo que quieras. Necesita Pantalla táctil en los ajustes de la pantalla.': 'De 1 à 30 minutes, et la durée de votre choix. Demande Écran tactile dans les réglages de l’écran.',
   'Con esta tarjeta, la pantalla muestra los temporizadores de casa y suena al acabar cada uno.': 'Avec cette carte, l’écran affiche les minuteurs de la maison et sonne à la fin de chacun.',
   'Mover eventos con el dedo': 'Déplacer les événements du doigt',
-  'Comida cambiada: {meal}': 'Repas changé : {meal}',
-  'Comida quitada del {date}': 'Repas du {date} retiré',
   'Temporizador puesto: {name}': 'Minuteur lancé : {name}',
   'Temporizador parado: {name}': 'Minuteur arrêté : {name}',
   'PIN de las pantallas táctiles cambiado': 'Code PIN des écrans tactiles changé',
@@ -5023,6 +5021,9 @@ export const FR: Record<string, string> = {
   'Las pantallas ya muestran un aviso más importante': 'Les écrans affichent déjà une alerte plus importante',
   'Movimiento enviado. Pantallas conectadas: {n}': 'Mouvement envoyé. Écrans connectés : {n}',
   'Movimiento enviado, pero no hay ninguna pantalla conectada': 'Mouvement envoyé, mais aucun écran n’est connecté',
+  'Las listas de tareas y de la compra se quedan como están ahora.': 'Les listes de tâches et de courses restent comme elles sont maintenant.',
+  'Las listas de tareas y de la compra vuelven también a como estaban en la copia.': 'Les listes de tâches et de courses reviennent aussi à ce qu’elles étaient dans la copie.',
+  'Marco no tiene ahora una dirección propia: su puerto está desactivado. Actívalo en Home Assistant, en la configuración de la app, y vuelve aquí para ver la dirección.': 'Marco n’a pas d’adresse à lui pour le moment : son port est désactivé. Activez-le dans Home Assistant, dans la configuration de l’app, puis revenez ici pour voir l’adresse.',
 };
 
 /** Singular forms of the count texts (i18n-plural.ts). One with {n} also serves 0, as French counts it ("0 photo"). */

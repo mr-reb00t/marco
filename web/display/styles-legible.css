@@ -137,11 +137,55 @@
 .hc #app#app#app .cv-slider > i { background: color-mix(in srgb, var(--hc-ink) 26%, var(--hc-card)); }
 .hc #app :is(.cv-cam-label, .cv-cam-live, .cv-cam-msg, .cv-ha-toast) { background: var(--hc-card) !important; box-shadow: inset 0 0 0 1px var(--hc-line); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
+/* surfaces with a colour of their own, and with the ink that goes on it (their children take it): the weather warnings,
+   the paper of a note, the letters of the shifts, the lesson of now. A new one goes here too. */
+.hc { --wrn-red: #c4161c; }
+.hc :is(#app, #cal-sheet) :is(.wrn-pill, .wrn-mark) { color: var(--wrn-on) !important; }
+.hc :is(.wrn-when, .wrn-n) { opacity: 1; }
+/* (as a mark alone it has no plate, and yellow on a white card is hard to see) */
+.hc #app#app.preset-canvas .cv-wx-now:is(.warn-dot, [data-mini]) .cv-wx-warn .wrn-pill { padding: 0.2em; background: var(--wrn); }
+.hc #app#app.preset-canvas .cv-wx-now:is(.warn-dot, [data-mini]) .cv-wx-warn .wrn-ico path + path { stroke: var(--wrn); }
+.hc #app#app.preset-canvas .cv-wx-now:is(.warn-dot, [data-mini]) .cv-wx-warn .wrn-ico circle { fill: var(--wrn); }
+.hc #app .nt.has-paper { color: #1d1b14 !important; }
+.hc #cal-sheet .nts:is(.is-yellow, .is-white) .nts-sheet { color: var(--ink) !important; }
+.hc #app :is(.cv-hs .sh-c, .tt-cell.is-now, .shm i) { color: var(--on) !important; }
+.hc #app .sh-h.is-today em { background: var(--hc-ink) !important; color: var(--hc-card) !important; }
+.hc #app :is(.sh-h.is-past, .tt-row.is-past, .kf-meal.is-none, .tm-row.is-paused > b) { opacity: 0.72 !important; }
+/* (a shift that is over: its colour as a ring, since a faded letter on a faded colour cannot be read) */
+.hc #app .num > .shm, .hc #app .sh-cell.is-past { opacity: 1 !important; }
+.hc #app :is(.sh-cell.is-past > .sh-c, .num:is(.past, .out) > .shm i) { background: none; color: inherit !important; box-shadow: inset 0 0 0 0.14em var(--c); }
+
 /* the sheets a touch screen opens */
 .hc #cal-sheet { --cs-bg: var(--hc-card); --cs-fg: var(--hc-ink); --cs-fg-2: var(--hc-ink-2); --cs-line: var(--hc-line); color: var(--hc-ink); }
 .hc #cal-sheet .cs-card { background: var(--hc-card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.hc #cal-sheet :is(.cs-kf-opt[aria-pressed='true'], .cs-rd-btn.is-yes, .cs-la-chip.is-on) { background: var(--hc-ink); color: var(--hc-card) !important; }
+.hc #cal-sheet :is(.cs-kf-opt[aria-pressed='true'], .cs-rd-btn.is-yes, .cs-la-chip.is-on, .cs-act.is-yes, .ee-opt[aria-pressed='true'], .ee-days button[aria-pressed='true'], .kb-row > :is(.ok, .is-lock)) { background: var(--hc-ink); color: var(--hc-card) !important; }
+.hc #cal-sheet .cs-note-card .cs-close { background: var(--hc-card); box-shadow: inset 0 0 0 1px var(--hc-line); }
+.hc #cal-sheet .cs-clip { background: rgb(0 0 0 / 0.75); color: #fff !important; }
+.hc #cal-sheet .nts-bar button.is-sure { background: #b3262d; color: #fff !important; }
+.hc :is(#cal-sheet, #pin-pad) button:disabled { opacity: 0.6; }
+.hc #cal-sheet .cs-act.is-yes:disabled { background: none; box-shadow: inset 0 0 0 1px var(--hc-line); color: var(--hc-ink) !important; }
 .hc #cal-sheet :is(.cs-brow, .cs-rt, .cs-kf-h, .cs-rd-note) { opacity: 1; }
+
+/* the main button of the alert when a timer ends; the others with an edge */
+.hc #alerts .an-acts button { background: none; box-shadow: inset 0 0 0 0.2rem var(--hc-line); }
+.hc #alerts .an-acts button.is-main { background: var(--hc-ink); color: var(--hc-card) !important; box-shadow: none; }
+
+/* what opens over the page by itself or by a finger: the quick menu, the PIN, Undo, the timers' pills, an event on its
+   way, the keyboard for one line */
+.hc :is(#qm, #pin-pad, #undo-pill, #tm-pills, #q-grip, #kbd, .dg-ghost, .dg-rail) {
+  --cs-bg: var(--hc-card); --cs-fg: var(--hc-ink); --cs-fg-2: var(--hc-ink-2); --cs-line: var(--hc-line);
+}
+.hc :is(#qm button:is([aria-pressed='true'], .is-main), #undo-pill button, #kbd .kb-row > :is(.ok, .is-lock), #ee-resume) { background: var(--hc-ink); color: var(--hc-card); }
+.hc .qm-slide > i { background: color-mix(in srgb, var(--hc-ink) 26%, var(--hc-card)); }
+.hc .pk-head p.is-bad { color: var(--hc-ink); }
+.hc .pk-card button.ok:not(:disabled) { color: var(--hc-ink); }
+.hc #pin-pad .is-locked .pk-keys { opacity: 0.6; }
+.hc .dg-t b { color: var(--hc-ink); }
+.hc .dg-rail { background: var(--hc-card); }
+.hc .tm-pill.is-over { background: #b3262d; color: #fff; }
+.hc .tm-pill.is-over .tm-n { color: #fff; }
+.hc .tm-pill.is-paused b { opacity: 0.8; }
+.hc #offline-note { background: var(--hc-card); color: var(--hc-ink); box-shadow: 0 0 0 1px var(--hc-line); }
 
 /* ------------------------------------------------------------------------------- easier reading */
 .easy {

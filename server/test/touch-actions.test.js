@@ -238,6 +238,52 @@ test('private mode from the quick menu: this screen only, for one or three hours
   });
 });
 
+test('private mode from the quick menu of a carousel: all its screens, and no other', async () => {
+  await house(async ({ wall }) => {
+    const car = wall('v_car000001');
+    const on = () => store.getConfig().screens.filter((s) => screenPrivacy(store.getConfig(), s).active).map((s) => s.id);
+    const main = store.getConfig().screens[0].id;
+    assert.equal((await car.post(`/privacy?screen=${main}`, { mode: 'on', hours: 1 })).status, 200);
+    assert.deepEqual(on(), [main, 's_tv', 's_off']);
+    assert.deepEqual(listActivity({ type: 'privacy.changed' }).items[0].data.active.length, 3);
+    assert.equal((await car.post(`/privacy?screen=${main}`, { mode: 'off' })).status, 200);
+    assert.deepEqual(on(), []);
+  }, { mut: (c) => {
+    c.screens.push(defaultScreenProfile({ id: 's_off', slug: 'off', name: 'Off' }));
+    c.carousels.items = [{ id: 'v_car000001', name: 'Vuelta', slug: 'vuelta', enabled: true, steps: [{ screenId: c.screens[0].id, seconds: 60 }, { screenId: 's_tv', seconds: 60 }], offScreenId: 's_off' }];
+  } });
+});
+
+test('an event moved to another day can be changed again while the move can still be undone', async () => {
+  await house(async ({ call, kitchen, today }) => {
+    const [d2, d3, d4] = [2, 3, 4].map((n) => addDays(today, n));
+    const move = async (from, to, scope) => {
+      const e = await eventOn(from);
+      const read = await kitchen.get(`/calendar/event?id=${encodeURIComponent(e.id)}&start=${encodeURIComponent(e.start)}`);
+      assert.equal(read.status, 200, `${from}: ${read.text}`);
+      const r = await kitchen.post('/calendar/update', { id: e.id, start: e.start, scope, draft: { date: to }, hold: true });
+      assert.ok(r.json.undo, r.text);
+      return r.json.undo;
+    };
+    const first = await move(d2, d3, 'one');
+    const shown = (await call('GET', `/api/events?from=${d3}&to=${d3}`, { headers: { 'x-marco-key': displayKeyFor(store.getConfig().screens[0].id) } })).json.events[0];
+    assert.equal(shown.edit, 'single', 'the screen offers to change it');
+    // (what a screen does: the first is final before the second goes)
+    const second = await eventOn(d3);
+    assert.equal((await kitchen.post('/undo', { id: first, commit: true })).status, 200);
+    assert.equal((await kitchen.get(`/calendar/event?id=${encodeURIComponent(second.id)}&start=${encodeURIComponent(second.start)}`)).status, 200, 'the same event once it was made');
+    await kitchen.post('/undo', { id: await move(d3, d4, 'one'), commit: true });
+    assert.equal(store.getConfig().localEvents.items[0].date, d4);
+    // every day of a series says which one it is
+    store.updateConfig((c) => { c.localEvents.items[0].repeat = { freq: 'weekly', interval: 1, until: null, weekdays: [0, 1, 2, 3, 4, 5, 6] }; });
+    const e = await eventOn(addDays(today, 5));
+    await kitchen.post('/calendar/update', { id: e.id, start: e.start, scope: 'all', draft: { date: addDays(today, 3) }, hold: true });
+    const day = await eventOn(addDays(today, 6));
+    const read = await kitchen.get(`/calendar/event?id=${encodeURIComponent(day.id)}&start=${encodeURIComponent(day.start)}`);
+    assert.equal(read.json.one.date, addDays(today, 6), read.text);
+  });
+});
+
 test('undo of a move: every screen sees it at once, undoing never reaches the calendar, and it happens once', async () => {
   await house(async ({ kitchen, hall, today }) => {
     const [d2, d4] = [addDays(today, 2), addDays(today, 4)];

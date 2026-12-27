@@ -50,6 +50,14 @@ test('a restarted server counts its changes from the start: a kept state never l
   assert.deepEqual(without(() => a.oldAnswer('/api/display/ha')), { rev: 0, states: { x: { d: 'light' } } });
 });
 
+test('the household cards are kept, the guest wifi without its code and its password', () => {
+  const path = '/api/display/house?screen=s_1';
+  const bins = { when: 'eve', items: [], dates: [{ date: '2026-10-16', ids: ['b_1'] }] };
+  a.keepAnswer(path, { today: '2026-10-15', bins, wifi: { cv_1: { qr: 'QRQRQR', password: 'hunter2' }, cv_2: { off: 'guests' } } });
+  assert.doesNotMatch([...store.values()].join(), /QRQRQR|hunter2/);
+  assert.deepEqual(without(() => a.oldAnswer(path)), { today: '2026-10-15', bins, wifi: { cv_1: { off: 'server' }, cv_2: { off: 'guests' } } });
+});
+
 test('of a photo list, the photos that were on screen come, the last one first; all of it when none was', () => {
   const photo = (n) => ({ url: `/media/photos/${n}.jpg?v=1`, source: 'gallery' });
   a.keepAnswer('/api/photos?count=20', { photos: [photo('a'), photo('b'), photo('c'), photo('d')], rule: 'x' });

@@ -462,8 +462,8 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
         can: () => list().length > 1,
         go: (dir) => {
           const n = list().length;
-          // `show` goes one on from here: two back for the one before
-          if (dir < 0) idx = idx >= 1 ? idx - 2 : n - 2;
+          // `show` goes one on from here, and starts the list again from a negative one: two back, round the end
+          if (dir < 0) idx = (Math.max(idx, 0) + n - 2) % n;
           show();
         },
       });

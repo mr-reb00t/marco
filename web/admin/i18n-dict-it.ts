@@ -4028,7 +4028,7 @@ export const IT: Record<string, string> = {
   'Pasar las fotos con el dedo': 'Scorrere le foto con il dito',
   'En Marco de fotos y en la tarjeta Fotos: la siguiente y la anterior.': 'In Cornice digitale e nella scheda Foto: la successiva e la precedente.',
   'Menú rápido': 'Menu rapido',
-  'Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla.': 'Scorri verso il basso dal bordo in alto: luminosità, volume, modalità notte, modalità privata, schermo nero e altri schermi. Cambia solo questo schermo.',
+  'Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla; el modo privado, todas las de su carrusel.': 'Scorri verso il basso dal bordo in alto: luminosità, volume, modalità notte, modalità privata, schermo nero e altri schermi. Cambia solo questo schermo; la modalità privata, tutti quelli del suo carosello.',
   'Pantallas del menú rápido': 'Schermi del menu rapido',
   'Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran.': 'Oltre a quelli del suo carosello. Da questo schermo si potrà vedere quello che mostrano.',
   'Cambiar el menú de la semana': 'Cambiare il menu della settimana',
@@ -4067,8 +4067,6 @@ export const IT: Record<string, string> = {
   'De 1 a 30 minutos y el tiempo que quieras. Necesita Pantalla táctil en los ajustes de la pantalla.': 'Da 1 a 30 minuti e il tempo che vuoi. Richiede Schermo touch nelle impostazioni dello schermo.',
   'Con esta tarjeta, la pantalla muestra los temporizadores de casa y suena al acabar cada uno.': 'Con questa scheda, lo schermo mostra i timer di casa e suona quando ognuno finisce.',
   'Mover eventos con el dedo': 'Spostare eventi con il dito',
-  'Comida cambiada: {meal}': 'Pasto cambiato: {meal}',
-  'Comida quitada del {date}': 'Pasto del {date} tolto',
   'Temporizador puesto: {name}': 'Timer impostato: {name}',
   'Temporizador parado: {name}': 'Timer fermato: {name}',
   'PIN de las pantallas táctiles cambiado': 'PIN degli schermi touch cambiato',
@@ -5022,6 +5020,9 @@ export const IT: Record<string, string> = {
   'Las pantallas ya muestran un aviso más importante': 'Gli schermi mostrano già un avviso più importante',
   'Movimiento enviado. Pantallas conectadas: {n}': 'Movimento inviato. Schermi connessi: {n}',
   'Movimiento enviado, pero no hay ninguna pantalla conectada': 'Movimento inviato, ma nessuno schermo è connesso',
+  'Las listas de tareas y de la compra se quedan como están ahora.': 'Le liste di attività e della spesa restano come sono adesso.',
+  'Las listas de tareas y de la compra vuelven también a como estaban en la copia.': 'Anche le liste di attività e della spesa tornano com’erano nella copia.',
+  'Marco no tiene ahora una dirección propia: su puerto está desactivado. Actívalo en Home Assistant, en la configuración de la app, y vuelve aquí para ver la dirección.': 'Marco ora non ha un indirizzo proprio: la sua porta è disattivata. Attivala in Home Assistant, nella configurazione dell’app, e torna qui per vedere l’indirizzo.',
 };
 
 /** Singular forms of the count texts (i18n-plural.ts), for 1. */

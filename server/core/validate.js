@@ -1367,7 +1367,6 @@ export function validateConfig(input, opts = {}) {
   // rubbish and recycling (core/binsCore.js), kept only when there is a bin
   const bins = sanitizeBins(c.bins, (path, m) => ctx.err(path, m), { sourceIds: knownSources, screenIds });
   if (bins) value.bins = bins;
-  // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
   // photo folders (server/photoFolders.js) and MQTT (server/mqtt.js), only when set up. Both need the home network: a
   // server without Immich has neither, and drops them (an export of a server at home)
   if (opts.immichAvailable !== false) {
@@ -1376,6 +1375,7 @@ export function validateConfig(input, opts = {}) {
     const mqtt = sanitizeMqtt(c.mqtt, (path, m) => ctx.err(path, m));
     if (mqtt) value.mqtt = mqtt;
   }
+  // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
   const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
   if (admin?.noTouchAsk) {
     admin.noTouchAsk = admin.noTouchAsk.filter((x) => screenIds.has(x));

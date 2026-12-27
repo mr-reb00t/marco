@@ -206,7 +206,7 @@ function AddBox({ list, tr, onAdd, onMeals, note, view }: { list: ListWithItems;
   const chips = useRef<HTMLDivElement>(null);
   const shopping = list.kind === 'shopping';
   // what matches the last thing being typed; with nothing typed, what is bought most
-  const last = splitItems(text, shopping).at(-1) ?? '';
+  const last = splitItems(text, shopping).pop() ?? '';
   const typed = last ? itemKey(parseItem(last).text) : '';
   const offers = (list.suggest ?? []).filter((s) => !typed || itemKey(s).split(' ').some((w) => w.startsWith(typed)) || itemKey(s).startsWith(typed)).slice(0, 20);
   const add = (e: Event) => {

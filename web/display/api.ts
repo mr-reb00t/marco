@@ -7,7 +7,7 @@ import type {
   PhotosResponse, PollResponse, TimerOp, TimersAnswer, TimersState, WeatherResponse,
 } from '../shared/types';
 import type { EventChange } from './eventEdit';
-import { authHeaders, kioskKey, withScreen, withTarget } from './identity';
+import { authHeaders, getActiveScreen, kioskKey, withScreen, withTarget } from './identity';
 import { early, takeSeed } from './boot';
 import { keepAnswer, oldAnswer } from './offline/answers';
 
@@ -90,13 +90,32 @@ export const paths = {
   countdowns: (screen?: string) => withScreen('/api/countdowns', screen),
 };
 
+/** Gives up after `ms`. (AbortSignal.timeout is missing on Android 5 tablets and Safari before 16.) */
+function giveUp(ms: number): AbortSignal {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
+/**
+ * The screen each change that can be undone was made on: a carousel may show another one by the time somebody taps
+ * Undo, and the server asks whether the screen of a tap has touch on.
+ */
+const madeOn = new Map<string, string>();
+function settleUndo(id: string, commit: boolean) {
+  const screen = madeOn.get(id);
+  madeOn.delete(id);
+  return post('/api/display/undo', { id, ...(commit ? { commit } : {}) }, screen, commit ? 45_000 : undefined);
+}
+
 /** A POST that never throws: the answer with its `status` (0: none) and `code` (why not, null when it went well). */
-async function post<T extends object>(path: string, body: unknown, screen?: string, timeoutMs = 10_000): Promise<Partial<T> & { status: number; code: string | null }> {
+async function post<T extends object>(path: string, body: unknown, screen = getActiveScreen(), timeoutMs = 10_000): Promise<Partial<T> & { status: number; code: string | null }> {
   try {
     const r = await fetch(withScreen(path, screen), {
-      method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify(body),
+      method: 'POST', cache: 'no-store', signal: giveUp(timeoutMs), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify(body),
     });
-    const j = (await r.json().catch(() => ({}))) as Partial<T> & { code?: string };
+    const j = (await r.json().catch(() => ({}))) as Partial<T> & { code?: string; undo?: string };
+    if (j.undo) madeOn.set(j.undo, screen);
     return { ...j, status: r.status, code: r.ok ? null : j.code || 'offline' };
   } catch {
     return { status: 0, code: 'network' } as Partial<T> & { status: number; code: string };
@@ -127,7 +146,7 @@ export const api = {
    * A tap on a to-do: Marco's own, Microsoft To Do, Google Tasks or Todoist (`id`: the opaque id of the display config;
    * only screens with touch on). `moved`: a recurring Todoist task went on to its next date instead of being done.
    */
-  todoToggle: (id: string, done: boolean, screen?: string) =>
+  todoToggle: (id: string, done: boolean, screen = getActiveScreen()) =>
     request<{ ok: boolean; moved?: boolean }>(withScreen('/api/display/todo/toggle', screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, done }),
     }, 15000),
@@ -135,13 +154,13 @@ export const api = {
   calendarEvent: (id: string, start: string) => getJSON<DisplayEventDetail>(withScreen(`/api/display/calendar/event?id=${encodeURIComponent(id)}&start=${encodeURIComponent(start)}`)),
   /** Creates, changes or deletes an event (B1). Never throws. `undo`: the id that takes back a change that is held. */
   calendarChange: ({ action, ...body }: EventChange) => post<{ undo: string }>(`/api/display/calendar/${action}`, body, undefined, 45_000),
-  /** Touch screens (server/routes/touch.js): the PIN, this screen's private mode, Undo, the timers and the meals. */
+  /** Touch screens (server/routes/touch.js): the PIN, private mode (of the whole carousel on one), Undo, the timers and the meals. */
   pin: (pin: string) => post<{ pass: string; seconds: number; left: number }>('/api/display/pin', { pin }),
   pinLock: () => post('/api/display/pin', { lock: true }),
   privacy: (mode: 'on' | 'off', hours?: number) => post('/api/display/privacy', { mode, ...(hours ? { hours } : {}) }),
-  undo: (id: string) => post('/api/display/undo', { id }),
+  undo: (id: string) => settleUndo(id, false),
   /** The change is final now; `code`: what the calendar said, when it said no. */
-  commit: (id: string) => post('/api/display/undo', { id, commit: true }, undefined, 45_000),
+  commit: (id: string) => settleUndo(id, true),
   timers: (screen?: string) => getJSON<TimersState>(withScreen('/api/display/timers', screen), 8000),
   timerOps: (ops: TimerOp[], screen?: string) => post<TimersAnswer>('/api/display/timers', { ops }, screen, 8000),
   mealIdeas: (slot: string) => getJSON<{ items: string[] }>(withScreen(`/api/display/meal?slot=${encodeURIComponent(slot)}`), 8000),
@@ -160,7 +179,7 @@ export const api = {
   powerAsk: async (item: string, action: 'exit' | 'off'): Promise<{ status: number; error: string }> => {
     try {
       const r = await fetch(withScreen('/api/display/power'), {
-        method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders(), 'X-Marco-Kiosk': kioskKey }, body: JSON.stringify({ item, action }),
+        method: 'POST', cache: 'no-store', signal: giveUp(8000), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders(), 'X-Marco-Kiosk': kioskKey }, body: JSON.stringify({ item, action }),
       });
       let error = '';
       try {

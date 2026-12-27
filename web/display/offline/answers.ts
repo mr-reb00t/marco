@@ -4,9 +4,10 @@
 // prices, rates, travel times and numbers of the data cards. localStorage, so a screen on plain http has them too.
 //   - written after a good answer, at most once a minute each, and only where a page can start without its server at
 //     all (keeper.ts); read only on a page that did
+//   - never a password: the code of the guest wifi is left out, and its card says it needs the server
 //   - same keys as the other copies (`cs.cache.<screen>.`), so whatever forgets those forgets these (identity.ts
 //     clearCaches), and never in the admin's preview
-import type { PhotosResponse } from '../../shared/types';
+import type { HouseResponse, PhotosResponse } from '../../shared/types';
 import { isPreview, screenNs } from '../identity';
 import { canStartAlone } from './keeper';
 
@@ -14,7 +15,7 @@ const NS = `cs.cache.${screenNs}.`;
 const PREFIX = `${NS}a.`;
 const SEEN = `${NS}seen`;
 /** What is worth showing old. Not what plays now, videos, cameras, or anything that asks whether the server is there. */
-const KEEP = /^\/api\/(?:photos|weather|display\/(?:ha|ha\/(?:history|statistic)\/[^/?]+|values|data|commute|currency|prices))(?:\?|$)/;
+const KEEP = /^\/api\/(?:photos|weather|display\/(?:house|ha|ha\/(?:history|statistic)\/[^/?]+|values|data|commute|currency|prices))(?:\?|$)/;
 const MAX_ONE = 200_000;
 const MAX_ALL = 1_200_000;
 const EVERY_MS = 60_000;
@@ -43,6 +44,12 @@ const timeOf = (k: string): number => Number((localStorage.getItem(k) ?? '').spl
 /** When each answer was last written (ms). */
 const written = new Map<string, number>();
 
+/** The household cards without the guest wifi's code and password. */
+function noWifi(r: HouseResponse): HouseResponse {
+  if (!r.wifi) return r;
+  return { ...r, wifi: Object.fromEntries(Object.entries(r.wifi).map(([id, w]) => [id, w.off ? w : { off: 'server' }])) };
+}
+
 /** Keep the answer of `path` (nothing when it is not one of the kept ones). Stored as "<ms>|<json>". */
 export function keepAnswer(path: string, value: unknown): void {
   if (!canStartAlone || !KEEP.test(path)) return;
@@ -50,7 +57,7 @@ export function keepAnswer(path: string, value: unknown): void {
   const now = Date.now();
   if (now - (written.get(key) ?? 0) < EVERY_MS) return;
   try {
-    const s = `${now}|${JSON.stringify(value)}`;
+    const s = `${now}|${JSON.stringify(path.startsWith('/api/display/house') ? noWifi(value as HouseResponse) : value)}`;
     if (s.length > MAX_ONE) return;
     localStorage.setItem(key, s);
     written.set(key, now);

@@ -23,6 +23,8 @@ const MAX_OPS_KEPT = 300;
 const NEW_ITEM_ID = /^t_[A-Za-z0-9_-]{6,60}$/;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// (Object.hasOwn is missing on iOS before 15.4, and the phone pages run this)
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]+/g;
 /** One line of plain text, cut to `max` characters. */
@@ -159,7 +161,8 @@ export function qtyLabel(item, lang = 'en') {
 /** What was typed or pasted, as items: one per line, and for a shopping list one per comma too ("1,5 l" stays whole). */
 export function splitItems(raw, shopping = false) {
   const lines = String(raw ?? '').split(/[\r\n]+/);
-  const parts = shopping ? lines.flatMap((l) => l.split(/;|,(?!\d)|(?<!\d),/)) : lines;
+  // (a comma between two digits is a decimal one. Without a lookbehind, which iOS 16.3 and older cannot even load)
+  const parts = shopping ? lines.flatMap((l) => l.match(/(?:\d,(?=\d)|[^;,])+/g) ?? []) : lines;
   return parts.map((p) => cleanText(p)).filter(Boolean).slice(0, 50);
 }
 
@@ -243,7 +246,7 @@ export function guessAisle(text, lang = 'en', { own: only = false } = {}) {
   const toks = words(text).map((w) => ({ w, s: stem(w) }));
   if (!toks.length) return 'other';
   if (toks.some((x) => FROZEN.has(x.w))) return 'frozen';
-  const own = Object.hasOwn(AISLE_WORDS, lang) ? lang : 'en';
+  const own = has(AISLE_WORDS, lang) ? lang : 'en';
   for (const l of [own, 'any', ...(only ? [] : Object.keys(AISLE_WORDS).filter((x) => x !== own && x !== 'any'))]) {
     const hit = guessIn(l, toks, l === own);
     if (hit) return hit;
@@ -356,7 +359,7 @@ export function applyListOp(s, op, { newId, now = 0, lists = null } = {}) {
     const kind = kindOf(s, op.list);
     if (!kind || !open(op.list)) return { error: 'unknown_list' };
     const given = typeof op.id === 'string' && NEW_ITEM_ID.test(op.id) ? op.id : '';
-    if (given && (Object.hasOwn(s.alias, given) || s.items.some((i) => i.id === given))) return { ok: true, item: s.alias[given] ?? given, list: op.list, same: true };
+    if (given && (has(s.alias, given) || s.items.some((i) => i.id === given))) return { ok: true, item: s.alias[given] ?? given, list: op.list, same: true };
     const text = cleanText(op.text);
     if (!text) return { error: 'text_required' };
     let it = { text };

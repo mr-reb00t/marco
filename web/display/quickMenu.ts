@@ -2,7 +2,8 @@
 // handle that shows for a moment after a touch, opens large controls for this screen only: brightness, night mode,
 // private mode, volume, a black screen until touched, another screen, the timers and a reload. Brightness and volume
 // are kept in this browser; night, black and going to a screen are the page's own; private mode is asked to the server
-// (routes/touch.js). It closes by itself like every sheet ("Back by itself after"), at most a minute.
+// (routes/touch.js), on a carousel for all its screens. A carousel stays where it is while the menu is open. It closes
+// by itself like every sheet ("Back by itself after"), at most a minute.
 import type { NightCommand } from '../shared/types';
 import { formatTime } from '../shared/i18n';
 import { calTouchOn, touchIdleMs } from './calTouch';
@@ -16,6 +17,8 @@ import { setEdgeSource, touchSwitch } from './strokes';
 import { isTap } from './taps';
 
 export interface QuickHost {
+  /** the carousel stays on this screen (true) until the menu closes */
+  hold(on: boolean): void;
   night(): { command: NightCommand; on: boolean };
   setNight(m: NightCommand): void;
   privacy(): { on: boolean; until: string | null };
@@ -268,6 +271,7 @@ const card = (): HTMLElement => el!.querySelector<HTMLElement>('.qm-card')!;
 function show(): void {
   build();
   open = true;
+  host!.hold(true);
   morning = q.b >= 1 || q.until !== null;
   draw();
   hideGrip();
@@ -277,6 +281,7 @@ function show(): void {
   arm();
 }
 export function close(): void {
+  if (open) host?.hold(false);
   open = false;
   if (idle) clearTimeout(idle);
   if (!el) return;

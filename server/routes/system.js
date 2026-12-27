@@ -108,16 +108,17 @@ export function systemRouter({ version = getServerVersion() } = {}) {
   r.get('/backups/:id/preview', (req, res) => {
     const raw = backupOf(req, res);
     if (!raw) return;
-    const { ok, errors, ...out } = restorePreview(raw);
+    const { ok, errors, ...out } = restorePreview(raw, { lists: req.query.lists !== 'keep' });
     if (!ok) return res.status(422).json({ error: 'invalid backup', details: errors });
     res.json(out);
   });
 
+  // `lists: 'keep'`: going back in the change history, which leaves the household's own lists as they are now
   r.post('/backups/:id/restore', (req, res) => {
     const raw = backupOf(req, res);
     if (!raw) return;
     const cur = getConfig();
-    const restored = restoredConfig(raw, cur);
+    const restored = restoredConfig(raw, cur, { lists: req.body?.lists !== 'keep' });
     if (!restored.ok) return res.status(422).json({ error: 'invalid backup', details: restored.errors });
     writeBackup(cur, 'restore');
     const result = saveConfig(restored.value, { reason: 'restore', req, backup: false });

@@ -4,7 +4,7 @@
 //   trustedDisplay), a screen with touch on.
 //     POST /display/pin      { pin } → { ok, pass, seconds } | 403 wrong_pin { left } | 429 pin_locked { seconds }
 //                            { lock: true } → { ok }  (the pass stops working)
-//     POST /display/privacy  { mode: 'on' | 'off', hours? } → { ok }   only this screen; its quick menu is on
+//     POST /display/privacy  { mode: 'on' | 'off', hours? } → { ok }   this screen, or all of its carousel; its quick menu is on
 //     POST /display/undo     { id } → { ok } | 404 not_found | 409 too_late
 //                            { id, commit: true } → what became of the change
 //     GET  /display/timers   → TimersState                             a screen that shows timers
@@ -23,6 +23,7 @@ import { requestScreen } from '../displayAccess.js';
 import { applyPrivacy, screenPrivacy } from '../privacy.js';
 import { logActivity } from '../activity.js';
 import { allowDisplayToggle, mealIdeas, setMeal, trustedDisplay } from '../family.js';
+import { targetMembers } from '../core/carousels.js';
 import { showsTimers, touchMore } from '../core/touchCore.js';
 import { cleanTimerName, TIMER_MAX_MS, TIMER_MIN_MS, TIMER_OPS_MAX } from '../core/timersCore.js';
 import { changeTimers, timersNow } from '../timers.js';
@@ -57,12 +58,12 @@ export function touchDisplayRouter() {
   const r = Router();
   r.use(['/display/pin', '/display/privacy', '/display/undo', '/display/timers', '/display/meal'], noStore, jsonOnly);
 
-  /** The screen of a tap: { cfg, screen, isPrivate }, or null (answered). `ok(screen, isPrivate)`: this one may. */
+  /** The screen of a tap: { cfg, screen, carousel, isPrivate }, or null (answered). `ok(screen, isPrivate)`: this one may. */
   const tapped = (req, res, ok) => {
     const cfg = getConfig();
-    const { screen, empty } = requestScreen(cfg, req);
+    const { screen, carousel, empty } = requestScreen(cfg, req);
     const isPrivate = !empty && screenPrivacy(cfg, screen).active;
-    if (!empty && screen.screen?.touch === true && trustedDisplay(req) && ok(screen, isPrivate)) return { cfg, screen, isPrivate };
+    if (!empty && screen.screen?.touch === true && trustedDisplay(req) && ok(screen, isPrivate)) return { cfg, screen, carousel, isPrivate };
     no(res, 403, 'touch_off');
     return null;
   };
@@ -92,10 +93,12 @@ export function touchDisplayRouter() {
     if (refusePin(req, res, 'menu', ...(b.mode === 'off' ? ['private'] : []))) return;
     if (!allowDisplayToggle(at.screen.id)) return tooMany(res);
     const end = b.mode === 'on' && b.hours ? new Date(Date.now() + b.hours * 3600_000).toISOString() : null;
-    applyPrivacy({ mode: b.mode, end, screenIds: [at.screen.id], by: 'display' });
+    // a carousel brings its other screens on by itself: what one hides, all of them do
+    const screenIds = [...new Set([at.screen.id, ...(at.carousel ? targetMembers(at.cfg, at.carousel.id) : [])])];
+    const { targets } = applyPrivacy({ mode: b.mode, end, screenIds, by: 'display' });
     logActivity('privacy.changed', {
       req, actor: `display:${at.screen.slug}`,
-      data: { mode: b.mode, via: 'display', screens: [at.screen.slug], active: b.mode === 'on' ? [at.screen.slug] : [], ...(end ? { until: end } : {}) },
+      data: { mode: b.mode, via: 'display', screens: targets.map((x) => x.slug), active: targets.filter((x) => x.active).map((x) => x.slug), ...(end ? { until: end } : {}) },
     });
     res.json({ ok: true });
   });

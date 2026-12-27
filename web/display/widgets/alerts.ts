@@ -389,7 +389,7 @@ export class ScheduleBanners {
 
   /** Takes out the last quiet row at once (it did not fit): a row that fades out still takes its room. */
   dropLastQuiet(): void {
-    const id = this.quiet.at(-1)?.id;
+    const id = this.quiet[this.quiet.length - 1]?.id;
     this.quiet = this.quiet.slice(0, -1);
     for (const root of [this.card, this.strip]) for (const n of root.querySelectorAll<HTMLElement>('.sched-quiet')) if (n.dataset.q === id) n.remove();
   }

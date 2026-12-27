@@ -105,6 +105,15 @@ function EventFillField({ cfg, set }: { cfg: AppConfig; set: SectionProps['set']
   );
 }
 
+/** The server a CalDAV address is on ('' while it is none). */
+function hostOf(url = ''): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return '';
+  }
+}
+
 function nextColor(sources: CalendarSource[]) {
   const used = new Set(sources.map((s) => s.color.toLowerCase()));
   return SWATCHES.find((c) => !used.has(c)) ?? SWATCHES[sources.length % SWATCHES.length];
@@ -289,7 +298,7 @@ function SourceRow({
             <Field label={t('Cuenta')}>
               <div class="src__google">
                 {src.type === 'microsoft' ? <MicrosoftLogo size={14} /> : src.type === 'google' ? <GoogleG size={14} /> : <Icon name={src.type === 'ha' ? 'home' : 'calendar'} size={14} />}
-                <span class="muted">{src.type === 'microsoft' ? src.microsoftAccount : src.type === 'google' ? src.googleAccount : src.type === 'ha' ? 'Home Assistant' : URL.parse(src.caldavUrl ?? '')?.host}</span>
+                <span class="muted">{src.type === 'microsoft' ? src.microsoftAccount : src.type === 'google' ? src.googleAccount : src.type === 'ha' ? 'Home Assistant' : hostOf(src.caldavUrl)}</span>
                 {src.type === 'google' && <span class="mono small muted">{src.googleCalendarId}</span>}
                 {src.type === 'ha' && <span class="mono small muted">{src.haEntity}</span>}
               </div>

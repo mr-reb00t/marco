@@ -75,11 +75,11 @@ const goneText = (e: unknown) => ((e as ApiError).status === 404 ? t('Esa versi�
 
 /**
  * Shows what going back to a backup would change and, once confirmed, does it. Resolves to the restored config, or
- * null when nothing was done.
+ * null when nothing was done. `keepLists`: a step back in the history; a copy restored whole brings its lists.
  */
-export async function confirmRestore(id: string, title: string, dirty: boolean): Promise<StoredConfig | null> {
+export async function confirmRestore(id: string, title: string, dirty: boolean, keepLists: boolean): Promise<StoredConfig | null> {
   try {
-    const p = await api.backupPreview(id);
+    const p = await api.backupPreview(id, keepLists);
     const blocks = await blocksOf(p);
     if (!blocks.length && !dirty) {
       toast(t('Esa versión es igual que la de ahora: no hay nada que cambiar.'), 'info', 5000);
@@ -100,6 +100,7 @@ export async function confirmRestore(id: string, title: string, dirty: boolean):
           {back && <Callout kind="warn">{t('Vuelve con un enlace privado nuevo: {list}. Hay que abrirlo o vincular otra vez el dispositivo.', { list: back })}</Callout>}
           {gone && <Callout kind="warn">{t('Se quita: {list}. Su enlace y sus dispositivos vinculados dejan de funcionar.', { list: gone })}</Callout>}
           {p.repaired > 0 && <p class="muted small">{t('{n} valores antiguos ya no son válidos y se corrigen.', { n: p.repaired })}</p>}
+          <p class="small">{keepLists ? t('Las listas de tareas y de la compra se quedan como están ahora.') : t('Las listas de tareas y de la compra vuelven también a como estaban en la copia.')}</p>
           {dirty && <p class="err-text">{t('Perderás los cambios sin guardar.')}</p>}
           <p class="muted small">{t('Lo de ahora queda en el historial, así que puedes deshacerlo.')}</p>
         </>
@@ -107,7 +108,7 @@ export async function confirmRestore(id: string, title: string, dirty: boolean):
       confirm: t('Volver a esta versión'),
     });
     if (!ok) return null;
-    const r = await api.restoreBackup(id);
+    const r = await api.restoreBackup(id, keepLists);
     if (r.repaired?.length) toast(t('Versión recuperada · se corrigieron {n} valores no válidos (ver Actividad)', { n: r.repaired.length }), 'info', 6000);
     else toast(t('Versión recuperada · las pantallas se actualizan solas'));
     return r.config;
@@ -221,7 +222,7 @@ export function HistoryCard({ version, dirty, onRestored }: { version: string; d
 
   const back = async (id: string, title: string) => {
     setBusy(id);
-    const c = await confirmRestore(id, title, dirty);
+    const c = await confirmRestore(id, title, dirty, true);
     setBusy('');
     if (c) onRestored(c);
   };

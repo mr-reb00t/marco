@@ -12,11 +12,17 @@ import { validateConfig } from '../core/validate.js';
 import { describeChanges, safeText, MAX_ITEMS, MAX_CHANGES, VALUE_FIELDS, NAMED_FIELDS } from '../core/historyCore.js';
 import { writeBackup, deleteBackup } from '../backups.js';
 import { logActivity } from '../activity.js';
+import { createEvent } from '../calendarWrite.js';
+import { localDate } from '../core/lib/tz.js';
 import { ensurePassword, hashPassword } from '../auth.js';
 import { createApp } from '../app.js';
 import { closeAll } from '../sse.js';
 import { _resetDisplayAccess, displayKeyFor, onDisplayAccessConfig } from '../displayAccess.js';
 import { loadWebModules } from './webModules.js';
+
+// (before any test: --test-force-exit, as `npm test` runs them, ends the file once the tests it knows of are done)
+globalThis.document ??= { documentElement: {} };
+const mods = await loadWebModules('/web/admin/historyText.ts').catch(() => null);
 
 const make = (fn = () => {}) => {
   const c = defaultConfig();
@@ -106,8 +112,6 @@ test('describeChanges: a card of Personalizado says its kind; a huge change is c
   assert.ok(MAX_CHANGES >= 12);
 });
 
-globalThis.document ??= { documentElement: {} };
-const mods = await loadWebModules('/web/admin/historyText.ts').catch(() => null);
 test('every field the server can name has a label in the admin', { skip: !mods && 'needs TypeScript imports' }, () => {
   const { FIELD_LABELS } = mods[0];
   assert.deepEqual([...VALUE_FIELDS, ...NAMED_FIELDS].filter((f) => !FIELD_LABELS[f]), []);
@@ -181,6 +185,44 @@ test('history: each save with who and what, a manual copy is not a save, a delet
     assert.deepEqual(h2.entries.map((e) => [e.id, e.saves, e.actors]), [[b3.id, 1, ['ana']], [b1.id, 2, ['luis', 'ana']]]);
     assert.equal((await call('GET', `/api/admin/history/${b2.id}`)).status, 404);
     assert.equal((await call('GET', '/api/admin/history/..%2Fconfig.json')).status, 404);
+  });
+});
+
+test('history: an event added on a screen and a meal have their author; what saves no config names nobody', async () => {
+  await withServer(async ({ call }) => {
+    const by = async () => (await call('GET', '/api/admin/history')).json.entries[0].actors;
+    const today = localDate(new Date(), store.getConfig().datetime.timezone);
+    writeBackup(store.getConfig(), 'save', new Date(Date.now() - 3600_000));
+    const r = await createEvent('local', { title: 'Dentista', allDay: true, date: today, endDate: today }, { by: 'display:cocina' });
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.deepEqual(await by(), ['display:cocina']);
+    writeBackup(store.getConfig(), 'save');
+    store.updateConfig((c) => { c.family.meals.useTemplate = !c.family.meals.useTemplate; }, { reason: 'family', backup: false });
+    // ticking something right after is no save; an event of a calendar kept elsewhere is none either
+    logActivity('todo.task', { actor: 'display:salon', data: { text: 'Pan' } });
+    logActivity('family.todo', { actor: 'person:Ana', data: { text: 'Leche' } });
+    logActivity('calendar.event', { actor: 'person:Luis', data: { action: 'created', title: 'Cine' } });
+    assert.deepEqual(await by(), []);
+    logActivity('family.meal', { actor: 'display:cocina', data: { text: 'Paella' } });
+    assert.deepEqual(await by(), ['display:cocina']);
+  });
+});
+
+test('going back in the history leaves the lists as they are now; restoring a copy brings its own', async () => {
+  await withServer(async ({ call, save }) => {
+    store.updateLists((todo) => { todo.items = [{ id: 't_pan', text: 'Pan', done: false }]; });
+    save(60, (c) => { c.screens[0].screen.theme = 'light'; });
+    const b = save(40, (c) => { c.screens[0].screen.theme = 'dark'; });
+    store.updateLists((todo) => { todo.items.push({ id: 't_leche', text: 'Leche', done: false }); });
+    const items = () => store.getConfig().todo.items.map((x) => x.text);
+    const areas = async (q) => (await call('GET', `/api/admin/backups/${b.id}/preview${q}`)).json.changes.map((c) => c.area);
+    assert.deepEqual(await areas('?lists=keep'), ['screens']);
+    assert.deepEqual(await areas(''), ['screens', 'todo']);
+    assert.equal((await call('POST', `/api/admin/backups/${b.id}/restore`, { lists: 'keep' })).status, 200);
+    assert.equal(store.getConfig().screens[0].screen.theme, 'light');
+    assert.deepEqual(items(), ['Pan', 'Leche']);
+    assert.equal((await call('POST', `/api/admin/backups/${b.id}/restore`, {})).status, 200);
+    assert.deepEqual(items(), ['Pan']);
   });
 });
 

@@ -103,7 +103,7 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  configHistory: the change history (servers with /api/admin/history);
  *  designGallery: the community designs in the template picker (servers with /api/admin/designs);
  *  haIntegration: what the Home Assistant integration uses (servers with /api/hooks/status and /api/hooks/show); haApp:
- *  the server runs as a Home Assistant app.; guestWifi, bins, notes, shifts, timetable: the household
+ *  the server runs as a Home Assistant app; guestWifi, bins, notes, shifts, timetable: the household
  *  cards (servers that answer GET /api/display/house); weatherWarnings, airQuality, reminders, watch: servers
  *  that read the weather warnings, the air quality, and run the reminders and the watch (server/notices.js); eventImport: events from a photo, a
  *  PDF or a text (servers with /api/admin/event-import); mcp: assistants (servers with POST /mcp). */

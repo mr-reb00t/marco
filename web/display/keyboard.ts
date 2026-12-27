@@ -97,7 +97,7 @@ export class Keyboard {
     const to = i.selectionEnd ?? i.value.length;
     let from = i.selectionStart ?? i.value.length;
     // a whole character, emoji included
-    if (from === to) from -= [...i.value.slice(0, from)].at(-1)?.length ?? 0;
+    if (from === to) from -= [...i.value.slice(0, from)].pop()?.length ?? 0;
     if (from < 0 || from === to) return;
     i.setRangeText('', from, to, 'end');
     i.dispatchEvent(new Event('input', { bubbles: true }));
