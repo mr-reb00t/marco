@@ -15,6 +15,7 @@
     <string name="cloud">I use Marco Cloud</string>
     <string name="connecting">Connecting to %1$s…</string>
     <string name="no_answer">No Marco server answers at %1$s. Check that it is on and that this device is on the same network.</string>
+    <string name="no_https">No Marco server answers safely (https) at %1$s. If yours has no https, type its address with http:// in front.</string>
     <string name="bad_address">That is not an address. Example: 192.168.1.20</string>
     <string name="boot">Open when this device turns on</string>
     <string name="boot_help">Android asks for the “Display over other apps” permission to open the screen by itself. If your TV has no page for it, run this from a computer:

@@ -13,6 +13,7 @@
     <string name="cloud">Uso Marco Cloud</string>
     <string name="connecting">Conectando con %1$s…</string>
     <string name="no_answer">Ningún Marco responde en %1$s. Comprueba que está encendido y que este aparato está en la misma red.</string>
+    <string name="no_https">Ningún Marco responde de forma segura (https) en %1$s. Si el tuyo no tiene https, escribe la dirección con http:// delante.</string>
     <string name="bad_address">Eso no es una dirección. Ejemplo: 192.168.1.20</string>
     <string name="boot">Abrir al encender este aparato</string>
     <string name="boot_help">Android pide el permiso «Mostrar sobre otras aplicaciones» para abrir la pantalla solo. Si tu tele no tiene esa página, ejecuta esto desde un ordenador:

@@ -13,6 +13,7 @@
     <string name="cloud">Jeg bruger Marco Cloud</string>
     <string name="connecting">Forbinder til %1$s…</string>
     <string name="no_answer">Ingen Marco svarer på %1$s. Tjek, at den er tændt, og at denne enhed er på samme netværk.</string>
+    <string name="no_https">Ingen Marco svarer sikkert (https) på %1$s. Har din ikke https, så skriv adressen med http:// foran.</string>
     <string name="bad_address">Det er ikke en adresse. Eksempel: 192.168.1.20</string>
     <string name="boot">Åbn, når enheden tændes</string>
     <string name="boot_help">Android beder om tilladelsen “Vis over andre apps” for at åbne skærmen af sig selv. Har dit tv ikke den side, så kør dette fra en computer:

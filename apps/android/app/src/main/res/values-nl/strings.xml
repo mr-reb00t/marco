@@ -13,6 +13,7 @@
     <string name="cloud">Ik gebruik Marco Cloud</string>
     <string name="connecting">Verbinden met %1$s…</string>
     <string name="no_answer">Er antwoordt geen Marco op %1$s. Controleer of hij aan staat en of dit apparaat in hetzelfde netwerk zit.</string>
+    <string name="no_https">Er antwoordt geen Marco via een veilige verbinding (https) op %1$s. Heeft die van jou geen https, typ het adres dan met http:// ervoor.</string>
     <string name="bad_address">Dat is geen adres. Voorbeeld: 192.168.1.20</string>
     <string name="boot">Openen als dit apparaat aangaat</string>
     <string name="boot_help">Android vraagt om de toestemming ‘Weergeven vóór andere apps’ om het scherm vanzelf te openen. Heeft je tv die pagina niet, voer dit dan uit op een computer:
