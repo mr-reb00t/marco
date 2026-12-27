@@ -19,7 +19,7 @@ import { CA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { CA_SINGULAR_VCARD, CA_VCARD } from './i18n-dict-vcard';
 import { CA_MEALIE } from './i18n-dict-mealie';
 import { CA_SHELL } from './i18n-dict-shell';
-import { CA_PAGES } from './i18n-dict-pages';
+import { CA_PAGES, CA_SINGULAR_PAGES } from './i18n-dict-pages';
 import { CA_CALEDIT } from './i18n-dict-caledit';
 import { CA_LISTS } from './i18n-dict-lists';
 import { CA_CARDS } from './i18n-dict-cards';
@@ -2214,6 +2214,7 @@ export const CA: Record<string, string> = {
 export const CA_SINGULAR: Record<string, string> = {
   ...CA_SINGULAR_BUILDER,
   ...CA_SINGULAR_VCARD,
+  ...CA_SINGULAR_PAGES,
   'Funciona: {n} eventos en los próximos meses': 'Funciona: 1 esdeveniment en els pròxims mesos',
   'Timbre enviado a {n} pantallas': 'Timbre enviat a 1 pantalla',
   '{n} fotos': '1 foto',

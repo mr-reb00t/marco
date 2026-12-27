@@ -14,7 +14,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -49,7 +49,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  and the doorbell. `camerasLan`: every camera type and address (MJPEG, go2rtc, the home network); without it only
  *  snapshot cameras on public https addresses (Marco Cloud). `caldav`: CalDAV calendars (server/caldav.js).
  *  `calendarWrite`: adding and changing events from touch screens and phones, also in the connected calendars the owner
- *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js). */
+ *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
+ *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one
+ *  (GET /api/admin/history, history.js). */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

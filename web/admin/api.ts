@@ -34,6 +34,9 @@ import type {
   AccountSessionsResponse,
   AccountGoogleStatus,
   BackupInfo,
+  HistoryChanges,
+  HistoryResponse,
+  RestorePreview,
   BirthdayCsvResult,
   DashboardResponse,
   DisplayCommandRequest,
@@ -425,6 +428,10 @@ export const api = {
   /** A backup file's content (a 401 here, as for every call, sends the admin through sign in again first). */
   backupFile: (id: string) => request<unknown>('GET', `/api/admin/backups/${encodeURIComponent(id)}`),
   restoreBackup: (id: string) => request<{ ok: true; config: StoredConfig; repaired?: string[] }>('POST', `/api/admin/backups/${encodeURIComponent(id)}/restore`, {}),
+  /** What restoring that backup would change. */
+  backupPreview: (id: string) => request<RestorePreview>('GET', `/api/admin/backups/${encodeURIComponent(id)}/preview`),
+  history: () => request<HistoryResponse>('GET', '/api/admin/history'),
+  historyChanges: (id: string) => request<HistoryChanges>('GET', `/api/admin/history/${encodeURIComponent(id)}`),
   deleteBackup: (id: string) => request<{ ok: true }>('DELETE', `/api/admin/backups/${encodeURIComponent(id)}`),
   exportConfig: (includeSecrets: boolean, password?: string) => request<ExportBundle>('POST', '/api/admin/export', { includeSecrets, ...(password ? { password } : {}) }),
   importPreview: (bundle: unknown) => request<ImportPreview>('POST', '/api/admin/import/preview', { bundle, lang: getLang() }),

@@ -213,8 +213,9 @@ The admin and the display read these fields to decide which sections, actions an
   iCal, Google and Microsoft events reach screens with *Touch screen* on, and each calendar has a switch for them,
   `calendar.sources[].notes`; the admin hides the switch without it), `cameras` (Marco's own cameras: *Admin →
   Cameras*, Marco cameras on the Cámara card and the doorbell, `/api/admin/cameras/*` and `/api/display/camera/*`, see
-  [Cameras](#cameras)) and `camerasLan` (MJPEG and go2rtc cameras and private addresses; without it only `snapshot`
-  cameras on public `https`). A self-hosted server turns all of them on, except
+  [Cameras](#cameras)), `camerasLan` (MJPEG and go2rtc cameras and private addresses; without it only `snapshot`
+  cameras on public `https`) and `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
+  preview before a restore). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -258,7 +259,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -639,6 +640,9 @@ Rules for the mutating setup endpoints:
 |---|---|
 | `GET /api/admin/backups` · `POST /api/admin/backups` | List / create a manual backup |
 | `GET /api/admin/backups/:id` · `POST /api/admin/backups/:id/restore` · `DELETE /api/admin/backups/:id` | Download / restore (current config backed up first) / delete |
+| `GET /api/admin/backups/:id/preview` | What restoring that backup would change now: `RestorePreview` = `{ changes, more, repaired }`, the same shape as an entry of the history (`repaired`: old values that are no longer valid and go back to the default). Nothing is saved. `404` when the backup is gone, `422` when it cannot be read |
+| `GET /api/admin/history` | The saves the backups cover, newest first: `HistoryResponse` = `{ entries: [{ id, at, reason: 'save'\|'restore'\|'import'\|'migration', saves, actors, restoreId }], first: { restoreId } \| null }`. `id` is the backup made just before the save, `saves` how many were joined in it (two minutes), `actors` who (from the activity log, `[]` when it was cleared), `restoreId` the backup with the version the save left (`null`: the version in use) and `first` the oldest version kept. Going back to a version is `POST /api/admin/backups/<restoreId>/restore` |
+| `GET /api/admin/history/:id` | What that save changed: `HistoryChanges` = `{ changes: [{ area, screen?, section?, what: 'added'\|'removed'\|'changed', items?, more? }], more }` (`server/core/historyCore.js`). Only a fixed list of plain settings carries its old and new value; addresses, HTML and accounts are named without it and the rest is counted in `more`. Web and email addresses and long keys are cut out of names. Worked out on the first request and kept in memory |
 | `POST /api/admin/export` | `{ includeSecrets, password? }` (with secrets: a sign-in in the last 10 minutes, or the admin `password`; else `403 { code: 'password_required' }`, a wrong one `403 { code: 'password_incorrect' }`) → `marco-YYYY-MM-DD.json` (secrets = password hash, HA token, Immich API key, Google accounts, API tokens, display keys, paired devices (token hashes); never the session secret) |
 | `POST /api/admin/import/preview` | `{ bundle, lang? }` (export bundle or a bare config) → per-section summary in `lang` (es/en/pt; default: `Accept-Language`, else English), `displayAccess` (the current mode, which the import keeps) and `secretsImpact: { linksChanged, devicesRemoved, devicesAdded } \| null` (what importing the bundle's secrets would change); nothing saved |
 | `POST /api/admin/import/apply` | `{ bundle, sections?, includeSecrets?, password? }` (with secrets: same rule as the export) → `{ ok, config, loggedOut? }`. `security.displayAccess` is never taken from the bundle (restores keep it too). Imported keys / devices close the streams of replaced keys and dropped devices |

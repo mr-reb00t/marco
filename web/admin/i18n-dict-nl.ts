@@ -18,7 +18,7 @@ import { NL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_SHELL } from './i18n-dict-shell';
-import { NL_PAGES } from './i18n-dict-pages';
+import { NL_PAGES, NL_SINGULAR_PAGES } from './i18n-dict-pages';
 import { NL_CALEDIT } from './i18n-dict-caledit';
 import { NL_LISTS } from './i18n-dict-lists';
 import { NL_CARDS } from './i18n-dict-cards';
@@ -2243,6 +2243,7 @@ export const NL: Record<string, string> = {
 export const NL_SINGULAR: Record<string, string> = {
   ...NL_SINGULAR_BUILDER,
   ...NL_SINGULAR_VCARD,
+  ...NL_SINGULAR_PAGES,
   'Funciona: {n} eventos en los próximos meses': 'Werkt: 1 afspraak in de komende maanden',
   'Timbre enviado a {n} pantallas': 'Deurbel naar 1 scherm gestuurd',
   '{n} fotos': '1 foto',
