@@ -512,7 +512,8 @@ power cut) needs its page, its data and its photos from somewhere else. Three pa
   in `localStorage`; `answers.ts` adds the other answers worth showing old (photo lists, Home Assistant states, pushed
   values, prices, rates, travel times, data cards), under the same `cs.cache.<screen>.` prefix, at most 1.2 MB with the
   oldest dropped first. They are written at most once a minute each, only where a page can start without its server
-  (`canStartAlone`), and only read on a page that did (`offlineBoot`).
+  (`canStartAlone`), and only read on a page that did (`offlineBoot`). A photo list comes down to the photos that were
+  on screen, the last one first (`photoShown`): their files are the ones that are kept.
 - **Files and photos in a browser: a worker** (`worker.js`, served as `/sw.js`), only where browsers allow one: https,
   or localhost. The build writes it with that build's file list (`scripts/vite-offline.mjs`, which follows the names from
   the display page; about 3.5 MB). Registered by `keeper.ts` a few seconds after the server let the screen in, with the
