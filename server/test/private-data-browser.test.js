@@ -208,7 +208,31 @@ describe('what stays in a browser and what may run there', { skip: !chrome && 'n
     closeAll();
     server.closeAllConnections();
     await until(p, COVERED, 'only the time: private mode may have begun', 60_000);
+    // the settings say it did not, and the events are still slow, as while a restarted server reads the calendars
+    await p.eval(`(window.__down = ['/api/events'], 1)`);
+    await until(p, `!(${COVERED}) && ${TEXT}.includes('Dentist')`, 'not private: its last events', 40_000);
     await p.close();
+  });
+
+  test('a server that starts again and is slow with the events: a carousel and a plain screen keep their last ones', { timeout: 240_000 }, async () => {
+    const HANG = `(() => { const f = window.fetch; window.fetch = (u, o) => (String(u).includes('/api/events') ? new Promise((_, no) => { o?.signal?.addEventListener('abort', () => no(new TypeError('timeout'))); }) : f(u, o)); return 1; })()`;
+    const loop = await open(`/d/${displayKeyFor(store.getConfig().carousels.items[0].id)}`);
+    const plain = await open(`/d/${displayKeyFor(B)}`);
+    await until(plain, `${TEXT}.includes('Dentist')`, 'the plain screen');
+    await loop.send('Page.bringToFront');
+    await until(loop, `${TEXT}.includes('Kitchen here') && ${TEXT}.includes('Dentist')`, 'the kitchen', 60_000);
+    await until(loop, `!${TEXT}.includes('Kitchen here') && ${TEXT}.includes('Dentist')`, 'the hall');
+    for (const p of [loop, plain]) await p.eval(HANG);
+    closeAll();
+    server.closeAllConnections();
+    const seen = new Set();
+    for (const end = Date.now() + 45_000; Date.now() < end; await wait(200)) {
+      for (const p of [loop, plain]) assert.ok(await p.eval(`${TEXT}.includes('Dentist') && !(${COVERED})`), p === loop ? 'the carousel' : 'the plain screen');
+      seen.add(await loop.eval(`${TEXT}.includes('Kitchen here')`));
+    }
+    assert.equal(seen.size, 2, 'and the carousel goes on turning');
+    await loop.close();
+    await plain.close();
   });
 
   test('the screen on display goes private and the server does not answer, or only half: the time and the date until it does', { timeout: 180_000 }, async () => {

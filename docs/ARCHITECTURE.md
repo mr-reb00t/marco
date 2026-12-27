@@ -726,6 +726,8 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
   differ. Missing data keeps the current screen until the next step. Before the turn of a screen that may have changed it is
   asked for. When nobody answers, one that went private, or may have (after a cut of the live channel), is still `dirty` and
   shows only the time and the date; after a save of the settings (`check`) it shows what there is.
+  The settings are asked for first: when they say it is not private, its last events show if the new ones fail or take more
+  than 3 s (`REST_WAIT_MS`), as after a restart of the server.
   A doorbell ring or a big announcement holds the step while `holdOnAlert` is on; then it jumps to the step the clock
   says.
 - **Touch** (`web/display/nav.ts`, the *Navegación* cards of Personalizado screens and the swipe): a jump to a step
