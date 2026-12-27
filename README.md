@@ -60,6 +60,8 @@ your screen.
 [A Pi that only shows the screen](docs/INSTALL.md#b-server-elsewhere-the-pi-only-shows-it-kiosk-only) ·
 [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
+**Coming from 0.70?** Download a copy of your settings before you update: [From 0.70 to 1.0](docs/INSTALL.md#from-070-to-10).
+
 **No server?** [Marco Cloud](https://app.marcohome.app/signup) (beta) is the same app hosted for you, free for families, with
 data kept in the EU. It has no Home Assistant, and you can move to your own server at any time.
 
@@ -82,17 +84,22 @@ data kept in the EU. It has no Home Assistant, and you can move to your own serv
 
 | | |
 |---|---|
-| **Calendars** | Google, Outlook / Microsoft 365, iCloud and any iCal link. Birthdays with ages, countdowns, vacation rentals. |
-| **Lists** | Your own to-dos, Todoist, Google Tasks and Microsoft To Do. |
-| **Screens** | 15 ready layouts (month, week, agenda, planner, photo frame, bedside...) or your own. Landscape or portrait, touch or not, several screens from one server. |
-| **Family** | Routines and chores that earn stars, chores in turns, rewards, weekly meals (yours or from Mealie), and a page on each phone. |
-| **Home** | Home Assistant cards and controls, live cameras (also without Home Assistant), doorbell and motion alerts, messages with a chime. |
-| **At a glance** | Weather and wind, news, Spotify, commute times, electricity prices, sports, stocks and crypto. |
-| **Photos** | Your own gallery, Immich albums or stock photos, cropped around faces. Your own videos too. |
-| **Private** | Every screen needs its private link or pairing. Privacy mode for guests, night mode, automatic backups. |
+| **Calendars** | Google, Outlook / Microsoft 365, iCloud, CalDAV, Home Assistant and any iCal link. Birthdays with ages, countdowns, vacation rentals. Marco can write to the calendars you choose. |
+| **Lists** | To-dos and shopping by aisle, on the wall and on each phone. Also Todoist, Google Tasks, Microsoft To Do and Home Assistant lists. |
+| **Screens** | 16 ready layouts (month, week, agenda, planner, photo frame, a simple one for older people...) or your own, landscape or portrait. High contrast and easier reading. Several screens from one server. |
+| **Touch** | Add and move events, change the meals, kitchen timers and a quick menu, with a PIN for what you choose. |
+| **Family** | Routines and chores that earn stars, rewards, weekly meals (yours or from Mealie), shifts, the school timetable, the bins, and a page on each phone. |
+| **Home** | Home Assistant cards and controls, an integration and an app for it, MQTT, live cameras, doorbell and motion alerts, messages with a chime. |
+| **At a glance** | Weather with official warnings, air and pollen, news, Spotify, commute times, electricity prices, sports, stocks and crypto. |
+| **Photos** | Your gallery, a folder or NAS, Immich albums or stock photos, cropped around faces. Live Photos and videos too. |
+| **Private** | Every screen needs its private link or pairing. Private mode for guests, night mode, a change history and automatic backups. |
 
 It runs on a Raspberry Pi 4 or 5 (a Pi 3 in a lighter mode) and speaks English, Spanish, Portuguese, Dutch, Danish, Polish,
 German, Catalan, French and Italian.
+
+**Little tested on real devices so far:** the Android app, Marco as a Home Assistant app, writing to Google, Outlook and CalDAV
+calendars, e-ink panels and photos from a NAS. They have automatic tests, but
+[here is what each one was tried on](docs/GUIDE.md#what-has-had-little-testing). If you use one, tell us how it goes.
 
 ## Documentation
 

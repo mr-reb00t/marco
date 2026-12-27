@@ -4,38 +4,32 @@ How to connect Marco to calendars and other services. Each one is optional. Unle
 does the fetching and keeps any token or key in `data/secrets.json`: screens never talk to these services and never
 see the keys.
 
-**Contents:**
-Calendars: [iCal / ICS feeds](#ical--ics-feeds) · [Vacation rentals](#vacation-rentals) ·
-[Google Calendar](#connecting-google-calendar) · [Google Tasks](#4-google-tasks-optional) · [Todoist](#todoist) ·
-[Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar) ·
-[CalDAV: iCloud, Fastmail, Nextcloud](#caldav-icloud-fastmail-nextcloud-and-others) ·
-[Letting Marco write](#letting-marco-write-to-a-calendar) · [Marco's calendar on your phone](#marcos-own-calendar-on-your-phone) ·
-[Events from a photo or a PDF](#events-from-a-photo-a-pdf-or-a-text)
-<br>
-Home: [Home Assistant](#home-assistant) · [Its calendars and lists](#home-assistant-calendars-and-to-do-lists) ·
-[Marco inside Home Assistant](#marco-inside-home-assistant) · [Doorbell camera](#doorbell-camera) ·
-[API tokens and webhooks](#api-tokens-and-webhooks) · [Assistants](#assistants-claude-chatgpt-home-assistant) · [MQTT](#mqtt)
-<br>
-Screens: [Weather](#weather) · [News](#news-rssatom) · [Spotify](#showing-what-plays-on-spotify) ·
-[Mealie](#meal-plan-from-mealie) · [Immich](#immich-photo-albums) ·
-[Photos from a folder](#photos-from-a-folder-or-a-nas) · [E-ink image](#e-ink-image) · [Electricity prices](#electricity-prices) ·
-[Commute times and exchange rates](#commute-times-and-exchange-rates)
+*Connections*, in the admin, lists them all with how each one is now and a button to connect or fix it.
 
-Crypto, sports, stocks and pushed values are cards of a Custom screen: see
-[Data cards](GUIDE.md#data-cards).
+| | |
+|---|---|
+| **Calendars** | [iCal / ICS feeds](#ical--ics-feeds) · [Google Calendar](#connecting-google-calendar) · [Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar) · [CalDAV](#caldav-icloud-fastmail-nextcloud-and-others) · [Vacation rentals](#vacation-rentals) |
+| **More with them** | [Letting Marco write](#letting-marco-write-to-a-calendar) · [Marco's calendar on your phone](#marcos-own-calendar-on-your-phone) · [Events from a photo or a PDF](#events-from-a-photo-a-pdf-or-a-text) |
+| **Lists and meals** | [Google Tasks](#4-google-tasks-optional) · [Microsoft To Do](#connecting-outlook-hotmail-or-microsoft-365) · [Todoist](#todoist) · [Mealie](#meal-plan-from-mealie) |
+| **Home** | [Home Assistant](#home-assistant) · [Its calendars and lists](#home-assistant-calendars-and-to-do-lists) · [Marco inside Home Assistant](#marco-inside-home-assistant) · [Doorbell camera](#doorbell-camera) · [Cameras](#cameras-without-home-assistant) · [API tokens and webhooks](#api-tokens-and-webhooks) · [MQTT](#mqtt) · [Assistants](#assistants-claude-chatgpt-home-assistant) |
+| **Screens** | [Weather](#weather) · [News](#news-rssatom) · [Spotify](#showing-what-plays-on-spotify) · [Immich](#immich-photo-albums) · [Photos from a folder](#photos-from-a-folder-or-a-nas) · [E-ink image](#e-ink-image) · [Electricity prices](#electricity-prices) · [Commute times and exchange rates](#commute-times-and-exchange-rates) |
+
+Crypto, sports, stocks and values you send are cards of a Custom screen: see [Data cards](GUIDE.md#data-cards). Some of what is
+here has been tried only against simulated servers: [What has had little testing](GUIDE.md#what-has-had-little-testing).
 
 ## Calendars
 
 ### iCal / ICS feeds
 
-Any `http(s)://` or `webcal://` URL: school, sports club, work, public holidays (presets for several countries in
-*Calendars → Quick add*), vacation-rental platforms. *Test* shows how many events were read. If the feed uses a
-**self-signed certificate**, enable *Self-signed certificate* on that source only (or add your CA with
-`NODE_EXTRA_CA_CERTS`). A failing feed never breaks the others; errors show in *Status* and *Activity*.
+Any `http(s)://` or `webcal://` URL: school, sports club, work, public holidays (*Quick add* has those of
+several countries), vacation-rental platforms. In *Calendar → Calendars → Add iCal URL*, paste it and press *Test*: it says how many
+events were read. If the feed uses a **self-signed certificate**, turn on *Self-signed certificate* for that calendar only (or add
+your CA with `NODE_EXTRA_CA_CERTS`). A calendar that fails never breaks the others: its row says why, its last events stay on the
+screens, and *Home*, *System → Status* and *Activity* show it too.
 
 ### Vacation rentals
 
-Set the type to *Vacation rental*. Airbnb's "Reserved" / "Not available" entries become "Reservation · Guest" bars
+In the calendar's *More options*, set the *Type* to *Vacation rental*. Airbnb's "Reserved" / "Not available" entries become "Reservation · Guest" bars
 (blocked dates can be hidden with a filter); feeds that already format titles like `🏠 Guest - 4p+1m` keep their
 emoji and turn guest counts into icons; `Adults: 2 / Children: 1 / Infants: 1 / Pets: 1` lines in the description
 (also `Adultos/Niños/Bebés/Mascotas`) give 🧑🏻🧑🏻 🧒🏻 👶🏻 🐶.
@@ -108,12 +102,12 @@ set up Caddy or a Cloudflare Tunnel, and the `X-Forwarded-For` and `TRUST_PROXY`
 *Integrate calendar* → **Secret address in iCal format**. Add that URL as an **iCal** source. No Google Cloud project
 needed; however Google refreshes this feed with a delay (minutes to hours) and anyone with the URL can read the
 calendar, so treat it like a password. This address leaves out the birthdays from Google Contacts: link the account
-(Option A or B) or import your contacts in *Birthdays → Import contacts* (a .vcf file exported from
+(Option A or B) or import your contacts in *Calendar → Birthdays → Import contacts* (a .vcf file exported from
 contacts.google.com; it is read in your browser and never uploaded).
 
 ### 3. Pick your calendars
 
-**Admin → Calendars → Google accounts → Link account**, accept the permissions, then tick the calendars to show.
+*Calendar → Calendars → Linked accounts → Link account → Google*, accept the permissions, then tick the calendars to show.
 Each one becomes a source you can rename and give an emoji, colour and **type**: e.g. a calendar that only contains
 birthdays → type *Birthdays* (🎂 and ages), a holiday calendar → *Holidays*. You can link several Google accounts.
 The birthdays of your Google Contacts come with the primary calendar and show with the birthday emoji. When the same
@@ -121,44 +115,26 @@ person and day is also in Marco's own *Birthdays* list, that screen shows only M
 
 **Signing in to the admin** uses the server's password. Google is for calendars only: "Sign in with Google" is off
 on a home server. If you really want it (for example to turn the password off), set `MARCO_GOOGLE_LOGIN=1` in `.env`,
-then add the allowed addresses in **Security → Allowed Google emails**. Servers that already sign in with Google only
+then add the allowed addresses in *System → Security → Allowed Google emails*. Servers that already sign in with Google only
 (password off, allowed emails set) keep it.
 
 ### 4. Google Tasks (optional)
 
-**Admin → To-dos and lists → Google Tasks lists → Link Google account** asks for access to your task lists (an account already
+*To-dos and lists → Google Tasks lists → Link Google account* asks for access to your task lists (an account already
 linked for its calendars asks once more), then tick the lists to show. Their open tasks show on the screen with the
-typed ones, with their due date, and are read every 5 minutes. Subtasks show indented under their task. With **Allow ticking by touching this screen** on, a
+typed ones, with their due date, and are read every 5 minutes. Subtasks show indented under their task. With *Allow ticking by touching this screen* on, a
 task tapped on a touch screen is marked done in Google Tasks too. It needs the **Google Tasks API** enabled in the same
 Google Cloud project (step 1); the admin tells you when it is off. Marco Cloud offers it to everyone once Google has
 verified its access to the tasks scope; until then only to accounts it has turned it on for.
 
-## Todoist
-
-Optional, in every edition. **Admin → To-dos and lists → Todoist** links one Todoist account with its personal API token:
-
-1. Open Todoist in the browser: **Settings → Integrations → Developer**.
-2. Click **Copy API token** and paste it into Marco, then **Link Todoist**.
-
-Marco tries the token at Todoist before it keeps it, and keeps it in `data/secrets.json` only: the admin shows whose
-it is, with **Replace** and **Remove**. Then tick the projects to show. Their open tasks show on the screen with the
-typed ones, with their date, their time when they have one, and a star for priority 1 (the *Important* filter). They
-are read every 5 minutes. With **Allow ticking by touching this screen** on, a task tapped on a touch screen is closed
-in Todoist too (a second tap reopens it). A repeating task is not ticked: it moves on to its next date at once, as in
-Todoist, and a second tap cannot bring it back. Ticking a task closes its subtasks too, as Todoist does. Use the account whose projects you want to see: projects shared with
-it show too. Resetting the token in Todoist stops Marco's access; the admin then asks for the new one. **Replace** with
-another account's token drops the projects picked from the old one. A picked project the account no longer has
-(deleted, archived or no longer shared with it) shows as *No longer in this account*: untick it. Microsoft To Do is being retired for personal accounts in June 2027: Todoist is a
-good place to move your lists to.
-
 ## Connecting Outlook, Hotmail or Microsoft 365
 
-Optional. With your own Microsoft Entra app, *Calendars → Linked accounts → Link account* also offers
+Optional. With your own Microsoft Entra app, *Calendar → Calendars → Linked accounts → Link account* also offers
 **Microsoft**: personal accounts (Outlook.com, Hotmail, Live) and work or school accounts (Microsoft 365). Without it
 the option is not shown, and the calendar's ICS address (*Outlook → Settings → Calendar → Shared calendars → Publish a
 calendar*) still works. Calendars are only read, unless you
 [let Marco write](#letting-marco-write-to-a-calendar) to one. The same account also brings its **Microsoft To Do** lists to
-*To-do → Microsoft To Do lists*: their open tasks show on the screen with their due date and a star when important,
+*To-dos and lists → Microsoft To Do lists*: their open tasks show on the screen with their due date and a star when important,
 and on a screen with *Allow ticking by touching this screen* on, a tap marks a task done in To Do too.
 
 1. Go to <https://entra.microsoft.com/> → **App registrations → New registration**:
@@ -179,6 +155,9 @@ and on a screen with *Allow ticking by touching this screen* on, a tap marks a t
    MICROSOFT_CLIENT_SECRET=<secret-value>
    ```
 
+   With Docker, take the `#` off the two Microsoft lines of `docker-compose.yml` as well: only what is listed there reaches the
+   container.
+
 Marco keeps each account's tokens in `data/secrets.json` (Microsoft hands out a new refresh token every hour and the
 newest one is kept). *Unlink* deletes them; Microsoft has no way to revoke them from here, so to remove the access
 itself go to <https://account.live.com/consent/Manage> (personal) or <https://myapps.microsoft.com> (work or school).
@@ -188,7 +167,7 @@ Client secrets expire (6 to 24 months): create a new one before that and update 
 
 There are two ways. With an **app-specific password** Marco sees all your calendars, also the private ones, and can write
 to them: see [CalDAV](#caldav-icloud-fastmail-nextcloud-and-others). With a calendar's **public link** you give no
-password, and Marco only reads that calendar: *Calendars → Linked accounts → Link account → Apple iCloud → Use a
+password, and Marco only reads that calendar: *Calendar → Calendars → Linked accounts → Link account → Apple iCloud → Use a
 calendar's public link* opens a short guide to get it:
 
 - **iPhone or iPad:** Calendar app → *Calendars* → ⓘ next to the calendar → turn on *Public Calendar* → *Share Link*
@@ -203,7 +182,7 @@ it, turn off *Public Calendar* in iCloud.
 
 ## CalDAV: iCloud, Fastmail, Nextcloud and others
 
-CalDAV is the calendar protocol many services share. *Calendars → Linked accounts → Link account* has it for iCloud,
+CalDAV is the calendar protocol many services share. *Calendar → Calendars → Linked accounts → Link account* has it for iCloud,
 Fastmail, Nextcloud and any other server (Radicale, Baikal, Synology…). Marco finds the account's calendars and you tick
 the ones to show. Nothing to set up in `.env`.
 
@@ -223,9 +202,10 @@ again.
 ## Letting Marco write to a calendar
 
 Marco's own calendar (*Local events*) can always be changed from a [touch screen](GUIDE.md#add-and-change-events) or a
-phone. For a Google, Outlook or CalDAV calendar, open it in *Calendars → Connected calendars → More options* and turn on
+phone. For a Google, Outlook or CalDAV calendar, open its *More options* in *Calendar → Calendars* and turn on
 **Marco can write to this calendar**. It is off until you do, one calendar at a time, and only for calendars of type
-*General*. iCal links cannot be written.
+*General*. iCal links and Home Assistant calendars are only read. It has been tried with simulated Google, Microsoft and CalDAV
+servers, so start with a calendar that does not matter.
 
 **Google.** The first time, Marco asks Google for one more permission: *View and edit events on all your calendars*. In the Google Cloud project
 from [step 1](#1-create-a-google-cloud-project-and-oauth-client):
@@ -259,7 +239,7 @@ To go back, turn the switch off. To take the permission away as well, remove Mar
 
 ## Marco's own calendar on your phone
 
-*Local events → This calendar on your phone → Create link* makes a private link to Marco's own events, for the calendar of
+*Calendar → Local events → This calendar on your phone → Create link* makes a private link to Marco's own events, for the calendar of
 a phone, Google Calendar, Outlook or anything that takes an iCal address. You choose what goes in: local events,
 birthdays and the week's menu. It is read-only and never has your other calendars.
 
@@ -275,7 +255,7 @@ Anyone who has the link can read those events. *New link* stops the old one at o
 
 ## Events from a photo, a PDF or a text
 
-*Local events → From a photo or a text*, and *New event* on the phone page of anyone who may add events: take a photo of the
+*Calendar → Local events → From a photo or a text*, and *New event* on the phone page of anyone who may add events: take a photo of the
 school letter, choose a PDF or paste a message. Marco shows the events it found with the words each one comes from. You
 correct them, untick what you do not want, pick the calendar and only then they are added. The ones that seem to be in a
 calendar already come unticked.
@@ -283,7 +263,7 @@ calendar already come unticked.
 **Without any set-up** Marco looks for dates and times in texts and in PDFs with text, in its ten languages. Nothing
 leaves your home. It gets less right than a model (titles above all) and it cannot read photos or scans.
 
-**With a provider** it also reads photos and scanned PDFs. Set it up in *Local events → Who reads the photos and PDFs* and
+**With a provider** it also reads photos and scanned PDFs. Set it up in *Calendar → Local events → Who reads the photos and PDFs* and
 press *Test*, which also tells you whether the model can see pictures.
 
 | Provider | What you need | Where the document goes |
@@ -302,12 +282,50 @@ press *Test*, which also tells you whether the model can see pictures.
   password and faxes inside a PDF cannot be opened: take a photo of the page.
 - The default model of each provider can be changed. If *Test* says the provider does not have it, type another one.
 
+## Todoist
+
+Optional, in every edition. *To-dos and lists → Todoist* links one Todoist account with its personal API token:
+
+1. Open Todoist in the browser: **Settings → Integrations → Developer**.
+2. Click **Copy API token** and paste it into Marco, then **Link Todoist**.
+
+Marco tries the token at Todoist before it keeps it, and keeps it in `data/secrets.json` only: the admin shows whose
+it is, with **Replace** and **Remove**. Then tick the projects to show. Their open tasks show on the screen with the
+typed ones, with their date, their time when they have one, and a star for priority 1 (the *Important* filter). They
+are read every 5 minutes. With *Allow ticking by touching this screen* on, a task tapped on a touch screen is closed
+in Todoist too (a second tap reopens it). A repeating task is not ticked: it moves on to its next date at once, as in
+Todoist, and a second tap cannot bring it back. Ticking a task closes its subtasks too, as Todoist does. Use the account whose projects you want to see: projects shared with
+it show too. Resetting the token in Todoist stops Marco's access; the admin then asks for the new one. **Replace** with
+another account's token drops the projects picked from the old one. A picked project the account no longer has
+(deleted, archived or no longer shared with it) shows as *No longer in this account*: untick it. Microsoft To Do is being retired for personal accounts in June 2027: Todoist is a
+good place to move your lists to.
+
+## Meal plan from Mealie
+
+If you plan meals in [Mealie](https://mealie.io) (2.0 or newer, self-hosted), *Meals → Mealie* puts that
+plan on the screens. Type Mealie's address (for example `http://mealie.local:9925`), paste an API token (in Mealie:
+your profile → *API Tokens*) and press *Test connection*: it shows Mealie's version and how many meals it found for the
+next two weeks.
+
+- Per day and meal, what Mealie has replaces Marco's own plan; the meals Mealie has nothing for keep Marco's week or
+  template. Only the meals turned on in *Meals of the day* show.
+- Mealie's breakfast, lunch, snack and dinner are Marco's meals. Sides, drinks and desserts are added after that
+  day's dinner ("Spaghetti · Green salad"). Several entries for one meal are joined with " · ".
+- **Show the dinner's photo** (on by default): when the dinner's recipe has a picture, the *Today's meals* card and
+  the Family kids layout show it in the dinner's tile. A screen in privacy mode with *hide photos* does not.
+
+Marco reads the plan at most every 15 minutes (this week and next) and keeps the last good plan when Mealie is
+down. The token stays on the server: it never reaches a screen, is never shown again in the admin, and is only sent
+to the address it was saved with. Photos go through this server too, and only for the recipes in the plan. Mealie
+also offers the plan as an iCal feed, which you can add in *Calendar → Calendars* if you would rather see meals as events.
+Marco's own meal planning is in [GUIDE.md](GUIDE.md#meals).
+
 ## Home Assistant
 
 Marco connects to your Home Assistant on your own network. In Home Assistant open your **profile → Security →
-Long-lived access tokens → Create token**; in *Admin → Home Assistant* enter its local address (for example
-`http://homeassistant.local:8123`) and the token, then *Test connection*. In *Weather* you can then choose a
-`weather.*` entity and/or indoor temperature/humidity `sensor.*` entities.
+Long-lived access tokens → Create token**; in Marco, *Home Assistant* → *Enable Home Assistant*, type its local address (for
+example `http://homeassistant.local:8123`), paste the token, press *Save token* and *Test connection*, and save. *Weather and
+indoors*, on the same page, takes the forecast and the temperature and humidity of your own sensors.
 
 If Marco runs as an [app of your Home Assistant](INSTALL.md#home-assistant-app), skip this: it is connected from the
 start, with no token.
@@ -343,15 +361,15 @@ card and webhooks work on both.
 
 ### Home Assistant calendars and to-do lists
 
-- **Calendars.** *Admin → Calendars → Home Assistant* lists the `calendar.*` entities of your Home Assistant. One you
+- **Calendars.** *Calendar → Calendars → Home Assistant* lists the `calendar.*` entities of your Home Assistant. One you
   add is a calendar like any other in Marco: colour, icon, rules, filters, privacy. Marco reads it every 5 minutes (you
   can change that) and never writes to it. It is the short way for Google, Outlook, CalDAV or a local calendar that is
   already there.
-- **To-do lists.** *Admin → To-dos and lists → Home Assistant lists* adds `todo.*` entities: the shopping list, Todoist, Bring!, local
+- **To-do lists.** *To-dos and lists → Home Assistant lists* adds `todo.*` entities: the shopping list, Todoist, Bring!, local
   lists and so on. A change shows on the screens at once. Tasks can be ticked on a screen under the same conditions as
   the other lists: touch allowed on that screen, and not in privacy mode. A person with a phone dashboard and the
   permissions *Add to-dos* and *See and change the lists* can also add to the lists that take new tasks.
-- If Home Assistant stops, the last events and tasks stay on screen and *Status* says since when. If an entity is
+- If Home Assistant stops, the last events and tasks stay on screen and *System → Status* says since when. If an entity is
   removed or renamed there, *Status* and the list say so.
 
 ### Marco inside Home Assistant
@@ -367,17 +385,16 @@ The Marco integration makes each screen and carousel a device of Home Assistant:
 | Message | A `notify` entity for automations, one per screen and one for all of them |
 | Calendars with a problem | How many calendars Marco cannot read, and which |
 
-It needs Home Assistant 2026.8 or later and Marco 0.71 or later.
+It needs Home Assistant 2026.8 or later and Marco 1.0 or later.
 
-**Install it** with [HACS](https://hacs.xyz): *HACS → menu → Custom repositories*, add the integration's repository
-(type *Integration*), download *Marco* and restart Home Assistant. By hand: copy
-[`homeassistant/integration/custom_components/marco`](../homeassistant/integration/custom_components/marco) into the
-`custom_components` folder next to `configuration.yaml` and restart.
+**Install it:** copy [`homeassistant/integration/custom_components/marco`](../homeassistant/integration/custom_components/marco)
+into the `custom_components` folder next to `configuration.yaml` and restart Home Assistant. It can also be a custom repository
+of [HACS](https://hacs.xyz): see its [README](../homeassistant/integration/README.md#install).
 
 **Connect it.** If Marco runs as an app of the same Home Assistant, it shows up under *Settings → Devices & services*
 as discovered: press *Add*. Otherwise press *Add integration → Marco* and give it Marco's address and a token from
-*Admin → API & webhooks → New token*, with *Home Assistant* ticked: that gives it the five permissions it needs and no
-more. A token with *All* is not enough: reading the state of the screens is ticked separately. *Create token*, on the *Home
+*Connections → API & webhooks → New token*, with *Home Assistant* ticked: that gives it the five permissions it needs and
+no more. A token with *All* is not enough: reading the state of the screens is ticked separately. *Create token*, on the *Home
 Assistant* page, opens it with the right ones ticked.
 
 **Messages** with an icon and a level go through its action, `marco.announce`:
@@ -410,7 +427,7 @@ To show the cameras screen in the hall while the alarm is set:
 ### Doorbell camera
 
 When someone rings, Home Assistant tells Marco and the screens show the camera full screen for a few seconds, with a
-door chime. It also wakes screens in night mode while it lasts. Set it up in *Admin → Alerts → Doorbell
+door chime. It also wakes screens in night mode while it lasts. Set it up in *Alerts → Doorbell
 and motion*: the camera (`camera.*`; without one the screens only show the notice), the time on screen (10 to 300
 seconds; ringing again makes it longer), which screens, the door chime, and a test button. The camera can also be
 one of [Marco's own cameras](#cameras-without-home-assistant), and any doorbell or script can ring. Your Home Assistant
@@ -418,7 +435,7 @@ automation then calls `POST /api/hooks/doorbell` with an API token; the fields a
 [API.md](API.md#doorbell-camera).
 
 To pick one of Marco's cameras for a single ring, send its id (`"camera": "cam_…"`, shown with a *Copy* button on
-*Admin → Home Assistant → Cameras*) or its name (`"camera": "Front door"`, any case):
+*Home Assistant → Cameras*) or its name (`"camera": "Front door"`, any case):
 
 ```bash
 curl -X POST http://marco.local:3000/api/hooks/doorbell \
@@ -470,7 +487,7 @@ doorbell still wins over both.
 
 ## Cameras without Home Assistant
 
-*Admin → Home Assistant → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
+*Home Assistant → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
 Each camera has a name, a type and an address:
 
 - **Photo**: an address that gives a JPEG picture (most IP cameras have one, often `/cgi-bin/snapshot.jpg` or
@@ -508,9 +525,14 @@ On Marco Cloud only *Photo* cameras on a public `https` address work; cameras at
 
 ## API tokens and webhooks
 
-Create a token in *Admin → API & webhooks* (shown once; only a hash is stored) and choose what it may do
-([Token scopes](API.md#token-scopes)). In Home Assistant the
-[integration](#marco-inside-home-assistant) does this for you; without it:
+Create a token in *Connections → API & webhooks → New token* (shown once; only a hash is stored) and choose what it may do
+([Token scopes](API.md#token-scopes)). *All* leaves out the lists, the state of the screens, changing what they show and the
+assistants: tick those on their own.
+
+![API & webhooks: the tokens with what each may do, the assistants and the examples](screenshots/admin-api.webp)
+
+In Home Assistant the [integration](#marco-inside-home-assistant) does this for you. Without it (the page has these examples with
+your own address filled in):
 
 ```yaml
 # configuration.yaml
@@ -560,56 +582,13 @@ Limits: 30 requests/minute per token; errors `401` (bad token), `400` (invalid d
 [API.md](API.md).
 
 On Marco Cloud the same calls work against `https://app.marcohome.app/api/hooks/...` with a token made in its admin
-(*API & webhooks*), so the same scripts, automations and iPhone Shortcuts keep working after a move. There a household
+(*Connections → API & webhooks*), so the same scripts, automations and iPhone Shortcuts keep working after a move. There a household
 can also send at most 500 alerts and commands a day through its tokens.
-
-## Assistants (Claude, ChatGPT, Home Assistant)
-
-Marco is an MCP server: an assistant can read the week, the lists and the meals and, if you let it, add events, write on
-the shopping list or show a message on the screens. *API & webhooks → Assistants (MCP) → Connect* makes a token for one
-assistant, *Read only* or *Read and change*, and shows what to paste. To take the access away, revoke that token.
-
-**Claude Code**
-
-```bash
-claude mcp add --transport http marco http://192.168.1.50:3000/mcp --header "Authorization: Bearer TOKEN"
-```
-
-**Claude (desktop app), at home**: *Settings → Developer → Edit config*. It needs Node.js.
-
-```json
-{
-  "mcpServers": {
-    "marco": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "http://192.168.1.50:3000/mcp", "--header", "Authorization:${MARCO}", "--allow-http"],
-      "env": { "MARCO": "Bearer TOKEN" }
-    }
-  }
-}
-```
-
-**Claude (web and phone) and ChatGPT**: add a custom connector with the address `https://calendar.example.com/mcp/TOKEN` and no
-authentication (in ChatGPT, with developer mode on). These run on the company's servers, so Marco needs a public `https`
-address ([Remote access with HTTPS](INSTALL.md#remote-access-with-https)) and the proxy has to let `/mcp` through.
-
-**Home Assistant**: *Settings → Devices & services → Add integration → Model Context Protocol*, with
-`http://192.168.1.50:3000/mcp/TOKEN`. Then choose Marco in the tools of your voice assistant.
-
-**Others** that speak MCP over HTTP:
-
-```json
-{ "mcpServers": { "marco": { "type": "http", "url": "http://192.168.1.50:3000/mcp", "headers": { "Authorization": "Bearer TOKEN" } } } }
-```
-
-An address with the token inside is a key: anyone who has it can do what the assistant can. Whatever an assistant reads
-reaches the company that runs it. While a screen is in private mode the assistant gets the agenda as that screen shows it.
-The tools and the limits are in [API.md](API.md#assistants-mcp).
 
 ## MQTT
 
 Marco can say how its screens are on your own MQTT broker (Mosquitto, the Home Assistant add-on, EMQX...) and take orders
-from it. In *Admin → API & webhooks → MQTT*: the address of the broker, the port (`1883`, or `8883` with *TLS*), a user
+from it. In *Connections → API & webhooks → MQTT*: the address of the broker, the port (`1883`, or `8883` with *TLS*), a user
 and password if it asks for them, and *Test*. Then switch it on and save. The card shows whether it is connected, the
 last error and the last order received.
 
@@ -684,14 +663,57 @@ topic write homeassistant/#
 
 The password is only sent to the broker and user it was saved for: change either and Marco asks for it again.
 
+## Assistants (Claude, ChatGPT, Home Assistant)
+
+Marco is an MCP server: an assistant can read the week, the lists and the meals and, if you let it, add events, write on
+the shopping list or show a message on the screens. *Connections → API & webhooks → Assistants (MCP) → Connect* makes a token for one
+assistant, *Read only* or *Read and change*, and shows what to paste. To take the access away, revoke that token.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http marco http://192.168.1.50:3000/mcp --header "Authorization: Bearer TOKEN"
+```
+
+**Claude (desktop app), at home**: *Settings → Developer → Edit config*. It needs Node.js.
+
+```json
+{
+  "mcpServers": {
+    "marco": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://192.168.1.50:3000/mcp", "--header", "Authorization:${MARCO}", "--allow-http"],
+      "env": { "MARCO": "Bearer TOKEN" }
+    }
+  }
+}
+```
+
+**Claude (web and phone) and ChatGPT**: add a custom connector with the address `https://calendar.example.com/mcp/TOKEN` and no
+authentication (in ChatGPT, with developer mode on). These run on the company's servers, so Marco needs a public `https`
+address ([Remote access with HTTPS](INSTALL.md#remote-access-with-https)) and the proxy has to let `/mcp` through.
+
+**Home Assistant**: *Settings → Devices & services → Add integration → Model Context Protocol*, with
+`http://192.168.1.50:3000/mcp/TOKEN`. Then choose Marco in the tools of your voice assistant.
+
+**Others** that speak MCP over HTTP:
+
+```json
+{ "mcpServers": { "marco": { "type": "http", "url": "http://192.168.1.50:3000/mcp", "headers": { "Authorization": "Bearer TOKEN" } } } }
+```
+
+An address with the token inside is a key: anyone who has it can do what the assistant can. Whatever an assistant reads
+reaches the company that runs it. While a screen is in private mode the assistant gets the agenda as that screen shows it.
+The tools and the limits are in [API.md](API.md#assistants-mcp).
+
 ## Weather
 
-Set the location (search by name or coordinates) and units in *Weather*, then pick the source in
-*Weather → Data source* (`weather.provider`). All of them are free:
+Set the location (search by name or coordinates) and units in *Weather and news → Weather*, then pick the source under
+*Data source* on the same page. All of them are free:
 
 | Source | Key | Notes |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com/) (default) | none | Picks the best model for your area, or the one you choose in *Forecast model* (`weather.model`: `best_match`, `ecmwf_ifs`, `icon_seamless`, `gfs_seamless`, `meteofrance_seamless`, `ukmo_seamless`, `gem_seamless`, `jma_seamless`). Some models have no chance of rain or UV index, or fewer days; those values are left out. Free for non-commercial use; data under CC BY 4.0. |
+| [Open-Meteo](https://open-meteo.com/) (default) | none | Picks the best model for your area, or the one you choose in *Forecast model* (ECMWF, DWD ICON, NOAA GFS, Météo-France, UK Met Office...). Some models have no chance of rain or UV index, or fewer days; those values are left out. Free for non-commercial use; data under CC BY 4.0. |
 | [MET Norway](https://api.met.no/) | none | Locationforecast 2.0 of the Norwegian Meteorological Institute, worldwide. Chance of rain only in the Nordic countries; sunrise and sunset are computed. Marco identifies itself with its User-Agent and waits for the `Expires` time the service gives (about 30 minutes). Data under CC BY 4.0 and NLOD. |
 | [Pirate Weather](https://pirateweather.net/) | your own, free | Create a key at [pirate-weather.apiable.io](https://pirate-weather.apiable.io/) and paste it in *Weather*. The free plan allows 10,000 calls a month; Marco asks at most every 15 minutes (about 3,000). The key is checked once and kept in `data/secrets.json`. |
 
@@ -700,9 +722,12 @@ source fails, the screens keep the last forecast for up to 6 hours. The screens 
 type next to the weather (*Open-Meteo*, *Open-Meteo · ECMWF IFS*, *MET Norway*), as the CC BY licence asks. Indoor
 sensors and a `weather.*` entity can come from [Home Assistant](#home-assistant).
 
+The official weather warnings and the air quality need no set-up: see
+[Weather, news and widgets](GUIDE.md#weather-news-and-widgets).
+
 ## News (RSS/Atom)
 
-Add any feed in *News*. Some sites block non-browser clients; the server already uses a desktop browser User-Agent.
+Add any feed in *Weather and news → News*. Some sites block non-browser clients; the server already uses a desktop browser User-Agent.
 Use *Test* to check a feed.
 
 ## Showing what plays on Spotify
@@ -713,21 +738,21 @@ show it:
 
 - the **Now playing** card of a *Custom* screen (*Content* group of the builder), with or without the cover and a
   thin progress bar that moves along with the song;
-- **Now playing under the clock** in *Layout → Appearance* for the other layouts: one line under the date, which
+- **Now playing under the clock** in *This screen → Layout → Appearance* for the other layouts: one line under the date, which
   slides when it is long and is gone when nothing plays.
 
 Each card and each screen picks the account it shows, so the kitchen can show one person and the living room another.
-Spotify asks every household to use its own (free) Spotify app, so each home has its own API limits:
+Spotify asks every household to create its own app, which is free, but the account that creates it has to have Spotify Premium:
 
 1. Open <https://developer.spotify.com/dashboard> and **Create app** (any name and description).
-2. Under **Redirect URIs** add exactly the address *Admin → Spotify* shows, with its copy button. Spotify accepts
+2. Under **Redirect URIs** add exactly the address *Connections → Spotify* shows, with its copy button. Spotify accepts
    `https://` addresses, and `http://` only for `127.0.0.1` or `[::1]` ("localhost" is refused).
    - With an https address of your own (set `PUBLIC_URL`, for example behind Caddy), it is
      `<PUBLIC_URL>/auth/spotify/callback` and Spotify comes back to the admin by itself.
    - On plain `http://` in the home network the page shows `http://127.0.0.1:<port>/auth/spotify/callback`. After
      you allow access, your browser opens that address and the page does not load: copy its address and paste it in
      the field under *Connected accounts*. Marco finishes the link from there.
-3. Tick **Web API**, save, and copy the **Client ID** and **Client Secret** (*Settings*) into *Admin → Spotify*.
+3. Tick **Web API**, save, and copy the **Client ID** and **Client Secret** (*Settings*) into *Connections → Spotify*.
 4. While the app is in *Development mode*, add everyone who will connect an account under **User Management**.
 5. **Connect a Spotify account**, once per person. Marco asks only for `user-read-currently-playing` and
    `user-read-playback-state`.
@@ -739,32 +764,12 @@ backs off after errors. Covers come through the server, so screens never load an
 deletes an account's tokens; to remove Marco's access on Spotify's side too, go to
 <https://www.spotify.com/account/apps/>.
 
-## Meal plan from Mealie
-
-If you plan meals in [Mealie](https://mealie.io) (2.0 or newer, self-hosted), *Meals → Mealie* puts that
-plan on the screens. Type Mealie's address (for example `http://mealie.local:9925`), paste an API token (in Mealie:
-your profile → *API Tokens*) and press *Test connection*: it shows Mealie's version and how many meals it found for the
-next two weeks.
-
-- Per day and meal, what Mealie has replaces Marco's own plan; the meals Mealie has nothing for keep Marco's week or
-  template. Only the meals turned on in *Meals of the day* show.
-- Mealie's breakfast, lunch, snack and dinner are Marco's meals. Sides, drinks and desserts are added after that
-  day's dinner ("Spaghetti · Green salad"). Several entries for one meal are joined with " · ".
-- **Show the dinner's photo** (on by default): when the dinner's recipe has a picture, the *Today's meals* card and
-  the Family kids layout show it in the dinner's tile. A screen in privacy mode with *hide photos* does not.
-
-Marco reads the plan at most every 15 minutes (this week and next) and keeps the last good plan when Mealie is
-down. The token stays on the server: it never reaches a screen, is never shown again in the admin, and is only sent
-to the address it was saved with. Photos go through this server too, and only for the recipes in the plan. Mealie
-also offers the plan as an iCal feed, which you can add in *Calendars* if you would rather see meals as events.
-Marco's own meal planning is in [GUIDE.md](GUIDE.md#family-routines-stars-and-meals).
-
 ## Immich photo albums
 
-Albums from your [Immich](https://immich.app/) library can be the background photos. In *Admin → Immich*, *Enable
+Albums from your [Immich](https://immich.app/) library can be the background photos. In *Photos and videos → Immich*, *Enable
 Immich*, enter the *Immich server URL* (a local address, e.g. `http://immich.local:2283`; tick *Self-signed
 certificate* if it uses one) and an *API key* created in Immich (*Account settings > API keys*) with `album.read`,
-`asset.read` and `asset.view`. Then choose which albums each screen shows in *Background > Background photos*, or use
+`asset.read` and `asset.view`. Then choose which albums each screen shows in *This screen → Background → Source → Immich*, or use
 an album in a special background rule ([Photos](GUIDE.md#photos)). The photos go through this server: the key never
 reaches the screens, and it is only sent to the address it was saved with. After changing the URL, or importing a file
 with another one, enter the key again.
@@ -778,13 +783,15 @@ until you ask for them:
   you set (20 seconds unless you change it; *Whole* for no limit). *Sound* is off by default, and a browser may want a touch
   on the screen before a video may sound.
 
+![Background with Immich: two albums, photos and videos, and Live Photos that move once](screenshots/admin-live-photos.webp)
+
 Marco asks Immich for its converted copy. When Immich has none that the browser of the screen can play (HEVC from an iPhone,
 for example), the still picture stays: in Immich, *Administration → Settings → Video transcoding* decides what is converted.
 
 ## Photos from a folder or a NAS
 
 The photos of a folder, with all its subfolders, can be the background, a photo card, the *Photo frame* or a special
-background. Marco only reads: it never writes, renames or deletes anything there. In *Admin → Gallery → Photo folders*,
+background. Marco only reads: it never writes, renames or deletes anything there. In *Photos and videos → Gallery → Photo folders*,
 *Add folder*:
 
 - **A folder of this server.** With the installer, any folder next to the one of Marco's data is allowed; for others, set
@@ -809,7 +816,7 @@ background. Marco only reads: it never writes, renames or deletes anything there
   *Self-signed certificate* is for a NAS with its own. The password stays on this server and only goes to the address it was
   saved for.
 
-Press *Test*, save, and choose *Folder* as the source of the photos in *Background* (or in the card), with one or more
+Press *Test*, save, and choose *Folders* as the source of the photos in *This screen → Background* (or in the card), with one or more
 folders or subfolders.
 
 The list of files is read when you save and every 1, 6 or 24 hours, up to 50,000 photos per folder. A photo is only opened when
@@ -831,7 +838,7 @@ Screens only get a code for each photo: no path, file name, address or password.
 
 For a panel that only shows a picture (ESPHome, TRMNL, Inkplate, Waveshare, a Kindle), each screen can have an image made for
 electronic ink: the day, today's and the next events, the weather, the next birthday and, if you want, the to-dos, in black on
-white and in large type. In the settings of the screen, *E-ink*: choose the panel, look at the preview and press *Create
+white and in large type. In *This screen → E-ink*: choose the panel, look at the preview and press *Create
 address*. *New address* makes the old one stop at once. Whoever has the address sees the picture and nothing else, so treat
 it as a private link.
 
@@ -985,7 +992,7 @@ asked again after each day's auction until tomorrow's are in, and never more oft
 ## Commute times and exchange rates
 
 - **Commute times:** a widget with live travel times from Google for up to 8 saved routes, asked with your own
-  Google Maps API key (Routes API) entered in *Admin → Widgets* (or `GOOGLE_MAPS_API_KEY` in `.env`). A screen never
+  Google Maps API key (Routes API) saved in *Connections → Google Maps* (or `GOOGLE_MAPS_API_KEY` in `.env`). A screen never
   sees the key or the addresses. Details: [API.md](API.md#commute-times).
 - **Exchange rates:** a currency widget, or a card of the *Data* group, with 1 to 6 currency pairs and a 7 day, 30 day
   or 1 year chart. Details: [API.md](API.md#exchange-rates).

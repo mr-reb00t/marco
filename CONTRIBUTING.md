@@ -12,7 +12,8 @@ npm run dev      # API on :3000 (node --watch) + Vite on :5173 → http://localh
 npm run demo     # or: a production build with a fictional family and sample photos
 ```
 
-Requirements: Node.js 20 or newer (22 LTS recommended). No native modules and no database: data lives in JSON files.
+Requirements: Node.js 20 or newer (22 LTS recommended). No database: data lives in JSON files. The only native module,
+`sharp`, is optional.
 
 ## Before you open a pull request
 
@@ -47,7 +48,9 @@ Publishing a fork? Point the repository URLs (READMEs, `web/shared/project.ts`, 
 - Installer changes: try `bash install.sh --dry-run` first, and keep `install.sh` working when it is piped into
   `bash` (prompts read from `/dev/tty`).
 - Never put real calendar URLs, tokens, names or other personal data in tests, fixtures or screenshots.
-  `npm run demo` and `/?demo=1` provide a fictional dataset for screenshots.
+  `npm run demo` and `/?demo=1` provide a fictional dataset.
+- Pictures of the docs: `node scripts/screenshots.mjs` takes them all again from the demo (`--only <name>` for some), and
+  `node scripts/screenshots.mjs --check` says which links, headings or pictures are missing. Look at each one you change.
 
 ## Adding a language
 
@@ -96,7 +99,7 @@ sentence needs it (children are *tu*). Italian says *tu*. Both use the apostroph
 
 ## Reporting bugs
 
-Use the issue templates. Include the version (admin → Status, or `GET /api/health`), how you installed it, and the
+Use the issue templates. Include the version (*System → Status*, or `GET /api/health`), how you installed it, and the
 display hardware/browser. Remove private data from logs and screenshots.
 
 By contributing you agree that your contributions are licensed under the MIT License of this project.

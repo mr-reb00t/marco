@@ -7,7 +7,7 @@
 # next to this file (Compose reads it for the ${...} substitutions); anything else in `.env` is ignored.
 services:
   marco:
-    # The image of the latest release (amd64, arm64, arm/v7). To stay on one version, put MARCO_VERSION=0.69.0 (or 0.69
+    # The image of the latest release (amd64, arm64, arm/v7). To stay on one version, put MARCO_VERSION=1.0.0 (or 1.0
     # for its fixes only) in .env. To build it from this folder instead: docker build -t marco . and image: marco
     image: ghcr.io/mr-reb00t/marco:${MARCO_VERSION:-latest}
     # (so `docker compose up -d` updates too)
@@ -24,7 +24,7 @@ services:
       # Optional: your own long random setup code (openssl rand -hex 16) instead of the generated one.
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       # Optional, headless installs only: an initial admin password instead of the wizard (change it later in
-      # Admin → Security). A value that breaks the password rules only works from the LAN. Leave it unset to use the wizard.
+      # System → Security). A value that breaks the password rules only works from the LAN. Leave it unset to use the wizard.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Optional: the https URL of your reverse proxy / domain. Needed for Google sign-in and calendar linking, and to
       # use that domain at all (other host names are refused: DNS-rebinding guard). Leave empty on a plain LAN install.
@@ -41,15 +41,18 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-}
       # Optional: this server's LAN address for the display's welcome QR code (the container cannot see it).
       LAN_ADDRESS: ${LAN_ADDRESS:-}
-      # Optional: poll = displays check for changes every 90 s instead of keeping /api/stream open (for proxies that
-      # buffer server-sent events). Alerts and display commands do not reach displays in this mode yet.
+      # Optional: poll = displays ask for changes every 30 s instead of keeping /api/stream open (for proxies that buffer
+      # server-sent events). Alerts and display commands still arrive, a little later.
       MARCO_LIVE: ${MARCO_LIVE:-}
       # Optional: 0 = screens keep no files or photos to start with while the server is down.
       MARCO_OFFLINE: ${MARCO_OFFLINE:-}
       # Optional: Google OAuth client (see docs/INTEGRATIONS.md → Connecting Google Calendar).
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      # Optional: Google Maps / Routes API key for the commute time widget (can also be entered in Admin → Widgets).
+      # Optional: Microsoft Entra app, for Outlook and Microsoft 365 calendars (see docs/INTEGRATIONS.md). Take the # off both.
+      # MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      # MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      # Optional: Google Maps / Routes API key for the commute time widget (can also be saved in the admin: Connections → Google Maps).
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       # Optional: the folders photos may be shown from, as the container sees them (":" between several). See the volume below.
       MARCO_PHOTO_ROOTS: ${MARCO_PHOTO_ROOTS:-/photos}
@@ -62,7 +65,8 @@ services:
     # volumes for NODE_EXTRA_CA_CERTS:  - ./ca.pem:/certs/ca.pem:ro
     volumes:
       - marco-data:/data
-      # Optional: show the photos of a folder of this server (read only), then add /photos in Admin → Connections.
+      # Optional: show the photos of a folder of this server (read only), then add the folder /photos
+      # in the admin: Photos and videos → Gallery → Photo folders.
       # - /path/to/photos:/photos:ro
 
 volumes:
