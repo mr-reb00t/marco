@@ -234,11 +234,13 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
       await setInput(p, '[data-home-card="todo"] input', 'Call the plumber <b>now</b>');
       await p.eval(`document.querySelector('[data-home-card="todo"] button[type=submit]').click()`);
       await until(p, `[...document.querySelectorAll('.home-todo__text')].some((x) => x.textContent === 'Call the plumber <b>now</b>')`);
-      assert.ok(store.getConfig().todo.items.some((i) => i.text === 'Call the plumber <b>now</b>' && !i.done));
+      // it shows before the server has it
+      const saved = async (fn) => { for (let i = 0; i < 60 && !fn(store.getConfig().todo.items); i++) await new Promise((r) => setTimeout(r, 50)); return fn(store.getConfig().todo.items); };
+      assert.ok(await saved((l) => l.some((i) => i.text === 'Call the plumber <b>now</b>' && !i.done)));
       assert.equal(await p.eval(`document.querySelector('.home-todo b')`), null, 'the text is shown as text');
       await p.eval(`[...document.querySelectorAll('.home-todo li')].find((li) => li.textContent.includes('Buy milk')).querySelector('input').click()`);
       await until(p, `![...document.querySelectorAll('.home-todo__text')].some((x) => x.textContent === 'Buy milk')`);
-      assert.equal(store.getConfig().todo.items.find((i) => i.id === 't_milk').done, true);
+      assert.ok(await saved((l) => l.find((i) => i.id === 't_milk').done));
       assert.equal(await p.eval(`document.querySelector('.savebar').classList.contains('is-visible')`), false);
       // Rewards asked for: Pablo's film (8) with 7 stars cannot be approved yet; with 2 more it can
       await until(p, `document.querySelector('[data-home-card="requests"] .fam-balance')`);
@@ -267,21 +269,22 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
     try {
       // an unsaved edit on the To-dos page brings up the save bar
       await p.eval(`location.hash = '#/todo'`);
-      await until(p, `document.querySelector('.todo-list input.input--bare')`);
-      await p.eval(`(() => { const i = document.querySelector('.todo-list input.input--bare'); i.value = i.value + ' (2 l)'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await until(p, `document.querySelector('#todo-lists .l-row')`);
+      const shown = store.getConfig().screens[0].todo.enabled;
+      await p.eval(`document.querySelector('#todo-lists [role=switch]').click()`);
       await until(p, `document.querySelector('.savebar').classList.contains('is-visible')`);
       await p.eval(`location.hash = '#/home'`);
       await until(p, `document.querySelector('[data-home-card="todo"] input')`);
       await setInput(p, '[data-home-card="todo"] input', 'Fix the tap');
       await p.eval(`document.querySelector('[data-home-card="todo"] button[type=submit]').click()`);
       await until(p, `[...document.querySelectorAll('.home-todo__text')].some((x) => x.textContent === 'Fix the tap')`);
-      assert.equal(store.getConfig().todo.items.filter((i) => i.text === 'Fix the tap').length, 1);
+      assert.equal(await p.eval(`document.querySelector('.savebar').classList.contains('is-visible')`), true, 'the other edit still waits');
       // saving the other edit does not bring a second copy of the task
       await click(p, '.savebar .btn--primary', 'Save');
       await until(p, `!document.querySelector('.savebar').classList.contains('is-visible')`);
       const items = store.getConfig().todo.items;
       assert.equal(items.filter((i) => i.text === 'Fix the tap').length, 1, 'one task, not two');
-      assert.ok(items.some((i) => i.text.endsWith(' (2 l)')), 'the other edit is saved');
+      assert.equal(store.getConfig().screens[0].todo.enabled, !shown, 'the other edit is saved');
       // the family state cannot be loaded: the family cards say so
       await p.eval(`location.hash = '#/todo'`);
       await until(p, `!document.querySelector('.content--home')`);

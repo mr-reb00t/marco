@@ -14,7 +14,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'ownLists',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -47,7 +47,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  (calendar.sources[].notes, core/eventNotes.js).
  *  `cameras`: Marco's own cameras (#57, config.cameras, /api/admin/cameras/*, server/cameras.js) for the Cámara card
  *  and the doorbell. `camerasLan`: every camera type and address (MJPEG, go2rtc, the home network); without it only
- *  snapshot cameras on public https addresses (Marco Cloud). */
+ *  snapshot cameras on public https addresses (Marco Cloud).
+ *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
+ *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config. */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

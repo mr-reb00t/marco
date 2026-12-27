@@ -75,7 +75,14 @@ import type {
   SpotifyRemoveResponse,
   SpotifyStatus,
   MicrosoftCalendarListItem,
+  ListKind,
+  ListOp,
+  ListOpsResponse,
+  ListsState,
+  MealChoice,
+  MealIngredients,
   MicrosoftTodoListItem,
+  OwnList,
   TodoistProjectItem,
   TodoistStatus,
   TodoistTokenRequest,
@@ -125,7 +132,7 @@ export const UNAUTHORIZED_EVENT = 'admin:unauthorized';
 
 /** `stepUp401`: a 401 with code 'reauth' asks for a recent sign-in for this one change (Marco Cloud's account
  *  settings); the session itself is fine, so the admin stays where it is and the caller shows the message. */
-async function request<T>(method: string, url: string, body?: unknown, opts: { silent401?: boolean; stepUp401?: boolean; headers?: Record<string, string> } = {}): Promise<T> {
+async function request<T>(method: string, url: string, body?: unknown, opts: { silent401?: boolean; stepUp401?: boolean; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'fetch', ...(opts.headers ?? {}) };
   let payload: string | undefined;
   if (method !== 'GET') {
@@ -135,7 +142,7 @@ async function request<T>(method: string, url: string, body?: unknown, opts: { s
   }
   let res: Response;
   try {
-    res = await fetch(url, { method, headers, body: payload, credentials: 'same-origin' });
+    res = await fetch(url, { method, headers, body: payload, credentials: 'same-origin', signal: opts.signal });
   } catch (e) {
     throw new ApiError(0, 'network');
   }
@@ -246,6 +253,21 @@ export const api = {
   // Microsoft To Do lists of a linked account (the To-do page). 409 microsoft_tasks_reconnect: connect it again.
   microsoftTodoLists: (account: string) =>
     request<MicrosoftTodoListItem[]>('GET', `/api/admin/microsoft/todo-lists?account=${encodeURIComponent(account)}`),
+
+  // The household's own lists (features.ownLists): saved at once, never with the config (web/admin/lists.ts). With `rev`
+  // the server answers when they change (at most 25 s).
+  lists: (rev = '', signal?: AbortSignal) => request<ListsState>('GET', `/api/admin/lists${q({ rev })}`, undefined, { signal }),
+  listOps: (body: { ops: ListOp[] }, signal?: AbortSignal) => request<ListOpsResponse>('POST', '/api/admin/lists/ops', body, { signal }),
+  listMeals: () => request<{ meals: MealChoice[] }>('GET', '/api/admin/lists/meals'),
+  listMealItems: (body: { list: string; meals: string[] }) => request<{ meals: MealIngredients[] }>('POST', '/api/admin/lists/meals/items', body),
+  // 409 already_added: some of these meals are on a list already; `again` adds them anyway
+  addListMeals: (body: { list: string; meals: { key: string; items: { text: string; qty?: number; unit?: string }[] }[]; again?: boolean }) =>
+    request<{ ok: true; n: number; full?: boolean; state: ListsState }>('POST', '/api/admin/lists/meals/add', body),
+  createList: (body: { name: string; kind: ListKind; emoji: string; family: boolean }) =>
+    request<{ board: OwnList; state: ListsState }>('POST', '/api/admin/lists/boards', body),
+  updateList: (id: string, body: { name?: string; emoji?: string; family?: boolean }) =>
+    request<{ ok: true; state: ListsState }>('PATCH', `/api/admin/lists/boards/${encodeURIComponent(id)}`, body),
+  deleteList: (id: string) => request<{ ok: true; state: ListsState }>('DELETE', `/api/admin/lists/boards/${encodeURIComponent(id)}`),
 
   // Todoist (#56): one account per household, linked with its API token (write-only: tried at Todoist, then stored)
   todoist: () => request<TodoistStatus>('GET', '/api/admin/todoist'),

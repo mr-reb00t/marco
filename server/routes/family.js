@@ -19,6 +19,7 @@
 //     GET    /family/state     → FamilyPhoneState
 //     POST   /family/toggle    { choreId, done, memberId? } → { ok, state }  (today)
 //     POST   /family/redeem    { rewardId, memberId } → { ok, state }  (only when parents allow it)
+//     GET, POST /family/lists… → the own lists of config.todo.familyLists (routes/lists.js)
 //     POST   /family/goal      { memberId, rewardId | null } → { ok, state }  (#53: the reward a kid saves for)
 //     POST   /family/ask       { memberId, rewardId } → { ok, state }  (#53: a request, unless family.allowRewardRequests
 //            is false; needs the stars, takes none)
@@ -47,6 +48,8 @@ import { storeFamilyPhoto, photoFile } from '../familyPhotos.js';
 import { PHOTO_ID_RE, photoIdsOf, MAX_PHOTO_BYTES } from '../core/familyPhotoCore.js';
 import fs from 'node:fs';
 import { screenPrivacy } from '../privacy.js';
+import { listRoutes } from './lists.js';
+import { familyListIds } from '../lists.js';
 import {
   adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, choreAction, redeemReward, adjustPoints, undoFamilyEntry, setGoal, askReward, answerRequest,
   rotateFamilyLink, revokeFamilyLink, familyKeyAuth, allowFamilyAction, allowDisplayToggle, familyQrUrl, trustedDisplay,
@@ -147,6 +150,15 @@ export function familyPublicRouter() {
   r.use('/family', noStore, jsonOnly, familyKeyAuth);
 
   r.get('/family/state', (req, res) => res.json(phoneFamilyState()));
+
+  // the own lists the parents put on this page (config.todo.familyLists; routes/lists.js)
+  listRoutes(r, '/family/lists', {
+    access: () => {
+      const ids = familyListIds();
+      return ids.size && getConfig().family.enabled ? ids : false;
+    },
+    who: () => ({ key: 'family-link', by: 'family-link' }),
+  });
 
   r.post('/family/toggle', (req, res) => {
     const b = body(req);

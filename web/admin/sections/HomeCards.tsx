@@ -3,6 +3,7 @@
 // save); a to-do is saved at once with `commit`, without saving the rest of the draft.
 import { useState } from 'preact/hooks';
 import type { FamilyAdminState, FamilyMember, StoredConfig } from '../../shared/types';
+import { LOCAL_LIST } from '../../../server/core/listsCore.js';
 import { api, ApiError } from '../api';
 import { caps } from '../caps';
 import { confirmDialog, toast } from '../components/feedback';
@@ -10,7 +11,9 @@ import { Icon } from '../components/icons';
 import { Button, Callout, Card, Modal, NumberInput, Segmented, Select, TextInput } from '../components/ui';
 import { relTime, t } from '../i18n';
 import { accountNav, filterNav, NAV_ITEMS, type NavMeta } from '../navFilter';
+import { lists, listsErrorText, useAdminLists } from '../lists';
 import { uid } from '../util';
+import type { SectionProps } from './common';
 import { MAX_HOME_SHORTCUTS } from '../../../server/core/homeCore.js';
 import { Avatar, errorText } from './Family';
 
@@ -326,10 +329,12 @@ const TODO_SHOWN = 6;
 const TODO_MAX = 100;
 
 /** Marco's own to-do list: add a task, tick the open ones. Saved at once. */
-export function TodoQuickCard({ saved, commit, go }: { saved: StoredConfig; commit: (fn: (d: StoredConfig) => void) => Promise<StoredConfig>; go: (r: string) => void }) {
+export function TodoQuickCard({ saved, commit, syncLists, go }: Pick<SectionProps, 'saved' | 'commit' | 'syncLists' | 'go'>) {
+  // a server with own lists: the change goes to the list alone, not with the config
+  const own = useAdminLists(syncLists);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
-  const items = saved.todo.items;
+  const items = own?.lists.find((l) => l.id === LOCAL_LIST)?.items ?? saved.todo.items.filter((i) => !i.board);
   const open = items.filter((i) => !i.done);
   const fail = (e: unknown) => {
     const ae = e as ApiError;
@@ -339,6 +344,12 @@ export function TodoQuickCard({ saved, commit, go }: { saved: StoredConfig; comm
     e.preventDefault();
     const v = text.trim().slice(0, 200);
     if (!v) return;
+    if (own) {
+      const r = lists.push({ op: 'add', list: LOCAL_LIST, text: v });
+      if (r.error) return toast(listsErrorText({ code: r.error }), 'error');
+      setText('');
+      return toast(t('Tarea añadida'));
+    }
     if (items.length >= TODO_MAX) return toast(t('La lista está llena: borra las completadas.'), 'error');
     setBusy('add');
     try {
@@ -354,6 +365,7 @@ export function TodoQuickCard({ saved, commit, go }: { saved: StoredConfig; comm
     }
   };
   const tick = async (id: string) => {
+    if (own) return void lists.push({ op: 'done', item: id, done: true });
     setBusy(id);
     try {
       await commit((d) => {

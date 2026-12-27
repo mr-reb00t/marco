@@ -6316,3 +6316,11 @@ button.immich-album:hover {
 .cam-cred { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .cam-cred > :is(div, input, label) { flex: 1 1 180px; min-width: 0; }
 .cam-cred > button { flex: 0 0 auto; }
+/* the household's own lists (sections/TodoLists.tsx; the list itself is web/lists/lists.css) */
+.own-lists__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.own-lists__n { margin-left: 2px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.own-lists__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 10px; }
+.own-lists__head strong { font-size: 16px; }
+.own-lists__head > .btn { margin-left: auto; }
+.own-lists__name { display: flex; align-items: center; gap: 8px; }
+.own-lists__name > :last-child { flex: 1; }

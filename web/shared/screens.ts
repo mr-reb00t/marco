@@ -9,7 +9,7 @@ export const SCREEN_SPLIT_KEYS = {
   datetime: ['enabled', 'clock', 'format24', 'showSeconds', 'showAmPm', 'dateFormat', 'dateCustom', 'clockAlign', 'clockSize'],
   weather: ['enabled', 'forecastDays', 'showHourly', 'showPrecipChance', 'place'],
   news: ['enabled', 'rotateSec'],
-  todo: ['enabled', 'listIds', 'title', 'icon', 'filter'],
+  todo: ['enabled', 'listIds', 'title', 'icon', 'filter', 'add', 'look'],
   countdowns: ['enabled', 'max'],
   family: ['memberIds', 'touch', 'showQr', 'grabs'],
 } as const;

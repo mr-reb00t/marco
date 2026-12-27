@@ -6,7 +6,8 @@ import { displayPrivacy } from './privacy.js';
 import { showsFamilyQr } from './familyCore.js';
 import { carouselBlock } from './carousels.js';
 import { canvasCards, canvasWidgetIds, projectCanvas, sidebarOwnBlock } from './canvasCore.js';
-import { LOCAL_TODO_LIST, todoListNames, todoViews } from './todoCore.js';
+import { LOCAL_TODO_LIST, ownListsOf, shownTodoViews, todoListNames, todoViews } from './todoCore.js';
+import { boardOf, listsOf, listView } from './listsCore.js';
 import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles } from './photoSource.js';
 import { displayCommuteOptions } from './commuteCore.js';
 import { videoBlockPlaysFile } from './videoCore.js';
@@ -191,8 +192,9 @@ export function displayWidgets(cfg, screen, { isPrivate = false, widgetSrc = nul
  * `trusted` = false for a display that may not tap (open mode from outside the local network): no navigation taps.
  * `todoTasks` = the open tasks of the Microsoft To Do lists (todo.lists), as to-do items: shown after the typed ones.
  *   The lists themselves (account, list id) never reach the display.
+ * `listsRev` = the version of the household's own lists on a server that can add to them from a screen (server/lists.js).
  */
-export function displayConfig(cfg, screen, { privacy = null, carousel = null, familyQr = null, widgetSrc = null, canvasKinds, haControls, trusted, todoTasks = [] } = {}) {
+export function displayConfig(cfg, screen, { privacy = null, carousel = null, familyQr = null, widgetSrc = null, canvasKinds, haControls, trusted, todoTasks = [], listsRev = null } = {}) {
   const f = flatView(cfg, screen);
   const priv = displayPrivacy(screen, privacy?.status, privacy?.next ?? null);
   // the special background rules stay on the server (their words name events): /api/photos applies them. The display
@@ -204,7 +206,16 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
   const { haWeatherEntity, haIndoorTempEntity, haIndoorHumidityEntity, ...weather } = f.weather;
   const todoTaps = todoTouch(screen, priv.active, trusted);
   // Marco's own to-dos can always be ticked (`tick`); `todo.touch` says whether this screen may (#51)
-  const todoItems = [...f.todo.items.map((i) => ({ ...i, list: LOCAL_TODO_LIST, tick: true })), ...todoTasks];
+  // Of the household's other own lists only the ones this screen shows go out (core/listsCore.js), with their aisles
+  const todoCards = screen.layout?.preset === 'canvas' ? canvasCards(screen.canvas?.items) : [];
+  const own = listsOf(cfg.todo);
+  const shown = ownListsOf(shownTodoViews(screen, todoCards), own);
+  const boards = own.filter((b) => b.id !== LOCAL_TODO_LIST && shown.show.has(b.id));
+  const todoItems = [
+    ...f.todo.items.filter((i) => boardOf(i) === LOCAL_TODO_LIST).map((i) => ({ ...i, list: LOCAL_TODO_LIST, tick: true })),
+    ...boards.flatMap((b) => listView(cfg.todo, b.id, { lang: screen.screen?.language }).map((i) => ({ ...i, list: b.id, tick: true }))),
+    ...todoTasks,
+  ];
   return {
     revision: cfg.revision,
     screenId: screen.id,
@@ -225,7 +236,15 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
       items: todoItems,
       touch: todoTaps && todoItems.some((x) => x.tick),
       listIds: f.todo.listIds ?? null, title: f.todo.title ?? '', icon: f.todo.icon ?? '', filter: f.todo.filter ?? 'all',
-      listNames: todoListNames(cfg, todoViews(screen, screen.layout?.preset === 'canvas' ? canvasCards(screen.canvas?.items) : [])),
+      ...(f.todo.add ? { add: true } : {}), ...(f.todo.look ? { look: f.todo.look } : {}),
+      listNames: todoListNames(cfg, todoViews(screen, todoCards)),
+      // own lists besides the one of always: their emojis, which are shopping lists, and the ones a tap may add to
+      ...(boards.length ? {
+        listIcons: Object.fromEntries(boards.filter((b) => b.emoji).map((b) => [b.id, b.emoji])),
+        shopping: boards.filter((b) => b.kind === 'shopping').map((b) => b.id),
+      } : {}),
+      ...(todoTaps && screen.screen?.touch === true && listsRev !== null && shown.add.size ? { addTo: [...shown.add] } : {}),
+      ...(listsRev === null ? {} : { rev: listsRev }),
     },
     message: f.message,
     countdowns: { enabled: f.countdowns.enabled, max: f.countdowns.max },

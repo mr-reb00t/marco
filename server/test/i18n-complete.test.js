@@ -632,3 +632,22 @@ test('family access (#16): every row has a value in every column, with the same 
   // the admin's own wording: "private mode", never "privacy mode"
   assert.ok(access.ROWS_ACCESS_ALL.every((r) => !/privacy mode/i.test(r[1])));
 });
+
+test('own lists: the shared texts of the phone and the admin, and the aisles, in every language', ts, async () => {
+  const { ROWS } = await import('../../web/lists/i18n.ts');
+  const { AISLE_NAMES, AISLE_EMOJI } = await import('../../web/shared/aisles.ts');
+  const { AISLES } = await import('../core/aisleWords.js');
+  const keys = new Set(ROWS.map((r) => r[0]));
+  assert.equal(keys.size, ROWS.length, 'a row twice');
+  for (const row of ROWS) {
+    assert.equal(row.length, 8, row[0]);
+    for (const v of row) {
+      assert.ok(v.trim(), `empty value for ${row[0]}`);
+      assert.equal(holes(v), holes(row[0]), `placeholders of ${row[0]}: ${v}`);
+      assert.doesNotMatch(v, /—/, v);
+    }
+  }
+  // every text the shared lists ask for has a row
+  for (const m of read('web/lists/Lists.tsx').matchAll(/\btr\((?:shopping \? )?'((?:[^'\\]|\\.)*)'(?: : '((?:[^'\\]|\\.)*)')?/g)) for (const k of [m[1], m[2]]) if (k) assert.ok(keys.has(k), k);
+  for (const l of shared.LANGS) assert.deepEqual(AISLES.filter((a) => !AISLE_NAMES[l][a] || !AISLE_EMOJI[a]), [], l);
+});

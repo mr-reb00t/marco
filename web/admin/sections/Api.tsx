@@ -69,6 +69,7 @@ function scopeList(): { id: Exclude<TokenScope, '*' | 'screen'>; label: string; 
   if (has('privacy')) out.push({ id: 'privacy', label: 'Modo privado', hint: 'GET, POST /api/hooks/privacy' });
   if (has('doorbell')) out.push({ id: 'doorbell', label: 'Timbre', hint: 'POST /api/hooks/doorbell' });
   if (has('valueHooks')) out.push({ id: 'values', label: 'Valores', hint: '/api/hooks/values' });
+  if (has('ownLists')) out.push({ id: 'lists', label: 'Listas', hint: '/api/hooks/lists' });
   return out;
 }
 

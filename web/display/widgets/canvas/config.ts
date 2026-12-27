@@ -66,6 +66,7 @@ function build(screen: DisplayConfig, item: DisplayCanvasItem): DisplayConfig {
   if (item.kind === 'todo') {
     cfg.todo = {
       ...screen.todo, enabled: true, listIds: Array.isArray(p.listIds) ? (p.listIds as string[]) : null, title: typeof p.title === 'string' ? p.title : '',
+      add: p.add === true, look: p.look === 'plain' ? 'plain' : undefined,
       icon: typeof p.icon === 'string' ? p.icon : '', filter: p.filter === 'important' || p.filter === 'due' ? p.filter : 'all',
     };
   }

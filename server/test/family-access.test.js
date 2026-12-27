@@ -357,7 +357,8 @@ test('every action is checked against the permissions of now', async () => {
     const todo = await call('POST', '/api/member/todo', { headers: h, body: { text: 'Comprar pan' } });
     assert.equal(todo.status, 200, todo.text);
     assert.deepEqual(store.getConfig().todo.items.at(-1), { id: todo.json.id, text: 'Comprar pan', done: false });
-    assert.equal(store.getConfig().revision, rev + 1);
+    // the lists are not a config save: an open admin keeps its revision
+    assert.equal(store.getConfig().revision, rev);
     const soon = addDays(localDate(new Date(), store.getConfig().datetime.timezone), 10);
     const evr = await call('POST', '/api/member/event', { headers: h, body: { title: 'Dentista', date: soon, allDay: false, startTime: '17:00', endTime: '18:00' } });
     assert.equal(evr.status, 200, evr.text);

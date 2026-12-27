@@ -579,7 +579,7 @@ export class Canvas {
     miniMark(e.body, e.kind, pos?.zone === 'main' ? posCells(pos, o) : null, o);
     e.adapter.layout?.({ w, h, rem, size: pos?.zone === 'main' ? pos.size : 'side', zone: e.zone });
     // (a compact look is made for its small box: it is not zoomed up, so its rows never get shorter to grow)
-    if (FILL[e.kind] && e.body.dataset.mini === undefined) this.fillBox(e, rem, pos?.zone === 'main' ? pos.size : 'side');
+    if (FILL[e.kind] && e.body.dataset.mini === undefined && !e.body.classList.contains('own-fit')) this.fillBox(e, rem, pos?.zone === 'main' ? pos.size : 'side');
     else if (FILL[e.kind]) {
       e.filled = false;
       e.body.classList.remove('is-spread', 'is-tall');

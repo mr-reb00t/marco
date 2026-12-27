@@ -119,6 +119,9 @@ always get *Light*.
   title, an icon and which tasks (all, the important ones, or those due today), so one screen can show *Shopping* and
   *Chores* side by side; classic screens set the same on the To-do page. Lists can also come from Microsoft To Do,
   Google Tasks or Todoist ([Todoist](INTEGRATIONS.md#todoist): paste its API token on the To-do page).
+- **Your own lists, and the shopping:** up to 12 lists, of tasks or shopping. A shopping list groups by aisle, understands
+  *2 milk* and *500 g flour*, offers what you buy often and adds up what is typed twice. See
+  [Lists and shopping](#lists-and-shopping).
 - **Electricity price:** a widget with the day-ahead price of your bidding zone (most of Europe): a chart of today
   and tomorrow, the price now, the cheapest hours ahead or the next 24 hours, with your own grid fees and VAT (in
   Denmark, your grid company's tariff hour by hour; in any country, your own time bands). See
@@ -138,6 +141,21 @@ always get *Light*.
 - **Built for the Pi:** 30 fps cap, pauses when hidden, `?lite=1` turns off WebGL entirely.
 
 <br clear="right">
+
+### Lists and shopping
+
+*To-do* > *Your lists* > *New list*. Changes are saved at once and show on every screen and phone.
+
+- **On a screen:** choose the list in a *To-do list* card of a Custom screen, or under *On this screen* on the To-do page.
+  A card with only shopping lists is drawn by aisle, in the largest type that fits, in columns when it is wide.
+- **On the phone:** a person with the to-do permission sees every list on their own page (`/my`). The family page shows
+  the lists with *On the family page* on. In a shop without signal the page keeps working and sends the changes later.
+- **On a touch screen:** a tap ticks, and "+" offers what you often buy and a keyboard.
+- **An item in the wrong aisle:** the three dots next to it, then the right aisle. It is remembered for that item.
+- **From the menu:** *Menus* > *Add ingredients to the shopping*, also on the phone. Choose the days, untick what you have
+  at home and add the rest. Mealie recipes bring their ingredients; for a meal typed in Marco you complete them once and
+  they are offered the next time.
+- **From Home Assistant or a script:** [`/api/hooks/lists`](API.md#lists-from-home-assistant-or-a-script).
 
 ### Touch screens
 

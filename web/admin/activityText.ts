@@ -196,6 +196,17 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
         text: (d.done ? t('Tarea hecha: {task}', vars) : t('Tarea desmarcada: {task}', vars)) + (d.list ? ` (${str(d.list)})` : '') + ` · ${via}`,
       };
     }
+    case 'list.changed': {
+      const vars = { list: str(d.list), text: q(d.text), n: Number(d.n) || 0 };
+      const text = d.action === 'created' ? t('Lista creada: {list}', vars)
+        : d.action === 'deleted' ? t('Lista borrada: {list}', vars)
+          : d.action === 'add' ? t('Añadido a {list}: {text}', vars)
+            : d.action === 'done' ? t('Hecho en {list}: {text}', vars)
+              : d.action === 'undone' ? t('Desmarcado en {list}: {text}', vars)
+                : d.action === 'clear' ? t('Marcadas quitadas de {list}: {n}', vars)
+                  : t('Quitado de {list}: {text}', vars);
+      return { icon: 'checklist', text };
+    }
     case 'family.redeemed':
       return {
         icon: 'star',

@@ -32,6 +32,8 @@ import { allowDisplayToggle, familyQrUrl, trustedDisplay } from '../family.js';
 import { haStreamHello, haStreamClose } from './ha.js';
 import { valuesStreamHello } from '../values.js';
 import { todoTasks, toggleTask } from '../microsoftTodo.js';
+import { listsRev } from '../lists.js';
+import { listsDisplayRouter } from './lists.js';
 import { jsonOnly } from './family.js';
 
 /** How long the display's price request waits for a first fetch of grid tariffs (its own timeout is 15 s). */
@@ -48,7 +50,7 @@ export function displayConfig(cfg, screenKey) {
 function displayConfigFor(cfg, req) {
   const { screen, carousel } = requestScreen(cfg, req);
   return projectDisplayConfig(cfg, screen, {
-    privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg),
+    privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg), listsRev: listsRev(),
   });
 }
 
@@ -149,6 +151,9 @@ export function publicRouter({ version }) {
       next(err);
     }
   });
+
+  // adding to a list this screen shows (routes/lists.js)
+  r.use(listsDisplayRouter({ jsonOnly }));
 
   r.get('/events', async (req, res, next) => {
     try {
