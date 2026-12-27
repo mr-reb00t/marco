@@ -17,6 +17,17 @@ import { DA_GROUP } from './i18n-dict-group';
 import { DA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DA_SINGULAR_VCARD, DA_VCARD } from './i18n-dict-vcard';
 import { DA_MEALIE } from './i18n-dict-mealie';
+import { DA_SHELL } from './i18n-dict-shell';
+import { DA_PAGES } from './i18n-dict-pages';
+import { DA_CALEDIT } from './i18n-dict-caledit';
+import { DA_LISTS } from './i18n-dict-lists';
+import { DA_CARDS } from './i18n-dict-cards';
+import { DA_ALERTS } from './i18n-dict-alerts';
+import { DA_HALINK } from './i18n-dict-halink';
+import { DA_DEVICES } from './i18n-dict-devices';
+import { DA_LEGIBLE } from './i18n-dict-legible';
+import { DA_AI } from './i18n-dict-ai';
+import { DA_SOURCES } from './i18n-dict-sources';
 import { DA_TOUCH } from './i18n-dict-touch';
 import { DA_DEDUPE } from './i18n-dict-dedupe';
 import { DA_SWIPE } from './i18n-dict-swipe';
@@ -46,7 +57,7 @@ export const DA: Record<string, string> = {
   ...DA_GROUP,
   ...DA_PHOTOSOURCE,
   ...DA_VCARD,
-  ...DA_MEALIE,
+  ...DA_SHELL, ...DA_PAGES, ...DA_CALEDIT, ...DA_LISTS, ...DA_CARDS, ...DA_ALERTS, ...DA_HALINK, ...DA_DEVICES, ...DA_LEGIBLE, ...DA_AI, ...DA_SOURCES, ...DA_MEALIE,
   ...DA_TOUCH,
   ...DA_DEDUPE,
   ...DA_SWIPE,

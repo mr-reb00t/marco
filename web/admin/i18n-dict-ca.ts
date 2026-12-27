@@ -18,6 +18,17 @@ import { CA_GROUP } from './i18n-dict-group';
 import { CA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { CA_SINGULAR_VCARD, CA_VCARD } from './i18n-dict-vcard';
 import { CA_MEALIE } from './i18n-dict-mealie';
+import { CA_SHELL } from './i18n-dict-shell';
+import { CA_PAGES } from './i18n-dict-pages';
+import { CA_CALEDIT } from './i18n-dict-caledit';
+import { CA_LISTS } from './i18n-dict-lists';
+import { CA_CARDS } from './i18n-dict-cards';
+import { CA_ALERTS } from './i18n-dict-alerts';
+import { CA_HALINK } from './i18n-dict-halink';
+import { CA_DEVICES } from './i18n-dict-devices';
+import { CA_LEGIBLE } from './i18n-dict-legible';
+import { CA_AI } from './i18n-dict-ai';
+import { CA_SOURCES } from './i18n-dict-sources';
 import { CA_TOUCH } from './i18n-dict-touch';
 import { CA_DEDUPE } from './i18n-dict-dedupe';
 import { CA_SWIPE } from './i18n-dict-swipe';
@@ -47,7 +58,7 @@ export const CA: Record<string, string> = {
   ...CA_GROUP,
   ...CA_PHOTOSOURCE,
   ...CA_VCARD,
-  ...CA_MEALIE,
+  ...CA_SHELL, ...CA_PAGES, ...CA_CALEDIT, ...CA_LISTS, ...CA_CARDS, ...CA_ALERTS, ...CA_HALINK, ...CA_DEVICES, ...CA_LEGIBLE, ...CA_AI, ...CA_SOURCES, ...CA_MEALIE,
   ...CA_TOUCH,
   ...CA_DEDUPE,
   ...CA_SWIPE,

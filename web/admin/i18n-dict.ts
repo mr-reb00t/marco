@@ -40,6 +40,17 @@ import { ROWS_GROUP } from './i18n-dict-group';
 import { ROWS_PHOTOSOURCE } from './i18n-dict-photosource';
 import { ROWS_VCARD } from './i18n-dict-vcard';
 import { ROWS_MEALIE } from './i18n-dict-mealie';
+import { ROWS_SHELL } from './i18n-dict-shell';
+import { ROWS_PAGES } from './i18n-dict-pages';
+import { ROWS_CALEDIT } from './i18n-dict-caledit';
+import { ROWS_LISTS } from './i18n-dict-lists';
+import { ROWS_CARDS } from './i18n-dict-cards';
+import { ROWS_ALERTS } from './i18n-dict-alerts';
+import { ROWS_HALINK } from './i18n-dict-halink';
+import { ROWS_DEVICES } from './i18n-dict-devices';
+import { ROWS_LEGIBLE } from './i18n-dict-legible';
+import { ROWS_AI } from './i18n-dict-ai';
+import { ROWS_SOURCES } from './i18n-dict-sources';
 import { ROWS_TOUCH } from './i18n-dict-touch';
 import { ROWS_DEDUPE } from './i18n-dict-dedupe';
 import { ROWS_SWIPE } from './i18n-dict-swipe';
@@ -457,7 +468,7 @@ for (const [es, en, pt] of ROWS) {
   PT[es] = pt;
 }
 // v2 pages; existing rows win on duplicates.
-for (const [es, en, pt] of [...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS_ICLOUD, ...ROWS_MOTION, ...ROWS_COMPACT, ...ROWS_FEEDBACK, ...ROWS_PRIVACY, ...ROWS_DOORBELL, ...ROWS_CAROUSELS, ...ROWS_IMMICH, ...ROWS_PLANNER, ...ROWS_FAMILY, ...ROWS_WIDGETS, ...ROWS_PRICES, ...ROWS_BACKGROUND, ...ROWS_TWOFA, ...ROWS_ACCOUNT, ...ROWS_BUILDER, ...ROWS_TILE, ...ROWS_NAV, ...ROWS_WXPLACES, ...ROWS_BGRULES, ...ROWS_TODO, ...ROWS_ACCESS, ...ROWS_SPOTIFY, ...ROWS_DECOR, ...ROWS_GROUP, ...ROWS_PHOTOSOURCE, ...ROWS_VCARD, ...ROWS_MEALIE, ...ROWS_TOUCH, ...ROWS_DEDUPE, ...ROWS_SWIPE, ...ROWS_VALUES, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_VIDEO, ...ROWS_CARE, ...ROWS_LIQUID, ...ROWS_TODOIST, ...ROWS_HOME, ...ROWS_CAMERAS]) {
+for (const [es, en, pt] of [...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS_ICLOUD, ...ROWS_MOTION, ...ROWS_COMPACT, ...ROWS_FEEDBACK, ...ROWS_PRIVACY, ...ROWS_DOORBELL, ...ROWS_CAROUSELS, ...ROWS_IMMICH, ...ROWS_PLANNER, ...ROWS_FAMILY, ...ROWS_WIDGETS, ...ROWS_PRICES, ...ROWS_BACKGROUND, ...ROWS_TWOFA, ...ROWS_ACCOUNT, ...ROWS_BUILDER, ...ROWS_TILE, ...ROWS_NAV, ...ROWS_WXPLACES, ...ROWS_BGRULES, ...ROWS_TODO, ...ROWS_ACCESS, ...ROWS_SPOTIFY, ...ROWS_DECOR, ...ROWS_GROUP, ...ROWS_PHOTOSOURCE, ...ROWS_VCARD, ...ROWS_SHELL, ...ROWS_PAGES, ...ROWS_CALEDIT, ...ROWS_LISTS, ...ROWS_CARDS, ...ROWS_ALERTS, ...ROWS_HALINK, ...ROWS_DEVICES, ...ROWS_LEGIBLE, ...ROWS_AI, ...ROWS_SOURCES, ...ROWS_MEALIE, ...ROWS_TOUCH, ...ROWS_DEDUPE, ...ROWS_SWIPE, ...ROWS_VALUES, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_VIDEO, ...ROWS_CARE, ...ROWS_LIQUID, ...ROWS_TODOIST, ...ROWS_HOME, ...ROWS_CAMERAS]) {
   if (!(es in EN)) EN[es] = en;
   if (!(es in PT)) PT[es] = pt;
 }

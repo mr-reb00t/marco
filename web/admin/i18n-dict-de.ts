@@ -17,6 +17,17 @@ import { DE_GROUP } from './i18n-dict-group';
 import { DE_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DE_SINGULAR_VCARD, DE_VCARD } from './i18n-dict-vcard';
 import { DE_MEALIE } from './i18n-dict-mealie';
+import { DE_SHELL } from './i18n-dict-shell';
+import { DE_PAGES } from './i18n-dict-pages';
+import { DE_CALEDIT } from './i18n-dict-caledit';
+import { DE_LISTS } from './i18n-dict-lists';
+import { DE_CARDS } from './i18n-dict-cards';
+import { DE_ALERTS } from './i18n-dict-alerts';
+import { DE_HALINK } from './i18n-dict-halink';
+import { DE_DEVICES } from './i18n-dict-devices';
+import { DE_LEGIBLE } from './i18n-dict-legible';
+import { DE_AI } from './i18n-dict-ai';
+import { DE_SOURCES } from './i18n-dict-sources';
 import { DE_TOUCH } from './i18n-dict-touch';
 import { DE_DEDUPE } from './i18n-dict-dedupe';
 import { DE_SWIPE } from './i18n-dict-swipe';
@@ -46,7 +57,7 @@ export const DE: Record<string, string> = {
   ...DE_GROUP,
   ...DE_PHOTOSOURCE,
   ...DE_VCARD,
-  ...DE_MEALIE,
+  ...DE_SHELL, ...DE_PAGES, ...DE_CALEDIT, ...DE_LISTS, ...DE_CARDS, ...DE_ALERTS, ...DE_HALINK, ...DE_DEVICES, ...DE_LEGIBLE, ...DE_AI, ...DE_SOURCES, ...DE_MEALIE,
   ...DE_TOUCH,
   ...DE_DEDUPE,
   ...DE_SWIPE,

@@ -10,6 +10,17 @@ import { PL_GROUP } from './i18n-dict-group';
 import { PL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { PL_FEW_VCARD, PL_SINGULAR_VCARD, PL_VCARD } from './i18n-dict-vcard';
 import { PL_MEALIE } from './i18n-dict-mealie';
+import { PL_SHELL } from './i18n-dict-shell';
+import { PL_PAGES } from './i18n-dict-pages';
+import { PL_CALEDIT } from './i18n-dict-caledit';
+import { PL_LISTS } from './i18n-dict-lists';
+import { PL_CARDS } from './i18n-dict-cards';
+import { PL_ALERTS } from './i18n-dict-alerts';
+import { PL_HALINK } from './i18n-dict-halink';
+import { PL_DEVICES } from './i18n-dict-devices';
+import { PL_LEGIBLE } from './i18n-dict-legible';
+import { PL_AI } from './i18n-dict-ai';
+import { PL_SOURCES } from './i18n-dict-sources';
 import { PL_TOUCH } from './i18n-dict-touch';
 import { PL_DEDUPE } from './i18n-dict-dedupe';
 import { PL_SWIPE } from './i18n-dict-swipe';
@@ -31,7 +42,7 @@ export const PL: Record<string, string> = {
   ...PL_GROUP,
   ...PL_PHOTOSOURCE,
   ...PL_VCARD,
-  ...PL_MEALIE,
+  ...PL_SHELL, ...PL_PAGES, ...PL_CALEDIT, ...PL_LISTS, ...PL_CARDS, ...PL_ALERTS, ...PL_HALINK, ...PL_DEVICES, ...PL_LEGIBLE, ...PL_AI, ...PL_SOURCES, ...PL_MEALIE,
   ...PL_TOUCH,
   ...PL_DEDUPE,
   ...PL_SWIPE,
