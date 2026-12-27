@@ -34,7 +34,11 @@ export function folderErrorText(code: string | null | undefined): string {
 
 const errorCode = (e: unknown): string => ((e as ApiError)?.body as { error?: string } | undefined)?.error || 'unreachable';
 const nPhotos = (n: number) => t('{n} fotos', { n });
-const placeOf = (f: PhotoFolder) => (f.type === 'local' ? f.path : f.url.replace(/^https?:\/\//, ''));
+const placeOf = (f: PhotoFolder) => {
+  if (f.type === 'local') return f.path;
+  const url = f.url.replace(/^https?:\/\//, '');
+  try { return decodeURI(url); } catch { return url; }
+};
 
 /** What was left out of a folder and why, one sentence each. */
 function skippedText(s: PhotoFolderStatus): string[] {
@@ -257,7 +261,7 @@ function FolderDialog({ folder, status, onClose, onDone }: { folder: PhotoFolder
             value={d.type}
             options={[
               { value: 'local' as const, label: t('En este servidor'), icon: 'folder' },
-              { value: 'webdav' as const, label: t('NAS o nube (WebDAV)'), icon: 'cloud' },
+              { value: 'webdav' as const, label: t('NAS o nube'), icon: 'cloud' },
             ]}
             onChange={(type) => upd({ type })}
           />
@@ -375,7 +379,8 @@ function SetUpNote() {
 /** Which folders, or folders inside them, a photo setting plays. */
 export function FolderPicker({ value, onChange, error, privacy }: { value: FolderPick[]; onChange: (v: FolderPick[]) => void; error?: string; privacy: boolean }) {
   const status = useFolders();
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  // what is chosen inside a folder is in sight from the start
+  const [open, setOpen] = useState<Set<string>>(() => new Set(value.filter((p) => p.sub).flatMap((p) => p.sub.split('/').map((_, i, a) => `${p.id}|${a.slice(0, i).join('/')}`))));
   const [q, setQ] = useState('');
   const picked = new Set(value.map(keyOf));
   const rows = useMemo(() => {

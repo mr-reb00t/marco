@@ -182,13 +182,16 @@ export class MqttClient extends EventEmitter {
     const at = { host, port };
     const s = this.o.tls ? tls.connect({ ...at, rejectUnauthorized: !insecureTls, ...(net.isIP(host) ? {} : { servername: host }) }) : net.connect(at);
     this.socket = s;
+    this.greeted = false;
     s.setNoDelay(true);
     const mine = (fn) => (...a) => { if (this.socket === s) fn(...a); };
     this.deadline = setTimeout(() => this.drop('timeout'), this.o.connectMs);
     const reader = new PacketReader(maxPacket, mine((type, flags, body, whole) => this.receive(type, flags, body, whole)));
     s.on(this.o.tls ? 'secureConnect' : 'connect', mine(() => s.write(connectPacket(this.o))));
     s.on('data', mine((d) => {
-      this.heard = Date.now();
+      // the first byte of an answer that is not MQTT (a web server, say) already tells
+      if (!this.connected && !this.greeted && d[0] !== TYPE.CONNACK << 4) return this.drop('protocol');
+      this.greeted = true;
       try { reader.push(d); } catch { this.drop('protocol'); }
     }));
     s.on('error', mine((err) => this.drop(socketCode(err))));

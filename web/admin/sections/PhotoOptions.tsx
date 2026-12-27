@@ -60,7 +60,9 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
     <>
       {choices.length > 1 && (
         <Field label={t('Origen')} error={err('source')}>
-          <Segmented full value={b.source} options={choices.map((v) => ({ value: v, label: SOURCE_LABEL[v].label(), icon: SOURCE_LABEL[v].icon }))} onChange={(v) => edit((x) => void (x.source = v))} />
+          <div class={choices.length > 4 ? 'pf-source' : undefined}>
+            <Segmented full value={b.source} options={choices.map((v) => ({ value: v, label: SOURCE_LABEL[v].label(), icon: SOURCE_LABEL[v].icon }))} onChange={(v) => edit((x) => void (x.source = v))} />
+          </div>
           {!galleryOn && (b.source === 'gallery' || b.source === 'mixed') && <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: t('Galería') })}</Callout>}
           {!immichOn && usesImmich && <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: 'Immich' })}</Callout>}
           {!foldersOn && usesFolders && <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: t('Carpetas') })}</Callout>}

@@ -126,7 +126,7 @@ always get *Light*.
   and tomorrow, the price now, the cheapest hours ahead or the next 24 hours, with your own grid fees and VAT (in
   Denmark, your grid company's tariff hour by hour; in any country, your own time bands). See
   [Electricity prices](INTEGRATIONS.md#electricity-prices).
-- **Photo background:** stock photos, your own gallery or albums from your [Immich](https://immich.app/) library,
+- **Photo background:** stock photos, your own gallery, a folder or NAS, or albums from your [Immich](https://immich.app/) library,
   WebGL transitions, slow zoom, a soft "aurora" ambient effect, and **smart cropping** that keeps the subject (faces,
   pets) in the part of the screen not covered by the clock or the weather. Portrait photos can be shown whole over a
   blurred copy of themselves. See [Photos](#photos).
@@ -608,7 +608,8 @@ letters) and impossible to guess. Brute-force math, what is logged (nothing secr
 
 - **Stock** photos come from [picsum.photos](https://picsum.photos/) (free, no key). **Gallery** uses your own photos;
   **Mixed** alternates both. Set interval, brightness, transition and ambient effect in *Background*. Albums from
-  Immich: see [Immich](INTEGRATIONS.md#immich-photo-albums).
+  Immich: see [Immich](INTEGRATIONS.md#immich-photo-albums). The photos of a folder or a NAS, without copying them:
+  see [Photos from a folder](INTEGRATIONS.md#photos-from-a-folder-or-a-nas).
 - **Weather effect** (*Background*, `background.weatherFx`): *Off*, *Simple* (light rain/snow particles, the default)
   or *Realistic* (drops on the glass that bend the photo, faint rain streaks, layered snow, soft sun rays on clear
   days). Both draw only over the photo and need WebGL (Realistic also needs the WebGL photo transition);
@@ -616,7 +617,7 @@ letters) and impossible to guess. Brute-force math, what is logged (nothing secr
 - **Special backgrounds** (*Background*): other photos on some days. A rule says when (*Event today with…* a word of
   the title, accents and capitals ignored, on the screen's calendars or the ones you pick; *Between two dates*, every
   year, also across New Year; *A single day*; *A birthday* from *Birthdays*), which photos (picked from the
-  gallery, or an Immich album) and how often they change (*As usual*, the background's interval, or its own, for
+  gallery, an Immich album or a folder) and how often they change (*As usual*, the background's interval, or its own, for
   example every hour, counted from when the rule began or the screen loaded, not on the hour). The first rule that
   matches wins; with none, the normal background. The server checks the rules every minute in the server's time
   zone, so the screen changes at midnight or soon after an event is added or removed. Privacy mode with *hide photos* still shows stock photos.
@@ -665,6 +666,11 @@ The **Editing: Living room ▾** switcher in the admin header selects which scre
 version, last heartbeat, and how it got in: private link, paired device or no key) with **Reload**, **Identify**
 (shows the screen name in big letters for 10 s) and **Night / Day / Auto** buttons, plus **Pair a screen** and the
 list of paired devices. Outdated displays are flagged; *Reload* fixes them.
+
+### A screen on electronic ink
+
+Each screen can also be a picture for an e-ink panel, with its day, events and weather. See
+[E-ink image](INTEGRATIONS.md#e-ink-image).
 
 ## Alerts and scheduled messages
 

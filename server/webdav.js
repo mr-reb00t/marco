@@ -54,6 +54,7 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
       if (res.status === 403) throw new FolderError('denied');
       if (res.status === 404 || res.status === 410) throw new FolderError('not_found');
       if (res.status >= 300 && res.status < 400) throw new FolderError('redirect');
+      if (res.status >= 500) throw new FolderError('unreachable', `HTTP ${res.status}`);
       return res;
     }
   }

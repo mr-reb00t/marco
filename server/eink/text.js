@@ -18,6 +18,17 @@ const baseLetter = (ch) => ch.normalize('NFKD').replace(/\p{M}+/gu, '');
 
 /** What to draw for one written character: [{ face, ch }], [] for one that is left out, null for an unknown letter. */
 function resolve(face, cluster) {
+  const k = `${face}|${cluster}`;
+  let r = known.get(k);
+  if (r === undefined) {
+    r = find(face, cluster);
+    if (known.size > 4000) known.clear();
+    known.set(k, r);
+  }
+  return r;
+}
+const known = new Map();
+function find(face, cluster) {
   const { faces } = load();
   const own = faces[face].glyphs, text = faces.text.glyphs;
   const c = cluster.normalize('NFC');
@@ -34,10 +45,14 @@ function resolve(face, cluster) {
   return /[\p{L}\p{N}]/u.test(c) ? null : [];
 }
 
+const PLAIN = /^[\x20-\x7e\u00a0-\u017f]*$/;
+/** The written characters of a text (an accent or an emoji of several code points is one). */
+const clusters = (s) => (PLAIN.test(s) ? s : Array.from(segmenter.segment(s), (x) => x.segment));
+
 /** The glyphs of `s`, without what cannot be drawn and without the double spaces that leaves. */
 function shape(face, s) {
   const out = [];
-  for (const { segment } of segmenter.segment(String(s ?? ''))) {
+  for (const segment of clusters(String(s ?? ''))) {
     for (const g of resolve(face, segment) ?? []) {
       if (g.ch === ' ' && (!out.length || out[out.length - 1].ch === ' ')) continue;
       out.push(g);
@@ -50,7 +65,7 @@ function shape(face, s) {
 /** The text as it will be drawn, or '' when most of its letters are of a script the font does not have. */
 export function drawable(s, face = 'text') {
   let known = 0, lost = 0;
-  for (const { segment } of segmenter.segment(String(s ?? ''))) {
+  for (const segment of clusters(String(s ?? ''))) {
     const r = resolve(face, segment);
     if (r === null) lost++;
     else if (/[\p{L}\p{N}]/u.test(segment)) known++;

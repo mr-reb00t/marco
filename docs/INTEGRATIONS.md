@@ -10,10 +10,11 @@ Calendars: [iCal / ICS feeds](#ical--ics-feeds) · [Vacation rentals](#vacation-
 [Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar)
 <br>
 Home: [Home Assistant](#home-assistant) · [Doorbell camera](#doorbell-camera) ·
-[API tokens and webhooks](#api-tokens-and-webhooks)
+[API tokens and webhooks](#api-tokens-and-webhooks) · [MQTT](#mqtt)
 <br>
 Screens: [Weather](#weather) · [News](#news-rssatom) · [Spotify](#showing-what-plays-on-spotify) ·
-[Mealie](#meal-plan-from-mealie) · [Immich](#immich-photo-albums) · [Electricity prices](#electricity-prices) ·
+[Mealie](#meal-plan-from-mealie) · [Immich](#immich-photo-albums) ·
+[Photos from a folder](#photos-from-a-folder-or-a-nas) · [E-ink image](#e-ink-image) · [Electricity prices](#electricity-prices) ·
 [Commute times and exchange rates](#commute-times-and-exchange-rates)
 
 Crypto, sports, stocks and pushed values are cards of a Custom screen: see
@@ -381,6 +382,84 @@ On Marco Cloud the same calls work against `https://app.marcohome.app/api/hooks/
 (*API & webhooks*), so the same scripts, automations and iPhone Shortcuts keep working after a move. There a household
 can also send at most 500 alerts and commands a day through its tokens.
 
+## MQTT
+
+Marco can say how its screens are on your own MQTT broker (Mosquitto, the Home Assistant add-on, EMQX...) and take orders
+from it. In *Admin → API & webhooks → MQTT*: the address of the broker, the port (`1883`, or `8883` with *TLS*), a user
+and password if it asks for them, and *Test*. Then switch it on and save. The card shows whether it is connected, the
+last error and the last order received.
+
+`marco` below is the *base topic*, which you can change. `kitchen` is the short name of a screen or carousel (the one in
+its address).
+
+**What Marco says** (retained, so a client that connects later gets it at once)
+
+| Topic | Payload |
+|---|---|
+| `marco/status` | `online`, or `offline` when Marco stops or its connection is lost (last will) |
+| `marco/kitchen/state` | JSON: `online`, `displays` (how many are connected), `night` (night mode now), `night_mode` (`auto`, `on`, `off`), `private`, `screen` (what is on show), `showing` (another screen shown on purpose, or `null`), `brightness` (%), `last_seen` |
+| `marco/kitchen/next_event` | JSON: `title`, `start`, `end`, `all_day`, `location`. Only with *Publish the next event*, which is off by default because anyone who can read the broker can read it. Private mode applies |
+
+`brightness` is what night mode does to the page (100 by day). A web page cannot read the backlight of a panel.
+
+**Orders** (switch *Take commands* off to refuse them all)
+
+| Topic | Payload |
+|---|---|
+| `marco/kitchen/night/set` | `on`, `off`, `auto` |
+| `marco/kitchen/privacy/set` | `on`, `off`, or JSON such as `{"mode":"on","hours":2}` |
+| `marco/kitchen/reload/set` | anything |
+| `marco/kitchen/identify/set` | anything |
+| `marco/kitchen/show/set` | the short name of another screen; `home` to go back |
+| `marco/kitchen/announce/set` | a text, or JSON with the fields of the [alerts webhook](API.md#webhooks-apihooks) |
+| `marco/value/<key>/set` | a number, a text, `true`/`false`, or `{"value":12.6,"unit":"kWh"}`, for the *Value* card |
+
+Without the screen (`marco/night/set`, `marco/announce/set`...) an order is for all of them, except `show`. Orders have the
+checks and limits of the webhooks: 30 a minute, 600 a minute for values, 16 KB each, and they are in *Activity* as `MQTT`.
+A **retained** order is refused, because the broker would repeat it at every connection. A retained value is taken.
+
+With `mosquitto-clients`:
+
+```bash
+B="-h broker.lan -u marco -P password"
+mosquitto_sub $B -v -t 'marco/#'
+mosquitto_pub $B -t marco/kitchen/night/set -m on
+mosquitto_pub $B -t marco/kitchen/announce/set -m '{"title":"Dinner is ready","emoji":"🍝","style":"success","durationSec":120}'
+mosquitto_pub $B -t marco/value/solar.today/set -m '{"value":12.6,"unit":"kWh"}'
+```
+
+From Home Assistant without anything else installed:
+
+```yaml
+automation:
+  - alias: "Marco: washing machine finished"
+    triggers:
+      - trigger: state
+        entity_id: sensor.washing_machine_status
+        to: "finished"
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: marco/announce/set
+          payload: '{"title":"The washing machine is done","emoji":"🧺","durationSec":300}'
+```
+
+With *Show up by itself in Home Assistant* on (off by default), each screen appears in Home Assistant as a device with its sensors, a
+switch for private mode, selectors for night mode and the screen on show, two buttons and an alert entity. Turning it off,
+renaming a screen or deleting it takes the retained messages back.
+
+Anyone who can write on the broker can give these orders, so use a broker with users and passwords. A Mosquitto access list
+for Marco:
+
+```
+user marco
+topic readwrite marco/#
+# only with Home Assistant discovery
+topic write homeassistant/#
+```
+
+The password is only sent to the broker and user it was saved for: change either and Marco asks for it again.
+
 ## Weather
 
 Set the location (search by name or coordinates) and units in *Weather*, then pick the source in
@@ -464,6 +543,146 @@ certificate* if it uses one) and an *API key* created in Immich (*Account settin
 `asset.read` and `asset.view`. Then choose which albums each screen shows in *Background > Background photos*, or use
 an album in a special background rule ([Photos](GUIDE.md#photos)). The photos go through this server: the key never
 reaches the screens.
+
+## Photos from a folder or a NAS
+
+The photos of a folder, with all its subfolders, can be the background, a photo card, the *Photo frame* or a special
+background. Marco only reads: it never writes, renames or deletes anything there. In *Admin → Gallery → Photo folders*,
+*Add folder*:
+
+- **A folder of this server.** With the installer, any folder next to the one of Marco's data is allowed; for others, set
+  `MARCO_PHOTO_ROOTS` (`/mnt/photos:/srv/nas`). A NAS mounted on the server (SMB or NFS) is a folder too. In Docker,
+  mount it read-only in `docker-compose.yml` and choose `/photos`:
+
+  ```yaml
+      volumes:
+        - marco-data:/data
+        - /path/to/photos:/photos:ro
+  ```
+
+  The user Marco runs as must be able to read it. Links that lead out of the folder are not followed.
+- **WebDAV**, for a NAS or a cloud of your own:
+
+  | | Address |
+  |---|---|
+  | Nextcloud | `https://cloud.example.com/remote.php/dav/files/<user>/Photos/`, with an app password (*Settings → Security*) |
+  | Synology | `https://nas.lan:5006/photo/`, with the *WebDAV Server* package |
+  | QNAP | `https://nas.lan:8081/Multimedia/`, with WebDAV on in *Web Server* and on the shared folder |
+
+  *Self-signed certificate* is for a NAS with its own. The password stays on this server and only goes to the address it was
+  saved for.
+
+Press *Test*, save, and choose *Folder* as the source of the photos in *Background* (or in the card), with one or more
+folders or subfolders.
+
+The list of files is read when you save and every 1, 6 or 24 hours, up to 50,000 photos per folder. A photo is only opened when
+it is about to be shown: it is turned upright by its EXIF, made smaller (2560 px), stripped of its metadata and kept in
+`data/folders/cache/`, 500 MB at most (`MARCO_FOLDER_CACHE_MB`). JPG, PNG, WebP, AVIF, GIF and TIFF are shown. Files over 80 MB
+are left out, and so is **HEIC**, which the image library of this server cannot open: the card says how many there are. To
+show them, convert them to JPG or upload them to the gallery, where the browser converts them. While the NAS is off, the
+copies already made keep being shown.
+
+Screens only get a code for each photo: no path, file name, address or password.
+
+## E-ink image
+
+For a panel that only shows a picture (ESPHome, TRMNL, Inkplate, Waveshare, a Kindle), each screen can have an image made for
+electronic ink: the day, today's and the next events, the weather, the next birthday and, if you want, the to-dos, in black on
+white and in large type. In the settings of the screen, *E-ink*: choose the panel, look at the preview and press *Create
+address*. *New address* makes the old one stop at once. Whoever has the address sees the picture and nothing else, so treat
+it as a private link.
+
+```
+http://marco.lan:3000/eink/ek_XXXXXXXXXXXXXXXXXXXXXXXX?width=800&height=480
+```
+
+| Parameter | |
+|---|---|
+| `width`, `height` | the size of the panel, 200 to 2000 (default 800×480). The design turns upright on its own |
+| `rotate` | `90`, `180`, `270`: turn the finished picture, for a panel hung the other way. `width` and `height` are those of the panel |
+| `colors` | `2` (black and white, default), `4` or `16` greys, `bwr` (and red), `bwry` (red and yellow), `6` (Spectra 6), `7` (ACeP) |
+| `format` | `png` (default), `bmp` (1 or 4 bits), `bmp24`. `/eink/<key>.bmp` works too |
+| `dither` | `1`: mix dots instead of the nearest colour. Text is sharper without it |
+| `zoom` | `70` to `160`: size of the letters, in % |
+
+The answer has an `ETag`: send it back as `If-None-Match` and an unchanged picture is an empty `304`, so the panel need not
+flash. `Refresh-After` says for how many seconds the panel may sleep: the interval you chose, less when an event ends or the
+day changes before, and until the morning during night mode. The picture uses the calendars, language and private mode of its screen.
+
+**ESPHome** (2026.x; older versions write `online_image:` on its own instead of `image: - platform:`). Use a board with PSRAM:
+
+```yaml
+http_request:
+  timeout: 20s
+  # verify_ssl: false   # Marco behind https with a certificate of its own
+
+image:
+  - platform: online_image
+    id: marco
+    url: "http://marco.lan:3000/eink/ek_XXXXXXXXXXXXXXXXXXXXXXXX?width=800&height=480"
+    format: PNG
+    type: BINARY            # RGB565 for a colour panel, GRAYSCALE for greys
+    update_interval: 60min
+    on_download_finished:
+      - if:
+          condition:
+            lambda: 'return !cached;'   # the same picture: leave the panel alone
+          then:
+            - component.update: panel
+
+display:
+  - platform: epaper_spi
+    id: panel
+    model: ...              # your panel, and its pins
+    update_interval: never
+    lambda: |-
+      it.image(0, 0, id(marco), Color::WHITE, Color::BLACK);   // colour panel: it.image(0, 0, id(marco));
+```
+
+**TRMNL.** With a server of your own that takes the address of a picture, give it
+`/eink/<key>.bmp?width=800&height=480`: a BMP of one bit per pixel.
+
+**Kindle** (with jailbreak) or any Linux with a panel, from `cron`:
+
+```bash
+curl -sf -o /tmp/marco.png "http://marco.lan:3000/eink/ek_XXXX?width=600&height=800&colors=16" && eips -f -g /tmp/marco.png
+```
+
+**Inkplate** (Arduino), sleeping as long as Marco says:
+
+```cpp
+#include <Inkplate.h>
+#include <HTTPClient.h>
+Inkplate display(INKPLATE_3BIT);
+const char *URL = "http://marco.lan:3000/eink/ek_XXXX?width=1200&height=825&colors=16";
+RTC_DATA_ATTR char etag[40] = "";
+
+void setup() {
+  display.begin();
+  long sleepSec = 3600;
+  if (display.connectWiFi("ssid", "password")) {
+    HTTPClient http;
+    const char *keep[] = {"ETag", "Refresh-After"};
+    http.begin(URL);
+    http.collectHeaders(keep, 2);
+    if (etag[0]) http.addHeader("If-None-Match", etag);
+    int code = http.GET();
+    if (code == 200 || code == 304) sleepSec = http.header("Refresh-After").toInt();
+    String tag = http.header("ETag");
+    http.end();
+    if (code == 200 && display.drawImage(URL, 0, 0, false, false)) {
+      display.display();
+      strlcpy(etag, tag.c_str(), sizeof etag);
+    }
+  }
+  esp_sleep_enable_timer_wakeup(max(300L, sleepSec) * 1000000ULL);
+  esp_deep_sleep_start();
+}
+void loop() {}
+```
+
+The picture needs the image library [sharp](https://sharp.pixelplumbing.com/), which exists for x64 and 64-bit ARM. On other servers the
+address answers `501` and the admin says so.
 
 ## Electricity prices
 

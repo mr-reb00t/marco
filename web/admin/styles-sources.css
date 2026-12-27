@@ -45,7 +45,10 @@
 .pf__pics > svg {
   grid-column: 1 / -1;
   place-self: center;
-  margin-top: 26px;
+}
+.pf__pics:not(:has(img)) {
+  align-content: center;
+  background: var(--surface-3);
 }
 .pf__text {
   display: grid;
@@ -103,6 +106,47 @@
   color: var(--muted);
 }
 
+/* the rows of the special backgrounds: the shared .rule is a plain block since the compact icon rules */
+.bg-rule {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px 8px 6px;
+}
+@media (max-width: 680px) {
+  .bg-rule {
+    flex-wrap: wrap;
+  }
+  .bg-rule > .bg-rule__body {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+/* five sources do not fit beside each other where there is little room: a phone, the settings of a card */
+.pf-source {
+  container-type: inline-size;
+}
+.pf-source .seg button {
+  gap: 5px;
+  padding-inline: 5px;
+}
+@container (max-width: 560px) {
+  .pf-source .seg {
+    grid-auto-flow: row;
+    grid-auto-rows: 1fr;
+  }
+  .pf-source .seg__thumb {
+    right: 3px;
+    width: auto;
+    bottom: auto;
+    height: calc((100% - 6px) / var(--seg-n));
+    transform: translateY(calc(100% * var(--seg-i)));
+  }
+  .pf-source .seg button {
+    min-height: 38px;
+  }
+}
+
 .pf-pick {
   max-height: 380px;
   overflow-y: auto;
@@ -142,6 +186,7 @@ button.pf-pick__more {
 }
 .pf-pick__name {
   flex: 1;
+  flex-wrap: wrap;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -166,6 +211,12 @@ button.pf-pick__more {
 }
 .pf-pick__name > small {
   text-align: right;
+}
+/* why a folder cannot be read goes under its name */
+.pf-pick__name > small.err-text {
+  flex-basis: 100%;
+  padding-left: 25px;
+  text-align: left;
 }
 .pf-pick__name > svg {
   flex: none;

@@ -13,6 +13,12 @@ their own licenses. Most are MIT, ISC, BSD or Apache-2.0; the ones below deserve
 | [three.js](https://threejs.org/) | MIT | WebGL photo transitions and ambient effects. |
 | [Preact](https://preactjs.com/) | MIT | Admin panel UI. |
 
+## Shipped with the server
+
+| Font | License | Notes |
+|---|---|---|
+| [Inter](https://github.com/rsms/inter), [Noto Emoji](https://github.com/googlefonts/noto-emoji) (one colour) | SIL Open Font License 1.1 | Outlines of their characters in `server/eink/font.json`, built by `scripts/build-eink-font.py`, for the e-ink image. |
+
 ## Server runtime dependencies
 
 | Package | License |

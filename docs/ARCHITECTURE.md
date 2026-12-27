@@ -49,9 +49,11 @@ failing source never breaks the others.
 | Path | Content |
 |---|---|
 | `config.json` | The whole configuration (schema v2 below). Bumped `revision` on every save. The admin sends the revision it loaded (`baseRevision`) and a stale one gets `409 conflict`, so only real saves may bump it: background work (calendar refresh, pairing, display links, commands) never writes `config.json`. |
-| `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token). Mode 600. Never sent to displays. |
+| `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token). `photoFolders` (WebDAV password per folder, with the origin and user it is for), `mqtt` (password, with the broker and user it is for), `eink` (one image key per screen id). Mode 600. Never sent to displays. |
 | `photos/` | Gallery images; `photos/.thumbs/` thumbnails (480 px); `photos/.meta.json` size, focal point and tone (`stats`) per file |
 | `immich/` | Immich source (`server/immich.js`): `albums/<albumId>[-fav].json` (last good asset list per album, used for up to 24 h while Immich is down) and `cache/` (preview images, 500 MB LRU, `MARCO_IMMICH_CACHE_MB`), `stats.json` (the tone of each preview). Not in backups |
+| `folders/` | Photos from folders (`server/photoFolders.js`): `<folder id>.json` (list of files), `meta.json` (date, tone and focal point of the photos opened) and `cache/` (copies for the screens, 500 MB LRU, `MARCO_FOLDER_CACHE_MB`). Not in backups |
+| `mqtt.json` | Retained topics left on the broker (`server/mqtt.js`), to take them back after a restart |
 | `cache/` | Source and feed caches; `cache/sized/` photos cut to a size for `?w=&h=` (`server/imageOps.js`, 300 MB LRU, `MARCO_SIZED_CACHE_MB`) |
 | `backups/` | Rotating config backups (20 newest) + `config-v1-premigration.json` |
 | `activity.jsonl` | Activity log (≈ 5000 newest entries) |
@@ -95,6 +97,10 @@ The stored config has **global** sections shared by every screen and a list of *
                   // Camera pictures for the doorbell and the Cámara cards come from server/haCamera.js (one shared cache
                   // and one live stream per camera)
   "immich":     { "enabled": false, "url": "", "insecureTls": false },  // API key in secrets.json; url without /api
+  "photoFolders": [{ "id": "pf_…", "name": "NAS", "type": "local", "path": "/mnt/photos" },   // absent = none; at most 10. rescanHours 1 | 6 | 24 (absent = 6)
+                   { "id": "pf_…", "name": "Cloud", "type": "webdav", "url": "https://…/", "user": "" }],  // insecureTls; password in secrets.json
+  "mqtt":       { "enabled": false, "host": "", "port": 1883, "tls": false, "insecureTls": false, "version": 4, "user": "", "base": "marco",
+                  "commands": true, "nextEvent": false, "discovery": false, "discoveryPrefix": "homeassistant" },   // absent = as here; password in secrets.json
   "auth":       { "allowedGoogleEmails": [], "passwordLoginEnabled": true },
   "security":   { "displayAccess": "private" },     // "open" = legacy LAN mode (installs upgraded from 0.2)
   "family":     { "enabled": false, "members": [], "chores": [], "rewards": [], "showPoints": true,
@@ -160,9 +166,10 @@ The stored config has **global** sections shared by every screen and a list of *
   "background": { "enabled": true, "source": "stock", "stockTopic": "nature", "order": "random", "intervalSec": 120, "brightness": 0.85,
                   "showMeta": false, "cover": true, "transition": "webgl", "ambient": "aurora", "panelBlur": 18, "panelShade": 0.5, "weatherFx": "simple",
                   "portraitFit": "auto", "immich": { "albumIds": [], "favoritesOnly": false }, "rules": [] },
-                  // source: stock | gallery | mixed | immich · order: random | newest | name · transition: webgl | fade | none · ambient: aurora | particles | none · weatherFx: off | simple | rich
-                  // portraitFit: auto | blur | crop, for photos whose orientation differs from the screen (auto = blurred fill for Immich photos only)
+                  // source: stock | gallery | mixed | immich | folder · order: random | newest | name · transition: webgl | fade | none · ambient: aurora | particles | none · weatherFx: off | simple | rich
+                  // portraitFit: auto | blur | crop, for photos whose orientation differs from the screen (auto = blurred fill for Immich and folder photos only)
                   // immich: albums played with source immich (UUIDs, at most 20, merged without duplicates; [] = stock photos)
+                  // folders: [{ id, sub }] played with source folder (at most 20; sub '' = the whole folder), stored only when set
                   // rules: special backgrounds, see "Special backgrounds" below
   "calendar":   { "enabled": true, "view": "month", "weeks": 5, "weekStart": 1, "startOn": "week", "weekdays": [0, 1, 2, 3, 4, 5, 6],
                   "showLocation": false, "showEndTime": false, "showDayXofY": true, "showLegend": true, "hidePast": false, "pastEvents": "dim", "maxEventsPerDay": 4,
@@ -672,8 +679,9 @@ QR code carry, so the code screen is in that language before sign-in). **Display
   hidden), `{ type: 'range', from, to }` (`MM-DD` to `MM-DD` every year, inclusive; `to < from` wraps the year end),
   `{ type: 'date', on }` (`MM-DD`; 29 February falls on the 28th in other years) or `{ type: 'birthday' }` (someone of
   `birthdays.items` today, with that calendar on).
-- `photos`: `{ source: 'gallery', files }` (1 to 50 gallery file names) or `{ source: 'immich', albumId }`. Names that
-  cannot be gallery files and calendars that no longer exist are dropped quietly; Marco Cloud refuses Immich rules.
+- `photos`: `{ source: 'gallery', files }` (1 to 50 gallery file names) `{ source: 'immich', albumId }` or
+  `{ source: 'folder', folderId, sub }`. Names that
+  cannot be gallery files and calendars that no longer exist are dropped quietly; Marco Cloud refuses Immich and folder rules.
 - `intervalSec` (#45, optional): seconds between its photos, 10 to 86400 like `background.intervalSec`; absent = the
   pace of the screen, card or sidebar. It stays out of the rule's hash (`backgroundRuleSig`) and out of a photo
   card's or the sidebar's `photoSourceSig` and `rulesSig`, so a new pace does not swap the photo on screen or restart
@@ -788,6 +796,49 @@ preview.
 - **Cloud**: Marco Cloud has no Immich (`features.immich` false). `validateConfig(c, { immichAvailable: false })`
   refuses a screen with the Immich source.
 - Changing the server URL drops the lists and the image cache.
+
+## Photos from folders
+
+`background.source: 'folder'` plays folders of `config.photoFolders`, or parts of them (`server/photoFolders.js`; pure parts
+in `server/core/folderCore.js`, WebDAV in `server/webdav.js`). It is a source like Immich everywhere: background, photo cards,
+sidebar, *Photo frame* and special backgrounds.
+
+- **Read only.** Local files are opened for reading and WebDAV gets `PROPFIND` and `GET`, nothing else.
+- **Where a local folder may be**: `photoRoots()`. The path is resolved (`realpath`) before the check, never the data folder,
+  and links inside are not followed, neither in the list nor when a photo is opened later.
+- **What a WebDAV server says is not trusted**: an `href` counts only when it is on the same origin and directly inside the
+  folder asked for, once decoded. No redirects, answers of limited size, no XML entities. The password (Basic or Digest) goes only to the
+  origin and user it was saved for.
+- **The list** (path, size, date, ETag) is read in the background when the config changes and every `rescanHours`, at most 50,000 photos,
+  10,000 folders and 16 levels. A failed read keeps the list there was.
+- **A photo** is opened when a screen asks for it (the next batch of a screen is prepared ahead, two at once): EXIF orientation
+  applied, 2560 px, no metadata, then tone (`core/photoTone.js`) and focal point (`core/saliency.js`, the code of the gallery upload). Its id is a hash of
+  folder and path, its version one of size and date. A photo that cannot be opened is left out until it changes.
+- `GET /media/folders/<id>` checks that the asking screen plays that folder and subfolder, and privacy mode, as for Immich.
+- Displays get neither the picks nor names: `foldersSig` in the display config changes when the choice does.
+
+## MQTT
+
+`server/lib/mqtt.js` is the protocol (3.1.1 and the parts of 5 Marco uses, QoS 0 and 1, TCP and TLS, keep-alive, last will, reconnection
+with growing waits), without dependencies. A packet over the limit is skipped as it arrives and never kept in memory. `server/mqtt.js` is
+Marco's side: it publishes `integrationStatus()` as retained JSON when something changes, and passes orders to the functions
+of `POST /api/hooks/*` with the actor `token:MQTT`. Topics and payloads are built in `server/core/mqttCore.js` and listed in
+[INTEGRATIONS.md](INTEGRATIONS.md#mqtt). What was published is remembered in `data/mqtt.json`, so a renamed screen, another
+base topic or turning it off deletes the old retained messages.
+
+## E-ink image
+
+`GET /eink/<key>` (`server/eink.js`) draws a page made for paper, not a screenshot:
+
+1. `eink/data.js` collects what the displays of that screen get (events after filters and privacy mode, weather, next birthday, to-dos) and
+   how long the panel may sleep.
+2. `eink/layout.js` turns it into a list of texts, lines and icons with their positions. It is pure, and its result is what the ETag is of and
+   what the tests keep (`server/test/fixtures/eink-layout.json`).
+3. `eink/render.js` makes an SVG of outlines, sharp turns it into pixels, and each pixel becomes one of the panel's colours. The PNG and BMP
+   writers are its own, so bits per pixel and colours are exact.
+
+Letters are outlines from `eink/font.json` (Inter and Noto Emoji in one colour, built by `scripts/build-eink-font.py`), so the
+picture is the same on any server, with or without fonts. A character it has no outline for loses its accent or is left out.
 
 ## Data cards
 

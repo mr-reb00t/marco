@@ -568,6 +568,9 @@ events.on('config', (cfg, prev) => {
   // (a password is saved a moment before its new folder is)
   const gone = Object.entries(secretsOf()).filter(([id, s]) => !now.has(id) && Date.now() - (s?.at ?? 0) > 3600_000).map(([id]) => id);
   if (gone.length) updateSecrets((s) => { s.photoFolders = { ...secretsOf() }; for (const id of gone) delete s.photoFolders[id]; });
+  // a new folder, or one whose settings may now let it be read
+  const before = new Map(folders(prev).map((f) => [f.id, JSON.stringify(f)]));
+  for (const f of now.values()) if (before.get(f.id) !== JSON.stringify(f) && (!indexOf(f).at || indexOf(f).error)) scan(f);
   if (JSON.stringify(folders(prev)) !== JSON.stringify(folders(cfg))) publish('photos', {});
 });
 

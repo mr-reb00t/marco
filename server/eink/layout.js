@@ -133,12 +133,15 @@ function drawWeather(p, wx, x, y, w, h) {
   let at = y + icon + p.px(4);
   const facts = [beside ? '' : [hi, lo].filter(Boolean).join(' / '), wx.precipChance >= 10 ? `${wx.precipChance} %` : ''].filter(Boolean);
   const lines = wrapText('text', small, cap(wx.description || ''), w, 2);
+  // whose weather it is always shows (the licence of Open-Meteo asks for it); the rain gives way first
+  const credit = p.px(13);
+  const end = y + h - (wx.source ? credit + p.px(4) : 0);
   for (const l of lines) {
-    if (at + line > y + h) return;
+    if (at + line > end) break;
     p.text('text', small, l, x, at + small);
     at += line;
   }
-  if (facts.length && at + line <= y + h) {
+  if (facts.length && at + line <= end) {
     let fx = x;
     if (!beside && hi) fx += p.text('bold', small, facts.shift(), fx, at + small) + p.px(14);
     if (facts.length) {
@@ -147,8 +150,7 @@ function drawWeather(p, wx, x, y, w, h) {
     }
     at += line;
   }
-  const credit = p.px(13);
-  if (wx.source && at + credit + p.px(4) <= y + h) {
+  if (wx.source) {
     p.text('text', credit, fitText('text', credit, [drawable(wx.place), wx.source].filter(Boolean).join(' · '), w), x, at + credit);
   }
 }
@@ -192,8 +194,11 @@ function drawAgenda(p, data, x, y, w, bottom) {
   const now = days.find((d) => d.day === today)?.rows ?? [];
   const next = days.filter((d) => d.day !== today);
   const size = p.px(21), row = p.px(31), wrapStep = p.px(26), small = p.px(16), placeStep = p.px(20);
-  const times = days.flatMap((d) => d.rows).filter((r) => !r.allDay).map((r) => textWidth('bold', size, r.time) + (r.end ? textWidth('text', small, r.end) + p.px(2) : 0));
-  const timeW = Math.min(w * 0.42, times.length ? Math.max(...times) + p.px(14) : 0);
+  const timed = days.flatMap((d) => d.rows).filter((r) => !r.allDay);
+  const widest = (ends) => Math.max(0, ...timed.map((r) => textWidth('bold', size, r.time) + (ends && r.end ? textWidth('text', small, r.end) + p.px(2) : 0)));
+  // the end times go when they would take the room of the titles
+  const ends = widest(true) <= w * 0.36;
+  const timeW = timed.length ? widest(ends) + p.px(14) : 0;
   const barW = p.px(5), barGap = p.px(11);
   const colour = data.colors;
 
@@ -214,7 +219,7 @@ function drawAgenda(p, data, x, y, w, bottom) {
     if (!r.allDay) {
       const bx = x + (colour ? barW + barGap : 0);
       const tw = p.text('bold', size, r.time, bx, base);
-      if (r.end) p.text('text', small, r.end, bx + tw + p.px(2), base);
+      if (ends && r.end) p.text('text', small, r.end, bx + tw + p.px(2), base);
     }
     m.out.forEach((l, i) => {
       const lw = p.text('text', size, l, m.tx, base);
@@ -236,8 +241,8 @@ function drawAgenda(p, data, x, y, w, bottom) {
     for (let i = 0; i < rows.length; i++) {
       const m = measure(rows[i], lines);
       const reserve = i < rows.length - 1 ? row : 0;
-      if (at + m.h + reserve > limit) {
-        if (at + row <= limit) {
+      if (at + m.h + reserve > limit + 0.5) {
+        if (at + row <= limit + 0.5) {
           p.text('bold', small, t('einkMore', lang).replace('{n}', rows.length - i), x + barW + barGap, at + row / 2 + (small * capHeight('bold')) / 2);
           at += row;
         }
@@ -253,7 +258,7 @@ function drawAgenda(p, data, x, y, w, bottom) {
   let at = y + p.px(31);
   p.rect(x, at, w, p.px(3));
   at += p.px(9);
-  const dayHead = p.px(43);
+  const dayGap = p.px(15), dayRule = p.px(28), dayHead = dayGap + dayRule;
   const least = (d) => dayHead + Math.min(d.rows.length, 2) * row;
   // the next day with events keeps its room, so a full day does not hide it
   const keep = next.length ? Math.min((bottom - y) * 0.4, least(next[0])) : 0;
@@ -264,8 +269,8 @@ function drawAgenda(p, data, x, y, w, bottom) {
   }
   const hs = p.px(19);
   for (const d of next) {
-    const top = at + p.px(15);
-    if (at + least(d) > bottom) break;
+    const top = at + dayGap;
+    if (at + least(d) > bottom + 0.5) break;
     const fc = data.weather?.daily?.[d.day];
     let right = x + w;
     if (fc) {
@@ -282,7 +287,7 @@ function drawAgenda(p, data, x, y, w, bottom) {
     const name = names.find((s) => textWidth('bold', hs, s) <= right - x) ?? fitText('bold', hs, names[names.length - 1], right - x);
     p.text('bold', hs, name, x, top + hs * capHeight('bold'));
     p.rect(x, top + p.px(23), w, Math.max(1, p.px(1.5)));
-    at = drawRows(d.rows, top + p.px(28), bottom, 1);
+    at = drawRows(d.rows, top + dayRule, bottom, 1);
   }
   return at;
 }
@@ -295,18 +300,20 @@ export function layoutEink(data, { w, h, zoom = 1 }) {
   const { lang, today } = data;
   // a panel larger than 800×480 (or 480×800) gets larger letters and some more room: in between its two proportions
   const [low, high] = [Math.max(w, h) / 800, Math.min(w, h) / 480].sort((a, b) => a - b);
-  const p = new Page(w, h, (low * 0.6 + high * 0.4) * zoom);
+  const wide = w / h >= 1.15;
+  // never so large that the day and the birthday do not fit (a long, low panel; letters made larger)
+  const p = new Page(w, h, Math.min((low * 0.6 + high * 0.4) * zoom, h / (wide ? 320 : 460), w / (wide ? 560 : 300)));
   const m = p.px(24);
   const birthday = data.birthday ?? null;
   const todo = data.todo?.items.length ? data.todo : null;
   const number = String(Number(today.slice(8)));
 
-  if (w / h >= 1.15) {
+  if (wide) {
     const left = Math.round(Math.max(w * 0.33, Math.min(p.px(262), w * 0.45)));
     const lw = left - m - p.px(20);
     const bottom = h - m;
     const wd = weekdayOf(lang, today);
-    const wdSize = shrink('display', p.px(36), wd, lw);
+    const wdSize = shrink('display', p.px(36), wd, lw, p.px(12));
     let y = m + wdSize * capHeight('display');
     p.text('display', wdSize, wd, m, y);
     const num = p.px(138);
@@ -314,7 +321,7 @@ export function layoutEink(data, { w, h, zoom = 1 }) {
     p.text('display', num, number, m - p.px(5), y);
     const mo = p.px(25);
     y += p.px(18) + mo * capHeight('text');
-    p.text('text', shrink('text', mo, monthOf(lang, today), lw), cap(monthOf(lang, today)), m, y);
+    p.text('text', shrink('text', mo, cap(monthOf(lang, today)), lw), cap(monthOf(lang, today)), m, y);
     y += p.px(24);
     let foot = bottom;
     if (birthday) {
@@ -346,7 +353,7 @@ export function layoutEink(data, { w, h, zoom = 1 }) {
   const nw = p.text('display', num, number, m - p.px(5), top);
   const tx = m + nw + p.px(12), tw = w - m - tx;
   const wd = weekdayOf(lang, today);
-  const wdSize = shrink('display', p.px(46), wd, tw);
+  const wdSize = shrink('display', p.px(46), wd, tw, p.px(12));
   const mo = p.px(27);
   p.text('text', mo, fitText('text', mo, cap(monthOf(lang, today)), tw), tx, top);
   p.text('display', wdSize, wd, tx, top - p.px(38));

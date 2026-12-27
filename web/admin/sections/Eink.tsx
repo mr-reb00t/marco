@@ -14,7 +14,7 @@ import { relTime, t } from '../i18n';
 import type { SectionProps } from './common';
 import { CodeBlock } from './Api';
 
-const PANEL_NAMES: Record<string, string> = { trmnl: 'TRMNL, Waveshare 7,5″', inkplate10: 'Inkplate 10', kindle6: 'Kindle 6″ (600×800)', kindle: 'Kindle Paperwhite', spectra: 'Spectra 6 (7,3″)', acep: 'ACeP (7,3″)' };
+const PANEL_NAMES: Record<string, string> = { trmnl: 'TRMNL, Waveshare (800×480)', inkplate10: 'Inkplate 10 (1200×825)', kindle6: 'Kindle (600×800)', kindle: 'Kindle Paperwhite (1072×1448)', spectra: 'Spectra 6 (800×480)', acep: 'ACeP (800×480)' };
 const COLORS: [string, string][] = [['2', 'Blanco y negro'], ['4', '4 grises'], ['16', '16 grises'], ['bwr', 'Negro, blanco y rojo'], ['bwry', 'Negro, blanco, rojo y amarillo'], ['6', '6 colores (Spectra 6)'], ['7', '7 colores (ACeP)']];
 const inRange = (v: number) => Number.isInteger(v) && v >= EINK_SIZE.min && v <= EINK_SIZE.max;
 
@@ -74,26 +74,32 @@ export function EinkCard({ cfg, set, screenId, saved }: SectionProps) {
   };
   const url = mine ? `${origin}${mine.path}?${query}` : '';
   const upright = p.rotate === 90 || p.rotate === 270 ? p.width > p.height : p.width < p.height;
+  const mono = p.colors === '2';
+  // the panel is only drawn again when the picture changed: a 304 comes as `cached`
   const esphome = `http_request:
   timeout: 20s
 
-online_image:
-  - id: marco
+image:
+  - platform: online_image
+    id: marco
     url: "${url.replace(/&?format=\w+/, '')}"
     format: PNG
-    type: ${p.colors === '2' ? 'BINARY' : ['4', '16'].includes(p.colors) ? 'GRAYSCALE' : 'RGB565'}
+    type: ${mono ? 'BINARY' : ['4', '16'].includes(p.colors) ? 'GRAYSCALE' : 'RGB565'}
     update_interval: ${e.refreshMin}min
     on_download_finished:
-      - component.update: panel
+      - if:
+          condition:
+            lambda: 'return !cached;'
+          then:
+            - component.update: panel
 
 display:
-  - platform: ${p.colors === '2' ? 'waveshare_epaper' : 'epaper_spi'}
+  - platform: epaper_spi
     id: panel
     # ${t('modelo y pines de tu panel')}
     update_interval: never
     lambda: |-
-      it.fill(COLOR_OFF);
-      it.image(0, 0, id(marco), COLOR_OFF, COLOR_ON);`;
+      it.image(0, 0, id(marco)${mono ? ', Color::WHITE, Color::BLACK' : ''});`;
 
   return (
     <Card id="screen-eink" scope="screen" title={t('Tinta electrónica')} icon="image" desc={t('Una imagen de esta pantalla para un panel de tinta electrónica: el día, los eventos, el tiempo y el próximo cumpleaños, en grande.')}>
@@ -121,14 +127,14 @@ display:
               />
             </Field>
             <div class="grid grid--2">
-              <Field label={t('Ancho')}><NumberInput value={p.width} suffix="px" min={EINK_SIZE.min} max={EINK_SIZE.max} error={!okSize} onValue={(width) => upd({ width })} /></Field>
-              <Field label={t('Alto')}><NumberInput value={p.height} suffix="px" min={EINK_SIZE.min} max={EINK_SIZE.max} error={!okSize} onValue={(height) => upd({ height })} /></Field>
-              <Field label={t('Colores')}><Select value={p.colors} options={COLORS.map(([value, label]) => ({ value, label: t(label) }))} onChange={(colors) => upd({ colors })} /></Field>
-              <Field label={t('Archivo')}><Select value={p.format} options={[{ value: 'png', label: 'PNG' }, { value: 'bmp', label: 'BMP' }, { value: 'bmp24', label: 'BMP (24 bits)' }]} onChange={(format) => upd({ format })} /></Field>
+              <Field label={t('Anchura')}><NumberInput value={p.width} suffix="px" min={EINK_SIZE.min} max={EINK_SIZE.max} error={!okSize} onValue={(width) => upd({ width })} /></Field>
+              <Field label={t('Altura')}><NumberInput value={p.height} suffix="px" min={EINK_SIZE.min} max={EINK_SIZE.max} error={!okSize} onValue={(height) => upd({ height })} /></Field>
             </div>
+            <Field label={t('Colores')}><Select value={p.colors} options={COLORS.map(([value, label]) => ({ value, label: t(label) }))} onChange={(colors) => upd({ colors })} /></Field>
             <Field label={t('Girar')} hint={upright ? t('Diseño vertical') : t('Diseño horizontal')}>
               <Segmented full value={p.rotate} options={[0, 90, 180, 270].map((v) => ({ value: v, label: `${v}°` }))} onChange={(rotate) => upd({ rotate })} />
             </Field>
+            <Field label={t('Archivo')}><Select value={p.format} options={[{ value: 'png', label: 'PNG' }, { value: 'bmp', label: 'BMP' }, { value: 'bmp24', label: 'BMP (24 bits)' }]} onChange={(format) => upd({ format })} /></Field>
             <Field label={t('Tamaño de letra')}><Slider value={p.zoom} min={EINK_ZOOM.min} max={EINK_ZOOM.max} step={5} format={(v) => `${v}%`} onChange={(zoom) => upd({ zoom })} /></Field>
             {!['2', '4', '16'].includes(p.colors) && <ToggleRow label={t('Mezclar colores con puntos')} hint={t('Imita los colores de tus calendarios que el panel no tiene.')} checked={p.dither} onChange={(dither) => upd({ dither })} />}
           </div>
