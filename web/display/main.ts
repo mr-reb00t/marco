@@ -1160,17 +1160,20 @@ function renderAll(): void {
 function placeQuiet(): void {
   if (!state.config) return;
   // as many as fit, the newest first; with room for none the page stays as it was
-  for (let rows = announcements.quietRows(); ; rows = rows.slice(0, -1)) {
-    if (rows.length || schedules.quiet.length) {
-      schedules.quiet = rows;
-      schedules.render(current());
-    }
-    fitSide();
-    const shown = schedules.quietShown();
-    if (shown.size < rows.length) continue;
-    announcements.setInPage(shown);
-    return;
+  const rows = announcements.quietRows();
+  if (rows.length || schedules.quiet.length) {
+    schedules.quiet = rows;
+    schedules.render(current());
   }
+  fitSide();
+  let shown = schedules.quietShown();
+  while (shown.size < schedules.quiet.length) {
+    schedules.dropLastQuiet();
+    schedules.render(current());
+    fitSide();
+    shown = schedules.quietShown();
+  }
+  announcements.setInPage(shown);
 }
 
 /**

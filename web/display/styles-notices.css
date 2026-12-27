@@ -54,6 +54,10 @@
 .style-modern .weather .wrn-pill { margin-top: 1.2rem; }
 .style-modern #app.portrait:not(.preset-topBottom) .weather > .wrn-pill { grid-column: 1 / -1; justify-self: start; }
 .style-modern .preset-people .weather > .wrn-pill, .style-modern .preset-board .weather > .wrn-pill { grid-column: 1 / -1; justify-self: start; }
+/* top and bottom: the band has the height of the head and the days, so the pill takes its own from their spacing */
+.style-modern .preset-topBottom .weather .wrn-pill { margin-top: 0.3rem; font-size: 1.5rem; }
+.style-modern .preset-topBottom .weather .wrn-pill ~ .wxm-days { margin-top: 0.7rem; padding-top: 0.7rem; }
+.style-modern .preset-topBottom .weather .wrn-pill ~ .wxm-days .p { display: none; }
 .wx-tap .wrn-pill { cursor: pointer; }
 .k-wx .wrn-pill { font-size: 1.6rem; margin-left: 0.8rem; }
 .pf-wx .wrn-pill, .bs-wx .wrn-pill { font-size: 1.6rem; margin-left: 1rem; }

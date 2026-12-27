@@ -33,6 +33,22 @@ and their dependencies are only used to build the web UI and are not part of the
 Weather data by the source chosen in *Weather*: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0),
 [MET Norway](https://api.met.no/) (CC BY 4.0 and NLOD) or [Pirate Weather](https://pirateweather.net/) (the user's own
 key, under its terms). The display credits the source next to the weather and the admin links to it and its licence.
+Air quality and pollen: [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) (CC BY 4.0), from the CAMS ENSEMBLE
+data provider (Copernicus Atmosphere Monitoring Service). Pollen classes after MeteoSwiss (2024).
+
+Weather warnings, when they are turned on:
+
+- Portugal: [IPMA](https://www.ipma.pt/), Instituto Português do Mar e da Atmosfera. Free for personal and non-profit
+  use, naming the source.
+- The rest of Europe: EUMETNET - [MeteoAlarm](https://www.meteoalarm.org/) and the national services that issue each
+  warning (CC BY 4.0, plus its terms of use). Time delays between this product and the www.meteoalarm.org website are
+  possible. For the most up-to-date awareness information as published by the participating National Meteorological and
+  Hydrological Services, please refer to www.meteoalarm.org.
+- United States: [National Weather Service](https://www.weather.gov/) (public domain). It does not endorse Marco.
+
+`server/core/warningAreas.js` holds simplified outlines of MeteoAlarm's warning areas (EUMETNET - MeteoAlarm, CC BY 4.0,
+simplified) and of some countries from [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+
 Stock photos by [Lorem Picsum](https://picsum.photos/) (photos from Unsplash under the Unsplash license).
 
 To list every installed package with its license: `npx license-checker --summary`.
