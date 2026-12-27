@@ -2,8 +2,10 @@
 // (core/touchCore.js PIN_FOR). Only its scrypt hash is kept (secrets.json `touchPin`), and every check is made here: a
 // screen that typed it gets a random pass for five minutes, tied to its own credential, that it sends with what it
 // asks for (X-Marco-Unlock). Wrong tries lock the screen out, longer each time, and too many in the whole house lock
-// every screen, so the few thousand PINs there are cannot be tried one by one. Passes and tries are in memory and
-// timed with the monotonic clock: setting the machine's clock neither opens nor extends anything.
+// every screen, so the few thousand PINs there are cannot be tried one by one. An open screen without a link is known
+// only by its address, and a network has many: the house has a limit per day too. Passes and tries are in memory and
+// timed with the monotonic clock: setting the machine's clock neither opens nor extends anything. A new PIN, or the
+// same one saved again, unlocks everything.
 import crypto from 'node:crypto';
 import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { hashPassword, verifyPassword } from './auth.js';
@@ -19,9 +21,8 @@ export const PIN_LOCK_MS = 60_000;
 export const PIN_LOCK_MAX_MS = 60 * 60_000;
 /** Wrong tries are forgotten after this long without one. */
 export const PIN_FORGET_MS = 6 * 3600_000;
-/** Wrong tries of every screen together, per window. */
-export const PIN_ALL_TRIES = 25;
-export const PIN_ALL_WINDOW_MS = 15 * 60_000;
+/** Wrong tries of every screen together, per window: a day of guessing gets through one in a hundred of the 4 digit PINs. */
+export const PIN_ALL = Object.freeze([{ tries: 25, ms: 15 * 60_000 }, { tries: 100, ms: 24 * 3600_000 }]);
 
 let clock = () => performance.now();
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -89,10 +90,11 @@ export async function tryPin(req, pin) {
   const key = displayOwner(req);
   const p = stored();
   if (!p) return { error: 'no_pin' };
-  all = all.filter((t) => now - t < PIN_ALL_WINDOW_MS);
+  all = all.filter((t) => now - t < PIN_ALL.at(-1).ms);
   let mine = tries.get(key);
   if (mine && now - mine.at > PIN_FORGET_MS) { tries.delete(key); mine = undefined; }
-  const wait = Math.max(mine?.until ?? 0, all.length >= PIN_ALL_TRIES ? all[0] + PIN_ALL_WINDOW_MS : 0) - now;
+  // (each window is open again once its oldest try that counts is out of it)
+  const wait = Math.max(mine?.until ?? 0, ...PIN_ALL.map((w) => (all.length >= w.tries ? all.at(-w.tries) + w.ms : 0))) - now;
   if (wait > 0) return { error: 'pin_locked', seconds: Math.ceil(wait / 1000) };
   // counted before the hash is worked out, so many at once cannot slip through together
   const next = { n: (mine?.n ?? 0) + 1, at: now, until: 0 };

@@ -100,7 +100,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   "doorbell": { "camera": "", "seconds": 60, "screenIds": [], "sound": true } },
                   // doorbell: camera.* entity or a Marco camera id (cam_…; '' = no picture), seconds 10..300, screenIds ([] = all; when every chosen
                   // screen is deleted it falls back to the default screen, never to all), door chime.
-                  // cameraLanOnly: false (stored only when off) lets Cámara cards answer displays outside the home network.
+                  // cameraLanOnly: false (stored only when off) lets every camera picture (cards, doorbell, motion) and
+                  // the cover art answer displays outside the home network (displayAccess.js lanBlocked).
                   // Camera pictures for the doorbell and the Cámara cards come from server/haCamera.js (one shared cache
                   // and one live stream per camera)
   "immich":     { "enabled": false, "url": "", "insecureTls": false },  // API key in secrets.json; url without /api

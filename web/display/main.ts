@@ -2040,6 +2040,11 @@ async function fetchConfig(): Promise<boolean> {
     }
     notePrivacy(c);
     setOnline(true);
+    // a screen shown by touch that this display may not open now (its own is private): back to its own
+    if (sid && c.screenId !== sid && navIdle?.current?.mode === 'visit' && navIdle.current.screenId === sid) {
+      void navGoHome();
+      return false;
+    }
     if (sid && c.target?.kind === 'carousel' && c.screenId === sid) carousel?.put(sid, 'config', c);
     if (sid && (sid !== getActiveScreen() || (!!switchPending && sid === switchPending))) return true; // kept for that screen; the one on display is not touched
     if (!visitConfig(c)) saveCache('config', c);
@@ -2238,8 +2243,12 @@ async function fetchBundle(id: string, parts: BundlePart[], known: DisplayConfig
     }
   };
   const cfg = parts.includes('config') ? await one(() => api.config(id)) : known;
-  // the server answers with another screen when this one left the carousel: keep nothing
-  if (!cfg || cfg.screenId !== id) return {};
+  if (!cfg) return {};
+  // the server answers with another screen when this one left the carousel, or may not be opened now: keep nothing
+  if (cfg.screenId !== id) {
+    carousel?.bundles.delete(id);
+    return {};
+  }
   if (parts.includes('config')) {
     notePrivacy(cfg);
     out.config = cfg;
@@ -3472,8 +3481,13 @@ const liveHandlers: StreamHandlers = {
   privacy: (d) => {
     if (carousel && d.screenId && d.screenId !== getActiveScreen()) {
       if (d.active) forgetHidden(d.screenId);
-      return carousel.invalidate(d.screenId);
+      const { steps, offScreenId } = carousel.carousel;
+      const own = offScreenId === d.screenId || steps.some((s) => s.screenId === d.screenId);
+      // (one that a menu leads to changes what the menus offer, and one shown by touch may not be open any more)
+      carousel.invalidate(own ? d.screenId : null);
+      if (own && !carousel.visit) return;
     }
+    navBundles.clear();
     refreshForPrivacy();
   },
   // Doorbell: full screen above the night layer while it lasts (it wakes a dimmed screen, see widgets/doorbell.ts).

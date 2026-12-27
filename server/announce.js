@@ -5,7 +5,7 @@ import { getConfig, paths, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { screenPrivacy } from './privacy.js';
 import {
-  HISTORY_MAX, isPersonal, makeAnnouncement, retireFor, splitExpired, activeFor as activeIn, alertsFilter as alertsFilterFor,
+  HISTORY_MAX, announceView, isPersonal, makeAnnouncement, retireFor, splitExpired, activeFor as activeIn, alertsFilter as alertsFilterFor,
 } from './core/announceCore.js';
 
 export { ACTIVE_MAX, FAMILY_ACTIVE_MAX, HISTORY_MAX, sanitizeAnnounce } from './core/announceCore.js';
@@ -91,15 +91,15 @@ export function createAnnouncement(value, { via, by, now = new Date() }) {
   state.history = state.history.slice(0, HISTORY_MAX);
   save();
   scheduleExpiry();
-  const delivered = publish('announce', a, a.screenIds.length ? { screenIds: a.screenIds } : null, (c) => alertsFilter(c, a));
+  const delivered = publish('announce', announceView(a), a.screenIds.length ? { screenIds: a.screenIds } : null, (c) => alertsFilter(c, a));
   return { announcement: a, delivered };
 }
 
-/** Active (not expired) announcements that target `screenId` (for SSE replay on connect). */
+/** Active (not expired) announcements that target `screenId`, as the screens get them (for the replay on connect). */
 export function activeFor(screenId) {
   load();
   const list = activeIn(state.active, screenId);
-  return list.some(isPersonal) && isPrivate(getConfig())(screenId) ? list.filter((a) => !isPersonal(a)) : list;
+  return (list.some(isPersonal) && isPrivate(getConfig())(screenId) ? list.filter((a) => !isPersonal(a)) : list).map(announceView);
 }
 
 /** AnnouncementsResponse. */

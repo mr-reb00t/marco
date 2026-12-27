@@ -6,8 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import multer from 'multer';
 import { getConfig, paths, writeFileAtomic } from './store.js';
-import { mediaScreens } from './displayAccess.js';
-import { screenPrivacy } from './privacy.js';
+import { mediaCache, mediaScreens } from './displayAccess.js';
 import { screensPlayVideoFile } from './core/screens.js';
 import { isVideoFile, videoListSig, videoMatches, videoType, videoUploadName } from './core/videoCore.js';
 import { sniffImage } from './core/imageInfo.js';
@@ -296,11 +295,8 @@ function allowedScreens(req, name) {
 function sendLibraryFile(req, res, name, file, type) {
   const screens = allowedScreens(req, name);
   if (screens && !screens.length) return notFound(res);
-  const cfg = getConfig();
-  // while one of its screens is private, the browser keeps nothing (as gallery photos)
-  const noStore = !!screens && screens.some((s) => screenPrivacy(cfg, s).active);
   res.set('x-content-type-options', 'nosniff');
-  res.set('cache-control', noStore ? 'private, no-store' : 'private, max-age=86400');
+  res.set('cache-control', mediaCache(req, 86400));
   res.type(type);
   // Range requests (206) come from send(); the type is ours, never guessed. The name was checked (isVideoFile: no
   // folder, no leading dot), and the posters live in .posters/, so dot segments are allowed here

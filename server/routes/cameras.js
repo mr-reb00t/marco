@@ -16,9 +16,8 @@
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
 import { getConfig, getSecrets, updateSecrets } from '../store.js';
-import { requestScreen } from '../displayAccess.js';
+import { lanBlocked, requestScreen } from '../displayAccess.js';
 import { screenPrivacy } from '../privacy.js';
-import { isLanClient } from '../lib/net.js';
 import { logActivity } from '../activity.js';
 import { mirroredState } from '../haLive.js';
 import { hiddenItems } from '../canvasConditions.js';
@@ -121,14 +120,6 @@ export function camerasAdminRouter() {
 }
 
 // ---------------------------------------------------------------------------------------------------- displays
-
-/** The owner keeps camera pictures to the home network (the default) and this request does not come from it. */
-function lanBlocked(req) {
-  // open display access (legacy LAN mode) from outside: never, whatever the setting
-  if (req.displayAccess?.via === 'open' && !isLanClient(req)) return true;
-  if (getConfig().homeassistant?.cameraLanOnly === false) return false;
-  return !isLanClient(req, { strict: true });
-}
 
 /** The card is shown only while a binary sensor is on and that sensor is not on now. */
 function gatedOff(item) {

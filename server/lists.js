@@ -24,7 +24,7 @@ import { mealsForDate, newId } from './core/familyCore.js';
 import { householdLang } from './core/familyAccessCore.js';
 import { MEAL_DAYS, MEAL_KEY_RE, textItems } from './core/mealListCore.js';
 import {
-  applyListOp, boardOf, cleanText, itemKey, kindOf, LIST_KINDS, LIST_NAME_MAX, listsOf, listView, LOCAL_LIST, MAX_LISTS,
+  aislesOf, applyListOp, boardOf, cleanText, itemKey, kindOf, LIST_KINDS, LIST_NAME_MAX, listsOf, listView, LOCAL_LIST, MAX_LISTS,
   parseItem, suggestItems,
 } from './core/listsCore.js';
 
@@ -130,13 +130,14 @@ export const suggestionsOf = (boardId, max = 40) => suggestItems(load().history,
 /** The lists as a phone and the admin draw them. `ids`: only those (a Set), or null for every list. */
 export function listsState(ids = null) {
   const cfg = getConfig();
+  const lists = listBoards().filter((b) => !ids || ids.has(b.id)).map((b) => ({
+    ...b, items: listItems(b.id), ...(b.kind === 'shopping' ? { suggest: suggestionsOf(b.id) } : {}),
+  }));
   return {
     rev: listsRev(),
     lang: langNow(),
-    lists: listBoards().filter((b) => !ids || ids.has(b.id)).map((b) => ({
-      ...b, items: listItems(b.id), ...(b.kind === 'shopping' ? { suggest: suggestionsOf(b.id) } : {}),
-    })),
-    aisles: cfg.todo.aisles ?? {},
+    lists,
+    aisles: ids ? aislesOf(cfg.todo.aisles, lists) : cfg.todo.aisles ?? {},
     applied: Object.fromEntries(Object.entries(load().alias).slice(-APPLIED_SENT)),
     // the week's meals can go on a list
     meals: Boolean(cfg.family?.enabled && cfg.family.meals?.enabled),

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { getConfig, paths, writeFileAtomic } from './store.js';
 import { resolveScreen } from './core/screens.js';
+import { sessionValid } from './auth.js';
 import { listClients, send, matches } from './sse.js';
 import { publish, recordIdentify, readSince, trackPoller, isPolling, nextDelay, _resetPoll, MAX_POLLERS_PER_IP } from './pollHub.js';
 import { logActivityThrottled } from './activity.js';
@@ -236,6 +237,12 @@ function boundScreen(cfg, req) {
   return id && isTargetId(cfg, id) ? id : null;
 }
 
+/**
+ * The admin's preview gets live updates and is not listed as a connected display. Only with an admin session: anyone
+ * else that says so is a display like any other, in sight of the owner.
+ */
+const isPreview = (req) => req?.query?.preview === '1' && sessionValid(req);
+
 /** Values for sseHandler's `init`: parse ?screen / ?client of the stream request (a key / device decides the screen). */
 export function streamInit(req) {
   const bound = boundScreen(getConfig(), req);
@@ -243,8 +250,7 @@ export function streamInit(req) {
   const raw = typeof req.query?.client === 'string' ? req.query.client.trim() : '';
   const anonymous = !CLIENT_ID_RE.test(raw) || raw.startsWith('anon-');
   const sub = subscriptionFor(getConfig(), screenKey);
-  // Admin preview iframes get live updates but are not listed as connected displays.
-  const preview = req.query?.preview === '1';
+  const preview = isPreview(req);
   const access = streamAccess(req);
   load();
   // an id live under another credential (or full registry): served, but not listed and not reachable by that id
@@ -397,7 +403,7 @@ export function pollDisplay(req, nowMs = Date.now()) {
   const q = req.query || {};
   const { screen, carousel } = requestScreen(cfg, req);
   const raw = typeof q.client === 'string' ? q.client.trim() : '';
-  const preview = q.preview === '1';
+  const preview = isPreview(req);
   let anonymous = preview || !CLIENT_ID_RE.test(raw) || raw.startsWith('anon-');
   // an id live under another credential: served, but polls as an anonymous display (no commands aimed at that id)
   if (!anonymous && !mayUse(raw, ownerOf(streamAccess(req), req?.ip), nowMs)) anonymous = true;

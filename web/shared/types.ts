@@ -4812,7 +4812,7 @@ export interface Announcement {
   createdAt: string;
   expiresAt: string;
   via: 'admin' | 'hook' | 'family' | 'system';
-  by: string; // admin email, "token:<name>", "family:<name>" (a person's phone dashboard); 'system': 'weather', 'reminder' or 'watch'
+  by: string; // admin email, "token:<name>", "family:<name>" (a person's phone dashboard); 'system': 'weather', 'reminder' or 'watch'. Never sent to the screens
   /** what Marco itself says ('system'): a weather warning, a reminder, a message of the watch */
   kind?: 'weather' | 'reminder' | 'watch';
   /** a small notice in the corner from the start, nothing darkened */

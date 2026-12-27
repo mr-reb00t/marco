@@ -42,6 +42,15 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
   - `open` (installs upgraded from 0.2 keep it so no kiosk goes blank; the admin recommends switching): the display API
     has **no authentication**, as before, and must stay on your LAN. Gallery photos (`/media/*`) are still only sent
     to LAN clients, valid keys or a signed-in admin.
+  - A key or a device reads its own screen or carousel and the screens its cards and quick menu lead to. While a screen
+    is private it leads only to screens that are private too, and the photos and videos it loads are not stored by the
+    browser. In open mode anyone on the network can ask for any screen by its address: private mode there hides what
+    each private screen shows, not the other screens.
+  - Pictures of the inside of the house (camera cards, the doorbell, motion alerts, cover art) go only to displays
+    connected straight to the LAN, not through a proxy, unless *Cameras on the home network only* is turned off; in open
+    mode never to a client from outside.
+  - The PIN of the touch screens stops guests, not a determined attacker: 5 tries per link, device or (open mode) address
+    before it waits, and for the whole house 25 in 15 minutes and 100 in a day.
   - Either way the display API never returns calendar URLs, tokens, passwords or Home Assistant credentials, but it
     does return your events, names and photos, which is what the keys protect.
 - **Host names**: the server only answers to IP addresses, `localhost`, single-label names, `*.local` / `*.lan` /
