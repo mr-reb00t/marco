@@ -98,9 +98,9 @@ function ask(len: number): Promise<boolean> {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', t('pinTitle'));
   const k = (id: string, html: string, cls = '', label = '') => `<button type="button" data-k="${id}"${cls ? ` class="${cls}"` : ''}${label ? ` aria-label="${esc(label)}"` : ''}>${html}</button>`;
-  el.innerHTML = `<div class="pp-card"><div class="pp-head"><b>${esc(t('pinTitle'))}</b><p aria-live="polite"></p><div class="pp-dots"></div></div>`
-    + `<div class="pp-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => k(String(n), String(n))).join('')}${k('back', BACK, 'fn', t('pinDelete'))}${k('0', '0')}${k('ok', '✓', 'fn ok', t('eeSave'))}</div>`
-    + `${k('no', esc(t('eeCancel')), 'pp-no')}</div>`;
+  el.innerHTML = `<div class="pk-card"><div class="pk-head"><b>${esc(t('pinTitle'))}</b><p aria-live="polite"></p><div class="pk-dots"></div></div>`
+    + `<div class="pk-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => k(String(n), String(n))).join('')}${k('back', BACK, 'fn', t('pinDelete'))}${k('0', '0')}${k('ok', '✓', 'fn ok', t('eeSave'))}</div>`
+    + `${k('no', esc(t('eeCancel')), 'pk-no')}</div>`;
   const say = (text: string, bad = false) => {
     const p = el.querySelector('p')!;
     p.textContent = text;
@@ -108,7 +108,7 @@ function ask(len: number): Promise<boolean> {
   };
   const draw = () => {
     const n = Math.max(length || 4, typed.length);
-    el.querySelector('.pp-dots')!.innerHTML = Array.from({ length: n }, (_, i) => `<i${i < typed.length ? ' class="is-on"' : ''}></i>`).join('');
+    el.querySelector('.pk-dots')!.innerHTML = Array.from({ length: n }, (_, i) => `<i${i < typed.length ? ' class="is-on"' : ''}></i>`).join('');
     el.querySelector<HTMLButtonElement>('.ok')!.disabled = typed.length < 4;
   };
   const wake = () => {
@@ -149,7 +149,7 @@ function ask(len: number): Promise<boolean> {
     if (r.code === 'pin_locked') return wait(r.seconds ?? 60);
     if (r.code === 'no_pin') return close(true);
     say(r.code === 'wrong_pin' ? t(r.left === 1 ? 'pinWrong1' : 'pinWrong', { n: r.left ?? 0 }) : t('pinOffline'), true);
-    const card = el.querySelector('.pp-card')!;
+    const card = el.querySelector('.pk-card')!;
     card.classList.remove('is-wrong');
     void (card as HTMLElement).offsetWidth;
     card.classList.add('is-wrong');
@@ -176,7 +176,7 @@ function ask(len: number): Promise<boolean> {
   });
   el.addEventListener('pointerup', (e) => {
     const t2 = e.target as Element;
-    if (t2.closest('.pp-no')) close(false);
+    if (t2.closest('.pk-no')) close(false);
   });
   document.body.appendChild(el);
   document.addEventListener('keydown', onKey, true);

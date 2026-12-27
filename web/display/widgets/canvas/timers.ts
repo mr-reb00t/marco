@@ -7,7 +7,7 @@ import { esc } from '../../dom';
 import { calTouchOn, calTouchWakes } from '../../calTouch';
 import { isPreview } from '../../identity';
 import { isTap } from '../../taps';
-import { onTimers, presetsHtml, timerRowHtml, timers, timerTap } from '../../timers';
+import { onTimers, openTimers, presetsHtml, timerRowHtml, timers, timerTap } from '../../timers';
 import type { AdapterEnv, CanvasAdapter } from './types';
 
 function card(): CanvasAdapter {
@@ -22,6 +22,7 @@ function card(): CanvasAdapter {
     const s = JSON.stringify([ctx.lang, buttons, touch(), list.map((t) => [t.id, t.name, t.left, timers.left(t) <= 0]), root.clientWidth, root.clientHeight]);
     if (s === sig) return;
     sig = s;
+    root.classList.toggle('is-touch', touch());
     root.innerHTML = `${list.length ? `<div class="tm-list">${list.map((t) => timerRowHtml(t, touch())).join('')}</div>` : `<div class="tm-none"><span class="em">⏲️</span><span>${esc(ctx.t(buttons ? 'tmNew' : 'tmNone'))}</span></div>`}`
       + (buttons ? `<div class="tm-presets">${presetsHtml()}</div>` : '');
     fit();
@@ -30,6 +31,9 @@ function card(): CanvasAdapter {
   const fit = () => {
     const over = () => root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1;
     root.classList.remove('is-tight', 'no-btns');
+    // the type follows the box, never under what is read at arm's length
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
+    root.style.setProperty('--tf', `${Math.max(16, Math.min(root.clientWidth * 0.05, root.clientHeight * 0.075, rem * 4)).toFixed(1)}px`);
     if (!root.clientHeight || !over()) return;
     root.classList.add('is-tight');
     const presets = root.querySelector<HTMLElement>('.tm-presets');
@@ -51,8 +55,10 @@ function card(): CanvasAdapter {
       off = onTimers(render);
       root.addEventListener('pointerup', (ev) => {
         const b = (ev.target as Element).closest('button');
-        if (!b || !touch() || isPreview || !isTap(ev) || (ev.pointerType === 'mouse' && ev.button > 0) || calTouchWakes()) return;
-        timerTap(b);
+        if (!touch() || isPreview || !isTap(ev) || (ev.pointerType === 'mouse' && ev.button > 0) || calTouchWakes()) return;
+        // anywhere else on the card: the sheet, where every timer has its buttons
+        if (b) timerTap(b);
+        else openTimers();
       });
       render();
     },

@@ -11,7 +11,10 @@ html.care-black :is(#qm, #tm-pills, #undo-pill, #q-grip) { visibility: hidden; }
 html.widget-only :is(#qm, #tm-pills, #undo-pill, #q-grip, #q-dim) { display: none !important; }
 
 /* ---- this screen dimmed by hand: over everything but the alerts and the notes ---- */
-#q-dim { position: fixed; inset: 0; z-index: 51; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.2s linear; }
+#q-dim { position: fixed; inset: 0; z-index: 51; background: #000; opacity: var(--d, 0); pointer-events: none; transition: opacity 0.2s linear; }
+
+/* a menu somebody has to read (not while the slider moves: that shows how dark it gets) */
+body:has(#qm.show:not(.is-sliding), #pin-pad) #q-dim { opacity: min(var(--d, 0), 0.5); }
 
 /* ---- the small handle at the top edge ---- */
 #q-grip { position: fixed; top: 0; left: 50%; z-index: 45; width: max(120px, 14rem); height: max(34px, 4rem); padding: 0; border: 0; background: none; opacity: 0; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.25s, transform 0.25s; touch-action: none; cursor: pointer; }
@@ -44,6 +47,7 @@ html.widget-only :is(#qm, #tm-pills, #undo-pill, #q-grip, #q-dim) { display: non
 }
 #qm button[aria-pressed='true'], #qm button.is-main { background: var(--accent); color: var(--accent-ink, #fff); }
 #qm button.is-pressed { transform: scale(0.97); filter: brightness(1.15); }
+#qm .is-seg button { padding: 0.4rem 0.5rem; font-size: max(15px, 2rem); }
 .qm-acts { margin-top: max(12px, 1.8rem); }
 .qm-screens button { flex: 0 1 auto; padding: 0.4rem max(18px, 2.4rem); }
 .qm-slide { position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--tt); padding: 0 max(16px, 2.2rem); border-radius: 1.8rem; background: var(--cs-fill); overflow: hidden; touch-action: none; cursor: pointer; font-size: max(18px, 2.4rem); font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -57,32 +61,32 @@ html.widget-only :is(#qm, #tm-pills, #undo-pill, #q-grip, #q-dim) { display: non
 
 /* ---- the PIN: a number pad for the wall ---- */
 #pin-pad { position: fixed; inset: 0; z-index: 49; display: grid; place-items: center; background: rgb(0 0 0 / 0.6); touch-action: none; }
-.pp-card { --k: max(64px, min(13vh, 9.6rem)); display: flex; flex-direction: column; align-items: stretch; gap: max(12px, 1.8rem); padding: max(16px, 2.6rem); border-radius: 2.8rem; background: var(--cs-bg); box-shadow: 0 0 0 1px var(--cs-line), 0 2rem 6rem rgb(0 0 0 / 0.5); }
-.pp-head { width: calc(var(--k) * 3.9); text-align: center; }
-.pp-head b { font-size: max(22px, 3rem); }
-.pp-head p { min-height: 2.6em; margin: 0.6rem 0; font-size: max(16px, 2.1rem); line-height: 1.3; color: var(--cs-fg-2); }
-.pp-head p.is-bad { color: #ff8a8e; }
-.theme-light .pp-head p.is-bad { color: #b3262d; }
-.pp-dots { display: flex; justify-content: center; gap: max(14px, 2rem); height: max(18px, 2.4rem); align-items: center; }
-.pp-dots i { width: max(15px, 2rem); height: max(15px, 2rem); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--cs-fg-2); }
-.pp-dots i.is-on { background: var(--cs-fg); box-shadow: none; }
-.pp-keys { display: grid; grid-template-columns: repeat(3, calc(var(--k) * 1.2)); gap: calc(var(--k) * 0.15); }
-.pp-card button { display: grid; place-items: center; height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * 0.28); background: var(--cs-fill); color: inherit; font: 600 calc(var(--k) * 0.44) / 1 var(--font-ui); cursor: pointer; touch-action: none; }
-.pp-card button.fn { background: transparent; }
-.pp-card button:disabled { opacity: 0.25; }
-.pp-card button.is-down { background: color-mix(in srgb, currentColor 34%, transparent); }
-.pp-card button.ok:not(:disabled) { color: var(--accent); }
-.pp-card svg { width: 46%; height: 46%; }
-.pp-card .pp-no { height: max(56px, calc(var(--k) * 0.8)); font-size: max(17px, 2.3rem); }
-.is-locked .pp-keys { opacity: 0.3; pointer-events: none; }
-.pp-card.is-wrong { animation: pp-no 0.36s linear; }
-@keyframes pp-no { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+.pk-card { --k: max(64px, min(13vh, 9.6rem)); display: flex; flex-direction: column; align-items: stretch; gap: max(12px, 1.8rem); padding: max(16px, 2.6rem); border-radius: 2.8rem; background: var(--cs-bg); box-shadow: 0 0 0 1px var(--cs-line), 0 2rem 6rem rgb(0 0 0 / 0.5); }
+.pk-head { width: calc(var(--k) * 3.9); text-align: center; }
+.pk-head b { font-size: max(22px, 3rem); }
+.pk-head p { min-height: 2.6em; margin: 0.6rem 0; font-size: max(16px, 2.1rem); line-height: 1.3; color: var(--cs-fg-2); }
+.pk-head p.is-bad { color: #ff8a8e; }
+.theme-light .pk-head p.is-bad { color: #b3262d; }
+.pk-dots { display: flex; justify-content: center; gap: max(14px, 2rem); height: max(18px, 2.4rem); align-items: center; }
+.pk-dots i { width: max(15px, 2rem); height: max(15px, 2rem); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--cs-fg-2); }
+.pk-dots i.is-on { background: var(--cs-fg); box-shadow: none; }
+.pk-keys { display: grid; grid-template-columns: repeat(3, calc(var(--k) * 1.2)); gap: calc(var(--k) * 0.15); }
+.pk-card button { display: grid; place-items: center; height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * 0.28); background: var(--cs-fill); color: inherit; font: 600 calc(var(--k) * 0.44) / 1 var(--font-ui); cursor: pointer; touch-action: none; }
+.pk-card button.fn { background: transparent; }
+.pk-card button:disabled { opacity: 0.25; }
+.pk-card button.is-down { background: color-mix(in srgb, currentColor 34%, transparent); }
+.pk-card button.ok:not(:disabled) { color: var(--accent); }
+.pk-card svg { width: 46%; height: 46%; }
+.pk-card .pk-no { height: max(56px, calc(var(--k) * 0.8)); font-size: max(17px, 2.3rem); }
+.is-locked .pk-keys { opacity: 0.3; pointer-events: none; }
+.pk-card.is-wrong { animation: pk-no 0.36s linear; }
+@keyframes pk-no { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 /* low and wide: what it says on one side, the keys on the other */
 @media (max-height: 700px) and (min-aspect-ratio: 1/1) {
-  .pp-card { --k: max(60px, 15vh); display: grid; grid-template: 'h k' 1fr 'n k' auto / auto auto; gap: 14px 28px; }
-  .pp-head { grid-area: h; align-self: center; width: min(34vw, 300px); }
-  .pp-keys { grid-area: k; }
-  .pp-no { grid-area: n; }
+  .pk-card { --k: max(60px, 15vh); display: grid; grid-template: 'h k' 1fr 'n k' auto / auto auto; gap: 14px 28px; }
+  .pk-head { grid-area: h; align-self: center; width: min(34vw, 300px); }
+  .pk-keys { grid-area: k; }
+  .pk-no { grid-area: n; }
 }
 
 /* ---- Undo ---- */
@@ -147,6 +151,9 @@ html:has(.dg-area) body { -webkit-user-select: none; user-select: none; -webkit-
 .tm-presets, .tm-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(84px, 11rem), 1fr)); gap: max(8px, 1rem); }
 :is(.tm-presets, .tm-steps, .tm-btns) button.is-pressed, .tm-name.is-pressed { background: color-mix(in srgb, currentColor 24%, transparent); }
 .tm-presets small, .tm-steps small { font-size: 0.6em; font-weight: 600; opacity: 0.7; }
+.tm-sheet .tm-presets { grid-template-columns: repeat(4, 1fr); }
+.tm-sheet .tm-presets .is-other { grid-column: span 2; }
+.tm-sheet .tm-steps { grid-template-columns: repeat(3, 1fr); }
 #cal-sheet .cs-card.tm-card { width: min(94vw, 88rem); max-height: 94vh; }
 .tm-sheet { display: flex; flex-direction: column; gap: max(12px, 1.8rem); }
 .tm-sheet h2, .tm-sheet h3 { margin-bottom: 0; }
@@ -169,12 +176,17 @@ html:has(.dg-area) body { -webkit-user-select: none; user-select: none; -webkit-
 
 /* ---- the Custom card ---- */
 #app.preset-canvas .cv-tm { display: flex; flex-direction: column; justify-content: center; gap: max(8px, 1.2rem); padding: max(8px, 1.4rem) max(10px, 1.8rem); overflow: hidden; }
-.cv-tm .tm-none { display: flex; align-items: center; justify-content: center; gap: 0.6em; font-size: max(16px, 2.2rem); opacity: 0.8; text-align: center; }
+.cv-tm .tm-row { font-size: var(--tf); }
+.cv-tm :is(.tm-btns, .tm-presets) button { min-height: max(var(--tt), calc(var(--tf) * 2)); font-size: max(17px, calc(var(--tf) * 0.95)); }
+.cv-tm .tm-btns button { min-width: max(var(--tt), calc(var(--tf) * 2)); }
+.cv-tm.is-touch .tm-row { cursor: pointer; }
+.cv-tm .tm-none { display: flex; align-items: center; justify-content: center; gap: 0.6em; font-size: var(--tf); opacity: 0.8; text-align: center; }
 .cv-tm .tm-none .em { font-family: var(--font-emoji); font-size: 1.5em; }
-.cv-tm .tm-presets { grid-template-columns: repeat(auto-fit, minmax(max(64px, 7rem), 1fr)); }
-.cv-tm .tm-presets .is-other { font-size: max(15px, 1.9rem); padding: 0 0.3em; }
+.cv-tm .tm-presets { grid-template-columns: repeat(auto-fit, minmax(max(var(--tt), calc(var(--tf) * 3.2)), 1fr)); }
+.cv-tm .tm-presets .is-other { padding: 0 0.3em; font-size: max(15px, calc(var(--tf) * 0.8)); }
 .cv-tm.is-tight .tm-list { gap: 4px; }
 .cv-tm.is-tight .tm-row { font-size: max(15px, 1.9rem); gap: 0.5em; }
+.cv-tm.is-tight [data-tm-act='add'] { display: none; }
 .cv-tm.no-btns .tm-btns { display: none; }
 
 /* ---- a meal changed on the screen ---- */
@@ -191,9 +203,9 @@ html:has(.dg-area) body { -webkit-user-select: none; user-select: none; -webkit-
 @media (min-aspect-ratio: 1/1) and (max-height: 620px) and (max-width: 900px) { .me-card .me-ideas, .me-card .me-h { display: none; } }
 
 .lite :is(#q-dim, #q-grip, .qm-card, #qm::before, #undo-pill), html.low-power .qm-card { transition: none; }
-.lite .pp-card.is-wrong { animation: none; }
+.lite .pk-card.is-wrong { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #q-grip, .qm-card, #qm::before, #undo-pill { transition: none; }
-  .pp-card.is-wrong { animation: none; }
+  .pk-card.is-wrong { animation: none; }
   #undo-pill.show > i { animation: none; transform: none; opacity: 0.3; }
 }

@@ -204,7 +204,11 @@ export function openKeyboard({ title, value, lang, onDone }: KeyboardOptions): v
   input.value = value;
   const close = () => {
     shut = null;
-    root.remove();
+    // a key answers as the finger lands: the lift is still this one's, never a tap on what is under it
+    root.classList.add('is-off');
+    const gone = () => root.remove();
+    root.addEventListener('pointerup', gone);
+    setTimeout(gone, 400);
   };
   const accept = () => {
     const text = input.value.trim();

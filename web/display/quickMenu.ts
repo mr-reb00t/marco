@@ -8,9 +8,10 @@ import { formatTime } from '../shared/i18n';
 import { calTouchOn, touchIdleMs } from './calTouch';
 import { ctx } from './ctx';
 import { esc } from './dom';
-import { isPreview, screenNs } from './identity';
+import { getActiveScreen, isPreview, screenNs } from './identity';
 import { ensurePin, lockPin, pinOpen, pinUnlocked } from './pinPad';
 import { DIM_MIN, morningAt, QUICK_NONE, type QuickState, readQuick } from './quickCore';
+import { state } from './store';
 import { setEdgeSource, touchSwitch } from './strokes';
 import { isTap } from './taps';
 
@@ -64,7 +65,7 @@ function applyDim(): void {
     dim.setAttribute('aria-hidden', 'true');
     document.body.appendChild(dim);
   }
-  dim.style.opacity = String(Math.round((1 - q.b) * 100) / 100);
+  dim.style.setProperty('--d', String(Math.round((1 - q.b) * 100) / 100));
 }
 
 /** The volume somebody chose here, or null (the screen's own). */
@@ -85,7 +86,7 @@ export function syncQuick(): void {
     close();
     grip?.classList.remove('show');
     // turned off for this screen: nothing it did stays behind
-    if (!isPreview && !calTouchOn() && (q.b !== 1 || q.v !== null)) {
+    if (!isPreview && state.config && !getActiveScreen() && !calTouchOn() && (q.b !== 1 || q.v !== null)) {
       q = { ...QUICK_NONE };
       save();
     }
@@ -111,7 +112,9 @@ const I = {
 
 const btn = (id: string, html: string, on = false, cls = ''): string => `<button type="button" data-q="${esc(id)}" aria-pressed="${on}"${cls ? ` class="${cls}"` : ''}>${html}</button>`;
 const slider = (id: string, v: number, icon: string, label: string): string =>
-  `<div class="qm-slide" data-slide data-qs="${id}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(v * 100)}" style="--v:${v}"><i></i>${icon}<span>${Math.round(v * 100)} %</span></div>`;
+  `<div class="qm-slide" data-slide data-qs="${id}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${shownPct(id, v)}" style="--v:${v}"><i></i>${icon}<span>${shownPct(id, v)} %</span></div>`;
+/** The slider goes from the darkest it may be: what it says is the brightness itself. */
+const shownPct = (id: string | undefined, v: number): number => Math.round((id === 'b' ? DIM_MIN + v * (1 - DIM_MIN) : v) * 100);
 
 function html(): string {
   const { t } = ctx;
@@ -166,6 +169,7 @@ function build(): void {
     const s = (e.target as Element).closest<HTMLElement>('[data-qs]');
     if (s) {
       sl = { el: s, id: e.pointerId };
+      el!.classList.toggle('is-sliding', s.dataset.qs === 'b');
       s.setPointerCapture(e.pointerId);
       slideTo(e.clientX);
       return;
@@ -174,11 +178,15 @@ function build(): void {
     down = { id: e.pointerId, y: e.clientY, card: card.contains(e.target as Node), top: card.scrollTop + card.clientHeight - card.scrollHeight };
   });
   el.addEventListener('pointermove', (e) => { if (sl?.id === e.pointerId) slideTo(e.clientX); });
-  el.addEventListener('pointercancel', () => { sl = null; });
+  el.addEventListener('pointercancel', () => {
+    sl = null;
+    el!.classList.remove('is-sliding');
+  });
   el.addEventListener('pointerup', (e) => {
     arm();
     if (sl?.id === e.pointerId) {
       sl = null;
+      el!.classList.remove('is-sliding');
       draw();
       return;
     }
@@ -209,8 +217,9 @@ function build(): void {
 
 function setSlide(s: HTMLElement, v: number): void {
   s.style.setProperty('--v', String(v));
-  s.setAttribute('aria-valuenow', String(Math.round(v * 100)));
-  s.querySelector('span')!.textContent = `${Math.round(v * 100)} %`;
+  const pct = shownPct(s.dataset.qs, v);
+  s.setAttribute('aria-valuenow', String(pct));
+  s.querySelector('span')!.textContent = `${pct} %`;
   if (s.dataset.qs === 'b') {
     const b = Math.round((DIM_MIN + v * (1 - DIM_MIN)) * 100) / 100;
     q = { ...q, b, until: b < 1 && morning ? morningAt(Date.now(), host!.minute()) : null };
