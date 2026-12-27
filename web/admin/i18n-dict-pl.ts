@@ -3365,6 +3365,7 @@ export const PL_SINGULAR: Record<string, string> = {
 /** "Few" forms (2-4, 22-24…): Spanish key → Polish. A count key missing here uses its row in PL. */
 export const PL_FEW: Record<string, string> = {
   ...PL_FEW_VCARD,
+  'Cada {n} semanas': 'Co {n} tygodnie',
   'cumple {n}': 'kończy {n} lata',
   'Una Rotativa tiene al menos {n} tarjetas.': 'Karta rotująca ma co najmniej {n} karty.',
   'Hacen falta al menos {n} lugares.': 'Potrzebne są co najmniej {n} miejsca.',

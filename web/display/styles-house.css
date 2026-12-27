@@ -1,0 +1,245 @@
+/* =============================================================================================
+   Marco: the household cards of Personalizado (widgets/canvas/house.ts): Luna, Wifi de invitados, Basura, Nota,
+   Turnos and Horario del cole, and the sheet to write on a note (noteSheet.ts). Every size is in em of the card's own
+   type size, which houseKit.ts works out from the box.
+   ============================================================================================= */
+#app.preset-canvas .cv-hs .hs { flex: 1; min-width: 0; min-height: 0; overflow: hidden; line-height: 1.2; }
+#app.preset-canvas .cv-hs .fit-hide { display: none !important; }
+#app.preset-canvas .cv-hs i, #app.preset-canvas .cv-hs em { font-style: normal; }
+#app.preset-canvas .cv-hs .hs-mid { margin: auto 0; display: flex; flex-direction: column; min-width: 0; }
+#app.preset-canvas .cv-hs .hs-hint { display: flex; flex-direction: column; align-items: center; text-align: center; }
+#app.preset-canvas .cv-hs .hs-hint .hs-mid { align-items: center; gap: 0.35em; max-width: 24em; }
+#app.preset-canvas .cv-hs .hs-hint b { font-weight: 600; text-wrap: balance; color: var(--fg-2); }
+#app.preset-canvas .cv-hs .hs-em { font-family: var(--font-emoji); font-size: 1.9em; line-height: 1.1; }
+
+/* ------------------------------------------------------------------------------- Luna */
+#app.preset-canvas .mn { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
+#app.preset-canvas .mn.is-row { gap: 2.2rem; }
+#app.preset-canvas .mn.is-col { flex-direction: column; gap: 1rem; }
+#app.preset-canvas .mn-disc { flex: none; }
+#app.preset-canvas .mn-disc svg { display: block; width: 100%; height: 100%; }
+#app.preset-canvas .mn-dark { fill: #2c3140; }
+#app.preset-canvas .mn-maria { fill: #b9b19b; opacity: 0.42; }
+#app.preset-canvas .mn-rim { fill: none; stroke: rgb(255 255 255 / 0.22); stroke-width: 1.5; }
+.theme-light #app.preset-canvas .mn-rim { stroke: rgb(0 0 0 / 0.14); }
+#app.preset-canvas .mn-box { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+#app.preset-canvas .mn.is-row .mn-box { flex: 0 1 auto; height: 100%; }
+#app.preset-canvas .mn.is-col .mn-box { flex: 1 1 0; width: 100%; text-align: center; }
+#app.preset-canvas .mn-txt { gap: 0.15em; }
+#app.preset-canvas .mn-name { font-size: 1.3em; font-weight: 650; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+#app.preset-canvas .mn-lit { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+#app.preset-canvas .mn-next { display: flex; flex-direction: column; gap: 0.3em; margin-top: 0.7em; font-size: 0.86em; }
+#app.preset-canvas .mn-row { display: flex; align-items: center; gap: 0.5em; white-space: nowrap; }
+#app.preset-canvas .mn.is-col .mn-row { justify-content: center; }
+#app.preset-canvas .mn-mark { flex: none; width: 0.85em; height: 0.85em; border-radius: 50%; background: #2c3140; box-shadow: inset 0 0 0 0.08em rgb(160 160 170 / 0.7); }
+#app.preset-canvas .mn-mark.is-full { background: #f6efdc; }
+#app.preset-canvas .mn-l { color: var(--fg-2); }
+#app.preset-canvas .mn-d { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------------------- Wifi de invitados */
+#app.preset-canvas .wf { display: flex; align-items: center; justify-content: center; }
+#app.preset-canvas .wf.is-row { gap: 2.2rem; }
+#app.preset-canvas .wf.is-col { flex-direction: column; gap: 1.2rem; }
+#app.preset-canvas .wf-qr { flex: none; background: #fff; border-radius: 1.2rem; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); }
+#app.preset-canvas .wf-qr svg { display: block; width: 100%; height: 100%; }
+#app.preset-canvas .wf-box { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+#app.preset-canvas .wf.is-row .wf-box { flex: 0 1 auto; height: 100%; }
+#app.preset-canvas .wf.is-col .wf-box { flex: 1 1 0; width: 100%; }
+#app.preset-canvas .wf.is-col .wf-txt { align-items: center; text-align: center; }
+#app.preset-canvas .wf-txt { gap: 0.3em; }
+#app.preset-canvas .wf-t { display: flex; align-items: center; gap: 0.4em; font-size: 0.86em; font-weight: 600; color: var(--fg-2); }
+#app.preset-canvas .wf-t svg { flex: none; width: 1.4em; height: 1.4em; }
+#app.preset-canvas .wf-ssid { font-size: 1.45em; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+#app.preset-canvas .wf-txt .is-long { overflow-wrap: anywhere; }
+#app.preset-canvas .wf-pw { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+#app.preset-canvas .wf-pw small { font-size: 0.74em; color: var(--fg-2); }
+#app.preset-canvas .wf-pw b { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-weight: 600; letter-spacing: 0.02em; }
+#app.preset-canvas .wf-pw.is-open, #app.preset-canvas .wf-scan { font-size: 0.86em; color: var(--fg-2); text-wrap: balance; }
+
+/* ------------------------------------------------------------------------------- Basura y reciclaje */
+#app.preset-canvas .bn { display: flex; flex-direction: column; justify-content: center; gap: 1em; }
+#app.preset-canvas .bn-main { display: flex; align-items: center; gap: 1.1em; min-width: 0; flex: none; }
+#app.preset-canvas .bn-ics { flex: none; display: flex; align-items: center; }
+#app.preset-canvas .bn-bin { position: relative; display: block; width: 3.5em; height: 4.2em; color: var(--c); }
+#app.preset-canvas .bn-ics .bn-bin + .bn-bin { margin-left: -0.5em; }
+#app.preset-canvas .bn-ics.n3 .bn-bin, #app.preset-canvas .bn-ics.n4 .bn-bin { width: 2.7em; height: 3.25em; }
+#app.preset-canvas .bn-bin svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#app.preset-canvas .bn-body { fill: var(--c); stroke: rgb(255 255 255 / 0.25); stroke-width: 0.8; }
+#app.preset-canvas .bn-lid { fill: color-mix(in srgb, var(--c) 78%, #000); stroke: rgb(255 255 255 / 0.25); stroke-width: 0.8; }
+#app.preset-canvas .bn-grip { fill: none; stroke: color-mix(in srgb, var(--c) 78%, #000); stroke-width: 2; }
+#app.preset-canvas .bn-wheel { fill: #26282e; stroke: rgb(255 255 255 / 0.3); stroke-width: 0.8; }
+.theme-light #app.preset-canvas :is(.bn-body, .bn-lid) { stroke: rgb(0 0 0 / 0.22); }
+#app.preset-canvas .bn-bin i { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-family: var(--font-emoji); font-size: 1.55em; line-height: 1.2; }
+#app.preset-canvas .bn-ics:is(.n3, .n4) .bn-bin i { font-size: 1.2em; }
+#app.preset-canvas .bn-txt { display: flex; flex-direction: column; min-width: 0; gap: 0.1em; }
+#app.preset-canvas .bn-when { font-weight: 600; color: var(--fg-2); }
+#app.preset-canvas .bn-when::first-letter { text-transform: uppercase; }
+#app.preset-canvas .bn-when.is-now { color: var(--fg); }
+#app.preset-canvas .bn-names { font-size: 1.55em; font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
+#app.preset-canvas .bn-next { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 0.45em 0.8em; padding-top: 0.9em; border-top: 1px solid var(--m-sep, rgb(255 255 255 / 0.14)); }
+#app.preset-canvas .bn.is-alone .bn-next { display: none; }
+#app.preset-canvas .bn-row { display: contents; }
+#app.preset-canvas .bn-d { color: var(--fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#app.preset-canvas .bn-dots { display: flex; align-items: center; }
+#app.preset-canvas .bn-dots i { width: 0.85em; height: 0.85em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3); }
+.theme-light #app.preset-canvas .bn-dots i { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2); }
+#app.preset-canvas .bn-dots i + i { margin-left: -0.2em; }
+#app.preset-canvas .bn-n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app.preset-canvas .bn.is-wide:not(.is-alone) { flex-direction: row; align-items: center; gap: 2em; }
+#app.preset-canvas .bn.is-wide:not(.is-alone) .bn-main { flex: 1 1 50%; }
+#app.preset-canvas .bn.is-wide .bn-next { flex: 1 1 50%; padding: 0 0 0 2em; border-top: 0; border-left: 1px solid var(--m-sep, rgb(255 255 255 / 0.14)); }
+#app.preset-canvas .bn.is-tall .bn-main { flex-direction: column; text-align: center; gap: 0.6em; }
+
+/* ------------------------------------------------------------------------------- Nota */
+#app.preset-canvas .cv-note > .nt { position: relative; display: grid; place-content: center; }
+#app.preset-canvas .nt-sheet { position: relative; }
+#app.preset-canvas .nt.has-paper { margin: calc(-0.6 * var(--cv-pad-y, 1.4rem)) -1rem; padding: 0.6rem 1rem; border-radius: 1.4rem; color: #1d1b14; --fg-2: rgb(0 0 0 / 0.55); text-shadow: none; }
+#app.preset-canvas .nt.is-yellow { background: #ffe68a; }
+#app.preset-canvas .nt.is-white { background: #fdfdfb; }
+#app.preset-canvas .nt-box { position: absolute; inset: 0; padding: 2%; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
+#app.preset-canvas .nt-text { margin: auto 0; font-weight: 600; line-height: 1.22; white-space: pre-wrap; overflow-wrap: break-word; }
+#app.preset-canvas .nt.is-center .nt-text { text-align: center; text-wrap: balance; }
+#app.preset-canvas .nt-text.is-none { font-size: min(1em, 2.8rem); font-weight: 500; color: var(--fg-2); text-align: center; }
+#app.preset-canvas .nt-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#app.preset-canvas .nt-tap { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#app.preset-canvas .nt-tap svg { width: 2.2rem; height: 2.2rem; opacity: 0.45; }
+#app.preset-canvas .nt.has-paper .nt-tap { right: 0.8rem; bottom: 0.8rem; }
+
+/* the sheet to write on a note (its close button keeps clear of the paper, whatever its colour) */
+#cal-sheet .cs-note-card .cs-close { background: rgb(0 0 0 / 0.45); color: #fff; }
+#cal-sheet .cs-card.cs-note-card { width: min(94vw, 150vh); height: min(92vh, 130vw); max-height: none; }
+#cal-sheet .cs-note-card .cs-body { flex: 1; min-height: 0; overflow: hidden; padding: 2rem; touch-action: none; }
+.nts { --ink: currentColor; --paper: color-mix(in srgb, currentColor 5%, transparent); height: 100%; display: flex; flex-direction: column; gap: 1.4rem; }
+.nts-stage { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 2rem; background: var(--cs-fill); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.nts.is-yellow { --ink: #1d1b14; --paper: #ffe68a; }
+.nts.is-white { --ink: #1d1b14; --paper: #fdfdfb; }
+.nts-sheet { position: relative; background: var(--paper); color: var(--ink); border-radius: 1rem; }
+.nts-box { position: absolute; inset: 0; padding: 2%; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; }
+.nts-text { margin: auto 0; font-weight: 600; line-height: 1.22; white-space: pre-wrap; overflow-wrap: break-word; }
+.nts-text.is-center { text-align: center; text-wrap: balance; }
+.nts-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.nts-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 3rem; }
+.nts-set { display: flex; align-items: center; gap: 1rem; }
+.nts-bar button {
+  display: grid; place-items: center; width: max(48px, 6.4rem); height: max(48px, 6.4rem); padding: 0; border: 0; border-radius: 50%; background: var(--cs-fill); color: inherit;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.nts-bar button[aria-pressed='true'] { box-shadow: 0 0 0 max(3px, 0.35rem) currentColor; }
+.nts-bar button:disabled { opacity: 0.35; }
+.nts-bar button.is-sure { background: #e5484d; color: #fff; }
+.nts-bar svg { width: 52%; height: 52%; }
+.nts-c i { width: 62%; height: 62%; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgb(128 128 128 / 0.5); }
+.nts-w i { width: 56%; height: calc(var(--w) * 0.055rem); min-height: 2px; border-radius: 1rem; background: currentColor; }
+.nts-say { flex: none; text-align: center; font-size: max(16px, 2.2rem); font-weight: 600; }
+.nts-say:empty { display: none; }
+
+/* ------------------------------------------------------------------------------- Turnos */
+#app.preset-canvas .cv-fam.cv-hs .k-av { width: 1.9em; height: 1.9em; box-shadow: inset 0 0 0 0.12em var(--kc); }
+#app.preset-canvas .cv-fam.cv-hs .k-av i { font-size: 1.1em; }
+#app.preset-canvas .sh { display: flex; flex-direction: column; gap: 0.9em; }
+#app.preset-canvas .sh-who { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+#app.preset-canvas .sh-nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app.preset-canvas .sh-c { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 0.3em; box-sizing: border-box; border-radius: 0.45em; background: var(--c); color: var(--on); font-weight: 700; line-height: 1; text-shadow: none; white-space: nowrap; }
+#app.preset-canvas .sh-grid { flex: 1 1 0; min-height: calc(var(--rows) * 2.4em); display: grid; grid-template-columns: minmax(0, max-content) repeat(7, minmax(1.75em, 1fr)); grid-auto-rows: minmax(2.1em, 4em); align-content: center; gap: 0.3em 0.35em; align-items: center; }
+#app.preset-canvas .sh-grid > .sh-who { max-width: 8em; padding-right: 0.5em; }
+#app.preset-canvas .sh-h { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+#app.preset-canvas .sh-h b { font-size: 0.78em; font-weight: 600; color: var(--fg-2); }
+#app.preset-canvas .sh-h em { font-weight: 600; font-variant-numeric: tabular-nums; }
+#app.preset-canvas .sh-h.is-today em { min-width: 1.7em; padding: 0.15em 0.2em; box-sizing: border-box; border-radius: 1em; background: var(--accent); color: #fff; text-align: center; }
+#app.preset-canvas .sh-h.is-past { opacity: 0.55; }
+#app.preset-canvas .sh-cell { display: grid; align-self: stretch; }
+#app.preset-canvas .sh-cell > .sh-c { width: 100%; height: 100%; }
+#app.preset-canvas .sh-cell.is-past { opacity: 0.5; }
+#app.preset-canvas .sh-off { place-self: center; width: 0.35em; height: 0.35em; border-radius: 50%; background: var(--fg-3); }
+#app.preset-canvas .sh-legend { flex: none; display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; font-size: 0.82em; }
+#app.preset-canvas .sh-lg { display: flex; align-items: center; gap: 0.5em; white-space: nowrap; }
+#app.preset-canvas .sh-lg em { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+#app.preset-canvas .sh.no-names .sh-grid .sh-nm { display: none; }
+#app.preset-canvas .sh.is-tall .sh-grid { grid-template-columns: max-content repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(1.9em, 3.4em); }
+#app.preset-canvas .sh.is-tall .sh-grid > .sh-who { max-width: none; padding: 0; justify-content: center; }
+#app.preset-canvas .sh.is-tall .sh-h { flex-direction: row; gap: 0.4em; justify-content: space-between; padding-right: 0.6em; align-items: baseline; }
+#app.preset-canvas .sh.is-tall .sh-cell > .sh-c { display: block; line-height: 1.2; align-content: center; text-align: center; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+/* the next days */
+#app.preset-canvas .sh.is-next { gap: 0; justify-content: center; }
+#app.preset-canvas .sh-day { display: grid; grid-template-columns: 5.4em minmax(0, 1fr); gap: 0.8em; align-items: center; padding: 0.55em 0; }
+#app.preset-canvas .sh-day + .sh-day { border-top: 1px solid var(--m-sep, rgb(255 255 255 / 0.12)); }
+#app.preset-canvas .sh-dn { font-weight: 600; color: var(--fg-2); white-space: nowrap; }
+#app.preset-canvas .is-today > .sh-dn { color: var(--fg); }
+#app.preset-canvas .sh-on { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; min-width: 0; }
+#app.preset-canvas .sh-sh { flex: none; display: flex; align-items: center; gap: 0.5em; }
+#app.preset-canvas .sh-c.is-name { font-weight: 600; padding: 0 0.6em; }
+#app.preset-canvas .sh-hr { color: var(--fg-2); font-size: 0.86em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#app.preset-canvas .sh-none { color: var(--fg-2); }
+#app.preset-canvas .sh.is-next.is-cols { flex-direction: row; justify-content: flex-start; gap: 0; }
+#app.preset-canvas .sh.is-cols .sh-day { flex: 1 0 10.6em; display: flex; flex-direction: column; align-items: flex-start; gap: 0.7em; padding: 0 1em; min-width: 0; }
+#app.preset-canvas .sh.is-cols .sh-day:first-child { padding-left: 0; }
+#app.preset-canvas .sh.is-cols .sh-day + .sh-day { border-top: 0; border-left: 1px solid var(--m-sep, rgb(255 255 255 / 0.12)); }
+#app.preset-canvas .sh.is-cols .sh-on { flex-direction: column; gap: 0.7em; }
+#app.preset-canvas .sh.is-cols .sh-sh { flex: 0 1 auto; flex-wrap: wrap; row-gap: 0.15em; }
+#app.preset-canvas .sh.is-cols .sh-hr { flex-basis: 100%; }
+/* who is home tonight */
+#app.preset-canvas .sh.is-home { justify-content: center; }
+#app.preset-canvas .sh-t { flex: none; font-size: 0.9em; font-weight: 600; color: var(--fg-2); }
+#app.preset-canvas .sh-people { display: flex; flex-direction: column; gap: 0.8em; min-width: 0; }
+#app.preset-canvas .sh-p { display: flex; align-items: center; gap: 0.8em; min-width: 0; }
+#app.preset-canvas .is-home .sh-p .k-av { width: 2.7em; height: 2.7em; }
+#app.preset-canvas .is-home .sh-p .k-av i { font-size: 1.55em; }
+#app.preset-canvas .sh-pt { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
+#app.preset-canvas .sh-pt .sh-nm { font-size: 1.12em; font-weight: 650; }
+#app.preset-canvas .sh-st { display: flex; align-items: center; gap: 0.45em; color: var(--fg-2); }
+#app.preset-canvas .sh-st .sh-c { font-size: 0.8em; }
+#app.preset-canvas .sh-p.is-home .sh-st::before { content: ''; flex: none; width: 0.6em; height: 0.6em; border-radius: 50%; background: #30a46c; }
+#app.preset-canvas .sh-p.is-away .k-av { opacity: 0.6; }
+#app.preset-canvas .is-home.is-cols .sh-people { flex-direction: row; justify-content: space-around; gap: 1.2em; }
+#app.preset-canvas .is-home.is-cols .sh-p { flex: 1 1 0; flex-direction: column; text-align: center; gap: 0.5em; }
+#app.preset-canvas .is-home.is-cols .sh-pt { align-items: center; max-width: 100%; }
+#app.preset-canvas .is-home.is-cols .sh-nm { max-width: 100%; }
+#app.preset-canvas .is-home.is-cols .sh-t { text-align: center; }
+
+/* ------------------------------------------------------------------------------- Horario del cole */
+#app.preset-canvas .tt { display: flex; flex-direction: column; gap: 1.2em; }
+#app.preset-canvas .tt.is-side { flex-direction: row; gap: 1.2em; }
+#app.preset-canvas .tt-kid { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.6em; }
+#app.preset-canvas .tt.is-side > .tt-kid + .tt-kid { padding-left: 1.2em; border-left: 1px solid var(--m-sep, rgb(255 255 255 / 0.12)); }
+#app.preset-canvas .tt-head { flex: none; display: flex; align-items: center; gap: 0.8em; min-width: 0; }
+#app.preset-canvas .tt-who { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+#app.preset-canvas .tt-nm { font-size: 1.1em; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app.preset-canvas .tt-dn { font-weight: 600; color: var(--fg-2); white-space: nowrap; }
+#app.preset-canvas .tt-who + .tt-dn { margin-left: auto; }
+#app.preset-canvas .tt-list { display: flex; flex-direction: column; gap: 0.22em; flex: 1 0 auto; }
+#app.preset-canvas .tt-row { display: grid; grid-template-columns: max-content 0.28em 1.4em minmax(0, 1fr); align-items: center; gap: 0.45em; padding: 0.22em 0.5em 0.22em 0; border-radius: 0.5em; flex: 1 0 auto; max-height: 2.9em; }
+#app.preset-canvas .tt-h { min-width: 2.7em; color: var(--fg-2); font-variant-numeric: tabular-nums; text-align: right; font-size: 0.86em; white-space: nowrap; }
+#app.preset-canvas .tt-bar { align-self: stretch; min-height: 1.4em; border-radius: 0.2em; background: var(--c); }
+#app.preset-canvas .tt-e { font-family: var(--font-emoji); text-align: center; }
+#app.preset-canvas .tt-s { font-weight: 600; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#app.preset-canvas .tt-row.is-past { opacity: 0.45; }
+#app.preset-canvas .tt-row.is-now { background: color-mix(in srgb, var(--c) 30%, transparent); }
+#app.preset-canvas .tt-row.is-now .tt-h { color: var(--fg); font-weight: 600; }
+#app.preset-canvas .tt-off { color: var(--fg-2); font-weight: 500; text-wrap: balance; }
+#app.preset-canvas .tt-more { font-size: 0.86em; color: var(--fg-2); font-weight: 600; }
+#app.preset-canvas .tt-more:empty { display: none; }
+#app.preset-canvas .tt-bring { flex: none; display: flex; align-items: flex-start; gap: 0.6em; margin-top: auto; padding: 0.55em 0.8em; border-radius: 0.8em; background: color-mix(in srgb, var(--accent) 20%, transparent); }
+#app.preset-canvas .tt-bring b { font-weight: 650; }
+#app.preset-canvas .tt-bag { flex: none; font-family: var(--font-emoji); }
+#app.preset-canvas .tt-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: max-content repeat(var(--n), minmax(0, 1fr)); column-gap: 0.35em; }
+#app.preset-canvas .tt-grid .tt-h { padding-right: 0.4em; line-height: 1; padding-top: 0.25em; z-index: 1; }
+#app.preset-canvas .tt-wd { padding-bottom: 0.35em; text-align: center; font-weight: 600; color: var(--fg-2); white-space: nowrap; }
+#app.preset-canvas .tt-wd em { font-weight: 500; }
+#app.preset-canvas .tt-wd.is-today { color: var(--fg); }
+#app.preset-canvas .tt-col { border-radius: 0.6em; background: color-mix(in srgb, currentColor 8%, transparent); margin: 0 -0.15em; }
+#app.preset-canvas .tt-cell { min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; gap: 0.35em; margin: 0.08em 0; padding: 0 0.45em; border-radius: 0.4em; border-left: 0.25em solid var(--c); background: color-mix(in srgb, var(--c) 30%, transparent); z-index: 1; }
+#app.preset-canvas .tt-cell i { flex: none; font-family: var(--font-emoji); line-height: 1.1; }
+#app.preset-canvas .tt-cell span { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+#app.preset-canvas .tt-cell.is-now { background: var(--c); color: var(--on); text-shadow: none; }
+#app.preset-canvas .tt.is-plain .tt-cell > i { display: none; }
+#app.preset-canvas .tt.is-plain .tt-cell { padding: 0 0.3em; }
+#app.preset-canvas .tt.is-tiny .tt-cell { justify-content: center; padding: 0; }
+#app.preset-canvas .tt.is-tiny .tt-cell i:not(:empty) + span { display: none; }
+#app.preset-canvas .tt.is-tiny .tt-cell i:empty { display: none; }
+#app.preset-canvas .tt-free { display: grid; place-items: center; margin: 0.08em 0; padding: 0.4em; border-radius: 0.6em; text-align: center; color: var(--fg-2); font-weight: 600; overflow: hidden; background: repeating-linear-gradient(135deg, color-mix(in srgb, currentColor 9%, transparent) 0 0.35em, transparent 0.35em 0.9em); }
+#app.preset-canvas .tt-free span { overflow-wrap: anywhere; min-width: 0; }
+
+/* ------------------------------------------------------------------------------- the shifts on the month and week grids */
+.num > .shm { display: inline-flex; gap: 0.2em; margin-left: 0.5em; vertical-align: middle; font-size: 0.5em; letter-spacing: 0; opacity: 0.95; }
+.num > .shm i { display: grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 0.2em; box-sizing: border-box; border-radius: 0.4em; background: var(--c); color: var(--on); font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 0.16em 0 -0.02em var(--m); }
+.num.past > .shm { opacity: 0.45; }

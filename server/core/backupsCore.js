@@ -14,6 +14,8 @@ import { NOW_PLAYING_ACCOUNT_RE, NOW_PLAYING_MAX_ACCOUNTS, SPOTIFY_CLIENT_ID_RE,
 import { FAMILY_KEY_RE } from './familyCore.js';
 import { exportAccessPeople, importAccessPeople } from './familyAccessCore.js';
 import { COMMUTE_KEY_RE } from './commuteCore.js';
+import { sanitizeWifiSecrets } from './wifiCore.js';
+import { sanitizeNotes } from './notesCore.js';
 
 /** Rotated backups kept per installation (or per household in the cloud). */
 export const KEEP_BACKUPS = 20;
@@ -43,6 +45,8 @@ export function exportSecrets(sec) {
     ...(sec.prices?.entsoeToken ? { prices: { entsoeToken: sec.prices.entsoeToken } } : {}),
     // The Finnhub key of the stocks card, only when one is stored.
     ...(sec.data?.stocksKey ? { data: { stocksKey: sec.data.stocksKey } } : {}),
+    // The passwords of the guest wifi cards, each with its network name.
+    ...(sanitizeWifiSecrets(sec.wifi).length ? { wifi: sanitizeWifiSecrets(sec.wifi) } : {}),
     // The Google Maps / Routes API key of the commute widget, only when one is stored.
     ...(sec.commute?.apiKey ? { commute: { apiKey: sec.commute.apiKey } } : {}),
     google: { accounts: sec.google?.accounts || {} },
@@ -65,9 +69,9 @@ export function exportSecrets(sec) {
  * `familyState` = the family state (routines done, rewards redeemed, stars; data/family.json here): always in the
  * bundle when there is one, it holds no secret; an import that takes the `family` section restores it.
  * `familyPhotos` = the members' profile photos ({ id: base64 }, server/familyPhotos.js), restored with the family
- * section too.
+ * section too. `notes` = the household's notes (text and drawings, server/house.js), restored with the screens.
  */
-export function makeBundle(cfg, { appVersion, secrets = null, now = new Date(), familyState = null, familyPhotos = null }) {
+export function makeBundle(cfg, { appVersion, secrets = null, now = new Date(), familyState = null, familyPhotos = null, notes = null }) {
   return {
     format: 'marco-backup',
     formatVersion: 1,
@@ -76,6 +80,7 @@ export function makeBundle(cfg, { appVersion, secrets = null, now = new Date(), 
     config: structuredClone(cfg),
     ...(familyState ? { familyState: structuredClone(familyState) } : {}),
     ...(familyPhotos && Object.keys(familyPhotos).length ? { familyPhotos: { ...familyPhotos } } : {}),
+    ...(notes?.length ? { notes: structuredClone(notes) } : {}),
     ...(secrets ? { secrets: exportSecrets(secrets) } : {}),
   };
 }
@@ -88,6 +93,9 @@ export const bundleFamilyState = (bundle) => (isObj(bundle) && bundle.format ===
  * the same name.
  */
 export const bundleFamilyPhotos = (bundle) => (isObj(bundle) && (bundle.format === 'marco-backup' || bundle.format === 'calendar-screen-backup') && isObj(bundle.familyPhotos) ? bundle.familyPhotos : null);
+
+/** The bundle's notes, checked ([] when it has none). */
+export const bundleNotes = (bundle) => (isObj(bundle) && bundle.format === 'marco-backup' ? sanitizeNotes(bundle.notes) : []);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -149,6 +157,7 @@ export function sanitizeImportedSecrets(s) {
   if (isObj(s.data) && typeof s.data.stocksKey === 'string' && /^(?:[A-Za-z0-9_-]{10,64})?$/.test(s.data.stocksKey)) {
     out.stocksKey = s.data.stocksKey;
   }
+  if (sanitizeWifiSecrets(s.wifi).length) out.wifi = sanitizeWifiSecrets(s.wifi);
   if (isObj(s.commute) && typeof s.commute.apiKey === 'string' && (s.commute.apiKey === '' || COMMUTE_KEY_RE.test(s.commute.apiKey))) {
     out.commuteKey = s.commute.apiKey;
   }
@@ -251,7 +260,7 @@ function listSummary(d, noun, l) {
 
 /** Top-level keys that make up a v2 config (except version/revision). */
 export const IMPORT_SECTIONS = ['screens', 'defaultScreen', 'calendar', 'datetime', 'weather', 'news', 'todo', 'localEvents',
-  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'auth', 'family'];
+  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'auth', 'family', 'bins'];
 
 /** Short localized summary of what changes per section (ImportPreview.sections); `l` = es | en | pt. */
 export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {
@@ -278,7 +287,7 @@ export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {
       } else if (key === 'news') {
         summary = listSummary(diffById(cur.news.feeds, next.news.feeds), 'feed', l) || modified;
       } else if (next[key] && Array.isArray(next[key].items)) {
-        const d = diffById(cur[key].items, next[key].items);
+        const d = diffById(cur[key]?.items, next[key].items);
         summary = listSummary(d, 'item', l) || summaryWord('settingsModified', l);
       }
     }
@@ -400,7 +409,10 @@ export function mergeImport(current, imported, sections, absent = new Set()) {
   // and the cameras their Cámara cards show (#57)
   if (take.has('screens') && !absent.has('cameras')) take.add('cameras');
   const out = structuredClone(current);
-  for (const k of take) out[k] = structuredClone(imported[k]);
+  for (const k of take) {
+    if (imported[k] === undefined) delete out[k];
+    else out[k] = structuredClone(imported[k]);
+  }
   if (!out.screens.some((s) => s.id === out.defaultScreen)) out.defaultScreen = out.screens[0].id;
   // screens and carousels can come from different sides (an older file has no carousels, or only one of them was
   // picked): a carousel whose address is now a screen's gets a free one, so the import is not refused on save

@@ -34,7 +34,7 @@ import { allSourceOptions } from '../util';
 import { clearDraft, loadDraft, pruneDrafts, saveDraft, tenantOf, type CanvasDraft } from './draftStore';
 import { push, redo, startHistory, undo, type History } from './history';
 import { Inspector, type InspectorTab } from './Inspector';
-import { itemKindName } from './kinds';
+import { HOUSE_FEATURE, itemKindName } from './kinds';
 import {
   addItem, autoPortrait, boxCells, cardCount, maxCards, duplicateItem, fitContent, editPortrait, itemOf, nudge, omittedInPortrait, placeInPortrait, placements, readOnly, removeItem,
   setCells, setSidebarSide, sideItems, sideOf, stepSize, toMain, toSide, voidIds, type MainDrop, type Orient, type Refusal, type Result,
@@ -87,7 +87,8 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const { cfg, full, screenId } = props;
   const cloud = caps().edition === 'cloud';
   // Marco Cloud with cameras of its own (#57): the Cámara card, with Marco cameras only
-  const allowed = cloud ? (has('cameras') ? [...CLOUD_CANVAS_KINDS, 'ha.camera'] : CLOUD_CANVAS_KINDS) : DEFAULT_CANVAS_KINDS;
+  // (the household cards: only those this server answers for)
+  const allowed = (cloud ? (has('cameras') ? [...CLOUD_CANVAS_KINDS, 'ha.camera'] : CLOUD_CANVAS_KINDS) : DEFAULT_CANVAS_KINDS).filter((k) => !HOUSE_FEATURE[k] || has(HOUSE_FEATURE[k]));
   const screenName = full.screens.find((s) => s.id === screenId)?.name ?? '';
   const tenant = tenantOf(cloud, props.me);
 

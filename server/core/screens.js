@@ -1,7 +1,7 @@
 // Screen profiles (F1): resolve ?screen=, project the v2 config into the flat per-screen view that the display
 // (and the legacy single-screen code paths) understand. Pure functions. See docs/API.md and docs/ARCHITECTURE.md.
 // Mirror for the admin panel: web/shared/screens.ts (keep both in sync).
-import { SCREEN_SPLIT_KEYS, SCREEN_ONLY_KEYS, LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID } from './defaults.js';
+import { SCREEN_SPLIT_KEYS, SCREEN_ONLY_KEYS, LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID, SHIFTS_SOURCE_ID } from './defaults.js';
 import { displayPrivacy } from './privacy.js';
 import { showsFamilyQr } from './familyCore.js';
 import { carouselBlock } from './carousels.js';
@@ -10,6 +10,8 @@ import { LOCAL_TODO_LIST, todoListNames, todoViews } from './todoCore.js';
 import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles } from './photoSource.js';
 import { displayCommuteOptions } from './commuteCore.js';
 import { videoBlockPlaysFile } from './videoCore.js';
+import { SHIFTS_COLOR, shiftsInCalendar } from './shiftsCore.js';
+import { t } from './lib/i18n.js';
 
 /** Default screen profile (cfg.defaultScreen, falling back to the first one). */
 export function defaultScreen(cfg) {
@@ -48,12 +50,14 @@ export function screenSourceIds(cfg, screen) {
     ...cfg.calendar.sources.filter((s) => s.enabled).map((s) => s.id),
     ...(cfg.localEvents.enabled ? [LOCAL_SOURCE_ID] : []),
     ...(cfg.birthdays.enabled ? [BIRTHDAYS_SOURCE_ID] : []),
+    ...(shiftsInCalendar(cfg, 'events') ? [SHIFTS_SOURCE_ID] : []),
   ];
   if (!screen) return ids;
   if (!screen.calendar.enabled) return [];
   const only = screen.calendar.sourceIds;
   return Array.isArray(only) ? ids.filter((id) => only.includes(id)) : ids;
 }
+
 
 /** Public projection of every source (incl. pseudo-sources) as sent to the display legend. */
 export function publicSources(cfg, screen) {
@@ -62,6 +66,7 @@ export function publicSources(cfg, screen) {
     ...cfg.calendar.sources.map(({ id, name, color, emoji, kind }) => ({ id, name, color, emoji, kind })),
     { id: LOCAL_SOURCE_ID, name: cfg.localEvents.name, color: cfg.localEvents.color, emoji: cfg.localEvents.emoji, kind: 'generic' },
     { id: BIRTHDAYS_SOURCE_ID, name: cfg.birthdays.name, color: cfg.birthdays.color, emoji: cfg.birthdays.emoji, kind: 'birthdays' },
+    { id: SHIFTS_SOURCE_ID, name: t('shifts', screen?.screen?.language), color: SHIFTS_COLOR, emoji: '', kind: 'generic' },
   ];
   // Pseudo-sources without any item are left out of the legend.
   const empty = new Set([
@@ -238,7 +243,7 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
     canvas: projectCanvas(screen, {
       isPrivate: priv.active, canvasKinds, haControls, tz: cfg.datetime?.timezone || 'UTC', haOff: !cfg.homeassistant?.enabled,
       members: (cfg.family?.members ?? []).map((m) => ({ id: m.id, calendarId: m.calendarId ?? null })),
-      screens: (cfg.screens ?? []).map((x) => ({ id: x.id, name: x.name })), trusted, cameras: cfg.cameras ?? [],
+      screens: (cfg.screens ?? []).map((x) => ({ id: x.id, name: x.name })), trusted, cameras: cfg.cameras ?? [], south: Number(cfg.weather?.lat) < 0,
     }),
     // what the display is bound to: this screen, or a carousel that shows it among others
     target: carousel

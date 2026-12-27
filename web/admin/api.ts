@@ -1,4 +1,6 @@
 import type {
+  AdminNote,
+  WifiSavedResponse,
   AdminVideo,
   VideoUploadResult,
   HaStatistic,
@@ -363,6 +365,15 @@ export const api = {
   // Place search through the server (the setup wizard sends its setup token, there is no session yet).
   geocode: (query: string, lang: string, setupToken?: string) =>
     request<GeocodeResponse>('GET', `/api/admin/geocode${q({ q: query, lang })}`, undefined, setupToken ? { headers: { 'x-setup-token': setupToken }, silent401: true } : {}),
+
+  // ---- the household cards (server/routes/house.js): the guest wifi's passwords, the notes, the bin reminder now ----
+  wifi: () => request<WifiSavedResponse>('GET', '/api/admin/wifi'),
+  setWifi: (ssid: string, password: string) => request<WifiSavedResponse>('PUT', '/api/admin/wifi', { ssid, password }),
+  notes: () => request<{ notes: AdminNote[] }>('GET', '/api/admin/notes'),
+  addNote: (body: { name: string; text: string }) => request<{ note: AdminNote }>('POST', '/api/admin/notes', body),
+  putNote: (id: string, body: { name?: string; text?: string; clear?: boolean }) => request<{ note: AdminNote }>('PUT', `/api/admin/notes/${encodeURIComponent(id)}`, body),
+  deleteNote: (id: string) => request<{ ok: true }>('DELETE', `/api/admin/notes/${encodeURIComponent(id)}`),
+  testBins: () => request<{ ok: true; delivered: number }>('POST', '/api/admin/bins/test', {}),
 
   // ---- Familia: what was done, stars, the family link (server/routes/family.js) ----
   family: () => request<FamilyAdminState>('GET', '/api/admin/family'),

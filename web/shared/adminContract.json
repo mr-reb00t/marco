@@ -450,6 +450,22 @@
     },
     {
       "method": "POST",
+      "path": "/api/admin/bins/test",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "testBins"
+      ],
+      "request": "{}",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "delivered"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/api/admin/birthdays/parse-csv",
       "query": [],
       "feature": null,
@@ -585,6 +601,7 @@
         "auth",
         "security",
         "family",
+        "bins?",
         "admin?"
       ]
     },
@@ -622,6 +639,7 @@
         "auth",
         "security",
         "family",
+        "bins?",
         "admin?"
       ]
     },
@@ -1824,6 +1842,66 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/admin/notes",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "notes"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "notes"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/notes",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "addNote"
+      ],
+      "request": "{ name: string; text: string }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "note"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/notes/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "deleteNote"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/notes/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "putNote"
+      ],
+      "request": "{ name?: string; text?: string; clear?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "note"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/admin/pair/claim",
       "query": [],
@@ -2770,6 +2848,36 @@
       "responseArray": false,
       "responseKeys": [
         "places"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/wifi",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "wifi"
+      ],
+      "request": null,
+      "response": "WifiSavedResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "saved"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/wifi",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "setWifi"
+      ],
+      "request": "{ssid, password}",
+      "response": "WifiSavedResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "saved"
       ]
     },
     {

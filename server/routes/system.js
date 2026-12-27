@@ -11,9 +11,10 @@ import { requireAuth, rotateSessionEpoch, requireRecentAuth } from '../auth.js';
 import { getConfig, getSecrets, saveConfig, updateSecrets } from '../store.js';
 import {
   listBackups, writeBackup, backupPath, readBackup, deleteBackup, makeBundle, importPreview, parseImport,
-  mergeImport, absentSections, sanitizeImportedSecrets, repairConfig, bundleFamilyState, bundleFamilyPhotos,
+  mergeImport, absentSections, sanitizeImportedSecrets, repairConfig, bundleFamilyState, bundleFamilyPhotos, bundleNotes,
 } from '../backups.js';
 import { familyState, replaceFamilyState, notifyFamily } from '../family.js';
+import { importNotes, listNotes, notifyCards } from '../house.js';
 import { exportFamilyPhotos, importFamilyPhotos } from '../familyPhotos.js';
 import { logActivity, listActivity, clearActivity, recentActivity } from '../activity.js';
 import { syncDisplayKeys, revalidateStreams } from '../displayAccess.js';
@@ -125,7 +126,7 @@ export function systemRouter({ version = getServerVersion() } = {}) {
     const includeSecrets = req.body?.includeSecrets === true;
     // Private data (password hash, tokens, display keys) only after a recent sign-in or the password.
     if (includeSecrets && !(await requireRecentAuth(req, res, req.body?.password))) return;
-    const bundle = makeBundle(getConfig(), { appVersion: version, secrets: includeSecrets ? getSecrets() : null, familyState: familyState(), familyPhotos: exportFamilyPhotos() });
+    const bundle = makeBundle(getConfig(), { appVersion: version, secrets: includeSecrets ? getSecrets() : null, familyState: familyState(), familyPhotos: exportFamilyPhotos(), notes: listNotes() });
     logActivity('config.exported', { req, level: includeSecrets ? 'warn' : 'info', data: { secrets: includeSecrets } });
     res.set('content-disposition', `attachment; filename="marco-${localDate(new Date(), getConfig().datetime.timezone)}.json"`);
     res.json(bundle);
@@ -169,6 +170,7 @@ export function systemRouter({ version = getServerVersion() } = {}) {
         if (s.cameras) { x.cameras = s.cameras; applied.push('cameras'); }
         if (s.entsoeToken !== undefined) { x.prices = { ...(x.prices || {}), entsoeToken: s.entsoeToken }; applied.push('prices'); }
         if (s.stocksKey !== undefined) { x.data = { ...(x.data || {}), stocksKey: s.stocksKey }; applied.push('data'); }
+        if (s.wifi) { x.wifi = s.wifi; applied.push('wifi'); }
         if (s.commuteKey !== undefined) { x.commute = { ...(x.commute || {}), apiKey: s.commuteKey }; applied.push('commute'); }
         if (s.googleAccounts) { x.google.accounts = s.googleAccounts; applied.push('google'); }
         if (s.microsoftAccounts) { x.microsoft = { accounts: s.microsoftAccounts }; applied.push('microsoft'); }
@@ -194,6 +196,9 @@ export function systemRouter({ version = getServerVersion() } = {}) {
     const photos = takesFamily ? importFamilyPhotos(bundleFamilyPhotos(b.bundle), result.config) : 0;
     if (famState) replaceFamilyState(famState);
     else if (applied.includes('family') || photos) notifyFamily();
+    // the notes travel with the screens that show them
+    if (!absent.has('screens') && (!Array.isArray(b.sections) || !b.sections.length || b.sections.includes('screens'))) importNotes(bundleNotes(b.bundle));
+    if (applied.includes('wifi')) notifyCards();
     // Keys of screens that are not in the imported config are dropped, and so are devices paired with missing screens.
     if (applied.includes('displayKeys') || applied.includes('devices')) syncDisplayKeys();
     // a restored Google Maps key: routes that failed with the old one try again on their next ask

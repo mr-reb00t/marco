@@ -18,7 +18,8 @@ import * as microsoft from './microsoft.js';
 import { getConfig, paths } from './store.js';
 import { defaultScreen, screenSourceIds } from './core/screens.js';
 import { logActivity } from './activity.js';
-import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID } from './core/defaults.js';
+import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID, SHIFTS_SOURCE_ID } from './core/defaults.js';
+import { SHIFTS_COLOR, shiftEvents } from './core/shiftsCore.js';
 import { sourcePrivacyMode } from './core/privacy.js';
 import { mergeDuplicatesFor } from './core/eventDedupe.js';
 
@@ -388,6 +389,7 @@ function pickSources(cfg, screen, onlyIds = null) {
     remote: cfg.calendar.sources.filter((s) => s.enabled && set.has(s.id)),
     local: set.has(LOCAL_SOURCE_ID),
     birthdays: set.has(BIRTHDAYS_SOURCE_ID),
+    shifts: set.has(SHIFTS_SOURCE_ID),
     only: Boolean(onlyIds),
   };
 }
@@ -474,6 +476,10 @@ function computeDetailed(cfg, picked, { from, to, lang }) {
     }
     events.push(...buildSourceEvents(raws, birthdaysSource(cfg), opts));
   }
+  // the family's shifts as events (core/shiftsCore.js); no event or icon rules: their names and colours are the owner's
+  if (picked.shifts) {
+    events.push(...buildSourceEvents(shiftEvents(cfg, from, to, tz), { id: SHIFTS_SOURCE_ID, type: 'shifts', kind: 'generic', name: '', color: SHIFTS_COLOR, emoji: '' }, { ...opts, rules: [], eventRules: [] }));
+  }
   // "Juntar eventos repetidos" (#65): after the event rules, so only copies still shown are compared
   // Not when the caller picked its own calendars (`onlyIds`: countdowns, background rules): there each copy has to stay
   // with its own calendar, so a rule naming one calendar still sees its events (countdowns dedupe on their own).
@@ -489,7 +495,7 @@ function dropMemo(sourceId) {
 }
 const genOf = (e) => (e ? `${e.key}|${e.version}|${e.sig}` : '');
 const memoKeyOf = (cfg, picked, from, to, lang) => [
-  from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? 'L' : '', picked.birthdays ? 'B' : '', picked.only ? 'O' : '',
+  from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? 'L' : '', picked.birthdays ? 'B' : '', picked.shifts ? 'S' : '', picked.only ? 'O' : '',
   ...picked.remote.map((s) => `${s.id}:${cache.get(s.id)?.version}:${cache.get(s.id)?.sig}`),
 ].join('|');
 
@@ -548,6 +554,7 @@ export async function previewEvents({ from, to, screen = null, overrides = {} })
     ...cfg.calendar.sources.map((s) => [s.id, s.name]),
     [LOCAL_SOURCE_ID, cfg.localEvents.name],
     [BIRTHDAYS_SOURCE_ID, cfg.birthdays.name],
+    [SHIFTS_SOURCE_ID, t('shifts', lang)],
   ]);
   const ruleHits = {};
   for (const r of cfg.eventRules.items) ruleHits[r.id] = 0;

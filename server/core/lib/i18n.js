@@ -67,6 +67,12 @@ const STRINGS = {
   reservation: { es: 'Reserva', en: 'Reservation', pt: 'Reserva', nl: 'Reservering', da: 'Reservation', pl: 'Rezerwacja', de: 'Reservierung', ca: 'Reserva' },
   busy: { es: 'Ocupado', en: 'Busy', pt: 'Ocupado', nl: 'Bezet', da: 'Optaget', pl: 'Zajęte', de: 'Belegt', ca: 'Ocupat' },
   blocked: { es: 'No disponible', en: 'Not available', pt: 'Indisponível', nl: 'Niet beschikbaar', da: 'Ikke ledig', pl: 'Niedostępne', de: 'Nicht verfügbar', ca: 'No disponible' },
+  // the calendar of the family's shifts (family.shifts.calendar 'events')
+  shifts: { es: 'Turnos', en: 'Shifts', pt: 'Turnos', nl: 'Diensten', da: 'Vagter', pl: 'Zmiany', de: 'Schichten', ca: 'Torns' },
+  // the reminder of the bins (server/house.js); {bins} is a list of names
+  binsTonight: { es: 'Esta noche: {bins}', en: 'Tonight: {bins}', pt: 'Esta noite: {bins}', nl: 'Vanavond: {bins}', da: 'I aften: {bins}', pl: 'Dziś wieczorem: {bins}', de: 'Heute Abend: {bins}', ca: 'Aquesta nit: {bins}' },
+  binsOut: { es: 'Hay que sacar la basura.', en: 'Time to put the bins out.', pt: 'É preciso pôr o lixo na rua.', nl: 'De bakken moeten naar buiten.', da: 'Spandene skal stilles ud.', pl: 'Trzeba wystawić śmieci.', de: 'Die Tonnen müssen raus.', ca: 'Cal treure les escombraries.' },
+  and: { es: 'y', en: 'and', pt: 'e', nl: 'en', da: 'og', pl: 'i', de: 'und', ca: 'i' },
   untitled: { es: '(Sin título)', en: '(No title)', pt: '(Sem título)', nl: '(Geen titel)', da: '(Uden titel)', pl: '(Bez tytułu)', de: '(Ohne Titel)', ca: '(Sense títol)' },
   // the Spotify callback opened on the server itself in paste mode (routes/spotify.js)
   spotifyPaste: {

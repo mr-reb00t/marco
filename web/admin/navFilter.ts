@@ -37,7 +37,7 @@ export const NAV_ITEMS: NavMeta[] = [
   { id: 'news', label: 'Noticias', icon: 'news', group: 'Contenido', feature: 'news', enabled: (c) => c.news.enabled },
   { id: 'widgets', label: 'Widgets', icon: 'widget', group: 'Contenido', feature: 'widgets', keywords: 'imagen image imagem iframe web embed incrustar tarjeta card cartão precios prices preços divisas currency valor value valores values batería battery url dashboard' },
   { id: 'todo', label: 'Tareas', icon: 'checklist', group: 'Contenido', enabled: (c) => c.todo.enabled },
-  { id: 'family', label: 'Familia', icon: 'users', group: 'Contenido', feature: 'family', enabled: (c) => c.family?.enabled === true, keywords: 'niños kids rutinas routines tareas chores premios rewards puntos estrellas stars família crianças rotinas prémios estrelas' },
+  { id: 'family', label: 'Familia', icon: 'users', group: 'Contenido', feature: 'family', enabled: (c) => c.family?.enabled === true, keywords: 'niños kids rutinas routines tareas chores premios rewards puntos estrellas stars família crianças rotinas prémios estrelas turnos shifts horario cole timetable school basura reciclaje bins rubbish recycling lixo' },
   { id: 'meals', label: 'Menús', icon: 'utensils', group: 'Contenido', feature: 'family', enabled: (c) => c.family?.enabled === true && c.family.meals.enabled, keywords: 'comidas meals menú semanal ementa refeições cena desayuno dinner breakfast lunch jantar almoço' },
   { id: 'message', label: 'Mensaje', icon: 'message', group: 'Contenido', enabled: (c) => c.message.enabled, perScreen: true },
   { id: 'alerts', label: 'Avisos', icon: 'megaphone', group: 'Avisos', feature: ['announcements', 'schedules'], keywords: 'announce anuncios mensajes programados' },

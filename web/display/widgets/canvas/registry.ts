@@ -13,6 +13,7 @@ import { FAMILY_ADAPTERS } from './family';
 import { HA_ADAPTERS } from './ha';
 import { HA_CONTROL_ADAPTERS } from './haControls';
 import { HA_TILE_ADAPTERS } from './haTile';
+import { HOUSE_ADAPTERS } from './house';
 import { HTML_ADAPTERS } from './html';
 import { NAV_ADAPTERS } from './nav';
 import { NOW_PLAYING_ADAPTERS } from './nowPlaying';
@@ -36,6 +37,7 @@ const ADAPTERS: Record<string, (item: DisplayCanvasItem) => CanvasAdapter> = {
   ...DATA_ADAPTERS,
   ...NOW_PLAYING_ADAPTERS,
   ...COMMUTE_ADAPTERS,
+  ...HOUSE_ADAPTERS,
   ...NAV_ADAPTERS,
   ...ROTATOR_ADAPTERS,
   ...VIDEO_ADAPTERS,

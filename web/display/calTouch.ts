@@ -100,7 +100,8 @@ export function calTouchReset(): void {
  * its next draw (MonthCalendar.syncTouch), which lets the carousel go on.
  */
 export function calTouchSync(cfg: DisplayConfig): void {
-  if (sheetOpen() && (!calTouchOn(cfg) || cfg.privacy?.active)) closeSheet();
+  const own = shown?.kind === 'panel' ? shown.panel.allowed : undefined;
+  if (sheetOpen() && ((own ? !own(cfg) : !calTouchOn(cfg)) || cfg.privacy?.active)) closeSheet();
 }
 
 // ------------------------------------------------------------------------------------------------ event ranges
@@ -156,6 +157,8 @@ export interface SheetPanel {
   html(): string;
   tap?(target: Element): boolean;
   cls?: string;
+  /** whether a new config still allows it (absent: while the screen's touch, screen.touch, is on) */
+  allowed?(cfg: DisplayConfig): boolean;
 }
 
 export function sheetOpen(): boolean {

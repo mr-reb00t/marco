@@ -20,6 +20,7 @@ import { PORTRAIT_FITS, normalizeImmichUrl } from './immichCore.js';
 import {
   BAND_NAME_MAX, BAND_PRESET_IDS, GRID_IDS, gridCompany, HOLIDAY_SETS, MAX_BAND_PRICE, MAX_BANDS, MIN_BAND_PRICE, TARIFF_MODES,
 } from './tariffsCore.js';
+import { sanitizeBins } from './binsCore.js';
 import { sanitizeFamily, sanitizeScreenFamily, KIDS_PRESETS } from './familyCore.js';
 import { CANVAS_KINDS, currencyProps, EVENT_FILLS, GRID_LINES, nowPlayingAccountOf, PAST_EVENTS, sanitizeCanvas } from './canvasCore.js';
 import { sanitizePhotoPick } from './photoSource.js';
@@ -1278,6 +1279,9 @@ export function validateConfig(input, opts = {}) {
     version: CONFIG_VERSION, revision, defaultScreen, screens,
     calendar, datetime, weather, news, todo, localEvents, birthdays, eventRules, countdowns, schedules, carousels, widgets, cameras, homeassistant, immich, auth, security, family,
   };
+  // rubbish and recycling (core/binsCore.js), kept only when there is a bin
+  const bins = sanitizeBins(c.bins, (path, m) => ctx.err(path, m), { sourceIds: knownSources, screenIds });
+  if (bins) value.bins = bins;
   // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
   const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
   if (admin) value.admin = admin;

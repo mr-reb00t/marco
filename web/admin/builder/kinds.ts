@@ -1,6 +1,6 @@
 // What the builder's palette shows for each kind: its Spanish name (a t() key), a one-line help, an icon, search
 // words and whether this server can use it yet. Sizes, options and editions come from server/core/canvasCore.js.
-import type { CanvasCategory, CanvasKind } from '../../shared/types';
+import type { CanvasCategory, CanvasKind, FeatureName } from '../../shared/types';
 import { CANVAS_KINDS, isRotatorGroup } from '../../../server/core/canvasCore.js';
 import type { IconName } from '../components/icons';
 
@@ -50,8 +50,11 @@ export const KIND_META: Partial<Record<CanvasKind, KindMeta>> = {
   'weather.hourly': { name: 'Próximas horas', help: 'El tiempo de las próximas horas.', icon: 'cloud', tags: 'horas por hora hourly hours uur per uur time for time godziny godzinowa stündlich stunden hores per hores' },
   'weather.forecast': { name: 'Próximos días', help: 'La previsión de los próximos días.', icon: 'cloud', tags: 'días semana previsión forecast days previsão dagen dage dni prognoza tage vorhersage dies previsió' },
   'weather.wind': { name: 'Viento', help: 'El viento de ahora y hora a hora: fuerza, rachas y de dónde viene.', icon: 'cloud', tags: 'viento rachas ráfagas windy wind gusts vento rajadas wind windstoten vind vindstød wiatr porywy böen vent ràfegues' },
+  moon: { name: 'Luna', help: 'La fase de la luna de hoy y cuándo es la próxima llena y la próxima nueva.', icon: 'moon', tags: 'luna fase llena nueva moon phase full new lua fase maan maanstand måne månefase księżyc pełnia faza mond mondphase vollmond lluna fase plena' },
   'weather.cities': { name: 'Tiempo en varias ciudades', help: 'El tiempo de ahora en dos a ocho lugares.', icon: 'globe', tags: 'ciudades lugares varias mundo cities places world cidades lugares steden plaatsen byer steder miasta miejsca świat städte orte welt ciutats llocs món' },
   message: { name: 'Mensaje', help: 'El mensaje de esta pantalla.', icon: 'message', tags: 'mensaje texto nota message text note mensagem bericht tekst besked komunikat tekst notatka nachricht text notiz missatge text nota' },
+  wifi: { name: 'Wifi de invitados', help: 'El nombre de la red y un código QR para que las visitas se conecten con la cámara del móvil.', icon: 'wifi', words: 'qr contraseña red visitas', tags: 'wifi wi-fi wlan qr invitados visitas red contraseña guest guests network password convidados rede palavra-passe gasten netwerk wachtwoord gæster netværk adgangskode goście sieć hasło gäste netzwerk passwort convidats xarxa contrasenya' },
+  note: { name: 'Nota', help: 'Un texto que escribes aquí. En una pantalla táctil también se puede dibujar encima con el dedo.', icon: 'edit', words: 'dibujo pizarra texto dedo', tags: 'nota dibujo dibujar pizarra texto escribir note drawing draw whiteboard text write desenho quadro escrever notitie tekening tekenen schrijven tegning tegne tavle skrive notatka rysunek tablica pisać notiz zeichnung zeichnen tafel schreiben dibuix pissarra escriure' },
   todo: { name: 'Lista de tareas', help: 'Las tareas de la lista de esta pantalla.', icon: 'checklist', tags: 'tareas pendientes lista compra todo tasks list shopping tarefas taken lijst opgaver liste zadania lista zakupy aufgaben liste einkaufsliste tasques llista compra pendents' },
   news: { name: 'Noticias', help: 'Los titulares de tus fuentes de noticias.', icon: 'news', tags: 'noticias titulares rss news headlines notícias nieuws nyheder wiadomości nagłówki nachrichten schlagzeilen notícies titulars' },
   photo: { name: 'Fotos', help: 'Un pase de fotos dentro de una tarjeta.', icon: 'photos', tags: 'fotos imágenes galería photos pictures gallery imagens foto’s billeder zdjęcia obrazy galeria fotos bilder galerie fotos imatges galeria' },
@@ -62,6 +65,9 @@ export const KIND_META: Partial<Record<CanvasKind, KindMeta>> = {
   spacer: { name: 'Espacio', help: 'Un hueco vacío, por ejemplo para dejar ver la foto.', icon: 'layout', group: 'adv', tags: 'espacio hueco vacío space gap empty espaço ruimte plads odstęp przerwa puste abstand lücke leer espai buit' },
   'family.members': { name: 'Familia', help: 'Las caras de la familia, con sus estrellas y lo que llevan hecho hoy.', icon: 'users', tags: 'familia miembros caras family members faces membros gezinsleden familiemedlemmer rodzina członkowie twarze familie mitglieder gesichter família membres cares' },
   'family.routines': { name: 'Rutinas', help: 'Las rutinas de hoy de una persona o de todos. Se pueden marcar tocando la pantalla si lo permites en Familia.', icon: 'checklist', tags: 'rutinas mañana noche routines morning evening rotinas rutiner rutyny rano wieczór routinen morgen abend rutines matí vespre' },
+  'family.shifts': { name: 'Turnos', help: 'Quién trabaja cada día y con qué turno, o quién está en casa esta noche. Se rellenan en Familia.', icon: 'clock', words: 'trabajo turno noche', tags: 'turnos trabajo guardias mañana tarde noche shifts work rota roster night turnos trabalho escala diensten werk rooster nacht vagter arbejde nat zmiany praca grafik noc schichten arbeit dienstplan nacht torns feina nit' },
+  'family.timetable': { name: 'Horario del cole', help: 'Las clases de hoy o de la semana, y qué hay que llevar mañana. Se rellena en Familia.', icon: 'calendar', words: 'colegio clases mochila asignaturas', tags: 'horario cole colegio escuela clases asignaturas mochila timetable school lessons classes subjects bag horário escola aulas mochila rooster school lessen tas skema skole timer taske plan lekcji szkoła lekcje plecak stundenplan schule fächer ranzen horari escola classes motxilla' },
+  bins: { name: 'Basura y reciclaje', help: 'Qué contenedor toca sacar y cuándo son los siguientes. Se rellena en Familia, Basura.', icon: 'trash', words: 'contenedores cubos reciclar', tags: 'basura reciclaje contenedores cubos orgánico papel vidrio bins rubbish trash garbage recycling waste collection lixo reciclagem contentores afval vuilnis bakken recycling affald skrald genbrug śmieci odpady recykling pojemniki müll abfall tonne recycling brossa reciclatge contenidors' },
   'family.points': { name: 'Estrellas', help: 'Quién lleva más estrellas.', icon: 'star', tags: 'estrellas puntos ranking stars points estrelas pontos sterren punten stjerner point gwiazdki punkty ranking sterne punkte rangliste estrelles punts rànquing' },
   'family.rewards': { name: 'Premios', help: 'El próximo premio de cada uno, o todos los premios, y cuánto le falta a cada uno.', icon: 'target', tags: 'premios recompensas rewards prizes prémios beloningen belønninger nagrody belohnungen preise premis recompenses' },
   'family.chores': { name: 'Tareas de hoy', help: 'Todo lo que queda por hacer hoy, con la cara de quién lo hace.', icon: 'check', tags: 'tareas casa chores tasks tarefas klusjes taken pligter opgaver obowiązki zadania aufgaben hausarbeit haushalt tasques casa feines' },
@@ -129,6 +135,9 @@ export const AWAY_NOTE = 'Solo en la versión instalada en casa';
  * palette shows no tile for it, only its name muted with AWAY_NOTE, and a group with nothing else stays folded.
  */
 export const outOfEdition = (k: CanvasKind, env: { cloud: boolean; cameras?: boolean }): boolean => env.cloud && CANVAS_KINDS[k]?.edition === 'local' && !(k === 'ha.camera' && env.cameras);
+
+/** The household cards (server/core/houseCore.js) a server may not have, by the feature that says so. */
+export const HOUSE_FEATURE: Partial<Record<string, FeatureName>> = { wifi: 'guestWifi', note: 'notes', bins: 'bins', 'family.shifts': 'shifts', 'family.timetable': 'timetable' };
 
 /** Why a kind cannot be added here (null: it can). Spanish t() keys. */
 export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean; videos?: boolean; cameras?: boolean }): string | null {
