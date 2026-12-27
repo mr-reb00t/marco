@@ -286,6 +286,6 @@ test('parseSetupBody / applySetup are pure and keep user sources', () => {
   assert.deepEqual(next.calendar.sources.map((s) => s.name), ['Mine', 'Calendar']);
   assert.equal(cur.screens[0].name, 'Living room'); // input untouched
   assert.equal(parseSetupBody(null).errors.length, 1);
-  assert.ok(parseSetupBody(body({ language: 'fr' })).errors.some((e) => e.path === 'language'));
+  assert.ok(parseSetupBody(body({ language: 'sv' })).errors.some((e) => e.path === 'language'));
   assert.ok(parseSetupBody(body({ location: { lat: 1, lon: 2, timezone: 'Mars/Olympus' } })).errors.some((e) => e.path === 'location.timezone'));
 });

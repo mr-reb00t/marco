@@ -1,5 +1,5 @@
 // What the Simple day layout says: the next thing as a plain sentence with who, how long until it, the part of the day
-// and the date in words, in the eight languages and in the time zone of the screen.
+// and the date in words, in every language and in the time zone of the screen.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWebModules } from './webModules.js';
@@ -9,7 +9,7 @@ before(async () => {
   [sd, model] = await loadWebModules('/web/display/simpleDay.ts', '/web/display/eventModel.ts');
 });
 
-const LANGS = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'];
+const LANGS = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it'];
 const TZ = 'Europe/Madrid';
 const NOW = '2026-10-15T13:42:00Z'; // Thursday, 15:42 in Madrid
 let n = 0;
@@ -30,6 +30,8 @@ test('the next thing of today, with who, in every language', () => {
     pl: ['O godzinie 17:30, Dentist. Będzie Ana.', 'Za 1 godzinę i 50 minut.'],
     de: ['Um 17:30 Uhr, Dentist, mit Ana.', 'In 1 Stunde und 50 Minuten.'],
     ca: ['A les 17:30, Dentist, amb Ana.', "D'aquí a 1 hora i 50 minuts."],
+    fr: ['À 17:30, Dentist, avec Ana.', 'Dans 1 heure et 50 minutes.'],
+    it: ['Alle 17:30, Dentist, con Ana.', 'Tra 1 ora e 50 minuti.'],
   };
   for (const lang of LANGS) {
     const d = say([dentist, past], { lang, who: () => 'Ana' });
@@ -158,4 +160,20 @@ test('the date has its month in words and no zero in front, and the part of the 
   assert.deepEqual([3, 9, 15, 19, 21, 23].map((h) => sd.dayPart('en', h)), ['night', 'morning', 'afternoon', 'evening', 'evening', 'night']);
   // people say "las siete de la tarde"
   assert.equal(sd.dayPart('es', 19), 'afternoon');
+});
+
+test('French and Italian: the first of the month, "all\'1:15", names with a vowel, the space before the colon', () => {
+  assert.equal(sd.dateWords('fr', '2026-11-01'), '1er novembre 2026');
+  assert.equal(sd.dateWords('fr', '2026-11-02'), '2 novembre 2026');
+  assert.equal(sd.dateWords('it', '2026-11-01'), '1 novembre 2026');
+  const one = [ev('Pranzo', '2026-10-15T11:15:00Z', '2026-10-15T12:00:00Z')];
+  assert.equal(say(one, { now: '2026-10-15T09:00:00Z', lang: 'it', format24: false }).main, 'All’1:15 del pomeriggio, Pranzo.');
+  assert.equal(say(one, { now: '2026-10-15T09:00:00Z', lang: 'fr', format24: false }).main, 'À 1:15 de l’après-midi, Pranzo.');
+  const now = [ev('Dentiste', '2026-10-15T13:30:00Z', '2026-10-15T14:30:00Z')];
+  assert.deepEqual([say(now, { lang: 'fr' }).main, say(now, { lang: 'fr' }).sub], ['En ce moment\u00a0: Dentiste.', 'Jusqu’à 16:30.']);
+  assert.equal(say(now, { lang: 'it' }).main, 'Adesso: Dentiste.');
+  const bday = (name) => [day(name, '2026-10-15', '2026-10-16', { kind: 'birthdays' })];
+  assert.equal(say(bday('Anna'), { lang: 'fr' }).main, 'Aujourd’hui\u00a0: Anniversaire d’Anna.');
+  assert.equal(say(bday('Léa'), { lang: 'fr' }).main, 'Aujourd’hui\u00a0: Anniversaire de Léa.');
+  assert.equal(say(bday('Anna'), { lang: 'it' }).main, 'Oggi: Compleanno di Anna.');
 });

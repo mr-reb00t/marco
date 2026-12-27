@@ -1,6 +1,7 @@
 // "Events from a photo, a PDF or a text", the same on the phone page (web/member) and in the admin (Eventos locales): pick or
 // paste a document, see who will read it, and go through what was found, line by line, before anything is saved. The
 // page around it gives the colours (import.css) and the requests.
+import { colon } from '../shared/colon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DocumentReader, EventDraft, EventDraftRepeat, EventImportResult, EventImportSaved, ImportedEvent } from '../shared/types';
 import { readFile, SourceProblem, type Picked } from './source';
@@ -261,7 +262,7 @@ export function ImportFlow({ tr, locale, reader, calendars, members, memberId = 
   const ruleOf = (e: Row['e']) => {
     const r = repeatOf(e.repeat);
     const days = e.repeat.freq === 'weekly' && r === 'other' ? e.repeat.weekdays.map((d) => fmt(addDays('2026-01-04', d), { weekday: 'short' })).join(', ') : '';
-    const name = r === 'none' ? '' : days ? `${tr('Cada semana')}: ${days}` : tr(REPEATS.find((x) => x[0] === r)?.[1] ?? 'Cada semana');
+    const name = r === 'none' ? '' : days ? `${tr('Cada semana')}${colon(locale)}${days}` : tr(REPEATS.find((x) => x[0] === r)?.[1] ?? 'Cada semana');
     return name && 'until' in e.repeat && e.repeat.until ? `${name} · ${tr('hasta {date}', { date: fmt(e.repeat.until, { day: 'numeric', month: 'short' }) })}` : name;
   };
   const problem = error && (

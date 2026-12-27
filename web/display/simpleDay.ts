@@ -5,12 +5,13 @@
 // is left (and the first thing of tomorrow). At night it says so first.
 import type { DateFormat, Lang } from '../shared/types';
 import { addDays, dateKeyInTz, formatDatePattern, formatHM, t, weekdayName, zonedParts } from '../shared/i18n';
+import { colon as sep } from '../shared/colon';
 import type { NEvent } from './eventModel';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
 
 /** First hour of the evening: where people stop saying afternoon ("las 19:00 de la tarde", "19:00 in the evening"). */
-const EVENING: Record<Lang, number> = { es: 20, ca: 20, pt: 19, en: 18, nl: 18, da: 18, pl: 18, de: 18 };
+const EVENING: Record<Lang, number> = { es: 20, ca: 20, pt: 19, en: 18, nl: 18, da: 18, pl: 18, de: 18, fr: 18, it: 18 };
 const NIGHT_FROM = 22;
 const NIGHT_TO = 6;
 /** An event with no end is still "now" for this long. */
@@ -35,7 +36,7 @@ export const dayWord = (lang: Lang, key: string): string => weekdayName(lang, ke
 
 const DATE_PATTERN: Record<Lang, string> = {
   es: '{d} de {mmmm} de {yyyy}', pt: '{d} de {mmmm} de {yyyy}', ca: '{d} {mmmm} de {yyyy}', en: '{d} {mmmm} {yyyy}', nl: '{d} {mmmm} {yyyy}',
-  pl: '{d} {mmmm} {yyyy}', da: '{d}. {mmmm} {yyyy}', de: '{d}. {mmmm} {yyyy}',
+  pl: '{d} {mmmm} {yyyy}', da: '{d}. {mmmm} {yyyy}', de: '{d}. {mmmm} {yyyy}', fr: '{d} {mmmm} {yyyy}', it: '{d} {mmmm} {yyyy}',
 };
 /** The date with its month in words; English follows the order (day or month first) of the screen's date format. */
 export function dateWords(lang: Lang, key: string, format?: DateFormat): string {
@@ -72,13 +73,13 @@ function timeWords(ms: number, key: 'sdAt' | 'sdUntil', o: SentenceOptions): str
 }
 
 const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0e\ufe0f\u20e3]/gu;
-const BIRTHDAY = /birthday|cumple|anivers|verjaardag|fødselsdag|urodzin|geburtstag/i;
+const BIRTHDAY = /birthday|cumple|anivers|verjaardag|fødselsdag|urodzin|geburtstag|compleanno/i;
 
 /** What an event is, in words: no emoji (they are not read), a birthday said as one, and who comes. */
 export function eventWords(e: NEvent, o: SentenceOptions): string {
   const title = (e.ev.title || '').replace(EMOJI, '').replace(/\s+/g, ' ').replace(/^[\s·•|–—:,-]+|[\s·•|–—:,-]+$/g, '') || e.title;
   if (e.ev.kind === 'birthdays' && !BIRTHDAY.test(title)) {
-    const vowel = o.lang === 'ca' && /^h?[aeiouàèéíòóú]/i.test(title);
+    const vowel = (o.lang === 'ca' || o.lang === 'fr') && /^h?[aeiouàâèéêëíîïòóôúœ]/i.test(title);
     return t(o.lang, vowel ? 'sdBirthdayV' : 'sdBirthday', { name: title });
   }
   const who = e.ev.busy ? '' : (o.who?.(e) ?? '').trim();
@@ -128,7 +129,7 @@ export function plainDay(events: NEvent[] | null, now: Date, o: SentenceOptions)
   const allDay = list.filter((e) => wholeDays(e) && e.startKey <= today && e.lastKey >= today);
   const what = (e: NEvent) => eventWords(e, o);
   const at = (e: NEvent) => timeWords(e.startMs, 'sdAt', o);
-  const colon = (key: string, e: NEvent) => stop(`${t(lang, key)}: ${what(e)}`);
+  const colon = (key: string, e: NEvent) => stop(`${t(lang, key)}${sep(lang)}${what(e)}`);
 
   // two things at the same time are said together, so neither is lost
   const together = (e: NEvent, from: NEvent[]) => {
@@ -146,7 +147,7 @@ export function plainDay(events: NEvent[] | null, now: Date, o: SentenceOptions)
     const e = onNow[onNow.length - 1];
     const x = together(e, onNow);
     said = x.said;
-    main = stop(`${t(lang, 'happeningNow')}: ${x.words}`);
+    main = stop(`${t(lang, 'happeningNow')}${sep(lang)}${x.words}`);
     if (x.said.length === 1 && e.endMs > nowMs && dateKeyInTz(new Date(e.endMs), tz) === today) sub = stop(timeWords(e.endMs, 'sdUntil', o));
   } else if (ahead.length) {
     const e = ahead[0];

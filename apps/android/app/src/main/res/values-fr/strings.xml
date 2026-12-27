@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Connecter cet écran à votre Marco</string>
+    <string name="setup_lead">Choisissez le serveur sur votre réseau ou saisissez son adresse. Un code s’affiche ensuite pour associer l’écran.</string>
+    <string name="setup_now">Affiche maintenant %1$s. Choisissez un autre serveur ou revenez en arrière.</string>
+    <string name="searching">Recherche de Marco sur votre réseau…</string>
+    <string name="found">Sur votre réseau</string>
+    <string name="none_found">Aucun Marco trouvé sur ce réseau</string>
+    <string name="search_again">Chercher encore</string>
+    <string name="type_address">Adresse du serveur</string>
+    <string name="address_hint">192.168.1.20 ou marco.exemple.fr</string>
+    <string name="connect">Connecter</string>
+    <string name="cloud">J’utilise Marco Cloud</string>
+    <string name="connecting">Connexion à %1$s…</string>
+    <string name="no_answer">Aucun Marco ne répond à %1$s. Vérifiez qu’il est allumé et que cet appareil est sur le même réseau.</string>
+    <string name="bad_address">Ce n’est pas une adresse. Exemple : 192.168.1.20</string>
+    <string name="boot">Ouvrir à l’allumage de cet appareil</string>
+    <string name="boot_help">Android demande l’autorisation « Superposition aux autres applications » pour ouvrir l’écran tout seul. Si votre télé n’a pas cette page, lancez ceci depuis un ordinateur :
+%1$s</string>
+    <string name="menu_back">Retour à l’écran</string>
+    <string name="menu_reload">Recharger</string>
+    <string name="menu_settings">Réglages</string>
+    <string name="menu_exit">Quitter</string>
+    <string name="menu_hint">Maintenir Retour pour quitter tout de suite</string>
+    <string name="no_server">%1$s ne répond pas. Nouvel essai…</string>
+    <string name="bad_certificate">Cet appareil ne fait pas confiance au certificat de %1$s. Installez-le dans les réglages d’Android ou utilisez l’adresse http.</string>
+    <string name="old_webview">Le moteur web de cet appareil est trop ancien (version %1$d, Marco a besoin de la %2$d). Mettez à jour « Android System WebView » ou « Google Chrome » dans le Play Store.</string>
+    <string name="no_webview">Cet appareil n’a pas de moteur web pour le moment. Nouvel essai…</string>
+    <string name="starting">Démarrage…</string>
+    <string name="bye">Marco fermé</string>
+</resources>

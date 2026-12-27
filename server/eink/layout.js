@@ -12,7 +12,7 @@ import { t } from '../core/lib/i18n.js';
 /** Days ahead whose events may show. */
 export const EINK_DAYS = 14;
 
-const LOCALE = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES' };
+const LOCALE = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES', fr: 'fr-FR', it: 'it-IT' };
 const cap = (s) => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s);
 const utc = (day) => new Date(`${day}T00:00:00Z`);
 const fmt = (lang, opts) => new Intl.DateTimeFormat(LOCALE[lang] ?? LOCALE.en, { ...opts, timeZone: 'UTC' });
@@ -29,10 +29,10 @@ export function dayLine(lang, day, { weekday = true, month = true, after = false
   // after another word ("Mañana · martes…") the day of the week is a plain word where the language writes it small
   const w = !weekday ? '' : after && lang !== 'en' && lang !== 'de' ? weekdayOf(lang, day).toLocaleLowerCase(LOCALE[lang]) : weekdayOf(lang, day);
   const n = String(utc(day).getUTCDate());
-  const dot = lang === 'da' || lang === 'de' ? `${n}.` : n;
+  const dot = lang === 'da' || lang === 'de' ? `${n}.` : lang === 'fr' && n === '1' && month ? '1er' : n;
   const date = month ? `${dot}${lang === 'es' || lang === 'pt' ? ' de' : ''} ${monthOf(lang, day)}` : dot;
   if (!w) return date;
-  return lang === 'da' ? `${w} den ${date}` : lang === 'nl' || !month ? `${w} ${date}` : `${w}, ${date}`;
+  return lang === 'da' ? `${w} den ${date}` : lang === 'nl' || lang === 'fr' || lang === 'it' || !month ? `${w} ${date}` : `${w}, ${date}`;
 }
 
 function timeText(ms, tz, { format24, showAmPm }) {

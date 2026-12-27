@@ -1,5 +1,5 @@
 // The words the local date reader (eventText.js) knows in each language. Everything is written folded: lower case, no
-// accents, ł → l, ø → o, æ → a, ß → s (eventText.js foldSame). Values are regular expression sources.
+// accents, ł → l, ø → o, œ → o, æ → a, ß → s (eventText.js foldSame). Values are regular expression sources.
 //
 //   months      January to December, full names and abbreviations (genitive and nominative in Polish)
 //   days        Sunday to Saturday: [the full name, its abbreviations]; an abbreviation only counts right before a date
@@ -125,5 +125,31 @@ export const LANG_WORDS = Object.freeze({
     verb: 'tindra lloc|tindran lloc|se celebrara|celebrarem|es fara|es faran|farem|es realitzara|sera|seran|es|son|esta previst[a]?|comenca|comencara|es fan|es fa|hi ha|hi haura|tenim|tindrem|anirem|ha estat programad[oa]',
     lead: 'el|la|els|les|l\'|un|una|que|i|tambe|te(?:ns)?(?: una?)?|teniu(?: una?)?|la seva|el seu|recordatori(?: de)?|hi haura|hi ha|sera|a|al|de|del|per(?: a)?', prep: 'el|la|els|les|del?|al?|en|per|per al?|dia|dies|abans|abans del?|fins|fins al?|des del?|proper|aquest|i|es|data limit|a partir',
     hello: 'benvolgu\\w*|estimad\\w*|hola|bon dia|bona tarda|atentament|salutacions|cordialment|una abracada|gracies|families', stop: 'els les amb per i dels fins es una al hi ha del el vostre us que',
+  },
+  fr: {
+    months: ['janvier|janv|jan', 'fevrier|fevr|fev', 'mars', 'avril|avr', 'mai', 'juin', 'juillet|juil', 'aout', 'septembre|sept|sep', 'octobre|oct', 'novembre|nov', 'decembre|dec'],
+    days: [['dimanches?', 'dim'], ['lundis?', 'lun'], ['mardis?', 'mar'], ['mercredis?', 'mer'], ['jeudis?', 'jeu'], ['vendredis?', 'ven'], ['samedis?', 'sam']],
+    to: 'au|a|jusqu\'(?:au|a)', and: 'et', between: 'entre', of: '', every: 'tous les|chaque|les?', next: 'prochain|ce',
+    today: 'aujourd\'hui|ce soir', tomorrow: 'demain', after: 'apres-demain',
+    at: 'a|des|a partir de|vers|jusqu\'a', from: 'de|entre|des', pm: 'de l\'apres-midi|du soir|apres-midi|soir', am: 'du matin|matin',
+    date: 'date(?: et heure)?|jour|quand|dates', time: 'heures?(?: de (?:debut|depart|rendez-vous|convocation))?|horaires?|depart|retour|debut|accueil', place: 'lieu(?: de rendez-vous)?|ou|adresse|salle|point de rendez-vous', what: 'objet|motif|rendez-vous|evenement|activite|consultation|specialite|examen|quoi|service',
+    not: 'naissance|nee?|edite|imprime|emission|delivre|expire|expiration|signe|courrier du|facture du', where: 'au(?! matin)|aux|a|dans|en|chez|sur',
+    tell: '(?:inform\\w*|rappel\\w*|signal\\w*|annonc\\w*)[^.;:]{0,60}?\\bqu(?:e|(?=\'))|(?:invit\\w*|convi\\w*|convoqu\\w*)(?: [^.;:]{2,40}?)? (?:aux?|a)|rappel(?: de| du)|(?:avons le plaisir|sommes heureux) de (?:vous )?(?!invit|inform|annonc|convi)\\w+',
+    verb: 'aura lieu|auront lieu|a lieu|ont lieu|se fera|se feront|se tiendra|se tiendront|se deroulera|se derouleront|est prevue?|sont prevue?s|est fixee?|est confirmee?|sera|seront|est|sont|commence(?:nt|ra|ront)?|debute(?:nt|ra|ront)?|reprend(?:ra|ront)?|il y aura|il y a|nous organisons|nous aurons|nous avons',
+    lead: 'le|la|les|un|une|que|et|aussi|egalement|vous avez(?: une?)?|votre|vos|notre|nos|rappel(?: de| du)?|il y aura|il y a|sera|est|a|aux?|de|du|des|pour|ne pas oublier|n\'oubliez pas|merci de', prep: 'le|la|les|du|de|des|au|a|en|pour|jours?|avant|jusqu\'aux?|jusqu\'a|a partir|prochain|ce|cette|et|en date|date limite|se',
+    hello: 'cher\\w*|bonjour|bonsoir|madame|monsieur|mesdames|messieurs|cordialement|bien cordialement|salutations|merci|sincerement|familles', stop: 'les le la des du aux est sera une pour avec dans vous votre nous que sur et au avant',
+  },
+  it: {
+    months: ['gennaio|genn|gen', 'febbraio|febbr|feb', 'marzo|mar', 'aprile|apr', 'maggio|mag', 'giugno|giu', 'luglio|lug', 'agosto|ago', 'settembre|sett|set', 'ottobre|ott', 'novembre|nov', 'dicembre|dic'],
+    days: [['domeniche|domenica', 'dom'], ['lunedi', 'lun'], ['martedi', 'mar'], ['mercoledi', 'mer'], ['giovedi', 'gio'], ['venerdi', 'ven'], ['sabati|sabato', 'sab']],
+    to: 'al|alle|all(?=\')|a|fino al(?:le)?|sino al(?:le)?', and: 'ed?', between: 'tra|fra', of: 'di|del', every: 'ogni|tutti i|tutte le|il?|la', next: 'prossim[oa]|quest[oa]',
+    today: 'oggi|stasera', tomorrow: 'domani', after: 'dopodomani',
+    at: 'alle(?: ore)?|all\'|ore|dalle(?: ore)?|verso le|entro le|fino alle|a partire dalle', from: 'dalle(?: ore)?|tra le|fra le|ore', pm: 'del pomeriggio|di sera|di pomeriggio|pomeriggio|sera', am: 'del mattino|di mattina|mattina',
+    date: 'data(?: e ora)?|giorno|quando|date', time: 'ora(?:rio)?(?: di (?:inizio|partenza|ritrovo))?|ore|partenza|ritorno|inizio|ritrovo', place: 'luogo|dove|sede|indirizzo|punto di ritrovo|aula', what: 'oggetto|motivo|visita|appuntamento|evento|attivita|prestazione|specialita|esame|cosa|reparto|ambulatorio',
+    not: 'nascita|nat[oa] il|rilasciat[oa]|emissione|stampat[oa]|scadenza tessera|lettera del|prot', where: 'in|presso|nell(?=\')|nell[ao]|nel|alla|all(?=\')|al|a|da|dal',
+    tell: '(?:inform\\w*|comunic\\w*|ricord\\w*|avvis\\w*)[^.;:]{0,60}?\\bche|(?:invit\\w*|convoc\\w*)(?: [^.;:]{2,40}?)? (?:all[ao]?|al|a|per)|promemoria(?: per| di)|siamo lieti di (?!invit|inform|comunic|annunc)\\w+',
+    verb: 'avra luogo|avranno luogo|si terra|si terranno|si tiene|si tengono|si svolgera|si svolgeranno|si svolge|si svolgono|e previst[oa]|sono previst[ie]|e fissat[oa]|e confermat[oa]|e stat[oa] (?:fissat|prenotat|programmat)[oa]|sara|saranno|e|sono|inizia|iniziano|iniziera|inizieranno|comincia|cominciano|c\'e|ci sara|ci saranno|abbiamo|avremo',
+    lead: 'il|lo|la|i|gli|le|un|uno|una|che|e|anche|hai?(?: una?)?|su[oa]|tu[oa]|nostr[oa]|promemoria(?: di| per)?|ci sara|sara|a|al|all[ao]?|del|dell[ao]?|di|per|(?:[lv]i|le|ti) ricordiamo|si ricorda|si prega di', prep: 'il|lo|la|i|gli|le|di|del|dal|dalle|al|alle|a|in|per|giorn[oi]|nei|nel|nella|entro|non oltre|prima|fino|prossim[oa]|questo|ed?|in data|scadenza|si|ore',
+    hello: 'gentil\\w*|car[oaie]|buongiorno|buonasera|ciao|cordiali|cordialmente|distinti|saluti|un saluto|grazie|egregi\\w*|spett\\w*|famiglie', stop: 'il lo gli di del della che per con una sono si alle dal nel sara e non al i ore presso',
   },
 });

@@ -13,6 +13,7 @@ import { Icon, type IconName } from './components/icons';
 import { LangMenu } from './components/LangMenu';
 import { Button, Callout, Field, Segmented, TextInput } from './components/ui';
 import { getLang, kmh, setLang, t } from './i18n';
+import { colon } from '../shared/colon';
 import { LOCALES } from '../shared/i18n';
 import { PRESETS, Schematic } from './sections/Layout';
 import { HOLIDAY_PRESETS, isHttpUrl, SWATCHES } from './util';
@@ -70,7 +71,7 @@ const STEPS: { id: string; label: string; icon: IconName }[] = [
 ];
 
 // "Hello" in each language, under its name in the language menu of the first step.
-const HELLO: Record<Lang, string> = { es: 'Hola', en: 'Hello', pt: 'Olá', nl: 'Hallo', da: 'Hej', pl: 'Cześć', de: 'Hallo', ca: 'Hola' };
+const HELLO: Record<Lang, string> = { es: 'Hola', en: 'Hello', pt: 'Olá', nl: 'Hallo', da: 'Hej', pl: 'Cześć', de: 'Hallo', ca: 'Hola', fr: 'Bonjour', it: 'Ciao' };
 
 const browserTz = () => {
   try {
@@ -413,7 +414,7 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
       } else if (ae.status === 400) {
         const details = ((ae.body as any)?.details ?? []) as { path: string; message: string }[];
         const first = details[0]?.path ?? '';
-        setSubmitErr(`${t('Revisa este paso')}: ${details.map((d) => d.message).join('; ') || ae.message}`);
+        setSubmitErr(`${t('Revisa este paso')}${colon(getLang())}${details.map((d) => d.message).join('; ') || ae.message}`);
         if (first.startsWith('password')) setStep(1);
         else if (first.startsWith('location')) setStep(2);
         else if (first.startsWith('calendars')) setStep(3);
@@ -732,7 +733,7 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
                 </span>
               ) : (
                 <span>
-                  {t('No se pudo leer')}: {icsTest.error}
+                  {t('No se pudo leer')}{colon(getLang())}{icsTest.error}
                 </span>
               )}
             </div>

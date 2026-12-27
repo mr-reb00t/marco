@@ -211,6 +211,7 @@ const ROWS: [string, string, string][] = [
   ['Festivos de Bélgica', 'Belgium holidays', 'Feriados da Bélgica'],
   ['Festivos de Dinamarca', 'Denmark holidays', 'Feriados da Dinamarca'],
   ['Festivos de Polonia', 'Poland holidays', 'Feriados da Polónia'],
+  ['Festivos de Italia', 'Italy holidays', 'Feriados da Itália'],
   ['Fondo', 'Background', 'Fundo'],
   ['Formato', 'Format', 'Formato'],
   ['Formato de fecha', 'Date format', 'Formato da data'],

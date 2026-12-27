@@ -51,7 +51,7 @@ export function feedEntries(cfg, { include, today, lang, mealOverlay = null }) {
     for (let i = -MEAL_BACK; i <= MEAL_AHEAD; i++) {
       const date = addDays(today, i);
       for (const [slot, text] of Object.entries(mealsForDate(cfg.family.meals, date, mealOverlay))) {
-        out.push({ uid: `meal-${date}-${slot}@marco`, draft: allDayDraft(`🍽️ ${t(`meal_${slot}`, lang)}: ${text}`, date), exceptions: [], extra: FREE });
+        out.push({ uid: `meal-${date}-${slot}@marco`, draft: allDayDraft(`🍽️ ${t(`meal_${slot}`, lang)}${lang === 'fr' ? '\u00a0' : ''}: ${text}`, date), exceptions: [], extra: FREE });
       }
     }
   }

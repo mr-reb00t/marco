@@ -92,7 +92,7 @@ data kept in the EU. It has no Home Assistant, and you can move to your own serv
 | **Private** | Every screen needs its private link or pairing. Privacy mode for guests, night mode, automatic backups. |
 
 It runs on a Raspberry Pi 4 or 5 (a Pi 3 in a lighter mode) and speaks English, Spanish, Portuguese, Dutch, Danish, Polish,
-German and Catalan.
+German, Catalan, French and Italian.
 
 ## Documentation
 

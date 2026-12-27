@@ -37,7 +37,7 @@ const foldWord = (s) => fold(String(s).replace(/(õ|ã)es\b/gi, 'ão').replace(/
 const words = (s) => foldWord(s).split(/[^a-z0-9]+/).filter(Boolean);
 
 /**
- * One folded word without the common plural ends of the eight languages, so "leches" and "leche", "Tomaten" and
+ * One folded word without the common plural ends of the languages, so "leches" and "leche", "Tomaten" and
  * "Tomate", "eggs" and "egg" are the same. Only for comparing: never shown.
  */
 function stem(w) {
@@ -69,10 +69,10 @@ export function itemKey(text) {
 // ---------------------------------------------------------------- quantities
 
 const UNITS = {
-  kg: 'kg|kgs|kilo|kilos|kilogramo|kilogramos|kilogram|kilograms|kilogramm|quilo|quilos|quilograma|quilogramas',
-  g: 'g|gr|grs|gram|grams|gramo|gramos|grama|gramas|gramm|gramów|gramy',
-  l: 'l|lt|ltr|litro|litros|liter|liters|litre|litres|litr|litry|litrów|litra',
-  ml: 'ml|mililitro|mililitros|milliliter|millilitre',
+  kg: 'kg|kgs|kilo|kilos|kilogramo|kilogramos|kilogram|kilograms|kilogramm|quilo|quilos|quilograma|quilogramas|chilo|chili|chilogrammo|chilogrammi|kilogramme|kilogrammes',
+  g: 'g|gr|grs|gram|grams|gramo|gramos|grama|gramas|gramm|gramów|gramy|gramme|grammes|grammo|grammi',
+  l: 'l|lt|ltr|litro|litros|liter|liters|litre|litres|litr|litry|litrów|litra|litri',
+  ml: 'ml|mililitro|mililitros|milliliter|millilitre|millilitres|millilitro|millilitri',
   cl: 'cl',
   dl: 'dl',
 };
@@ -101,14 +101,16 @@ function number(s) {
 export const validQty = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 9999;
 
 const START_TIMES = new RegExp(`^(${NUM})\\s*[x×*]\\s*(\\D.*)$`, 'iu');
-const START_UNIT = new RegExp(`^(${NUM})\\s*(${UNIT_RE})\\.?(?:\\s+(?:de|of|di|van|von|af)\\s+|\\s+d['’]\\s*|\\s+)(\\S.*)$`, 'iu');
+const START_UNIT = new RegExp(`^(${NUM})\\s*(${UNIT_RE})\\.?(?:\\s+(?:de|of|di|van|von|af|du|des)\\s+|\\s+d['’]\\s*|\\s+)(\\S.*)$`, 'iu');
 const START_COUNT = /^(\d{1,3}|\d{0,2}\s?[½¼¾]|\d{1,2}\/\d{1,2})\s+(\p{L}.*)$/iu;
 const END_TIMES = /^(.*\S)\s+[x×*]\s*(\d{1,3})$/iu;
 const END_BARE_TIMES = /^(.*\S)\s*×\s*(\d{1,3})$/u;
 const END_PAREN = new RegExp(`^(.*\\S)\\s*\\((?:[x×]\\s*)?(${NUM})\\s*(${UNIT_RE})?\\)$`, 'iu');
 const END_UNIT = new RegExp(`^(.*\\S)\\s+(${NUM})\\s*(${UNIT_RE})$`, 'iu');
+/** Italian shops sell by the hundred grams: "3 etti di prosciutto". */
+const ETTI = /(?<![\d.,])(\d{1,2}(?:[.,]\d)?)\s*ett[oi](?!\p{L})/iu;
 /** Names that start with a number: "7 up", "3 en 1". */
-const NOT_A_COUNT = /^(?:up\b|(?:en|in|em|i|w)\s*(?:1|uno|one|um)\b)/i;
+const NOT_A_COUNT = /^(?:up\b|(?:en|in|em|i|w)\s*(?:1|uno|one|um|un)\b)/i;
 
 /**
  * An item as it was typed, with its quantity taken out: "2 leches" and "leche x2" are { text, qty: 2 }, "500 g de
@@ -116,7 +118,7 @@ const NOT_A_COUNT = /^(?:up\b|(?:en|in|em|i|w)\s*(?:1|uno|one|um)\b)/i;
  * @returns {{ text: string, qty?: number, unit?: string }}
  */
 export function parseItem(raw) {
-  const text = cleanText(raw);
+  const text = cleanText(raw).replace(ETTI, (m, n) => `${round(Number(n.replace(',', '.')) * 100)} g`);
   const out = (name, n, unit) => {
     const qty = number(n);
     const rest = cleanText(name.replace(/[\s,;:-]+$/, ''));
@@ -164,8 +166,12 @@ export function splitItems(raw, shopping = false) {
 // ---------------------------------------------------------------- aisles
 
 let tables = null;
-/** Plurals that change the last vowel: Catalan "poma", "pomes", Polish "cytryna", "cytryny". */
-const PLURAL_OF_A = { ca: 'es', pl: 'y' };
+/** Plurals that change the end of a word: Catalan "poma", "pomes", Polish "cytryna", "cytryny", French "gâteau", "gâteaux", Italian "mela", "mele". */
+const PLURALS = { ca: [[/a$/, 'es']], pl: [[/a$/, 'y']], fr: [[/(eau|eu|ou)$/, '$1x'], [/al$/, 'aux']], it: [[/([cg])a$/, '$1he'], [/a$/, 'e'], [/o$/, 'i']] };
+const pluralWord = (w, rules) => {
+  const r = w.length > 3 && rules.find(([end]) => end.test(w));
+  return r ? w.replace(r[0], r[1]) : w;
+};
 
 /** lang → { phrases: Map(stems joined → { aisle, n }), ends: [folded word, aisle][] longest first }, built on first use. */
 function tableOf(lang) {
@@ -177,8 +183,8 @@ function tableOf(lang) {
     for (const entry of list.split(',')) {
       const w = words(entry);
       if (!w.length) continue;
-      const a = PLURAL_OF_A[lang];
-      for (const forms of a ? [w, w.map((x) => (x.length > 3 ? x.replace(/a$/, a) : x))] : [w]) {
+      const a = PLURALS[lang];
+      for (const forms of a ? [w, w.map((x) => pluralWord(x, a))] : [w]) {
         const k = forms.map(stem).join(' ');
         if (!phrases.has(k)) phrases.set(k, aisle);
       }
@@ -191,7 +197,7 @@ function tableOf(lang) {
   return t;
 }
 
-const FROZEN = new Set('congelado congelada congelados congeladas ultracongelado frozen diepvries bevroren tiefkuhl tiefgekuhlt tk frossen frosne mrozony mrozona mrozone mrozonka congelat congelada congelats congelades'.split(' '));
+const FROZEN = new Set('congelado congelada congelados congeladas ultracongelado frozen diepvries bevroren tiefkuhl tiefgekuhlt tk frossen frosne mrozony mrozona mrozone mrozonka congelat congelada congelats congelades surgele surgelee surgeles surgelees congele surgelato surgelata surgelati surgelate congelati congelate'.split(' '));
 const MAX_PHRASE = 5;
 
 /** The longest phrase of `t` among `toks` ([{ w, s }]); of two as long, the last one when `last`, else the first. */

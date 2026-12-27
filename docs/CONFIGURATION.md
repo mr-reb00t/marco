@@ -81,7 +81,7 @@ everything.
 | `?screen=<slug>` | Show that screen profile; open mode or admin session only. Unknown: "Screen not found". Absent: the default screen on the server itself, "Open a screen's link" from another device |
 | `?lite=1` | No WebGL effects (slow devices) |
 | `?demo=1` | Built-in sample data (no server data needed) |
-| `?lang=en\|es\|pt\|nl\|da\|pl\|de` | Override the language |
+| `?lang=en\|es\|pt\|nl\|da\|pl\|de\|ca\|fr\|it` | Override the language |
 | `?preset=…` `?view=month\|agenda\|week` `?theme=dark\|light` `?style=classic\|modern` `?side=left\|right` `?clock=analog` | Override layout options (handy for testing) |
 | `?preset=today\|people\|photoFrame\|twoWeeks\|board\|bedside` `?people=<calendar ids, comma separated>` `?corner=tl\|tr\|bl\|br` | Preview the newer layouts, the *Per person* columns and the *Photo frame* corner |
 | `?contrast=0\|1` `?easy=0\|1` `?still=0\|1` | High contrast, easier reading and less motion (*Layout → Appearance*) |

@@ -5,12 +5,12 @@ import { STARTERS } from '../../server/core/aisleWords.js';
 import { presetBands } from '../../server/core/tariffsCore.js';
 import type {
   AlertStyle, Announcement, CalEvent, CarouselDots, CarouselTransition, ChoreSlot, CountdownItem, CountdownsResponse, DisplayConfig, EventsResponse,
-  FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
+  FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, Lang, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
   WeatherResponse, AirData, WeatherWarning
 } from '../shared/types';
 import { DEFAULT_ICON_RULES, resolveEventStyle } from '../shared/emoji';
 import { addDays, dateKeyInTz, keyToUTC, normLang, pad2, startOfWeek, zonedParts } from '../shared/i18n';
-import { DEMO_CA, DEMO_CA_HOLIDAYS, DEMO_CA_NAMES, DEMO_DE, DEMO_DE_HOLIDAYS, DEMO_DE_NAMES, DEMO_FAMILY_EN, DEMO_MORE, DEMO_NEWS } from './mock-text';
+import { DEMO_CA, DEMO_CA_HOLIDAYS, DEMO_CA_NAMES, DEMO_DE, DEMO_DE_HOLIDAYS, DEMO_DE_NAMES, DEMO_FAMILY_EN, DEMO_MORE, DEMO_NEWS, DEMO_FR, DEMO_FR_HOLIDAYS, DEMO_FR_NAMES, DEMO_IT, DEMO_IT_HOLIDAYS, DEMO_IT_NAMES } from './mock-text';
 import { DEFAULT_CONFIG, deepMerge } from './defaults';
 import { now } from './time';
 import { DEMO_WIDGET, mockCanvas } from './mockCanvas';
@@ -28,18 +28,17 @@ const TZ = (() => {
   }
 })();
 
-// Demo text follows ?lang=en|es|pt|nl|da|pl|de|ca (English by default).
+// Demo text follows ?lang=en|es|pt|nl|da|pl|de|ca|fr|it (English by default).
 const DEMO_LANG = normLang(new URLSearchParams(location.search).get('lang'));
 /** A showcase screen in English (&shot=show.* or the showcase carousel, web/display/showcase/): the family demo in English too. */
 const SHOW_EN = DEMO_LANG === 'en' && SHOW_ACTIVE;
 /** Column of DEMO_MORE for Dutch, Danish and Polish, else null. */
 const MORE_COL: 0 | 1 | 2 | null = DEMO_LANG === 'nl' ? 0 : DEMO_LANG === 'da' ? 1 : DEMO_LANG === 'pl' ? 2 : null;
-/** German demo (mock-text.ts DEMO_DE): a family in Hamburg, with German first names and German holidays. */
-const IS_DE = DEMO_LANG === 'de';
-/** Catalan demo (mock-text.ts DEMO_CA): a family in Barcelona, with Catalan first names and Catalan holidays. */
-const IS_CA = DEMO_LANG === 'ca';
-/** The German or Catalan demo text, names and holidays, else null. */
-const OWN = IS_DE ? { text: DEMO_DE, names: DEMO_DE_NAMES, holidays: DEMO_DE_HOLIDAYS } : IS_CA ? { text: DEMO_CA, names: DEMO_CA_NAMES, holidays: DEMO_CA_HOLIDAYS } : null;
+/** The demos with a family of their own (mock-text.ts), with first names and holidays of their country: Hamburg, Barcelona, Nantes, Bologna. */
+const OWN = ({
+  de: { text: DEMO_DE, names: DEMO_DE_NAMES, holidays: DEMO_DE_HOLIDAYS }, ca: { text: DEMO_CA, names: DEMO_CA_NAMES, holidays: DEMO_CA_HOLIDAYS },
+  fr: { text: DEMO_FR, names: DEMO_FR_NAMES, holidays: DEMO_FR_HOLIDAYS }, it: { text: DEMO_IT, names: DEMO_IT_NAMES, holidays: DEMO_IT_HOLIDAYS },
+} as Partial<Record<Lang, { text: Record<string, string>; names: Record<string, string>; holidays: [string, string][] }>>)[DEMO_LANG] ?? null;
 /** ?empty=1: no events, no countdowns, no to-dos (empty states). */
 const EMPTY = new URLSearchParams(location.search).get('empty') === '1';
 /** ?sparse=1: a quiet calendar, a few events and most of them weeks away (to see how far the agenda looks ahead). */
@@ -54,12 +53,12 @@ const NEWS_LONG = new URLSearchParams(location.search).get('news') === 'long';
 /** ?private=1: privacy mode on (what the server sends then: "Busy" blocks, holidays and birthdays as they are). */
 const PRIVATE = new URLSearchParams(location.search).get('private') === '1';
 /** Pick the demo string for the current language: L('English', 'Español', 'Português'); Dutch, Danish, Polish,
- * German and Catalan come from mock-text.ts, keyed by the English. */
+ * German, Catalan, French and Italian come from mock-text.ts, keyed by the English. */
 const L = (en: string, es: string, pt: string) =>
   DEMO_LANG === 'es' ? es : DEMO_LANG === 'pt' ? pt : MORE_COL !== null ? DEMO_MORE[en]?.[MORE_COL] ?? en : OWN ? OWN.text[en] ?? en : en;
-/** The family demo is written in Spanish (every language but Dutch, Danish, Polish, German and Catalan shows it as is). */
+/** The family demo is written in Spanish (Portuguese shows it as is, and English outside the showcase). */
 const F = (es: string) => (MORE_COL !== null ? DEMO_MORE[es]?.[MORE_COL] ?? es : OWN ? OWN.text[es] ?? es : SHOW_EN ? DEMO_FAMILY_EN[es] ?? es : es);
-/** A demo first name: German or Catalan ones in those demos, the Spanish ones everywhere else. */
+/** A demo first name: the ones of OWN in those demos, the Spanish ones everywhere else. */
 const N = (name: string) => (OWN ? OWN.names[name] ?? name : name);
 
 export const MOCK_SOURCES: PublicCalendarSource[] = [
@@ -976,7 +975,7 @@ export function mockNews(): NewsResponse {
     ['La fiesta de la vendimia cierra con 200.000 visitantes', 'Música, gastronomía y vino llenaron las calles del centro histórico durante cinco días.'],
     ['La biblioteca municipal abre también los domingos', 'El nuevo horario incluye talleres gratuitos para niños y un club de lectura en inglés.'],
     ['Previsión: llega la primera lluvia del otoño', 'Se esperan chubascos a partir del sábado, con un descenso notable de las temperaturas.'],
-  ] : MORE_COL !== null || OWN ? DEMO_NEWS[DEMO_LANG as 'nl' | 'da' | 'pl' | 'de' | 'ca'].map(([a, b]) => [a, b]) : DEMO_LANG === 'pt' ? [
+  ] : MORE_COL !== null || OWN ? DEMO_NEWS[DEMO_LANG as 'nl' | 'da' | 'pl' | 'de' | 'ca' | 'fr' | 'it'].map(([a, b]) => [a, b]) : DEMO_LANG === 'pt' ? [
     ['Cidade alarga a rede de metro com quatro novas estações', 'As obras da linha circular avançam e os novos troços devem abrir no próximo ano.'],
     ['Golfinhos voltam a ser avistados no estuário', 'Os biólogos registam mais avistamentos este outono e os passeios de barco celebram uma temporada recorde.'],
     ['Renováveis batem recorde na produção de eletricidade', 'Em setembro, mais de 80 % da eletricidade consumida veio de fontes eólica, solar e hídrica.'],
@@ -1004,7 +1003,7 @@ export function mockNews(): NewsResponse {
     ]);
   }
   if (NEWS_LONG) {
-    items.unshift(...(IS_DE ? [
+    items.unshift(...(DEMO_LANG === 'de' ? [
       ['Klimawandel in Südeuropa: Folgen „verheerend“ – aber noch nicht unumkehrbar, sagen Forscherinnen und Forscher in Göttingen',
         'Dürren, Brände, Preissteigerungen: Sie spüren die Folgen jeden Tag, Fachleute fordern eine zügige Anpassung von Städten und Landwirtschaft.'],
       ['Bürgergeld: Jobcenter prüfen schärfer', 'Die Regierung plant Änderungen bei Zuverdienst, Wohnkosten und Sanktionen für junge Bezieher.'],

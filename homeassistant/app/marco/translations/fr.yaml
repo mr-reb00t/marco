@@ -1,0 +1,24 @@
+configuration:
+  public_url:
+    name: "Adresse publique"
+    description: "L’adresse https de Marco avec votre propre domaine, s’il en a une. Les comptes Google et Microsoft se relient là-bas."
+  allowed_hosts:
+    name: "Autres noms"
+    description: "D’autres noms auxquels Marco répond. Les noms et adresses du réseau local marchent toujours."
+  trust_proxy:
+    name: "Proxy de confiance"
+    description: "L’adresse depuis laquelle votre proxy inverse se connecte, par exemple 172.30.33.0/24 si c’est aussi une application."
+  google_client_id:
+    name: "ID client Google"
+    description: "De votre propre projet Google Cloud, pour relier les calendriers et les tâches de Google."
+  google_client_secret:
+    name: "Secret client Google"
+    description: "Va avec l’ID client Google."
+  microsoft_client_id:
+    name: "ID client Microsoft"
+    description: "De votre propre application Entra, pour relier les calendriers Outlook et To Do."
+  microsoft_client_secret:
+    name: "Secret client Microsoft"
+    description: "Va avec l’ID client Microsoft."
+network:
+  3000/tcp: "Écrans : l’adresse qu’ouvrent les télés, les tablettes et les téléphones"

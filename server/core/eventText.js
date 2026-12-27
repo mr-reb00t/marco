@@ -1,6 +1,6 @@
 // Finds events in a text without any model: the school letter, the appointment by SMS, the club's list of dates
 // (server/eventImport.js uses it when no provider is set up, or when the person asks for it). It reads dates, ranges,
-// lists of days, weekdays, "every Tuesday" and hours in the eight languages, and takes the title from the words around
+// lists of days, weekdays, "every Tuesday" and hours in the ten languages, and takes the title from the words around
 // them. It is a helper with a person checking every line after it, so it leaves out what it cannot place. Pure.
 //
 //   readEvents(text, { today, lang, monthFirst }) → { lang, events: [ImportEvent] }
@@ -19,7 +19,7 @@ const BEHIND_DAYS = 60;
 
 // ---------------------------------------------------------------- text
 
-const ONE = { ł: 'l', Ł: 'l', ø: 'o', Ø: 'o', æ: 'a', Æ: 'a', ß: 's', đ: 'd', Đ: 'd', ª: 'a', º: 'o', '’': "'", '‘': "'", '`': "'", '´': "'", '–': '-', '—': '-', '−': '-', '‐': '-', '‑': '-' };
+const ONE = { ł: 'l', Ł: 'l', ø: 'o', Ø: 'o', œ: 'o', Œ: 'o', æ: 'a', Æ: 'a', ß: 's', đ: 'd', Đ: 'd', ª: 'a', º: 'o', '’': "'", '‘': "'", '`': "'", '´': "'", '–': '-', '—': '-', '−': '-', '‐': '-', '‑': '-' };
 /** Lower case without accents, one character for each one of `s`, so a position in one is the same place in the other. */
 export function foldSame(s) {
   let out = '';
@@ -49,10 +49,10 @@ function wordsOf(lang) {
   const anyMonth = w.months.join('|');
   const dayFull = w.days.map((d) => d[0]).join('|');
   const dayAny = w.days.map((d) => `${d[0]}|${d[1]}`).join('|');
-  const art = '(?:el|den|dem|the|o|a|dia|dzien|dnia|d\\.)';
+  const art = '(?:el|den|dem|the|o|a|dia|dzien|dnia|d\\.|le|il|jour|giorno)';
   const wd = `(?:${W}(?<wd>${dayAny})${E}\\.?,? ?(?:${art} )*)?`;
   const day = '(?<d>0?[1-9]|[12]\\d|3[01])';
-  const ord = `(?:(?: ?(?:st|nd|rd|th|\\.o|o|a|er|r|n|t|e|ste|de))${E}|\\.)?`;
+  const ord = `(?:(?: ?(?:st|nd|rd|th|\\.o|o|a|er|r|n|t|e|ste|de))${E}|\\.|°)?`;
   const year = '(?:(?:,? ?(?:del? |de l\')?|,? )(?<y>20\\d\\d)(?!\\d)(?: ?r\\.?(?![a-z]))?)?';
   const of = w.of ? `(?: ?(?:${w.of}) ?| ?[-./]? ?)` : ' ?[-./]? ?';
   c = {
@@ -77,7 +77,7 @@ function wordsOf(lang) {
     alone: new RegExp(`(?:${W}(?<next>${w.next}) )?${W}(?<wd>${dayFull})${E}(?: (?<next2>${w.next})${E})?`, 'g'),
     near: [[new RegExp(`${W}(?:${w.after})${E}`), 2], [new RegExp(`${W}(?:${w.tomorrow})${E}`), 1], [new RegExp(`${W}(?:${w.today})${E}`), 0]],
     timeRange: new RegExp(`(?<between>${W}(?:${w.between}) )?(?<p>${W}(?:${w.from}|${w.at}) )?(?<![\\d.,/:€$£-])(?<h1>[01]?\\d|2[0-4])(?:(?<s1> ?[:.hu] ?)(?<n1>[0-5]\\d)(?!\\d))?(?<u1> ?(?:[ap]\\.? ?m${E}\\.?|h(?:rs?|oras?|ores?)?${E}\\.?|horas?${E}|uhr${E}|uur${E}|u${E}))? ?(?<j>-|${W}(?:${w.to})${E}|(?:${w.and})${E}) ?(?:(?:${w.at}|as|les|las) )?(?<h2>[01]?\\d|2[0-4])(?:(?<s2> ?[:.hu] ?)(?<n2>[0-5]\\d))?(?![\\d%€$]|[./,]\\d)(?<u2> ?(?:[ap]\\.? ?m${E}\\.?|h(?:rs?|oras?|ores?)?${E}\\.?|horas?${E}|uhr${E}|uur${E}|u${E}))?`, 'g'),
-    timeOne: new RegExp(`(?<p>${W}(?:${w.at}) ?)?(?<![\\d.,/:€$£-])(?<h1>[01]?\\d|2[0-4])(?:(?<s1> ?[:.] ?|[hu] ?)(?<n1>[0-5]\\d))?(?![\\d%]|[:/,]\\d|\\.\\d| ?(?:€|eur|kr${E}|zl${E}|kg|km|%))(?<u1> ?(?:[ap]\\.? ?m${E}\\.?|o'clock|h(?:rs?|oras?|ores?)?${E}\\.?|horas?${E}|uhr${E}|uur${E}|u${E}))?`, 'g'),
+    timeOne: new RegExp(`(?<p>${W}(?:${w.at}) ?)?(?<![\\d.,/:€$£-])(?<h1>[01]?\\d|2[0-4])(?:(?<s1> ?[:.] ?| ?h ?|u ?)(?<n1>[0-5]\\d))?(?![\\d%]|[:/,]\\d|\\.\\d| ?(?:€|eur|kr${E}|zl${E}|kg|km|%))(?<u1> ?(?:[ap]\\.? ?m${E}\\.?|o'clock|h(?:rs?|oras?|ores?)?${E}\\.?|horas?${E}|uhr${E}|uur${E}|u${E}))?`, 'g'),
     pm: new RegExp(`^,? ?(?:${w.pm})${E}`),
     am: new RegExp(`^,? ?(?:${w.am})${E}`),
     label: new RegExp(`^[\\s>•·*-]*(?:(?<date>${w.date})|(?<time>${w.time})|(?<place>${w.place})|(?<what>${w.what}))(?: *: *|\\s{2,})`),
@@ -85,7 +85,7 @@ function wordsOf(lang) {
     not: new RegExp(`${W}(?:${w.not})${E}`),
     greeting: new RegExp(`^[\\s¡!]*(?:${w.hello})${E}[^,.:!]{0,25}[,:!] *`),
     hello: new RegExp(`^[\\s¡!]*(?:${w.hello})${E}`),
-    where: new RegExp(`^[ ,;:-]*(?:${w.where})${E} ?(?:(?:the|el|la|las|los|l'|els|les|der|dem|den|die|das|de|het|o|a|os|as|n[oa]s?)${E} ?|l')?`),
+    where: new RegExp(`^[ ,;:-]*(?:${w.where})${E} ?(?:(?:the|el|la|las|los|l'|els|les|der|dem|den|die|das|de|het|o|a|os|as|n[oa]s?)${E} ?|l?')?`),
     tell: new RegExp(`^.*?(?:${w.tell})(?![a-z]) *`),
     verbEnd: new RegExp(`(?:${W}(?:${w.verb}|${w.prep})|[ ,;:.!(\\[\\]"'«»„“”*|/+-])$`),
     leadStart: new RegExp(`^(?:(?:${w.lead}|${w.verb})${E}|[ ,;:.)\\[\\]"'«»„“”*•·|/+>-]|l'|d')`),
@@ -116,7 +116,7 @@ export function guessLang(folded, hint = 'en') {
 
 // ---------------------------------------------------------------- lines
 
-const ABBR = new Set('sr sra srta sres dr dra d dna mr mrs ms st prof profa av avda tel telf nr no num ul os godz kl bzw ca str al pl art pag ej etc g r ks inz mgr z b u a s vs bl hr fr dhr mevr kv t m o sta sto exmo'.split(' '));
+const ABBR = new Set('sr sra srta sres dr dra d dna mr mrs ms st prof profa av avda tel telf nr no num ul os godz kl bzw ca str al pl art pag ej etc g r ks inz mgr z b u a s vs bl hr fr dhr mevr kv t m o sta sto exmo mme mlle dott dottssa sig sigra prof ecc'.split(' '));
 
 /** Lines of one paragraph that a page or a photo cut are one line again (the line break becomes a space). */
 function joinLines(text, folded, c) {
@@ -138,7 +138,7 @@ function joinLines(text, folded, c) {
 }
 
 /** The words right before an hour written like a date ("kl. 10.20"). */
-const HOUR_LEAD = /(?:^|[^a-z])(?:kl\.?|klokken|um|om|a las|as|a les|godz\.?|at) ?$/;
+const HOUR_LEAD = /(?:^|[^a-z])(?:kl\.?|klokken|um|om|a las|as|a les|godz\.?|at|ore|alle|dalle) ?$/;
 
 /** Ends of sentences in a line, as positions: never inside "12. Oktober", "p. m." or "Dr. Vila". */
 function sentenceEnds(folded, text, monthRe) {
@@ -217,7 +217,7 @@ function findDates(s, c, { today, monthFirst }) {
         const two = g.n1.length === 2 && g.n2.length === 2;
         if (!g.y) {
           // "3.5", "1/2", "10-12": only a date with a weekday, a preposition, both numbers in full or the final dot
-          const led = /(?:^|[ (])(?:el|del|al?|dia|on|by|from|to|em|de|do|ate|op|van|tot|voor|den|d\.|fra|til|pa|dnia|od|am|vom|bis|zum|ab|fins|n[oa]|se?nest)\s*$/.test(s.slice(Math.max(0, m.index - 9), m.index));
+          const led = /(?:^|[ (])(?:el|del|al?|dia|on|by|from|to|em|de|do|ate|op|van|tot|voor|den|d\.|fra|til|pa|dnia|od|am|vom|bis|zum|ab|fins|n[oa]|se?nest|le|il|du|au|dal|entro|avant)\s*$/.test(s.slice(Math.max(0, m.index - 9), m.index));
           if (g.sep === '-' && !wd && wd !== 0) continue;
           if (g.sep === '.' && !g.dot && wd === null && !led) continue;
           if (g.sep === '/' && wd === null && !led && !two && !/^\W*$/.test(s.slice(0, m.index)) && !/[,;(-]\s*$/.test(s.slice(0, m.index))) continue;
@@ -371,7 +371,7 @@ const letters = (s) => (s.match(/\p{L}/gu) ?? []).length;
 
 /** What is left of `text` as a title: no opening words, no "will take place", no loose signs. '' when nothing is. */
 function titleFrom(text, c) {
-  let t = text.replace(/\s+/g, ' ').trim();
+  let t = text.replace(/[\s\u0001]+/g, ' ').trim();
   let f = foldSame(t);
   const cut = (a, b) => { t = t.slice(a, b); f = f.slice(a, b); };
   const hi = c.greeting.exec(f);
@@ -431,7 +431,9 @@ function looseDays(s, c, dates, times, today) {
     const days = [...m.groups.list.matchAll(c.dayRe)].map((x) => c.dayIndex.findIndex((r) => r.test(x[0]))).filter((x) => x >= 0);
     if (!days.length) continue;
     // "los martes" is every week only with an hour; "todos los martes" always is
-    if (/^(?:los|as|els|on|we?)$/.test(m[0].split(' ')[0]) && !times.length) continue;
+    if (/^(?:los|as|els|on|we?|les?|il?|la)$/.test(m[0].split(' ')[0]) && !times.length) continue;
+    // "le mardi prochain" is one day
+    if (new RegExp(`^ (?:${c.w.next})${E}`).test(free.slice(m.index + m[0].length))) continue;
     out.push({ start: m.index, end: m.index + m[0].length, weekly: [...new Set(days)].sort((a, b) => a - b) });
   }
   // "lunes y miércoles de 18:30 a 19:45"

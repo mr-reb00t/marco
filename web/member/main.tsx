@@ -3,6 +3,7 @@
 // browser; the page then shows only what the admin allows this person: a message to the screens, privacy mode, night
 // or day mode, a to-do and an event on the local calendar. Works over plain http on the home network (no service
 // worker, no clipboard, no crypto API). The server checks every action again, so what the page shows is only a guide.
+import { colon } from '../shared/colon';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EventDraftRepeat, EventImportResult, EventImportSaved, MemberAuthResponse, MemberState } from '../shared/types';
@@ -570,7 +571,7 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
       <p class="m-stars-n">{t('Tienes {n} ⭐', { n: s.points })}</p>
       {goal ? (
         <div class="m-goal">
-          <span class="m-goal-t">🎯 {t('Mi meta')}: {goal.emoji} {goal.title}</span>
+          <span class="m-goal-t">🎯 {t('Mi meta')}{colon(getLang())}{goal.emoji} {goal.title}</span>
           <span class="m-goal-row">
             {bar(goal.cost)}
             <span class="m-muted">{left(goal.cost)}</span>

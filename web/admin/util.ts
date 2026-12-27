@@ -123,6 +123,7 @@ export const HOLIDAY_PRESETS: { cc: string; flag: string; name: string; url: str
   { cc: 'BE', flag: '🇧🇪', name: 'Festivos de Bélgica', url: 'https://calendar.google.com/calendar/ical/en.be%23holiday%40group.v.calendar.google.com/public/basic.ics' },
   { cc: 'DK', flag: '🇩🇰', name: 'Festivos de Dinamarca', url: 'https://calendar.google.com/calendar/ical/en.danish%23holiday%40group.v.calendar.google.com/public/basic.ics' },
   { cc: 'PL', flag: '🇵🇱', name: 'Festivos de Polonia', url: 'https://calendar.google.com/calendar/ical/en.polish%23holiday%40group.v.calendar.google.com/public/basic.ics' },
+  { cc: 'IT', flag: '🇮🇹', name: 'Festivos de Italia', url: 'https://calendar.google.com/calendar/ical/en.italian%23holiday%40group.v.calendar.google.com/public/basic.ics' },
 ];
 
 export const SWATCHES = [
@@ -142,8 +143,8 @@ export function guessKind(nameOrId: string): SourceKind {
   const s = normalize(nameOrId);
   // vacation rentals only on clear words: a bare "al" also matched "Portugal", "Personal" or "Festival"
   if (/airbnb|booking|vrbo|reserv|alojamento/.test(s)) return 'airbnb';
-  if (/birthday|cumple|aniversar|contacts/.test(s)) return 'birthdays';
-  if (/holiday|festivo|feriado/.test(s)) return 'holidays';
+  if (/birthday|cumple|aniversar|anniversair|complean|contacts/.test(s)) return 'birthdays';
+  if (/holiday|festivo|feriado|jours? feri|jours? féri|festivit/.test(s)) return 'holidays';
   return 'generic';
 }
 

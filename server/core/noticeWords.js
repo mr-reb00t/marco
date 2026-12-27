@@ -15,7 +15,7 @@ export function clockText(ms, tz, format24 = true) {
   return format24 ? `${String(p.h).padStart(2, '0')}:${mm}` : `${p.h % 12 === 0 ? 12 : p.h % 12}:${mm} ${p.h < 12 ? 'AM' : 'PM'}`;
 }
 
-const LOCALES = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES' };
+const LOCALES = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES', fr: 'fr-FR', it: 'it-IT' };
 /** The time, with the short weekday when it is not today: "18:00", "mar 18:00". */
 export function whenText(ms, now, tz, lang, format24 = true) {
   const day = (t) => { const p = zonedParts(new Date(t), tz); return `${p.y}-${p.m}-${p.d}`; };

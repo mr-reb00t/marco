@@ -92,7 +92,7 @@ para familias y con los datos en la UE. No tiene Home Assistant, y puedes pasart
 | **Privado** | Cada pantalla necesita su enlace privado o vincularse. Modo privado para visitas, modo noche y copias automáticas. |
 
 Funciona en una Raspberry Pi 4 o 5 (en una Pi 3, en un modo más ligero) y habla español, inglés, portugués, neerlandés, danés,
-polaco, alemán y catalán.
+polaco, alemán, catalán, francés e italiano.
 
 ## Documentación
 

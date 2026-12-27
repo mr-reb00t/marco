@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion à Marco",
+        "description": "Chaque écran de Marco devient un appareil.",
+        "data": {
+          "url": "Adresse",
+          "token": "Jeton d’API",
+          "verify_ssl": "Vérifier le certificat"
+        },
+        "data_description": {
+          "url": "Là où s’ouvre Marco, par exemple `http://192.168.1.50:3000`",
+          "token": "À créer dans Marco : API et webhooks > Nouveau jeton, avec l’autorisation Home Assistant",
+          "verify_ssl": "À désactiver seulement avec https et un certificat à vous"
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier la connexion",
+        "description": "Une autre adresse ou un autre jeton pour le même Marco.",
+        "data": {
+          "url": "Adresse",
+          "token": "Jeton d’API",
+          "verify_ssl": "Vérifier le certificat"
+        },
+        "data_description": {
+          "url": "Là où s’ouvre Marco, par exemple `http://192.168.1.50:3000`",
+          "token": "À créer dans Marco : API et webhooks > Nouveau jeton, avec l’autorisation Home Assistant",
+          "verify_ssl": "À désactiver seulement avec https et un certificat à vous"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Il faut un autre jeton",
+        "description": "Marco n’accepte plus le jeton. Il a peut-être été révoqué.",
+        "data": {
+          "token": "Jeton d’API"
+        },
+        "data_description": {
+          "token": "À créer dans Marco : API et webhooks > Nouveau jeton, avec l’autorisation Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco sur ce Home Assistant",
+        "description": "Se connecter à l’application Marco qui tourne ici ? Chacun de ses écrans devient un appareil."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco ne répond pas à cette adresse, ou sa version est trop ancienne pour cette intégration.",
+      "invalid_auth": "Marco n’accepte pas ce jeton.",
+      "missing_permission": "Le jeton est bon, mais pas pour cela. Dans Marco, donnez-lui l’autorisation Home Assistant.",
+      "invalid_url": "Ce n’est pas une adresse.",
+      "unknown": "Marco a répondu par une erreur. Le journal de Home Assistant dit laquelle."
+    },
+    "abort": {
+      "already_configured": "Ce Marco est déjà connecté.",
+      "reauth_successful": "Le nouveau jeton fonctionne.",
+      "reconfigure_successful": "La connexion a été modifiée.",
+      "another_marco": "C’est un autre Marco. Ajoutez-le comme nouveau."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Recharger"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Message"
+      },
+      "message_all": {
+        "name": "Message sur tous les écrans"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Affiche"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Calendriers avec un problème"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Mode nuit"
+      },
+      "privacy": {
+        "name": "Mode privé"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco n’accepte pas le jeton."
+    },
+    "update_failed": {
+      "message": "Impossible de lire Marco : {error}"
+    },
+    "command_failed": {
+      "message": "Marco ne l’a pas fait : {error}"
+    },
+    "not_connected": {
+      "message": "Aucun Marco n’est connecté."
+    },
+    "unknown_screen": {
+      "message": "Un des appareils n’est pas un écran d’un Marco connecté."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Information",
+        "success": "Bonne nouvelle",
+        "warning": "Attention",
+        "urgent": "Urgent"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Afficher un message",
+      "description": "Affiche un message sur les écrans de Marco pendant un moment.",
+      "fields": {
+        "title": {
+          "name": "Titre",
+          "description": "En grand. 120 caractères au maximum."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Sous le titre. 500 caractères au maximum. Il faut l’un des deux."
+        },
+        "icon": {
+          "name": "Icône",
+          "description": "Un emoji."
+        },
+        "level": {
+          "name": "Niveau",
+          "description": "Sa couleur et sa mise en avant."
+        },
+        "duration": {
+          "name": "Durée à l’écran",
+          "description": "En secondes."
+        },
+        "sound": {
+          "name": "Son",
+          "description": "Il sonne sur les écrans qui le peuvent."
+        },
+        "device_id": {
+          "name": "Écrans",
+          "description": "Tous, si aucun n’est choisi."
+        }
+      }
+    }
+  }
+}

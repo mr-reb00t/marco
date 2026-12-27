@@ -5,6 +5,7 @@
 // Plain HTML strings + setHTML like views.ts, and one fitting pass that drops whole rows (never cuts one in half).
 // Taps on routines (only when the screen allows touch) go to `onToggle`; main.ts flips them at once and puts them
 // back when the server says no.
+import { colon } from '../../shared/colon';
 import type { ChoreSlot, DisplayConfig, FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, MealSlot, WeatherResponse } from '../../shared/types';
 import { addDays, formatDateLine, formatTime, relativeDayLabel, weekdayName } from '../../shared/i18n';
 import { qrSvg } from '../../shared/qr';
@@ -271,7 +272,7 @@ export function goalHtml(f: FamilyDisplayState, m: FamilyMemberView): string {
   const pct = Math.round(Math.min(1, (g.cost - g.missing) / g.cost) * 100);
   const asked = (f.asked ?? []).some((a) => a.memberId === m.id && a.rewardId === g.id);
   const n = g.missing ? esc(t(g.missing === 1 ? 'kidsStarsLeft1' : 'kidsStarsLeft', { n: g.missing })) : CHECK;
-  return `<div class="k-goal${g.missing ? '' : ' is-ready'}" title="${esc(`${t('kidsGoal')}: ${g.title}`)}"><span class="k-goal-em">${esc(g.emoji || '🎁')}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-goal-n">${n}</span>${asked ? `<span class="k-asked" title="${esc(t('kidsAsked'))}">⏳</span>` : ''}</div>`;
+  return `<div class="k-goal${g.missing ? '' : ' is-ready'}" title="${esc(`${t('kidsGoal')}${colon(ctx.lang)}${g.title}`)}"><span class="k-goal-em">${esc(g.emoji || '🎁')}</span><span class="k-bar"><i style="width:${pct}%"></i></span><span class="k-goal-n">${n}</span>${asked ? `<span class="k-asked" title="${esc(t('kidsAsked'))}">⏳</span>` : ''}</div>`;
 }
 
 export function barHtml(m: FamilyMemberView): string {

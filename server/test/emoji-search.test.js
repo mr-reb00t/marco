@@ -16,7 +16,7 @@ const FREQ = ['🎂', '✈️', '⚽', '🏠'];
 const index = () => mod.buildEmojiIndex(data.EMOJI_CATEGORIES, { id: 'frequent', icon: '⭐', title: 'Frecuentes', emojis: FREQ });
 const first = (q, lang = 'es') => mod.searchEmoji(index(), q, lang).slice(0, 5).map((e) => e.e);
 
-test('emoji data: unique, eight languages, compact', opts, () => {
+test('emoji data: unique, every language, compact', opts, () => {
   const seen = new Set();
   for (const c of data.EMOJI_CATEGORIES) {
     for (const it of c.items) {
@@ -24,7 +24,7 @@ test('emoji data: unique, eight languages, compact', opts, () => {
       assert.ok(!seen.has(e), `duplicate ${e}`);
       seen.add(e);
       const parts = it.slice(it.indexOf(' ') + 1).split('|');
-      assert.equal(parts.length, 8, it);
+      assert.equal(parts.length, 10, it);
       for (const p of parts) assert.ok(p.trim(), it);
     }
   }
@@ -55,6 +55,10 @@ test('emoji search: accents, languages and ranking', opts, () => {
   assert.ok(first('futbol', 'ca').includes('⚽'));
   assert.ok(first('platja', 'ca').includes('🏖️'));
   assert.ok(first('collegi', 'ca').includes('🏫'));
+  assert.ok(first('anniversaire', 'fr').includes('🎂'));
+  assert.ok(first('oeuf', 'fr').includes('🥚'));
+  assert.ok(first('calcio', 'it').includes('⚽'));
+  assert.ok(first('caffe', 'it').includes('☕'));
   assert.ok(first('tarta cumple').includes('🎂'));
   assert.deepEqual(first('zzqx'), []);
   assert.deepEqual(first('  '), []);
