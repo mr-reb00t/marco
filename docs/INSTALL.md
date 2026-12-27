@@ -4,11 +4,11 @@ Everything about installing Marco on your own hardware, keeping it up to date an
 kiosk. For the settings in `.env` see [CONFIGURATION.md](CONFIGURATION.md); for using the app see
 [GUIDE.md](GUIDE.md).
 
-**Contents:** [Ways to install](#ways-to-install) · [One-line installer](#one-line-installer) ·
-[The `marco` command](#the-marco-command) · [Updates](#updates) · [Docker](#docker) ·
-[Home Assistant app](#home-assistant-app) · [Proxmox LXC](#proxmox-lxc-container) · [Manual install](#manual-install-nodejs) · [Setup wizard](#first-steps-the-setup-wizard) ·
-[Try it](#try-it-in-one-minute) · [Raspberry Pi kiosk](#raspberry-pi-kiosk) ·
-[Remote access](#remote-access-with-https) · [Troubleshooting](#troubleshooting)
+| | |
+|---|---|
+| **Install** | [Ways to install](#ways-to-install) · [One-line installer](#one-line-installer) · [Docker](#docker) · [Home Assistant app](#home-assistant-app) · [Proxmox](#proxmox-lxc-container) · [By hand](#manual-install-nodejs) · [Just try it](#try-it-in-one-minute) |
+| **Set up** | [Setup wizard](#first-steps-the-setup-wizard) · [Raspberry Pi kiosk](#raspberry-pi-kiosk) · [Remote access with HTTPS](#remote-access-with-https) |
+| **Look after it** | [Updates](#updates) · [From 0.70 to 1.0](#from-070-to-10) · [The `marco` command](#the-marco-command) · [Troubleshooting](#troubleshooting) |
 
 ## Ways to install
 
@@ -29,7 +29,7 @@ If you would rather not run a server at all, [Marco Cloud](https://app.marcohome
 curl -fsSL https://marcohome.app/install | bash
 ```
 
-If `marcohome.app` does not answer yet, use the same script straight from GitHub:
+If `marcohome.app` does not answer, use the same script straight from GitHub:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mr-reb00t/marco/main/install.sh | bash
@@ -49,8 +49,7 @@ Then it shows what it found (system, Raspberry Pi model, desktop, read-only over
 changing anything. It:
 
 - installs Node.js 22 when Node is missing or older than 20 (the official build, checked against `SHASUMS256.txt`);
-- downloads the latest release (`marco-<version>.tar.gz`) and checks its SHA-256 before unpacking it. Before the first
-  release is published it clones the repository and builds it instead;
+- downloads the latest release (`marco-<version>.tar.gz`) and checks its SHA-256 before unpacking it;
 - creates `.env` (mode 600) with a random `SESSION_SECRET`, installs the `marco` systemd service and starts it;
 - for the screen: installs Chromium, adds the kiosk to the desktop autostart, turns off screen blanking and hides the
   cursor;
@@ -84,7 +83,7 @@ Pass options after `bash -s --`, for example
 | Option | Meaning |
 |---|---|
 | `--mode all\|server\|kiosk` | What to install (asked when omitted and a terminal is available) |
-| `--url <link>` | The screen's private link for the kiosk (*Admin → This screen → Settings → Private link*) |
+| `--url <link>` | The screen's private link for the kiosk (*This screen → Settings → Private link* in the admin) |
 | `--port <n>` | Server port (default `3000`) |
 | `--dir <path>` | Install folder (default `~/marco`, or `/opt/marco` when run as root) |
 | `--user <name>` | User that runs the server and the desktop session (default: you, or `$SUDO_USER`) |
@@ -92,6 +91,7 @@ Pass options after `bash -s --`, for example
 | `--yes`, `-y` | Do not ask, use the defaults |
 | `--dry-run` | Print every action and change nothing |
 | `--update` | Update an existing install (the same as running the installer again) |
+| `--force` | Reinstall the same version, or install an older one |
 | `--uninstall [--purge]` | Remove Marco; `--purge` also deletes the data folder (config, photos, backups) |
 | `--skip-apt` | Do not install system packages |
 | `--power-button`, `--no-power-button` | Let the *Shut down* card on a screen of this device power it off, or not (an all-in-one install asks; off by default). Later: `sudo marco power on\|off` |
@@ -104,7 +104,7 @@ with a screen) or as a new `marco` system user (server only).
 
 ```
 ~/marco/                  (or /opt/marco)
-├── current -> releases/0.6.1   the running version, switched in one step on update
+├── current -> releases/1.0.0   the running version, switched in one step on update
 ├── releases/                   the current version and the previous one (for rollback)
 ├── data/                       config, secrets, photos, backups (kept on update and uninstall)
 └── .env                        port and other settings, see .env.example
@@ -133,7 +133,7 @@ with a screen) or as a new `marco` system user (server only).
 ## Updates
 
 Once a day the server asks GitHub which release is the latest. When there is a newer one, the admin shows a banner,
-*Marco 0.5.1 is available*, with the release notes. How you update depends on how Marco was installed:
+*Marco 1.0.1 is available*, with the release notes. How you update depends on how Marco was installed:
 
 | Install | How to update |
 |---|---|
@@ -143,22 +143,49 @@ Once a day the server asks GitHub which release is the latest. When there is a n
 
 ### Before you update, and going back to an older version
 
-Download a copy first: *System → Backups → Export*, with the private data included. You only need it to go back: an older
-version does not know what a newer one added.
+Download a copy first: *System → Backups → Export*, with *Include secrets* on, and keep the file somewhere safe. You only need
+it to go back: an older version does not know what a newer one added.
 
-If you go back to 0.70 or earlier after using the newer version:
+To go back to 0.70:
+
+1. Install it over the new one. With the one-line installer,
+   `curl -fsSL https://marcohome.app/install | bash -s -- --version 0.70.0 --force`. With Docker, put `MARCO_VERSION=0.70.0` in the
+   `.env` next to `docker-compose.yml` and run `docker compose up -d`. Turn automatic updates off, or it will come forward again.
+2. Import the copy you downloaded in *System → Backups → Import*.
+
+Without that copy, 0.70 or earlier starts with the settings of the newer version, and then:
 
 - it cannot save anything while there is a CalDAV or Home Assistant calendar, until you delete those calendars
 - its first save drops what it does not know: bins, shifts, weather warnings and reminders, photo folders, MQTT and your
   extra lists, whose items end up together in one. Your own tasks are cut to 100
 
-To have it all as it was, import the copy you downloaded. The settings of the newer version are not lost either: that first
-save leaves them in `data/backups`, and the newer version can restore them from *System → Backups* once you update again.
+The settings of the newer version are not lost either: that first save leaves them in `data/backups`, and the newer version can
+restore them from *System → Backups* once you update again.
+
+### From 0.70 to 1.0
+
+1. **Make the copy** described above, before anything else. On Docker or Proxmox, a copy of the volume or the container also does.
+2. **Update** as always (the table above). Nothing has to be converted by hand: screens, private links, paired devices, calendars,
+   accounts, photos, family and lists are as they were, and the icon rules get the new French and Italian words once.
+3. **Tick what stays closed until you say so:**
+
+   | Who | What they can do after the update | What to tick |
+   |---|---|---|
+   | A person with *Add to-dos* on their phone | The same as before: add to the household's list, without seeing it | *See and change the lists*, in *Family → Access → Family access*, to see, tick and edit every list |
+   | An API token with *All*, or one from before tokens had permissions | What it could do in 0.70, and the kitchen timers | The lists, the state of the screens, changing what a screen shows and the assistants, each on its own, in *Connections → API & webhooks* |
+   | The Marco integration of Home Assistant | It needs a token of its own: *All* is not enough | *New token*, with *Home Assistant* on |
+
+4. **Look around.** The menu has fewer entries and the old pages are tabs of them ([The admin](GUIDE.md#the-admin)); addresses you
+   had saved still open. The doorbell and the motion alerts are now in *Alerts → Doorbell and motion*, and Todoist and the other
+   lists in *To-dos and lists*. Almost everything new is off until you turn it on: touch actions, warnings, reminders, writing to your
+   calendars, Live Photos, MQTT.
+
+A Raspberry Pi kiosk picks up the new version by itself. If you change the address of Immich later, Marco asks for its key again.
 
 ### Automatic updates
 
-Automatic updates are off by default. Turn them on in *Status → Updates* (installs made with the one-line
-installer) and choose the hours, by default between 03:00 and 05:00 in the time zone of *Date & time*. A version that
+Automatic updates are off by default. Turn them on in *System → Status → Updates* (installs made with the one-line
+installer) and choose the hours, by default between 03:00 and 05:00 in the time zone of *This screen → Date & time*. A version that
 fails to start is rolled back and not tried again; the next release is.
 
 ### How the Update button works
@@ -167,11 +194,11 @@ The server runs as a normal user and cannot update itself. It writes `data/updat
 installed by the installer (`marco-update.path`) sees it and starts `marco-update.service`, which runs
 `marco update --requested` as root, the same as `sudo marco update`. Nothing in the request is read except that it
 exists, so all the server can ask for is "the latest release". Progress and the installer's output go to
-`data/update/` for the admin. Installs updated from 0.4 get the button after running `marco update` once more on the
-server (it says the version is up to date and adds the units).
+`data/update/` for the admin. If the admin asks for it, run
+`sudo marco update` once on the server: it adds those units.
 
 Privacy: the check is one `GET` to `api.github.com` a day, with no identifier or version in it (an unchanged answer is
-not even downloaded again). Turn it off in *Status → Updates*, or for good with `MARCO_UPDATE_CHECK=0` in `.env`.
+not even downloaded again). Turn it off in *System → Status → Updates*, or for good with `MARCO_UPDATE_CHECK=0` in `.env`.
 
 ## Docker
 
@@ -191,8 +218,8 @@ The image runs as a non-root user and has a health check on `/api/health`. Witho
 To update: `docker compose pull && docker compose up -d`.
 
 Every release publishes `ghcr.io/mr-reb00t/marco` for amd64, arm64 (a Raspberry Pi with a 64-bit system) and arm/v7.
-`latest` is the newest release, `0.69` the newest 0.69.x and `0.69.0` exactly that one. To stay on a version, put
-`MARCO_VERSION=0.69.0` in the `.env` next to `docker-compose.yml`. To run your own changes, clone the repository, run
+`latest` is the newest release, `1.0` the newest 1.0.x and `1.0.0` exactly that one. To stay on a version, put
+`MARCO_VERSION=1.0.0` in the `.env` next to `docker-compose.yml`. To run your own changes, clone the repository, run
 `docker build -t marco .` in it and set `image: marco` and `pull_policy: never` in `docker-compose.yml`.
 
 **From 0.68 or older**, where Compose built the image from a clone: run `git pull && docker compose up -d` once. The data
@@ -209,7 +236,8 @@ stays in the same `marco-data` volume, as long as the folder keeps its name (Com
 > Otherwise the server cannot see the real client address: proxied visitors are treated as remote and the session
 > cookie is not marked `Secure`. **Compose only passes the variables listed in `docker-compose.yml`** to the
 > container (`SETUP_TOKEN`, `SETUP_REQUIRE_TOKEN`, `ADMIN_PASSWORD`, `PUBLIC_URL`, `ALLOWED_HOSTS`, `TRUST_PROXY`,
-> `COOKIE_SECURE`, `SESSION_SECRET`, `LAN_ADDRESS`, the Google keys); add others there yourself.
+> `COOKIE_SECURE`, `SESSION_SECRET`, `LAN_ADDRESS`, `MARCO_LIVE`, `MARCO_OFFLINE`, `MARCO_PHOTO_ROOTS`,
+> `MARCO_FOLDER_CACHE_MB` and the Google keys). For any other, such as the Microsoft ones, add its line there.
 
 ## Home Assistant app
 
@@ -219,13 +247,16 @@ For Home Assistant OS and Supervised installs (apps were called add-ons before 2
 2. Install **Marco**, turn on *Start on boot* and *Show in sidebar*, and start it.
 3. Open **Marco** in the sidebar and follow the short wizard. The password is optional: from Home Assistant you get in
    without one, as an administrator.
-4. Open each screen's private link (*Screens*) on its TV or tablet. The links use the app's own port, 3000 unless you
+4. Open each screen's private link (*Screens → Screens*) on its TV or tablet. The links use the app's own port, 3000 unless you
    change it under *Network*.
 
 Marco is connected to that Home Assistant from the start, and its calendars, lists and entities can be picked straight
 away. The options (your own domain, Google and Microsoft apps) and the limits are in the app's *Documentation* tab
 ([DOCS.md](../homeassistant/app/marco/DOCS.md)). Updates come through Home Assistant, not through the admin's *Update
-now*. To move an existing Marco there, make an export with secrets in *Backups* and import it in the new one.
+now*. To move an existing Marco there, make an export with secrets in *System → Backups* and import it in the new one.
+
+This app has been tried with a simulated Supervisor, not yet on many real installs. If something fails, its *Log* tab and an
+[issue](https://github.com/mr-reb00t/marco/issues) help.
 
 To try a change before it is released, `npm run build && scripts/ha-app-local.sh /tmp/marco` makes a folder to copy to
 `/addons`, which Home Assistant offers under *Local apps*.
@@ -364,7 +395,7 @@ network bridge, so the wizard sees your devices as local clients, as on any home
 
 ### Updates and backups
 
-- **Marco:** **Update now** in the admin, automatic updates in *Status → Updates*, or `marco update` in the
+- **Marco:** **Update now** in the admin, automatic updates in *System → Status → Updates*, or `marco update` in the
   container (`pct exec <ctid> -- marco update` from the host). Each update checks the checksum and rolls back if
   the new version does not start. See [Updates](#updates).
 - **Debian:** `apt update && apt full-upgrade` in the container from time to time, or install
@@ -382,7 +413,7 @@ network bridge, so the wizard sees your devices as local clients, as on any home
   (`marco logs` shows it). For a container that exists already: *Options → Features → Nesting*, then restart it.
 - **No kiosk here:** a container has no screen, so use `--mode server` (it is also the default when no desktop is
   found). The *Shut down* card stays off: it would only power off the container.
-- **Time zone:** Marco uses the zone you choose in *Date & time*, not the container's. Set the container's zone only
+- **Time zone:** Marco uses the zone you choose in *This screen → Date & time*, not the container's. Set the container's zone only
   if you want the logs in local time: `timedatectl set-timezone Europe/Madrid`.
 - **Locale:** the template has no locale set, so `apt` may print `perl: warning: Setting locale failed`. It is
   harmless; `dpkg-reconfigure locales` silences it.
@@ -481,25 +512,23 @@ npm run demo
 ```
 
 `npm run demo` builds the web UI if needed and starts a server with a **throw-away data directory** filled with a
-fictional family: two screens ("Living room" and "Kitchen"), local events, birthdays, countdowns, filters, a
+fictional family: three screens ("Living room", "Kitchen" and "Household"), local events, shifts, a timetable, birthdays, countdowns, filters, a
 vacation-rental feed and a school calendar (served locally), sample photos from picsum.photos with focal points, an API
 token and some activity history. Your real `data/` folder is never touched.
 
 - Display: the demo prints each screen's **private link** (`http://localhost:3000/d/<key>`); <http://localhost:3000/pair>
-  shows a pairing code to try *Connected devices → Pair a screen*
+  shows a pairing code to try *Screens → Connected devices → Pair a screen*
 - Admin: <http://localhost:3000/admin/>, password **`demo-calendar`**
-- Options: `--port 3080`, `--lang es` (or `pt`), `--no-photos`, `--data ./demo-data --keep`
+- Options: `--port 3080`, `--lang es` (or `pt`, `nl`, `da`, `pl`, `de`, `ca`, `fr`, `it`), `--no-photos`, `--data ./demo-data --keep`
 
-![The kitchen screen of the demo: light theme, agenda, to-do list and live weather](screenshots/display-kitchen-live.webp)
+![The kitchen screen of the demo: light theme, agenda, to-do list and the weather](screenshots/display-kitchen-live.webp)
 
 Just want to see the display? Any running instance shows a built-in sample dataset at `/?demo=1`
-(add `&lang=es`, `&preset=agenda`, `&theme=light`, `&style=modern`, `&announce=success`, `&sched=1`, `&now=2026-10-09T10:42`,
+(add `&lang=es`, `&preset=agenda`, `&theme=light`, `&style=classic`, `&announce=success`, `&sched=1`, `&now=2026-10-09T10:42`,
 `&wx=rain|snow|clear` with `&wxfx=rich` to see the weather effect, `&pair=1` for the pairing screen). All the
 parameters are in [CONFIGURATION.md](CONFIGURATION.md#display-url-parameters).
 
-**Demo video.** A one-minute tour in the Modern style: the month view, an alert sent from a phone, the Today and
-board layouts, the photo frame, Classic and glass styles, live weather effects, a portrait screen, the admin
-(layouts, calendars, gallery) and the dim bedside clock at night.
+**Demo video** (1:40), recorded with an earlier version: the screens are the same, the admin's menu has changed since.
 
 [![Demo video: a Custom screen with Home Assistant cards (thermostat, lights, blind, camera and energy chart), the drag and drop editor, family, data and calendar screens](media/poster.webp)](https://github.com/mr-reb00t/marco/releases/download/media/marco-demo.mp4)
 
@@ -569,7 +598,7 @@ off screen blanking and hides the cursor. The link is never printed in full: the
 - Kiosk settings live in `~/.config/marco/kiosk.env` (`KIOSK_URL`, `KIOSK_CLIENT`, `KIOSK_EXTRA_ARGS`). After
   *Regenerate link*, run the installer again with `--url <new link>` (or put the new link in `KIOSK_URL`). The log is
   `/tmp/marco-kiosk.log` (`marco logs` on a kiosk-only Pi). The script waits for the server, restarts Chromium if it
-  exits and adds `client=<hostname>` so the device keeps its name in *Connected devices*. After editing `kiosk.env`,
+  exits and adds `client=<hostname>` so the device keeps its name in *Screens → Connected devices*. After editing `kiosk.env`,
   `marco kiosk stop` and then `marco kiosk` apply it without a reboot.
 - **Too big or too small?** Chromium starts at scale 1, whatever the desktop zoom is. Add
   `KIOSK_EXTRA_ARGS="--force-device-scale-factor=0.8"` (or `1.25`) to `kiosk.env`. The display also has a font-scale
@@ -587,7 +616,7 @@ Useful commands: `marco status`, `marco logs -f`, `marco restart`, `marco update
 ### Exit kiosk and Shut down
 
 Two *Navigation* cards of a custom screen let a touch screen leave the kiosk or power off the Pi without opening the
-admin. Both need *Allow touch on the screen*, and both ask for a second tap within a few seconds (the card turns
+admin. Both need *Allow touch on the screen* (in the editor's *Page*), and both ask for a second tap within a few seconds (the card turns
 amber and a bar runs out), so a hand brushing the screen does nothing.
 
 - **Exit kiosk** closes Chromium. The kiosk comes back after a reboot, at the next desktop login, from the Pi's
@@ -658,14 +687,17 @@ Most problems have an answer somewhere above; this is the short list.
   [the redirect URI problem](INTEGRATIONS.md#2-the-redirect-uri-problem-and-three-ways-around-it).
 - **Google calendars stop updating after a week:** the OAuth app is still in *Testing*
   ([Testing vs. production](INTEGRATIONS.md#1-create-a-google-cloud-project-and-oauth-client)).
-- **A calendar feed fails:** *Test* it in *Calendars*; errors show in *Status* and *Activity*. For a self-signed
+- **A calendar feed fails:** open it in *Calendar → Calendars → More options* and press *Test*; the row says what fails, and so
+  do *System → Status* and *Activity*. For a self-signed
   certificate see [iCal / ICS feeds](INTEGRATIONS.md#ical--ics-feeds).
 - **The kiosk shows a pairing code after a restart:** give it the private link instead of pairing it
   ([Kiosk only](#b-server-elsewhere-the-pi-only-shows-it-kiosk-only)).
 - **The kiosk is too big, too small or slow:** see [Kiosk tips](#kiosk-tips). The kiosk log is
   `/tmp/marco-kiosk.log`.
-- **A display is outdated:** *Reload* it in *Connected devices*.
+- **A display is outdated:** *Reload* it in *Screens → Connected devices*.
 - **A screen shows a browser error after a power cut:** it started before the server and was opened over plain http,
   where a browser cannot keep the page. It works again when it is reloaded with the server up; the
   [Android app](../apps/android/README.md) starts without it ([When the server is down](GUIDE.md#when-the-server-is-down)).
 - **Live updates are late or missing behind a proxy:** try `MARCO_LIVE=poll`.
+- **An automation says `403` with `scope`:** its token lacks a permission. Open *Connections → API & webhooks* and tick it
+  ([Token scopes](API.md#token-scopes)).

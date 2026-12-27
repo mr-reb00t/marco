@@ -31,11 +31,11 @@ With the one-line installer, `.env` is in the install folder (`~/marco/.env` or 
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | none | Microsoft Entra app for Outlook and Microsoft 365 calendars ([guide](INTEGRATIONS.md#connecting-outlook-hotmail-or-microsoft-365)) |
 | `GOOGLE_MAPS_API_KEY` | none | Google Maps key (Routes API) for the commute times widget, used when none is saved in the admin ([details](INTEGRATIONS.md#commute-times-and-exchange-rates)) |
 | `NODE_EXTRA_CA_CERTS` | none | Extra CA certificates for iCal feeds with a private CA |
-| `MARCO_LIVE` | `sse` | `poll` = displays get no `/api/stream` connection and poll `/api/display/poll` instead (every 30 s, every 5 s while *Connected devices* is open). Alerts and display commands (refresh, night mode, identify) still arrive, a little later than over the stream. Useful behind a proxy that buffers server-sent events |
+| `MARCO_LIVE` | `sse` | `poll` = displays get no `/api/stream` connection and poll `/api/display/poll` instead (every 30 s, every 5 s while *Screens → Connected devices* is open). Alerts and display commands (refresh, night mode, identify) still arrive, a little later than over the stream. Useful behind a proxy that buffers server-sent events |
 | `MARCO_PHOTO_ROOTS` | the folder that holds `DATA_DIR` (`/photos` in Docker Compose) | Folders of this server photos may be shown from, separated by `:` or `,`. The one that holds the data folder is always allowed, unless it is the whole disk ([details](INTEGRATIONS.md#photos-from-a-folder-or-a-nas)) |
 | `MARCO_FOLDER_CACHE_MB` | `500` | Room for the smaller copies of those photos, in MB |
 | `MARCO_OFFLINE` | on | `0` = screens keep no files or photos to start with while the server is down ([details](GUIDE.md#when-the-server-is-down)). What they kept before is deleted the next time they load |
-| `TZ` | the zone set in *Date & time* (follows changes live) | Process time zone (used for "floating" iCal times). Setting it here pins it |
+| `TZ` | the zone set in *This screen → Date & time* (follows changes live) | Process time zone (used for "floating" iCal times). Setting it here pins it |
 | `MARCO_UPDATE_CHECK` | on | `0` = never ask GitHub for a newer release (no update banner) |
 
 As a [Home Assistant app](INSTALL.md#home-assistant-app) there is no `.env`: the app's *Configuration* tab has the ones
@@ -54,6 +54,7 @@ data/
 │                        #   passwords, the key of the private iCal link,
 │                        #   webhook of the monitoring (mode 600)
 ├── photos/              # gallery (+ .thumbs/ and .meta.json with focal points, hidden flags)
+├── videos/              # uploaded videos
 ├── avatars/             # profile photos of the family members
 ├── backups/             # automatic and manual configuration backups
 ├── cache/               # feed caches
@@ -65,6 +66,8 @@ data/
 ├── displays.json        # known displays
 ├── showing.json         # screens set to show another one from Home Assistant
 ├── cards.json           # notes (their text and drawings) and the day of the last bin reminder
+├── lists.json           # what the shopping lists learnt: what you buy often, ingredients already added
+├── timers.json          # kitchen timers that are running
 ├── family.json          # routines ticked, rewards redeemed and star adjustments (last 90 days)
 └── update/              # last update check, update settings and the log of the last update
 ```
@@ -83,30 +86,30 @@ everything.
 | `?demo=1` | Built-in sample data (no server data needed) |
 | `?lang=en\|es\|pt\|nl\|da\|pl\|de\|ca\|fr\|it` | Override the language |
 | `?preset=…` `?view=month\|agenda\|week` `?theme=dark\|light` `?style=classic\|modern` `?side=left\|right` `?clock=analog` | Override layout options (handy for testing) |
-| `?preset=today\|people\|photoFrame\|twoWeeks\|board\|bedside` `?people=<calendar ids, comma separated>` `?corner=tl\|tr\|bl\|br` | Preview the newer layouts, the *Per person* columns and the *Photo frame* corner |
-| `?contrast=0\|1` `?easy=0\|1` `?still=0\|1` | High contrast, easier reading and less motion (*Layout → Appearance*) |
+| `?preset=today\|people\|photoFrame\|…` `?people=<calendar ids, comma separated>` `?corner=tl\|tr\|bl\|br` | Try a layout, the *Per person* columns and the *Photo frame* corner |
+| `?contrast=0\|1` `?easy=0\|1` `?still=0\|1` | High contrast, easier reading and less motion (*This screen → Layout → Appearance*) |
 | `?preset=simpleDay` `?dayFace=0\|1` `?dayLater=0\|1` | The *Simple day* layout, with a clock face and the other things of today |
 | `?glass=clear\|tinted\|auto` `?glassOpacity=0..1` `?glassBlur=0..40` `?glassTint=dark\|light\|photo` `?glassEdge=0\|1` | Override the glass options of the Modern style |
 | `?glass=liquid` `?lqmode=auto\|full\|plain\|lite` `?refr=0..145` `?disp=0..250` `?gblur=0..24` `?hl=0..200` `?rad=0..100` | Turn on the liquid glass of the Modern style whatever the screen says, and tune it (`rad=0`: each card's own corners) |
-| `?highlights=0\|1` | Hide (or show) the pills under the date: the next event, birthdays and today's check-ins and check-outs (*Layout → Appearance*) |
+| `?highlights=0\|1` | Hide (or show) the pills under the date: the next event, birthdays and today's check-ins and check-outs (*This screen → Layout → Appearance*) |
 | `?np=0` | Hide the *Now playing under the clock* line; with `?demo=1`, `?np=1` shows it with a made-up song (`?np=idle`: nothing plays) and `&preset=canvas&shot=nowplaying` shows the *Now playing* cards |
 | `?wxfx=off\|simple\|rich` | Override the weather effect; with `?demo=1`, `?wx=rain\|drizzle\|thunder\|snow\|clear` (or a WMO code, e.g. `45` for fog) forces the weather |
 | `?ambient=aurora\|particles\|none` | Override the ambient backdrop behind the calendar |
 | `?lowpower=1` | Treat this device as a slow one, as a Raspberry Pi or a screen with a Mali GPU is found to be: a short fade between carousel screens, the low-power look of *Custom* screens, and the WebGL settings below |
 | `?glscale=0.25..1` | Resolution of the WebGL weather effects over the photo (the photo itself stays sharp). A slow device uses `0.5`, any other `1` unless this is given |
-| `?gltune=0\|1` | On a slow device the display lowers the effects by itself when it stays under 20 frames a second for more than 10 seconds: *Rich* without the lens in the raindrops, then *Simple*, then no animated backdrop. It never goes back up while the page is open; the step is kept for that screen until its effect settings change or a week has passed. `?gltune=0` turns this off; with `?wxfx=` it is off unless `?gltune=1` |
+| `?gltune=0\|1` | On a slow device the display lowers the effects by itself when it stays under 20 frames a second for more than 10 seconds: *Realistic* without the lens in the raindrops, then *Simple*, then no animated backdrop. It never goes back up while the page is open; the step is kept for that screen until its effect settings change or a week has passed. `?gltune=0` turns this off; with `?wxfx=` it is off unless `?gltune=1` |
 | `?fps=1` | A small counter in the bottom left corner: the frames per second the WebGL layer draws (and the rate it aims at), the browser's frame rate, the effects' resolution and step |
 | `?demo=1&pair=1` `?demo=1&pair=invalid` `&pairLen=6\|8` | Preview the pairing screen or the “link no longer valid” screen with a sample code (no server needed) |
 | `?empty=1` `?photos=0` | With `?demo=1`: no events, countdowns or to-dos, or no background photo (to check the empty states) |
-| `?marquee=0\|1` `?rotate=0\|1` | Turn off (or on) the long titles that slide (calendar chips, the pills next to the clock, countdowns, the news headline; titles on several lines move up a line at a time) and the busy days that take turns showing their events (*Calendars → Calendar view*); with `?demo=1`, `&busy=1` adds a busy day and long titles to try them |
+| `?marquee=0\|1` `?rotate=0\|1` | Turn off (or on) the long titles that slide (calendar chips, the pills next to the clock, countdowns, the news headline; titles on several lines move up a line at a time) and the busy days that take turns showing their events (*Calendar → Calendars → Calendar view*); with `?demo=1`, `&busy=1` adds a busy day and long titles to try them |
 | `?cards=0\|1` `?weeks=auto` `?preset=planner` | Events as cards (or one-line chips), automatic weeks, the *Planner* layout. With `?demo=1`, `&planner=1` shows the planner as picking it in the admin sets it up (try `&busy=2`); `&bar=side\|top\|bottom` puts its clock and weather at the side, top or bottom on a landscape screen |
-| `?weekdays=1,2,3,4,5` | The days of the week the month and week grids show, 0 = Sunday (*Calendars → Calendar view → Days shown*); the others take no column |
-| `?agendaDays=auto\|7\|14\|30` | How far the agenda view looks ahead (*Calendars → Calendar view → Days in the agenda*). With `?demo=1`, `&sparse=1&preset=agenda` shows a quiet calendar with events weeks away |
-| `?compact=0\|1` `?weeks=1..8` | Turn off (or on) compact busy days: a day that cannot fit its events lists them as small one-line entries and the week rows share the height by how many events they have (*Calendars → Calendar view*); `?weeks=` shows that many weeks. With `?demo=1`, `&busy=2` fills the whole month |
+| `?weekdays=1,2,3,4,5` | The days of the week the month and week grids show, 0 = Sunday (*Calendar → Calendars → Calendar view → Days shown*); the others take no column |
+| `?agendaDays=auto\|7\|14\|30` | How far the agenda view looks ahead (*Calendar → Calendars → Calendar view → Days in the agenda*). With `?demo=1`, `&sparse=1&preset=agenda` shows a quiet calendar with events weeks away |
+| `?compact=0\|1` `?weeks=1..8` | Turn off (or on) compact busy days: a day that cannot fit its events lists them as small one-line entries and the week rows share the height by how many events they have (*Calendar → Calendars → Calendar view*); `?weeks=` shows that many weeks. With `?demo=1`, `&busy=2` fills the whole month |
 | `?style=modern&preset=kidsRoutines\|kidsFamily\|kidsMeals` | The kids layouts. With `?demo=1`: `&members=6`, `&touch=0`, `&qr=0`, `&stars=0`, `&meals=0`, `&snack=1` (four meals a day), `&todo=1`, `&famPrivacy=hide` (with `&private=1`) |
 | `/f/<key>` | The family page for phones (the key comes from *Family → Access*) |
 | `/my/<link>`, `/my` | A person's own dashboard on the phone (*Family → Access → Family access*) |
-| `?client=<name>` | Name of this device in *Connected devices* (the kiosk script sets it) |
+| `?client=<name>` | Name of this device in *Screens → Connected devices* (the kiosk script sets it) |
 
 ## Security
 
@@ -126,7 +129,7 @@ update check a day, see [INSTALL.md](INSTALL.md#how-the-update-button-works)).
 - **As a Home Assistant app** the admin opens in the sidebar without a password, only for administrators of that Home
   Assistant and only through it. On its own port it needs Marco's password, and does not open at all until one is set.
   How that is checked: [ARCHITECTURE.md](ARCHITECTURE.md#home-assistant-app).
-- **Two-step sign-in** (optional, off by default): *Security → Two-step verification* adds a 6-digit code from an
+- **Two-step sign-in** (optional, off by default): *System → Security → Two-step verification* adds a 6-digit code from an
   authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…) after the password, and after
   Google when Google sign-in is on. Turning it on keeps the sessions already open; you get 10 one-time recovery codes.
   Lost the phone and the codes? Stop Marco and run `npm run disable-2fa` in its folder (Docker:

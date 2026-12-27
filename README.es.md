@@ -60,6 +60,9 @@ En inglés: [todas las opciones](docs/INSTALL.md) · [leer el script antes](docs
 [una Pi que solo muestra la pantalla](docs/INSTALL.md#b-server-elsewhere-the-pi-only-shows-it-kiosk-only) ·
 [solución de problemas](docs/INSTALL.md#troubleshooting)
 
+**¿Vienes de la 0.70?** Descarga una copia de tus ajustes antes de actualizar:
+[de la 0.70 a la 1.0](docs/INSTALL.md#from-070-to-10) (en inglés).
+
 **¿Sin servidor?** [Marco Cloud](https://app.marcohome.app/signup) (beta) es la misma aplicación alojada por nosotros, gratis
 para familias y con los datos en la UE. No tiene Home Assistant, y puedes pasarte a tu propio servidor cuando quieras.
 
@@ -82,17 +85,22 @@ para familias y con los datos en la UE. No tiene Home Assistant, y puedes pasart
 
 | | |
 |---|---|
-| **Calendarios** | Google, Outlook / Microsoft 365, iCloud y cualquier enlace iCal. Cumpleaños con la edad, cuentas atrás, alquiler vacacional. |
-| **Listas** | Tus propias tareas, Todoist, Google Tasks y Microsoft To Do. |
-| **Pantallas** | 15 diseños listos (mes, semana, agenda, planificador, marco de fotos, mesilla...) o el tuyo. Horizontal o vertical, táctil o no, varias pantallas con un servidor. |
-| **Familia** | Rutinas y tareas que dan estrellas, tareas por turnos, premios, comidas de la semana (tuyas o de Mealie) y una página en cada móvil. |
-| **Casa** | Tarjetas y controles de Home Assistant, cámaras en directo (también sin Home Assistant), avisos de timbre y movimiento, mensajes con sonido. |
-| **De un vistazo** | Tiempo y viento, noticias, Spotify, trayectos, precio de la luz, deportes, bolsa y criptomonedas. |
-| **Fotos** | Tu propia galería, álbumes de Immich o un banco de imágenes, recortadas alrededor de las caras. También tus vídeos. |
-| **Privado** | Cada pantalla necesita su enlace privado o vincularse. Modo privado para visitas, modo noche y copias automáticas. |
+| **Calendarios** | Google, Outlook / Microsoft 365, iCloud, CalDAV, Home Assistant y cualquier enlace iCal. Cumpleaños con la edad, cuentas atrás, alquiler vacacional. Marco puede escribir en los calendarios que elijas. |
+| **Listas** | Tareas y compra por pasillos, en la pared y en cada móvil. También Todoist, Google Tasks, Microsoft To Do y las listas de Home Assistant. |
+| **Pantallas** | 16 diseños listos (mes, semana, agenda, planificador, marco de fotos, uno sencillo para personas mayores...) o el tuyo, en horizontal o vertical. Alto contraste y letra más clara. Varias pantallas con un servidor. |
+| **Táctil** | Añadir y mover eventos, cambiar las comidas, temporizadores de cocina y un menú rápido, con un PIN para lo que elijas. |
+| **Familia** | Rutinas y tareas que dan estrellas, premios, comidas de la semana (tuyas o de Mealie), turnos, el horario del cole, la basura y una página en cada móvil. |
+| **Casa** | Tarjetas y controles de Home Assistant, una integración y una app para él, MQTT, cámaras en directo, avisos de timbre y movimiento, mensajes con sonido. |
+| **De un vistazo** | Tiempo con avisos oficiales, aire y polen, noticias, Spotify, trayectos, precio de la luz, deportes, bolsa y criptomonedas. |
+| **Fotos** | Tu galería, una carpeta o un NAS, álbumes de Immich o un banco de imágenes, recortadas alrededor de las caras. También Live Photos y vídeos. |
+| **Privado** | Cada pantalla necesita su enlace privado o vincularse. Modo privado para visitas, modo noche, historial de cambios y copias automáticas. |
 
 Funciona en una Raspberry Pi 4 o 5 (en una Pi 3, en un modo más ligero) y habla español, inglés, portugués, neerlandés, danés,
 polaco, alemán, catalán, francés e italiano.
+
+**Poco probado todavía en aparatos reales:** la app de Android, Marco como app de Home Assistant, escribir en calendarios de
+Google, Outlook y CalDAV, los paneles de tinta electrónica y las fotos de un NAS. Tienen pruebas automáticas, pero
+[aquí está con qué se ha probado cada cosa](docs/GUIDE.md#what-has-had-little-testing) (en inglés). Si usas alguna, cuéntanos qué tal.
 
 ## Documentación
 
