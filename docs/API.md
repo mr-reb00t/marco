@@ -957,7 +957,7 @@ calendar URL:
 
 ```json
 {
-  "server": { "id": "0b1c2d3e-…", "version": "0.70.0" },
+  "server": { "id": "0b1c2d3e-…", "version": "1.0.0" },
   "targets": [{ "id": "s_kitchen", "kind": "screen", "slug": "kitchen", "name": "Kitchen", "screens": ["s_kitchen"],
     "online": true, "displays": 1, "lastSeen": "2026-12-27T10:00:00.000Z", "night": false, "privacy": false,
     "showing": null, "current": "s_kitchen" }],
