@@ -11,6 +11,7 @@ import { Button, Callout, Card, Field, NumberInput, Segmented, Select, Slider, T
 import { shareOrigin } from '../components/DisplayAccess';
 import { useDisplayLinks } from '../displayLinks';
 import { relTime, t } from '../i18n';
+import { noAddress, serverOrigin } from '../origin';
 import type { SectionProps } from './common';
 import { CodeBlock } from './Api';
 
@@ -23,7 +24,7 @@ export function EinkCard({ cfg, set, screenId, saved }: SectionProps) {
   const [p, setP] = useState<EinkParams>({ width: 800, height: 480, rotate: 0, colors: '2', format: 'png', dither: false, zoom: 100 });
   const [busy, setBusy] = useState(false);
   const [shot, setShot] = useState({ src: '', loading: true, failed: false });
-  const origin = shareOrigin(useDisplayLinks(saved).data) || location.origin;
+  const origin = shareOrigin(useDisplayLinks(saved).data) || serverOrigin();
   const isSaved = saved.screens.some((s) => s.id === screenId);
   const e = { ...EINK_DEFAULTS, ...cfg.screen.eink };
   const mine = status?.screens.find((s) => s.screenId === screenId);
@@ -149,18 +150,22 @@ display:
           <div class="stack eink__link">
             {mine ? (
               <>
-                <Field label={t('Dirección de la imagen')} hint={t('Quien la tenga ve esta imagen, y nada más. Ponla en el panel tal cual.')}>
-                  <CopyField value={url} />
-                </Field>
+                {origin ? (
+                  <Field label={t('Dirección de la imagen')} hint={t('Quien la tenga ve esta imagen, y nada más. Ponla en el panel tal cual.')}>
+                    <CopyField value={url} />
+                  </Field>
+                ) : <Callout kind="warn">{noAddress()}</Callout>}
                 <div class="row-actions">
                   <Button size="sm" icon="refresh" loading={busy} onClick={() => void renew()}>{t('Nueva dirección')}</Button>
                   <Button size="sm" variant="ghost" icon="trash" disabled={busy} onClick={() => void drop()}>{t('Quitar')}</Button>
                   <span class="muted small">{mine.last ? t('El panel la pidió {when} ({size})', { when: relTime(mine.last.at), size: `${mine.last.width}×${mine.last.height}` }) : t('Ningún panel la ha pedido todavía.')}</span>
                 </div>
-                <details class="mqtt-more">
-                  <summary>{t('Ejemplo para ESPHome')}</summary>
-                  <CodeBlock lang="yaml" code={esphome} />
-                </details>
+                {origin && (
+                  <details class="mqtt-more">
+                    <summary>{t('Ejemplo para ESPHome')}</summary>
+                    <CodeBlock lang="yaml" code={esphome} />
+                  </details>
+                )}
               </>
             ) : (
               <div class="row-actions">
