@@ -1,7 +1,7 @@
 // Changes on their way to Google, Microsoft or a CalDAV server (B1): they show on every screen at once, over what the
 // calendar last sent, until the server confirms them (the calendar is read again and has them) or refuses them (they
 // go, and the screen that made them says why). In memory only: a restart in between shows what the server has.
-import { daysBetween } from './core/lib/tz.js';
+import { daysBetween, localDate } from './core/lib/tz.js';
 import { expandLocalEvents, zonedTime } from './core/localEvents.js';
 import { changedFields, draftToItem } from './core/eventDraft.js';
 
@@ -28,6 +28,21 @@ export const pendingKey = (sourceId) => (pending.has(sourceId) ? `~${rev}` : '')
 const inSeries = (w, x) => (w.series ? x?.series === w.series || x?.uid === w.series : x?.uid === w.uid);
 const isOne = (w, x) => x?.uid === w.uid && (w.occ === undefined || x.occ === w.occ);
 
+/**
+ * What an instance of an event drawn again from `draft` is in its calendar, from the `w` it had, so it can be changed
+ * again at once; null for one of a Google or Microsoft series whose own id only the next read says.
+ */
+function drawnAs(w, draft, r, tz) {
+  const recurring = draft.repeat.freq !== 'none';
+  if (w.href) return { uid: w.uid, href: w.href, recurring, occ: r.allDay ? r.start : r.start.toISOString() };
+  if (w.series === undefined) return { uid: w.uid, recurring, occ: r.allDay ? r.start : localDate(r.start, tz) };
+  if (!recurring) return { uid: w.series || w.uid, series: '' };
+  // Google names each day of a series after its start; Microsoft does not
+  if (!w.series || !w.uid.startsWith(`${w.series}_`)) return null;
+  const at = r.allDay ? r.start.replaceAll('-', '') : r.start.toISOString().replace(/[-:]|\.\d+/g, '');
+  return { uid: `${w.series}_${at}`, series: w.series };
+}
+
 /** The instances of a source with its pending changes in them. Raw instances (calendars.js); `w` says what each one is. */
 export function withPending(sourceId, raws, { from, to, tz }) {
   let out = raws;
@@ -48,7 +63,14 @@ export function withPending(sourceId, raws, { from, to, tz }) {
     // the whole series: the same days with the new words and times, or drawn again from its rule
     const changed = changedFields(op.base, op.draft);
     const redraw = changed.includes('repeat') || op.base.date !== op.draft.date || op.base.allDay !== op.draft.allDay || daysBetween(op.base.date, op.base.endDate) !== daysBetween(op.draft.date, op.draft.endDate);
-    if (redraw && op.draft.repeat.freq !== 'custom') { out = [...out.filter((r) => !hit(r)), ...added(op.draft, op.w.series || op.w.uid)]; continue; }
+    if (redraw && op.draft.repeat.freq !== 'custom') {
+      const icalUid = out.find(hit)?.icalUid;
+      out = [...out.filter((r) => !hit(r)), ...added(op.draft, op.w.series || op.w.uid).map((r) => {
+        const w = drawnAs(op.w, op.draft, r, tz);
+        return { ...r, ...(w ? { w } : {}), ...(icalUid ? { icalUid } : {}) };
+      })];
+      continue;
+    }
     out = out.map((r) => {
       if (!hit(r)) return r;
       const x = { ...r, title: op.draft.title, location: op.draft.location, description: op.draft.notes, memberId: op.draft.memberId ?? undefined };
