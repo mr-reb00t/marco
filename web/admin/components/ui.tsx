@@ -1,10 +1,11 @@
 import type { ComponentChildren, HTMLAttributes } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useFocusTrap } from '../focusTrap';
 import { EMOJI_CATEGORIES } from '../emoji-data';
 import { buildEmojiIndex, emojiName, looksLikeEmoji, searchEmoji, type EmojiEntry, type EmojiIndex } from '../emojiSearch';
 import { getLang, t } from '../i18n';
+import { MenuContext } from '../useMenu';
 import { EMOJI_GRID, HEX_RE, SWATCHES } from '../util';
 import { confirmDialog } from './feedback';
 import { Icon, type IconName } from './icons';
@@ -49,14 +50,31 @@ export function Card(props: {
   );
 }
 
-export function PageHeader({ title, desc, children, scope }: { title: string; desc?: string; children?: ComponentChildren; scope?: 'screen' | 'global' }) {
+/** Puts the open page (or its tab, `anchor`) in the menu, or takes it out. */
+function PinButton({ anchor }: { anchor?: string }) {
+  const menu = useContext(MenuContext);
+  if (!menu) return null;
+  const on = menu.pinned(anchor);
+  const label = on ? t('Quitar del menú') : t('Añadir al menú');
+  return (
+    <button type="button" class={`icon-btn page-head__pin ${on ? 'is-active' : ''}`} aria-label={label} title={label} onClick={() => menu.togglePin(anchor)}>
+      <Icon name="pushpin" size={16} />
+    </button>
+  );
+}
+
+/** `pin`: the anchor of the open tab, on a page with tabs of its own. */
+export function PageHeader({ title, desc, children, scope, pin }: { title: string; desc?: string; children?: ComponentChildren; scope?: 'screen' | 'global'; pin?: string }) {
   return (
     <div class="page-head">
       <div>
-        <h1>
-          {title}
-          {scope && <ScopeBadge scope={scope} />}
-        </h1>
+        <div class="page-head__title">
+          <h1>
+            {title}
+            {scope && <ScopeBadge scope={scope} />}
+          </h1>
+          <PinButton anchor={pin} />
+        </div>
         {desc && <p>{desc}</p>}
       </div>
       {children && <div class="page-head__actions">{children}</div>}

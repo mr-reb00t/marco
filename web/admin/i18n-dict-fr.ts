@@ -3,7 +3,10 @@
 // family page and of each person's page are in i18n-dict-phone.ts, so those pages do not load this file.
 // Imperatives with "vous", and no pronoun where the sentence works without it. A no-break space (U+00A0) goes before
 // : ; ! ? » and % and after «, and the apostrophe is ’.
+import { FR_MENU } from './i18n-dict-menu';
+
 export const FR: Record<string, string> = {
+  ...FR_MENU,
   // The menu
   'Ajustes': 'Réglages',
   'Calendarios': 'Calendriers',

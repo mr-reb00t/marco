@@ -673,7 +673,7 @@ Rules for the mutating setup endpoints:
 | Method & path | Notes |
 |---|---|
 | `GET /api/admin/config` | Full `StoredConfig` |
-| `PUT /api/admin/config` | Validate + save (revision + 1, backup first, SSE `config`). Body = `StoredConfig` plus an optional `baseRevision`: the revision the admin loaded. When the config was saved since then (another tab or device, or the server itself, for example the first Google sign-in adding the allowed email) the answer is `409 { error: "conflict", revision }` and nothing is written; the admin then offers to load the saved version or to save its changes on top of it (parts it did not change keep the saved value) with the new `baseRevision`. Without `baseRevision` (or `null`) the last write wins, as before 0.5. `400 { error, details: [{ path, message }] }` when invalid. The optional `admin` key holds the admin's own preferences (the Home page's cards, see `config.admin` in ARCHITECTURE.md); it is kept only when it differs from the default and no display ever gets it |
+| `PUT /api/admin/config` | Validate + save (revision + 1, backup first, SSE `config`). Body = `StoredConfig` plus an optional `baseRevision`: the revision the admin loaded. When the config was saved since then (another tab or device, or the server itself, for example the first Google sign-in adding the allowed email) the answer is `409 { error: "conflict", revision }` and nothing is written; the admin then offers to load the saved version or to save its changes on top of it (parts it did not change keep the saved value) with the new `baseRevision`. Without `baseRevision` (or `null`) the last write wins, as before 0.5. `400 { error, details: [{ path, message }] }` when invalid. The optional `admin` key holds the admin's own preferences (the Home page's cards, the side menu, see `config.admin` in ARCHITECTURE.md); it is kept only when it differs from the default and no display ever gets it |
 | `PUT /api/admin/password` | `{ current, next }`: same password rules as the setup wizard (`400 { code: too_short \| too_common \| too_long }`); also logs out other sessions |
 | `GET /api/admin/screens/template?name=` | New `ScreenProfile` with defaults and a free slug |
 | `GET /api/admin/geocode?q=&lang=` | Place search for the weather location, through this server (Open-Meteo geocoding) so the browser only talks to Marco → `{ results: [{ name, admin1, country, countryCode, lat, lon, timezone }] }` (at most 8; `q` shorter than 2 characters gives `[]`). Also open to the setup wizard while no password exists, with the same token rules as `/api/setup/*` (`x-setup-token`). `429 { error: "rate_limited" }` after 60 searches per address in 10 minutes (600 overall); answers are cached for a day; `502 { error: "geocode_unavailable" }` when Open-Meteo cannot be reached |
@@ -2147,7 +2147,7 @@ sensor:
 
 ### Cameras
 
-Marco's own cameras (#57), without Home Assistant: `config.cameras`, at most 12, edited on *Admin → Cameras*.
+Marco's own cameras (#57), without Home Assistant: `config.cameras`, at most 12, edited on *Admin → Home Assistant → Cameras*.
 
 | Field | Meaning |
 |---|---|
@@ -2201,7 +2201,7 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
 | `action` | `"ring"` (default) or `"dismiss"` |
 | `seconds` | how long the picture stays, clamped to 10 to 300 (default: the setting, 60) |
 | `screens` | slugs or ids. Ring: omitted = the screens of the setting (all by default). Dismiss: omitted = every ringing screen |
-| `camera` | for this ring only (default: the setting): a `camera.*` entity, or one of Marco's own cameras (see [Cameras](#cameras)) by its id (`cam_…`, shown with a *Copy* button on *Admin → Cameras*) or by its name (case and spaces at the ends do not matter; two cameras with that name: use the id). Anything else is `400`; for a camera Marco does not have, the message lists the ids and names that would work (`unknown camera. Use … : cam_x1 (Front door), …`), nothing else about them |
+| `camera` | for this ring only (default: the setting): a `camera.*` entity, or one of Marco's own cameras (see [Cameras](#cameras)) by its id (`cam_…`, shown with a *Copy* button on *Admin → Home Assistant → Cameras*) or by its name (case and spaces at the ends do not matter; two cameras with that name: use the id). Anything else is `400`; for a camera Marco does not have, the message lists the ids and names that would work (`unknown camera. Use … : cam_x1 (Front door), …`), nothing else about them |
 | `sound` | door chime on the screens (default: the setting, on; a motion alert: off unless `true`) |
 | `kind` | `"ring"` (default, the doorbell) or `"motion"` (a motion alert, see below). On a dismiss: end only the alerts of that kind |
 | `priority` | a whole number from 0 to 100 (default: `ring` 10, `motion` 5). A screen showing an alert of a higher priority keeps it |
@@ -2236,7 +2236,7 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
 - Without a camera (`camera: ""`) the screens show a bell and "Someone is at the door".
 - With one of Marco's own cameras (`cam_…`) the frames come from that camera (see [Cameras](#cameras)), with no Home
   Assistant: one shared picture per camera, at the camera's own refresh (2 to 60 s). The doorbell setting can be a
-  Marco camera too, also when Home Assistant is off (*Admin → Cameras*).
+  Marco camera too, also when Home Assistant is off (*Admin → Home Assistant → Cameras*).
 - A Marco camera that moves (MJPEG or go2rtc) or a Home Assistant camera plays live on the screens that ring, for as
   long as they ring: the `doorbell` event then has `live: "mjpeg"`, `"go2rtc"` or `"ha"`, and `liveCam`, which tells
   one camera from another (a Marco camera's id; an opaque tag for a Home Assistant one, never its entity id). A Home

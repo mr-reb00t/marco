@@ -128,6 +128,19 @@ type Choice = 'h1' | 'h3' | 'morning' | 'open' | 'off';
 const choiceBody = (c: Choice): Omit<PrivacyRequest, 'screens'> =>
   c === 'h1' ? { mode: 'on', hours: 1 } : c === 'h3' ? { mode: 'on', hours: 3 } : c === 'morning' ? { mode: 'on', untilTime: '06:00' } : c === 'open' ? { mode: 'on' } : { mode: 'off' };
 
+/** Runs one of the quick actions (`screenIds` empty = every screen) and says how it went. */
+export async function setPrivate(c: Choice, screenIds: string[] = []): Promise<boolean> {
+  try {
+    await api.setPrivacy({ ...choiceBody(c), ...(screenIds.length ? { screens: screenIds } : {}) });
+    await refreshPrivacy();
+    toast(c === 'off' ? t('Modo privado desactivado') : t('Modo privado activado'));
+    return true;
+  } catch (e) {
+    toast((e as ApiError).message, 'error');
+    return false;
+  }
+}
+
 /**
  * The quick actions for some screens ([] = all). `active` tells whether "Quitar" applies.
  */
@@ -135,16 +148,9 @@ export function PrivacyActions({ screenIds = [], active, onDone, size }: { scree
   const [busy, setBusy] = useState<Choice | null>(null);
   const run = async (c: Choice) => {
     setBusy(c);
-    try {
-      await api.setPrivacy({ ...choiceBody(c), ...(screenIds.length ? { screens: screenIds } : {}) });
-      await refreshPrivacy();
-      toast(c === 'off' ? t('Modo privado desactivado') : t('Modo privado activado'));
-      onDone?.();
-    } catch (e) {
-      toast((e as ApiError).message, 'error');
-    } finally {
-      setBusy(null);
-    }
+    const ok = await setPrivate(c, screenIds);
+    setBusy(null);
+    if (ok) onDone?.();
   };
   const opts: [Choice, string, string][] = [
     ['h1', t('1 h'), t('Modo privado durante 1 hora')],

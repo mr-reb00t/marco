@@ -8,7 +8,7 @@ import { hasFeature, offersAny, type Caps } from './caps';
 /** One feature, or several (shown when at least one is on). */
 export type Gate = FeatureName | readonly FeatureName[];
 
-export type NavGroupId = 'home' | 'screen' | 'screens' | 'calendar' | 'family' | 'media' | 'alerts' | 'info' | 'connect' | 'system';
+export type NavGroupId = 'home' | 'screen' | 'screens' | 'calendar' | 'todo' | 'family' | 'meals' | 'media' | 'alerts' | 'info' | 'widgets' | 'ha' | 'connect' | 'system';
 
 /** An entry of the menu. A group with several pages shows them as tabs. */
 export interface NavGroup {
@@ -23,10 +23,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   { id: 'screen', label: 'Esta pantalla', icon: 'layout' },
   { id: 'screens', label: 'Pantallas', icon: 'monitor' },
   { id: 'calendar', label: 'Calendario', icon: 'calendar' },
+  { id: 'todo', label: 'Tareas y listas', icon: 'checklist' },
   { id: 'family', label: 'Familia', icon: 'users' },
+  { id: 'meals', label: 'Menús', icon: 'utensils' },
   { id: 'media', label: 'Fotos y vídeos', icon: 'photos' },
   { id: 'alerts', label: 'Avisos', icon: 'megaphone' },
   { id: 'info', label: 'Tiempo y noticias', icon: 'cloud' },
+  { id: 'widgets', label: 'Widgets', icon: 'widget' },
+  { id: 'ha', label: 'Home Assistant', icon: 'home' },
   { id: 'connect', label: 'Conexiones', icon: 'link' },
   { id: 'system', label: 'Sistema', icon: 'settings' },
 ];
@@ -65,8 +69,8 @@ export const NAV_ITEMS: NavMeta[] = [
   { id: 'filters', label: 'Filtros y cambios', icon: 'filter', group: 'calendar' },
   { id: 'icons', label: 'Iconos', icon: 'tag', group: 'calendar' },
   { id: 'family', label: 'Familia', icon: 'users', group: 'family', feature: 'family', enabled: (c) => c.family?.enabled === true, keywords: 'niños kids rutinas routines tareas chores premios rewards puntos estrellas stars família crianças rotinas prémios estrelas turnos shifts horario cole timetable school basura reciclaje bins rubbish recycling lixo' },
-  { id: 'meals', label: 'Menús', icon: 'utensils', group: 'family', feature: 'family', enabled: (c) => c.family?.enabled === true && c.family.meals.enabled, keywords: 'comidas meals menú semanal ementa refeições cena desayuno dinner breakfast lunch jantar almoço' },
-  { id: 'todo', label: 'Tareas', icon: 'checklist', group: 'family', enabled: (c) => c.todo.enabled },
+  { id: 'meals', label: 'Menús', icon: 'utensils', group: 'meals', feature: 'family', enabled: (c) => c.family?.enabled === true && c.family.meals.enabled, keywords: 'comidas meals menú semanal ementa refeições cena desayuno dinner breakfast lunch jantar almoço' },
+  { id: 'todo', label: 'Tareas', icon: 'checklist', group: 'todo', enabled: (c) => c.todo.enabled },
   { id: 'photos', label: 'Galería', icon: 'photos', group: 'media', feature: 'gallery' },
   { id: 'videos', label: 'Vídeos', icon: 'play', group: 'media', feature: 'videos', keywords: 'videos vídeos películas clips mp4 webm subir upload' },
   { id: 'immich', label: 'Immich', icon: 'image', group: 'media', feature: 'immich', enabled: (c) => c.immich?.enabled === true, keywords: 'immich fotos photos álbumes albums biblioteca library' },
@@ -74,21 +78,25 @@ export const NAV_ITEMS: NavMeta[] = [
   { id: 'doorbell', label: 'Timbre y movimiento', icon: 'bell', group: 'alerts', feature: 'doorbell', when: (c) => hasFeature(c, 'doorbellLive') || hasFeature(c, 'webhooks'), keywords: 'doorbell motion timbre campainha movimiento movimento camera cámara puerta door' },
   { id: 'weather', label: 'Tiempo', icon: 'cloud', group: 'info', enabled: (c) => c.weather.enabled },
   { id: 'news', label: 'Noticias', icon: 'news', group: 'info', feature: 'news', enabled: (c) => c.news.enabled },
-  { id: 'widgets', label: 'Widgets', icon: 'widget', group: 'info', feature: 'widgets', keywords: 'imagen image imagem iframe web embed incrustar tarjeta card cartão precios prices preços divisas currency valor value valores values batería battery url dashboard' },
+  { id: 'widgets', label: 'Widgets', icon: 'widget', group: 'widgets', feature: 'widgets', keywords: 'imagen image imagem iframe web embed incrustar tarjeta card cartão precios prices preços divisas currency valor value valores values batería battery url dashboard' },
   { id: 'connections', label: 'Conexiones', tab: 'Todas', icon: 'link', group: 'connect', keywords: 'connections integrations integraciones servicios services conectar connect ligações cuentas accounts' },
-  { id: 'homeassistant', label: 'Home Assistant', icon: 'home', group: 'connect', feature: 'homeassistant', enabled: (c) => c.homeassistant.enabled },
-  { id: 'cameras', label: 'Cámaras', icon: 'camera', group: 'connect', feature: 'cameras', keywords: 'cámaras cameras câmaras camera cámara rtsp mjpeg go2rtc unifi protect timbre doorbell snapshot' },
+  { id: 'homeassistant', label: 'Home Assistant', icon: 'home', group: 'ha', feature: 'homeassistant', enabled: (c) => c.homeassistant.enabled },
+  { id: 'cameras', label: 'Cámaras', icon: 'camera', group: 'ha', feature: 'cameras', keywords: 'cámaras cameras câmaras camera cámara rtsp mjpeg go2rtc unifi protect timbre doorbell snapshot' },
   { id: 'spotify', label: 'Spotify', icon: 'music', group: 'connect', feature: 'spotify', keywords: 'spotify música music música muziek musik sonando ahora now playing a tocar canción song canção nummer sang podcast' },
   { id: 'api', label: 'API y webhooks', icon: 'code', group: 'connect', feature: ['apiTokens', 'webhooks'], keywords: 'tokens webhook' },
   { id: 'backups', label: 'Copias de seguridad', icon: 'archive', group: 'system', feature: ['backups', 'importExport'], keywords: 'backup export import' },
   { id: 'activity', label: 'Actividad', icon: 'history', group: 'system', feature: 'activity', keywords: 'log registro' },
   { id: 'security', label: 'Seguridad', icon: 'shield', group: 'system' },
   { id: 'status', label: 'Estado', icon: 'activity', group: 'system', feature: 'status' },
+  { id: 'menu', label: 'Menú', icon: 'menu', group: 'system', keywords: 'menu sidebar side lateral personalizar customize ordenar order ocultar hide accesos shortcuts favoritos favourites bookmark pin anpassen aanpassen tilpas dostosuj personalitzar personnaliser personalizzare' },
 ];
 
 /** Command palette actions that depend on a feature (by PaletteItem id). */
 export const ACTION_FEATURES: Record<string, Gate> = {
   'a-announce': 'announcements',
+  'a-private-hour': 'privacy',
+  'a-private-open': 'privacy',
+  'a-private-off': 'privacy',
   'a-refresh': 'displayCommands',
   'a-night-on': 'displayCommands',
   'a-night-off': 'displayCommands',
@@ -121,11 +129,11 @@ export const pageOff = (n: NavMeta, view: AppConfig): boolean => n.enabled?.(vie
 export function navGroups<T extends NavMeta>(pages: readonly T[], view: AppConfig): NavGroupView<T>[] {
   return NAV_GROUPS.map((g) => {
     const own = pages.filter((n) => n.group === g.id);
-    return { ...g, pages: own, off: own.every((n) => pageOff(n, view)) };
+    // a server without Home Assistant keeps Marco's own cameras there: the entry has their name
+    const named = g.id === 'ha' && own.length === 1 && own[0].id === 'cameras' ? { label: own[0].label, icon: own[0].icon } : null;
+    return { ...g, ...named, pages: own, off: own.every((n) => pageOff(n, view)) };
   }).filter((g) => g.pages.length > 0);
 }
-
-export const groupLabel = (id: NavGroupId): string => NAV_GROUPS.find((g) => g.id === id)!.label;
 
 /** Settings that moved to another page; links to the old place (docs, bookmarks) keep working. */
 const MOVED: Record<string, string> = {

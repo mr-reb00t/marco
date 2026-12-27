@@ -335,9 +335,16 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
 | ![Connected devices with browser, resolution, heartbeat and night mode controls](screenshots/admin-displays.webp) | ![API tokens and a Home Assistant example for the webhook](screenshots/admin-api.webp) |
 
 - **Menu:** *Home*, *This screen* (layout, background, settings, date and time and message of the screen picked at the
-  top) and, for the whole house, *Screens*, *Calendar*, *Family*, *Photos and videos*, *Alerts*, *Weather and news*,
-  *Connections* and *System*. Entries with several pages show them as tabs, and what is switched off is dimmed. On a
-  phone, a bar at the bottom has *Home*, *Alerts*, *Family* and *More* (the whole menu).
+  top) and, for the whole house, *Screens*, *Calendar*, *To-dos and lists*, *Family*, *Meals*, *Photos and videos*,
+  *Alerts*, *Weather and news*, *Widgets*, *Home Assistant* (with the cameras), *Connections* and *System*. Entries with
+  several pages show them as tabs, and what is switched off is dimmed. On a phone, a bar at the bottom has *Home*,
+  *Alerts*, *Family* and *More* (the whole menu).
+- **Your own menu:** *System → Menu* (or the pencil at the foot of the menu) moves the entries by dragging or with the
+  arrows and hides the ones you do not use: the search still finds them, and one shows again while it is open or has
+  something to fix. Add up to 20 entries of your own, under your own headings: a page, a tab or a card (also of one
+  screen, like the background of the living room), an action (refresh the screens, night mode, private mode, a backup...)
+  or a link to any address, such as your router. The pin beside a page's title adds that page. The three shortcuts of the
+  phone's bar are chosen there too. It is the same in every browser, and *Back to the usual menu* undoes it all.
 - **First steps:** a new install shows a short list on Home (connect a calendar, put Marco on a screen, choose a layout,
   add your family). Each step ticks itself when it is done, can be skipped, and the list goes away at the end.
 - **Connections:** every service Marco can connect, what it gives and how it is now (connected, not connected, or what
@@ -424,7 +431,7 @@ days* is not used (cards already stack up in each day).
 
 ## Family: routines, stars and meals
 
-*Content → Family* (turn it on at the top of the page) has four tabs:
+*Family* (turn it on at the top of the page) has four tabs:
 
 - **Members:** up to six people, each with a name, an emoji or a photo, a colour and, if you like, their own calendar
   (their avatar then shows on its events). Mark the kids: only kids earn stars. Tap the avatar to pick an emoji or
@@ -475,7 +482,7 @@ days* is not used (cards already stack up in each day).
   in the admin: allow ticking by touching it, show the QR code, who appears on it, and what privacy mode does
   (initials only, or hide the routines).
 
-*Content → Meals* plans breakfast, lunch, snack and dinner (pick which ones) for each week, with a template for the
+*Meals* plans breakfast, lunch, snack and dinner (pick which ones) for each week, with a template for the
 weeks you do not plan: *Copy last week*, *Save as template* and *Clear this week*. If you plan meals in Mealie, see
 [Meal plan from Mealie](INTEGRATIONS.md#meal-plan-from-mealie).
 

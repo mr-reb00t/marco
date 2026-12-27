@@ -31,14 +31,13 @@ const OLD_ROUTES = {
   home: 'home', layout: 'screen', background: 'screen', screen: 'screen', datetime: 'screen', message: 'screen',
   screens: 'screens', carousels: 'screens', displays: 'screens',
   calendars: 'calendar', local: 'calendar', birthdays: 'calendar', filters: 'calendar', icons: 'calendar', countdowns: 'calendar',
-  family: 'family', meals: 'family', todo: 'family', photos: 'media', videos: 'media', immich: 'media', alerts: 'alerts',
-  weather: 'info', news: 'info', widgets: 'info', homeassistant: 'connect', cameras: 'connect', spotify: 'connect', api: 'connect',
+  family: 'family', meals: 'meals', todo: 'todo', photos: 'media', videos: 'media', immich: 'media', alerts: 'alerts',
+  weather: 'info', news: 'info', widgets: 'widgets', homeassistant: 'ha', cameras: 'ha', spotify: 'connect', api: 'connect',
   backups: 'system', activity: 'system', security: 'system', status: 'system',
 };
 
 test('routes: every page from before opens itself, in its group, with and without an anchor', () => {
   const groups = nav.navGroups(nav.filterNav(nav.NAV_ITEMS, selfHosted()), config());
-  assert.equal(groups.length, 10);
   assert.deepEqual(groups.map((g) => g.id), nav.NAV_GROUPS.map((g) => g.id));
   for (const [id, group] of Object.entries(OLD_ROUTES)) {
     assert.deepEqual(nav.parseRoute(`#/${id}`), { id, anchor: '' });
@@ -79,7 +78,10 @@ test('menu: a hidden page leaves its group, an empty group goes, and only a grou
   const few = nav.navGroups(nav.filterNav(nav.NAV_ITEMS, cloudWith(['status'])), view);
   assert.ok(!few.some((g) => g.id === 'media'), 'no photos, videos nor Immich: no group');
   assert.ok(!few.some((g) => g.id === 'alerts'));
-  assert.deepEqual(few.find((g) => g.id === 'family').pages.map((p) => p.id), ['todo']);
+  for (const id of ['family', 'meals', 'widgets', 'ha']) assert.ok(!few.some((g) => g.id === id), id);
+  assert.deepEqual(few.find((g) => g.id === 'todo').pages.map((p) => p.id), ['todo']);
+  const ha = (on) => nav.navGroups(nav.filterNav(nav.NAV_ITEMS, cloudWith(on)), view).find((g) => g.id === 'ha');
+  assert.deepEqual([ha(['cameras']).label, ha(['cameras', 'homeassistant']).label], ['Cámaras', 'Home Assistant']);
   assert.ok(few.every((g) => g.pages.length > 0));
 });
 

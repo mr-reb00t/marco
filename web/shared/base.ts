@@ -19,6 +19,12 @@ export function withBase(url: string): string {
   return url.startsWith(root) ? location.origin + withBase(url.slice(root.length - 1)) : url;
 }
 
+/**
+ * The address of another program for an <a>, as it is. In Home Assistant's sidebar this page's origin is Home Assistant's,
+ * so a link to Home Assistant itself would get the path above: without its "http:" it is the same address and is left alone.
+ */
+export const outsideHref = (url: string): string => (BASE && url.startsWith(`${location.origin}/`) ? url.slice(location.protocol.length) : url);
+
 /** location.pathname as Marco's own addresses are written ("/d/<key>"). */
 export const ownPath = (): string => (BASE && location.pathname.startsWith(`${BASE}/`) ? location.pathname.slice(BASE.length) : location.pathname);
 

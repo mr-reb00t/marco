@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { applyScreen, defaultScreenOf, projectScreen } from '../shared/screens';
-import type { AppConfig, AuthMeResponse, DisplayConfig, DisplayInfo, Lang, ListsState, SetupStatus, StoredConfig } from '../shared/types';
+import type { AppConfig, AuthMeResponse, DisplayConfig, DisplayInfo, Lang, ListsState, MenuActionId, MenuEntry, SetupStatus, StoredConfig } from '../shared/types';
 import { api, ApiError } from './api';
 import { BrandMark } from './components/BrandMark';
 import { CommandPalette, type PaletteItem } from './components/CommandPalette';
 import { choiceDialog, confirmDialog, DialogHost, toast, ToastHost } from './components/feedback';
 import { mergeOverwrite, saveWithRevision, type ConflictChoice } from './configMerge';
-import { Icon, type IconName } from './components/icons';
+import { Icon, isIcon } from './components/icons';
 import { ScreenSwitcher } from './components/ScreenSwitcher';
 import { LangMenu } from './components/LangMenu';
 import { openPairDialog, PairDialogHost } from './components/DisplayAccess';
 import { UpdateBanner, UpdateDialogHost, WhatsNewHost } from './components/Updates';
-import { PrivacyBanner } from './components/Privacy';
+import { PrivacyBanner, setPrivate } from './components/Privacy';
 import { FeedbackDialog } from './components/FeedbackDialog';
 import { feedbackMeta } from './feedbackForm';
 import { BottomBar, NavTabs, SideNav, useDrawer } from './components/NavMenu';
@@ -25,10 +25,13 @@ import { Preview } from './Preview';
 import { WidgetPreviewPanel } from './WidgetPreviewPanel';
 import { SETTINGS_INDEX } from './searchIndex';
 import { caps as currentCaps, has, hasFeature, loadCaps, type Caps } from './caps';
-import { accountNav, filterActions, filterNav, filterSettings, groupLabel, NAV_ITEMS, navGroups, pageHref, parseRoute, type NavMeta } from './navFilter';
+import { accountNav, filterActions, filterNav, filterSettings, NAV_ITEMS, navGroups, pageHref, parseRoute, type NavMeta } from './navFilter';
 import { accountLinks, accountMode, authRedirect, logoutRedirect } from './authRedirect';
 import { pruneDrafts } from './builder/draftStore';
 import { clearAllRows } from './valuesYaml';
+import { barRows, dropItem, markedRow, MENU_ACTION_META, menuRows, ownEntries, putItem, suggestedName, type MenuWorld, type OpenRow } from './menu';
+import { MAX_MENU_ENTRIES } from '../../server/core/menuCore.js';
+import { MenuContext, useMenu, type MenuState } from './useMenu';
 import { ActivitySection } from './sections/Activity';
 import { AlertsSection } from './sections/Alerts';
 import { ApiSection } from './sections/Api';
@@ -54,6 +57,7 @@ import { IconRulesSection } from './sections/IconRules';
 import { LayoutSection } from './sections/Layout';
 import { LocalEventsSection } from './sections/LocalEvents';
 import { MealsSection } from './sections/Meals';
+import { MenuSection } from './sections/Menu';
 import { MessageSection, NewsSection, TodoSection } from './sections/News';
 import { PhotosSection } from './sections/Photos';
 import { VideosSection } from './sections/Videos';
@@ -67,7 +71,7 @@ import { UNAUTHORIZED_EVENT } from './api';
 import { inSidebar } from './origin';
 import { screenHref, useDisplayLinks, usesPrivateLinks, useScreenUrl } from './displayLinks';
 import { withPollNote } from './liveNote';
-import { clone, produce, sectionForError, sectionForServerPath, validateAll, type Errors } from './util';
+import { clone, produce, sectionForError, sectionForServerPath, uid, validateAll, type Errors } from './util';
 
 interface NavItem extends NavMeta {
   comp: (p: SectionProps) => any;
@@ -109,6 +113,7 @@ const SECTIONS: Record<string, (p: SectionProps) => any> = {
   activity: ActivitySection,
   security: SecuritySection,
   status: StatusSection,
+  menu: MenuSection,
 };
 
 const NAV: NavItem[] = NAV_ITEMS.map((n) => ({ ...n, comp: SECTIONS[n.id] }));
@@ -265,6 +270,9 @@ export function App() {
   const [draft, setDraft] = useState<StoredConfig | null>(null);
   const [screenIdRaw, setScreenIdRaw] = useState<string>(() => lsGet(LS_SCREEN) || '');
   const [route, setRoute] = useState(() => parseHash().id);
+  const [anchor, setAnchor] = useState(() => parseHash().anchor);
+  /** one more each time the page that is open has to start again (a palette action of its own) */
+  const [visit, setVisit] = useState(0);
   const [saving, setSaving] = useState(false);
   const [previewKey, setPreviewKey] = useState(1);
   const [showPreview, setShowPreview] = useState(() => lsGet(LS_PREVIEW) !== '0');
@@ -417,6 +425,7 @@ export function App() {
       if (!m) return false;
       history.replaceState(null, '', `${location.pathname}${location.search}#/displays`);
       setRoute('displays');
+      setAnchor('');
       openPairDialog(m[1]);
       return true;
     };
@@ -431,6 +440,7 @@ export function App() {
     const on = () => {
       const h = parseHash();
       setRoute(h.id);
+      setAnchor(h.anchor);
       setNavOpen(false);
       if (h.anchor) flashAnchor(h.anchor);
       else {
@@ -438,10 +448,16 @@ export function App() {
         window.scrollTo({ top: 0 });
       }
     };
+    // a page's own tabs change the address without a hashchange
+    const onPlace = () => setAnchor(parseHash().anchor);
     window.addEventListener('hashchange', on);
+    window.addEventListener('marco:place', onPlace);
     const h = parseHash();
     if (h.anchor) flashAnchor(h.anchor);
-    return () => window.removeEventListener('hashchange', on);
+    return () => {
+      window.removeEventListener('hashchange', on);
+      window.removeEventListener('marco:place', onPlace);
+    };
   }, []);
 
   const go = useCallback((r: string) => {
@@ -787,25 +803,30 @@ export function App() {
     [caps]
   );
 
+  const groups = useMemo(() => (view ? navGroups(nav, view) : []), [nav, view]);
+
   /* ---------- command palette items */
-  const paletteItems = useMemo<PaletteItem[]>(() => {
-    if (!draft) return [];
-    const items: PaletteItem[] = [];
-    const gPages = t('Páginas');
+  const run = (r: string, intent?: string) => () => {
+    if (intent) {
+      const page = r.split('/')[0];
+      setIntent(page, intent);
+      // a page takes its intent when it opens
+      if (parseHash().id === page) setVisit((n) => n + 1);
+    }
+    go(r);
+  };
+  const actions = useMemo<PaletteItem[]>(() => {
     const gActions = t('Acciones');
-    const gScreens = t('Pantallas');
-    const gSettings = t('Ajustes');
-    const pageLabel = (id: string) => t(nav.find((n) => n.id === id)?.label ?? id);
-    const run = (r: string, intent?: string) => () => {
-      if (intent) setIntent(r.split('/')[0], intent);
-      go(r);
-    };
-    const actions: PaletteItem[] = [
-      { id: 'a-announce', group: gActions, icon: 'megaphone', label: t('Enviar aviso'), keywords: 'announce alert notificación', run: run('alerts/al-send', 'focus') },
-      { id: 'a-refresh', group: gActions, icon: 'refresh', label: t('Refrescar pantallas'), keywords: 'reload recargar', run: () => refreshDisplays() },
-      { id: 'a-night-on', group: gActions, icon: 'moon', label: t('Modo noche ahora'), keywords: 'night dim noche', run: () => displayCommand('night', 'on') },
-      { id: 'a-night-off', group: gActions, icon: 'sun', label: t('Quitar modo noche'), keywords: 'night day día', run: () => displayCommand('night', 'off') },
-      { id: 'a-night-auto', group: gActions, icon: 'clock', label: t('Modo noche automático'), keywords: 'night auto horario', run: () => displayCommand('night', 'auto') },
+    const shared = (id: MenuActionId, go: () => void): PaletteItem => ({ id: `a-${id}`, group: gActions, icon: MENU_ACTION_META[id].icon, label: t(MENU_ACTION_META[id].label), keywords: MENU_ACTION_META[id].keywords, run: go });
+    const all: PaletteItem[] = [
+      shared('announce', run('alerts/al-send', 'focus')),
+      shared('refresh', () => refreshDisplays()),
+      shared('night-on', () => displayCommand('night', 'on')),
+      shared('night-off', () => displayCommand('night', 'off')),
+      shared('night-auto', () => displayCommand('night', 'auto')),
+      shared('private-hour', () => setPrivate('h1')),
+      shared('private-open', () => setPrivate('open')),
+      shared('private-off', () => setPrivate('off')),
       { id: 'a-pair', group: gActions, icon: 'link', label: t('Vincular una pantalla'), keywords: 'pair code código vincular emparelhar device dispositivo', run: () => openPairDialog() },
       { id: 'a-identify', group: gActions, icon: 'target', label: t('Identificar pantallas'), keywords: 'identify nombre', run: () => displayCommand('identify') },
       { id: 'a-new-screen', group: gActions, icon: 'plus', label: t('Nueva pantalla'), keywords: 'screen create crear', run: run('screens', 'new') },
@@ -816,14 +837,22 @@ export function App() {
       { id: 'a-new-countdown', group: gActions, icon: 'hourglass', label: t('Nueva cuenta atrás'), keywords: 'countdown add', run: run('countdowns', 'add') },
       { id: 'a-new-rule', group: gActions, icon: 'filter', label: t('Nueva regla de filtro'), keywords: 'hide rename filter', run: run('filters', 'add') },
       { id: 'a-export', group: gActions, icon: 'download', label: t('Exportar copia'), keywords: 'export backup descargar', run: run('backups/bk-export', 'export') },
-      { id: 'a-backup', group: gActions, icon: 'archive', label: t('Crear copia de seguridad ahora'), keywords: 'backup snapshot', run: run('backups/bk-auto', 'backup') },
+      shared('backup', run('backups/bk-auto', 'backup')),
       { id: 'a-token', group: gActions, icon: 'key', label: t('Crear token de API'), keywords: 'token webhook home assistant', run: run('api/api-tokens', 'new') },
       { id: 'a-view', group: gActions, icon: 'external', label: t('Ver pantalla'), hint: curScreen?.name, run: () => viewUrl && window.open(viewUrl, '_blank', 'noopener') },
       { id: 'a-theme', group: gActions, icon: 'moon', label: t('Cambiar tema del panel'), keywords: 'dark light theme', run: () => setAdminTheme((x) => (x === 'dark' ? 'light' : x === 'light' ? '' : 'dark')) },
       { id: 'a-feedback', group: gActions, icon: 'help', label: t('Ayuda y comentarios'), keywords: 'help feedback ayuda comentarios ajuda bug error problema issue github idea', run: () => setFeedbackOpen(true) },
     ];
-    items.push(...filterActions(actions, caps));
-    if (dirty) items.unshift({ id: 'a-save', group: gActions, icon: 'check', label: t('Guardar cambios'), keywords: 'save', run: () => save() });
+    return filterActions(all, caps);
+  }, [lang, caps, curScreen?.name, viewUrl]);
+  const paletteItems = useMemo<PaletteItem[]>(() => {
+    if (!draft) return [];
+    const gPages = t('Páginas');
+    const gScreens = t('Pantallas');
+    const gSettings = t('Ajustes');
+    const pageLabel = (id: string) => t(nav.find((n) => n.id === id)?.label ?? id);
+    const items = [...actions];
+    if (dirty) items.unshift({ id: 'a-save', group: t('Acciones'), icon: 'check', label: t('Guardar cambios'), keywords: 'save', run: () => save() });
     for (const s of draft.screens) {
       items.push({
         id: `s-${s.id}`,
@@ -838,7 +867,7 @@ export function App() {
         },
       });
     }
-    for (const n of nav) items.push({ id: `p-${n.id}`, group: gPages, icon: n.icon, label: t(n.label), hint: n.group === 'home' ? undefined : t(groupLabel(n.group)), keywords: n.id === 'connections' ? `${n.keywords} ${CONNECTIONS.map((c) => c.name).join(' ')}` : n.keywords, run: run(n.id) });
+    for (const n of nav) items.push({ id: `p-${n.id}`, group: gPages, icon: n.icon, label: t(n.label), hint: groups.filter((g) => g.id === n.group && g.label !== n.label).map((g) => t(g.label))[0], keywords: n.id === 'connections' ? `${n.keywords} ${CONNECTIONS.map((c) => c.name).join(' ')}` : n.keywords, run: run(n.id) });
     filterSettings(SETTINGS_INDEX, caps, nav.map((n) => n.id)).forEach((s) =>
       items.push({ id: `k-${SETTINGS_INDEX.indexOf(s)}`, group: gSettings, icon: nav.find((n) => n.id === s.route)?.icon ?? 'settings', label: t(s.label), hint: pageLabel(s.route), keywords: s.keywords, run: run(s.anchor ? `${s.route}/${s.anchor}` : s.route) })
     );
@@ -846,7 +875,33 @@ export function App() {
     for (const b of draft.birthdays.items) items.push({ id: `b-${b.id}`, group: t('Cumpleaños'), emoji: b.emoji || draft.birthdays.emoji || '🎂', label: b.name, hint: `${String(b.day).padStart(2, '0')}/${String(b.month).padStart(2, '0')}`, keywords: 'birthday cumpleaños', run: run('birthdays') });
     for (const e of draft.localEvents.items) items.push({ id: `l-${e.id}`, group: t('Eventos locales'), emoji: e.emoji || '📅', label: e.title, hint: e.date, keywords: 'evento local', run: run('local') });
     return items;
-  }, [draft, saved, screenId, dirty, lang, savedSlug, viewUrl, nav, caps]);
+  }, [draft, saved, screenId, dirty, lang, nav, groups, actions]);
+
+  /* ---------- the menu as the household wants it */
+  const { menu, edit } = useMenu(saved, commit);
+  const menuState = useMemo<MenuState | null>(() => {
+    if (!draft) return null;
+    const world: MenuWorld = { pages: nav, groups, caps, screens: draft.screens, screenId, screenUrl: (id) => screenHref(saved, id, linkState) };
+    const page = nav.find((n) => n.id === route) ?? nav[0];
+    const pinOf = (at?: string) => ownEntries(menu).find((it) => it.kind === 'page' && it.page === page.id && (it.anchor ?? '') === (at ?? '') && (!it.screen || it.screen === screenId));
+    return {
+      menu, edit, world,
+      rows: menuRows(menu, world, isIcon),
+      pinned: (at) => !!pinOf(at),
+      togglePin: async (at) => {
+        const old = pinOf(at);
+        const undo = (fn: Parameters<typeof edit>[0]) => ({ label: t('Deshacer'), run: () => void edit(fn) });
+        if (old) {
+          const i = menu.items.indexOf(old);
+          if (await edit((m) => dropItem(m, old.id))) toast(t('«{name}» ya no está en el menú', { name: old.name || suggestedName(old, world) }), 'info', 6000, undo((m) => ({ items: putItem(m, old, i).items, bar: menu.bar })));
+          return;
+        }
+        if (ownEntries(menu).length >= MAX_MENU_ENTRIES) return toast(t('Caben {max} entradas propias. Quita alguna para añadir otra.', { max: MAX_MENU_ENTRIES }), 'info', 6000);
+        const item: MenuEntry = { kind: 'page', id: uid('m'), page: page.id, ...(at ? { anchor: at } : {}), ...(page.perScreen && draft.screens.length > 1 ? { screen: screenId } : {}) };
+        if (await edit((m) => putItem(m, item))) toast(t('«{name}» está en el menú', { name: suggestedName(item, world) }), 'ok', 6000, undo((m) => dropItem(m, item.id)));
+      },
+    };
+  }, [draft, saved, nav, groups, caps, screenId, linkState.data, linkState.settled, menu, edit, route, lang]);
 
   /* ---------- render */
   const accent = view?.screen.accent && /^#[0-9a-f]{6}$/i.test(view.screen.accent) ? view.screen.accent : '#ff5a4e';
@@ -914,7 +969,7 @@ export function App() {
     );
   }
 
-  if (!draft || !saved || !view || !curScreen) {
+  if (!draft || !saved || !view || !curScreen || !menuState) {
     return (
       <div class="boot" style={rootStyle}>
         {bootErr ? (
@@ -935,8 +990,20 @@ export function App() {
 
   const current = nav.find((n) => n.id === route) ?? nav[0];
   const Section = current.comp;
-  const groups = navGroups(nav, view);
   const group = groups.find((g) => g.id === current.group)!;
+  const place = { page: current.id, anchor, screenId };
+  const picks = barRows(menu, menuState.rows);
+  const menuScreen = { name: curScreen.name, accent: curScreen.screen.accent, slug: hrefSlug };
+  const runEntry = (item: MenuEntry & { kind: 'action' }) => actions.find((a) => a.id === `a-${item.action}`)?.run();
+  const openRow = (e: MouseEvent, r: OpenRow) => {
+    setNavOpen(false);
+    // the address is this one already: go to the card again
+    const href = r.kind === 'entry' && !r.outside ? r.href : undefined;
+    if (href && href === location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      go(href.slice(2));
+    }
+  };
   const liveCommands = has('displayCommands');
   const errCountBySection: Record<string, number> = {};
   if (showErrors || dirty) for (const k of errorKeys) errCountBySection[sectionForError(k)] = (errCountBySection[sectionForError(k)] ?? 0) + 1;
@@ -993,10 +1060,13 @@ export function App() {
           <span>{t('Buscar…')}</span>
           <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
         </button>
-        <SideNav groups={groups} route={current.id} errors={errCountBySection} screen={{ name: curScreen.name, accent: curScreen.screen.accent, slug: hrefSlug }} onNavigate={() => setNavOpen(false)} />
+        <SideNav rows={menuState.rows} marked={markedRow(menuState.rows, place)} route={current.id} errors={errCountBySection} screen={menuScreen} onOpen={openRow} onAction={runEntry} />
         <div class="sidebar__foot">
           <LangMenu value={getLang()} onChange={changeLang} label={t('Idioma del panel')} up />
           <div class="sidebar__tools">
+            <a class={`icon-btn ${route === 'menu' ? 'is-active' : ''}`} href="#/menu" title={t('Personalizar el menú')} aria-label={t('Personalizar el menú')} onClick={() => setNavOpen(false)}>
+              <Icon name="edit" size={16} />
+            </a>
             <button
               type="button"
               class="icon-btn"
@@ -1152,8 +1222,10 @@ export function App() {
         <div class="content-row">
           <div class="content-col">
             <NavTabs group={group} route={current.id} errors={errCountBySection} view={view} online={displays ? onlineTotal : null} slug={hrefSlug} />
-            <main class={`content content--${route}`} ref={mainRef} key={`${route}`}>
-              <Section {...sectionProps} />
+            <main class={`content content--${route}`} ref={mainRef} key={`${route}:${visit}`}>
+              <MenuContext.Provider value={menuState}>
+                <Section {...sectionProps} />
+              </MenuContext.Provider>
             </main>
           </div>
           {previewSide && (
@@ -1186,7 +1258,7 @@ export function App() {
         </div>
       </div>
 
-      <BottomBar groups={groups} route={current.id} menuOpen={drawerOpen} onMenu={() => setNavOpen(true)} />
+      <BottomBar picks={picks} marked={markedRow(picks, place)} route={current.id} slug={hrefSlug} menuOpen={drawerOpen} onMenu={() => setNavOpen(true)} onOpen={openRow} onAction={runEntry} />
 
       {sheet && !previewSide && (
         <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && setSheet(false)}>

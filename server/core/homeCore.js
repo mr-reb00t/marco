@@ -6,6 +6,8 @@
 // known card is in the list once: unknown ids are dropped and a known card that is missing goes last, hidden, so a
 // stored layout never changes by itself when a new card comes along.
 
+import { sanitizeMenu } from './menuCore.js';
+
 /** Every card, in the default order. `width`: half (one of two columns) or full (the whole row). */
 export const HOME_CARDS = Object.freeze([
   Object.freeze({ id: 'quick', width: 'full', hidden: false }),
@@ -147,7 +149,9 @@ export function sanitizeAdminPrefs(raw, err = () => {}) {
   const home = sanitizeHome(raw.home, err);
   const firstSteps = sanitizeFirstSteps(raw.firstSteps, err);
   const noTouchAsk = sanitizeNoAsk(raw.noTouchAsk, err);
-  return home || firstSteps || noTouchAsk ? { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}), ...(noTouchAsk ? { noTouchAsk } : {}) } : undefined;
+  const menu = sanitizeMenu(raw.menu, err);
+  const out = { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}), ...(noTouchAsk ? { noTouchAsk } : {}), ...(menu ? { menu } : {}) };
+  return Object.keys(out).length ? out : undefined;
 }
 
 /**

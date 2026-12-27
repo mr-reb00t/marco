@@ -126,6 +126,11 @@ The stored config has **global** sections shared by every screen and a list of *
                   // missing ones go last, hidden. Half cards fill two columns in turn (homeRows); a full one breaks them.
                   // firstSteps: { "done": [...], "skip": [...] } of calendar, screen, layout, family: the "First steps" list
                   // was started (an empty object counts); done = settled in the wizard, skip = dismissed.
+                  // menu: { "items": [...], "bar": ["home", "alerts", "family"] } (core/menuCore.js), each only when it is not
+                  // the usual one. items, in order: { kind: "group", id, hidden? } (every group once; one added by a later
+                  // version goes last, in sight), { kind: "heading", id, name } (at most 5; id "house" is Marco's own) and at
+                  // most 20 own entries { kind: "page", page, anchor?, screen? } | { kind: "action", action, screen? } |
+                  // { kind: "link", url } with id "m_...", name?, icon? | emoji?. bar: ids of groups or entries, at most 3.
 }
 ```
 
@@ -1167,9 +1172,11 @@ starts normally once the screen exists. A credential's own screen always wins ov
   the screen chosen in the header switcher ("Editing: Living room ▾").
 - Navigation (`web/admin/navFilter.ts`): every page is one `NAV_ITEMS` entry with its own `#/<id>` address, in one of the
   `NAV_GROUPS`: Home · This screen (layout, background, settings, date & time, message, per screen) · and for the whole
-  house Screens · Calendar · Family · Photos and videos · Alerts · Weather and news · Connections · System. The menu lists
-  the groups and `components/NavMenu.tsx` shows the pages of a group as tabs (and the phone's bottom bar). A group with no
+  house Screens · Calendar · To-dos and lists · Family · Meals · Photos and videos · Alerts · Weather and news · Widgets ·
+  Home Assistant (with the cameras) · Connections · System. The menu lists the groups and `components/NavMenu.tsx` shows the pages of a group as tabs (and the phone's bottom bar). A group with no
   page the server offers is left out. A card that moves to another page gets a line in `MOVED`, so old links keep working.
+- The household's own menu (`server/core/menuCore.js`, `web/admin/menu.ts`, `sections/Menu.tsx`): a new group, page or
+  palette action for the menu is added to `MENU_GROUPS`, `MENU_PAGES` or `MENU_ACTIONS` too, or the server drops it.
 - Connections (`web/admin/connections.tsx`): one `defineConnection({...})` object per service (what it gives, its feature
   gate, where it is set up, how to read its state). The page, its search words and the "needs attention" list come from it.
 - First steps on Home (`web/admin/firstSteps.ts`): `config.admin.firstSteps`, written by the setup wizard, starts the
