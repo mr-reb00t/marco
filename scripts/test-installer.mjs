@@ -3,7 +3,7 @@
 // the admin's button, from 0.70), a version that does not start, uninstalling, the install of a desktop user with sudo,
 // and a server that tries to use the update to change files of root. CI runs it on every change (ci.yml, "installer").
 //
-//   node scripts/test-installer.mjs                  all of them (about 10 minutes)
+//   node scripts/test-installer.mjs                  all of them (about 20 minutes)
 //   node scripts/test-installer.mjs --only 'home|0.70'
 //   node scripts/test-installer.mjs --tree ../other  the installer and the server of another checkout
 //
