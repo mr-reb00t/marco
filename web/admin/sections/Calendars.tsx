@@ -33,6 +33,7 @@ import { allSourceOptions, builtinNameClashes, guessKind, HOLIDAY_PRESETS, isGoo
 import { setIntent } from '../intent';
 import type { SectionProps } from './common';
 import { ICloudGuide, icloudUrl } from './ICloudGuide';
+import { HaCalendarsCard } from './HaSources';
 
 /** `insecureTls` is an optional extension (self-signed HTTPS feeds on the LAN); see docs/ARCHITECTURE.md. */
 type Source = CalendarSource & { insecureTls?: boolean };
@@ -174,7 +175,7 @@ function SourceRow({
           onValue={(v) => update((s) => void (s.name = v))}
         />
         <span class={`badge ${src.type !== 'ics' ? 'badge--google' : ''}`}>
-          {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : 'ICS'}
+          {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : src.type === 'ha' ? <Icon name="home" size={12} /> : 'ICS'}
         </span>
         <Toggle checked={src.enabled} onChange={(v) => update((s) => void (s.enabled = v))} label={t('Activo')} />
         <ReorderButtons index={index} count={count} onMove={move} />
@@ -224,6 +225,12 @@ function SourceRow({
           <div class="src__google">
             <MicrosoftLogo size={14} />
             <span class="muted">{src.microsoftAccount}</span>
+          </div>
+        ) : src.type === 'ha' ? (
+          <div class="src__google">
+            <Icon name="home" size={14} />
+            <span class="muted">Home Assistant</span>
+            <span class="mono small muted">{src.haEntity}</span>
           </div>
         ) : (
           <div class="src__google">
@@ -783,6 +790,8 @@ export function CalendarsSection(props: SectionProps) {
           />
         </div>
       </Card>
+
+      {has('homeassistant') && props.cfg.homeassistant.enabled && <HaCalendarsCard {...props} colorOf={nextColor} />}
 
       <LinkedAccounts {...props} />
 

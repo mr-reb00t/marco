@@ -82,6 +82,12 @@ export async function getState(entityId) {
   return haGet(`/api/states/${encodeURIComponent(entityId)}`, haSettings());
 }
 
+/** The events of a calendar entity between two instants (Date): GET /api/calendars/<entity>. */
+export async function calendarEvents(entityId, from, to) {
+  const q = new URLSearchParams({ start: from.toISOString(), end: to.toISOString() });
+  return haGet(`/api/calendars/${encodeURIComponent(entityId)}?${q}`, haSettings(), { timeout: 30_000 });
+}
+
 // ---- WebSocket commands ------------------------------------------------------------------------------------------
 
 /** Where WebSocket commands and subscriptions go when the mirror (haLive.js) is connected. */

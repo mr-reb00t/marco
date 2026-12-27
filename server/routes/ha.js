@@ -36,7 +36,7 @@ import {
   ENTITY_RE, CHART_PERIODS, CONTROL_TABLE, aliasesFor, aliasControls, aliasFlagged, clampValue, controlsFor, downsample, isGasValve, isHighRisk,
   pickAttrs, periodRange, roundPoints, serviceCall, slim as slimOf, MAX_POINTS,
 } from '../core/haCore.js';
-import { haConn, haLive, haStatus, mirroredState, screenSnapshot, setHaConnectionChange } from '../haLive.js';
+import { haConn, haLive, haStatus, mirroredState, onHaConnection, screenSnapshot } from '../haLive.js';
 import { hasConditions, hiddenItems } from '../canvasConditions.js';
 import { STAT_PERIODS, STAT_TYPES } from '../core/canvasCore.js';
 import { findClientByToken, send } from '../sse.js';
@@ -502,7 +502,7 @@ function openWebrtcSession(x) {
   return session;
 }
 
-setHaConnectionChange((state) => {
+onHaConnection((state) => {
   if (state !== 'connected') for (const s of [...webrtcSessions]) s.close();
 });
 

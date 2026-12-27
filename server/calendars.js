@@ -1,4 +1,4 @@
-// Calendar sources: fetching (ICS / Google / Microsoft), per-source cache (refreshMin, stale-on-error, disk cache),
+// Calendar sources: fetching (ICS / Google / Microsoft / Home Assistant), per-source cache (refreshMin, stale-on-error, disk cache),
 // merging into CalEvent[] with icon rules, kind normalisation and a stable hash.
 // v2 (docs/ARCHITECTURE.md): built-in pseudo-sources `local` / `birthdays` (localEvents.js), event rules
 // hide → rename → style (eventRules.js), per-screen source selection, admin preview and source error logging.
@@ -15,6 +15,8 @@ import { cleanNotes, NOTES_MAX } from './core/eventNotes.js';
 import { expandLocalEvents, expandBirthdays, localSource, birthdaysSource } from './localEvents.js';
 import * as google from './google.js';
 import * as microsoft from './microsoft.js';
+import { listHaEvents } from './haLists.js';
+import { haEventToRaw } from './core/haLists.js';
 import { getConfig, paths } from './store.js';
 import { defaultScreen, screenSourceIds } from './core/screens.js';
 import { logActivity } from './activity.js';
@@ -41,10 +43,11 @@ let parseEpoch = 0;
 const sourceKey = (s) =>
   s.type === 'google' ? `google|${s.googleAccount}|${s.googleCalendarId}`
     : s.type === 'microsoft' ? `microsoft|${s.microsoftAccount}|${s.microsoftCalendarId}`
-      : `ics|${s.url}|${s.insecureTls ? 1 : 0}`;
+      : s.type === 'ha' ? `ha|${s.haEntity}`
+        : `ics|${s.url}|${s.insecureTls ? 1 : 0}`;
 
-/** Change signature of a Google or Microsoft event list. */
-const itemsSig = (source, items) => (source.type === 'microsoft' ? hash(items) : hash(items.map((i) => [i.id, i.etag, i.updated])));
+/** Change signature of a Google, Microsoft or Home Assistant event list. */
+const itemsSig = (source, items) => (source.type === 'google' ? hash(items.map((i) => [i.id, i.etag, i.updated])) : hash(items));
 
 const cacheFile = (id) => path.join(paths.cache, `src_${id.replace(/[^A-Za-z0-9_-]/g, '_')}.json`);
 
@@ -116,6 +119,8 @@ async function doRefresh(source, needWindow) {
         // Needs the server's own Entra app (MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET, server/microsoft.js).
         if (!microsoft.microsoftConfigured()) throw new Error('Microsoft is not configured on this server (MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET)');
         items = await microsoft.listEvents(source.microsoftAccount, source.microsoftCalendarId, from, to);
+      } else if (source.type === 'ha') {
+        items = await listHaEvents(source.haEntity, from, to);
       } else {
         items = await google.listEvents(source.googleAccount, source.googleCalendarId, from, to);
       }
@@ -209,6 +214,7 @@ export function sourceStatus() {
       ok: valid ? e.ok !== false : null,
       count: valid ? e.count || 0 : 0,
       error: valid ? e.error || null : null,
+      ...(valid && e.ok === false ? { errorCode: e.errorCode } : {}),
     };
   }).concat([
     // Built-in pseudo-sources (F2): always "ok", count = configured items.
@@ -242,7 +248,7 @@ export function googleToRaw(it) {
 }
 
 /** Calendars read from elsewhere (their notes are cleaned, and each may keep them off). */
-const REMOTE_TYPES = new Set(['ics', 'google', 'microsoft']);
+const REMOTE_TYPES = new Set(['ics', 'google', 'microsoft', 'ha']);
 
 /** Fields of a CalEvent sent on the wire (internal detail fields are stripped). */
 function toWire(e) {
@@ -373,6 +379,7 @@ export function eventsHash(events) {
 function rawForSource(source, entry, fromDate, toDate) {
   if (source.type === 'ics') return entry.vevents ? expandEvents(entry.vevents, fromDate, toDate) : [];
   if (source.type === 'microsoft') return (entry.items || []).map(microsoft.graphToRaw).filter(Boolean);
+  if (source.type === 'ha') return (entry.items || []).map(haEventToRaw).filter(Boolean);
   return (entry.items || []).map(googleToRaw).filter(Boolean);
 }
 

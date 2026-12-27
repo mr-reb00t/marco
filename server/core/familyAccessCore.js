@@ -211,9 +211,9 @@ export function normalizeAccessCode(v) {
  * @param {object} cfg config
  * @param {object} person stored person
  * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null }} o  `privacy`: screens private now / all
- *   screens; `stars`: familyCore.js memberStars() of the person's member (#53)
+ *   screens; `todoLists`: [{ id, name }] of microsoftTodo.js listsTakingNew(); `stars`: familyCore.js memberStars() of the person's member (#53)
  */
-export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null } = {}) {
+export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, todoLists = [] } = {}) {
   const p = effectivePerms(person, cfg);
   const member = person.memberId ? (cfg.family?.members ?? []).find((m) => m.id === person.memberId) : null;
   return {
@@ -225,6 +225,8 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
     screens: p.message ? messageTargets(person, cfg) : [],
     nightScreens: p.night ? nightTargets(person, cfg) : [],
     privacy: p.privacy ? { on: privacy.on, total: privacy.total } : null,
+    // the lists of other apps that take new to-dos (besides Marco's own), only when there are
+    ...(p.todo && todoLists.length ? { todoLists } : {}),
     calendarOn: cfg.localEvents?.enabled !== false,
     durations: [...MESSAGE_DURATIONS],
     // a person linked to a kid sees their stars and rewards (#53, familyCore.js memberStars), only when given

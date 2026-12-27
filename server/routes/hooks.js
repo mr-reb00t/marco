@@ -4,6 +4,9 @@
 //   POST /announce    → { ok, announcement, delivered }
 //   POST /reload      → { ok, delivered }
 //   POST /night       → { ok, delivered }
+//   POST /identify    → { ok, delivered }
+//   GET  /status      → { server, targets, calendars }                  (integration.js)
+//   POST /show        → { ok, showing, delivered }                      (showing.js)
 //   GET  /privacy     → { screens }
 //   POST /privacy     → { ok, changed, screens }
 //   POST /doorbell    → { ok, action, delivered, screens, expiresAt? }  (routes/doorbell.js)
@@ -19,6 +22,8 @@ import { logActivity } from '../activity.js';
 import { handlePrivacy, privacyResponse } from '../privacy.js';
 import { handleDoorbell } from './doorbell.js';
 import { valuesHooks } from './values.js';
+import { integrationStatus } from '../integration.js';
+import { handleShow } from '../showing.js';
 import { hasScope } from '../core/valuesCore.js';
 
 /** Bearer-token middleware: 401 (logged, throttled), 429 over 30 req/min, usage bookkeeping. */
@@ -83,6 +88,12 @@ export function hooksRouter() {
   });
   r.post('/reload', requireScope('commands'), jsonOnly, (req, res) => command(req, res, 'reload'));
   r.post('/night', requireScope('commands'), jsonOnly, (req, res) => command(req, res, 'night'));
+  r.post('/identify', requireScope('commands'), jsonOnly, (req, res) => command(req, res, 'identify'));
+  r.get('/status', requireScope('status'), (req, res) => res.json(integrationStatus()));
+  r.post('/show', requireScope('screen'), jsonOnly, (req, res) => {
+    const [status, body] = handleShow(req, 'hook');
+    res.status(status).json(body);
+  });
   r.get('/privacy', requireScope('privacy'), (req, res) => res.json(privacyResponse()));
   r.post('/privacy', requireScope('privacy'), jsonOnly, (req, res) => {
     const [status, body] = handlePrivacy(req, 'hook');

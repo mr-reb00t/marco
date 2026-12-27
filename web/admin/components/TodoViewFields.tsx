@@ -18,7 +18,7 @@ export function TodoViewFields({ value, lists, onChange }: { value: Partial<Todo
     if (next.length) onChange('listIds', all.filter((x) => next.includes(x)));
   };
   // two accounts may each have a "Tasks" list: the account (or "Todoist") shows under every list
-  const rows = [{ id: LOCAL_TODO_LIST, name: t('Tareas escritas en Marco'), sub: '' }, ...lists.map((l) => ({ id: l.id, name: l.name || t('Lista sin nombre'), sub: l.type === 'google' ? l.googleAccount : l.type === 'todoist' ? 'Todoist' : l.microsoftAccount }))];
+  const rows = [{ id: LOCAL_TODO_LIST, name: t('Tareas escritas en Marco'), sub: '' }, ...lists.map((l) => ({ id: l.id, name: l.name || t('Lista sin nombre'), sub: l.type === 'google' ? l.googleAccount : l.type === 'todoist' ? 'Todoist' : l.type === 'ha' ? 'Home Assistant' : l.microsoftAccount }))];
   const one = picked?.length === 1 ? picked[0] : null;
   const auto = one && one !== LOCAL_TODO_LIST ? lists.find((l) => l.id === one)?.name || t('Tareas') : t('Tareas');
   return (

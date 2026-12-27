@@ -234,6 +234,7 @@ export const ROWS_ACCESS_ALL: [string, string, string, string, string, string, s
   ['Auto', 'Auto', 'Auto', 'Auto', 'Auto', 'Auto', 'Auto', 'Auto'],
   ['Tarea añadida', 'To-do added', 'Tarefa adicionada', 'Taak toegevoegd', 'Opgave tilføjet', 'Zadanie dodane', 'Aufgabe hinzugefügt', 'Tasca afegida'],
   ['Nueva tarea', 'New to-do', 'Nova tarefa', 'Nieuwe taak', 'Ny opgave', 'Nowe zadanie', 'Neue Aufgabe', 'Tasca nova'],
+  ['Listas', 'Lists', 'Listas', 'Lijsten', 'Lister', 'Listy', 'Listen', 'Llistes'],
   ['Ej.: comprar pan', 'E.g. buy bread', 'Ex.: comprar pão', 'Bijv. brood kopen', 'F.eks. køb brød', 'Np. kupić chleb', 'Z. B. Brot kaufen', 'Ex.: comprar pa'],
   ['Tarea', 'To-do', 'Tarefa', 'Taak', 'Opgave', 'Zadanie', 'Aufgabe', 'Tasca'],
   ['Añadir', 'Add', 'Adicionar', 'Toevoegen', 'Tilføj', 'Dodaj', 'Hinzufügen', 'Afegeix'],

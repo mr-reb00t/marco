@@ -27,6 +27,7 @@ import { sanitizeVideoSettings } from './videoCore.js';
 import { migrateOverlay, overlaysBytes, sanitizeDecoration, sanitizeOverlays } from './decorCore.js';
 import { sanitizeTodoView, todoListIds } from './todoCore.js';
 import { TODOIST_ID_RE } from './todoist.js';
+import { HA_CALENDAR_RE, HA_TODO_RE } from './haLists.js';
 import {
   PRICE_ZONE_IDS, PRICE_VIEWS, PRICE_UNITS, PRICE_RESOLUTIONS, PRICE_AXES, PRICE_SHAPES, MAX_VAT, MIN_SURCHARGE, MAX_SURCHARGE,
 } from './pricesCore.js';
@@ -150,7 +151,7 @@ function obj(ctx, path, v) {
 
 function sanitizeSource(ctx, path, s, seen) {
   if (!isObj(s)) { ctx.err(path, 'expected object'); return null; }
-  const type = oneOf(ctx, `${path}.type`, s.type, 'ics', ['ics', 'google', 'microsoft']);
+  const type = oneOf(ctx, `${path}.type`, s.type, 'ics', ['ics', 'google', 'microsoft', 'ha']);
   const out = {
     id: id(ctx, `${path}.id`, s.id, 'c_', seen),
     type,
@@ -175,6 +176,11 @@ function sanitizeSource(ctx, path, s, seen) {
     const acct = str(ctx, `${path}.googleAccount`, s.googleAccount, '', 320).trim().toLowerCase();
     if (!EMAIL.test(acct)) ctx.err(`${path}.googleAccount`, 'Google account email required');
     out.googleAccount = acct;
+  } else if (type === 'ha') {
+    // a calendar.* entity of the household's Home Assistant (server/haLists.js); its id never reaches a display
+    const entity = str(ctx, `${path}.haEntity`, s.haEntity, '', 140).trim();
+    if (!HA_CALENDAR_RE.test(entity)) ctx.err(`${path}.haEntity`, 'Home Assistant calendar entity required');
+    out.haEntity = entity;
   } else {
     // Microsoft (Outlook.com, Hotmail, Microsoft 365) calendars, read through Microsoft Graph (server/microsoft.js, or
     // Marco Cloud). A server without a Microsoft app keeps them in the config and reports them as not available.
@@ -210,7 +216,7 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 export const ALERT_STYLES = ['info', 'success', 'warning', 'urgent'];
 export const MAX_SCREENS = 12;
-/** Microsoft To Do, Google Tasks and Todoist lists in todo.lists. */
+/** Microsoft To Do, Google Tasks, Todoist and Home Assistant lists in todo.lists. */
 export const MAX_TODO_LISTS = 10;
 
 /** Strict YYYY-MM-DD (real calendar date). */
@@ -1064,11 +1070,22 @@ export function validateConfig(input, opts = {}) {
       if (!isObj(it)) { cx.err(p, 'expected object'); return null; }
       return { id: id(cx, `${p}.id`, it.id, 't_', seen), text: str(cx, `${p}.text`, it.text, '', 200), done: bool(cx, `${p}.done`, it.done, false) };
     }),
-    // Microsoft To Do, Google Tasks and Todoist lists (server/microsoftTodo.js, or Marco Cloud): shown with the
+    // Microsoft To Do, Google Tasks, Todoist and Home Assistant lists (server/microsoftTodo.js, or Marco Cloud): shown with the
     // items on every screen with the to-do list. A server without that app keeps them and shows no tasks.
     lists: list(ctx, 'todo.lists', td.lists, [], MAX_TODO_LISTS, (cx, p, l, seen) => {
       if (!isObj(l)) { cx.err(p, 'expected object'); return null; }
-      const type = oneOf(cx, `${p}.type`, l.type, 'microsoft', ['microsoft', 'google', 'todoist']);
+      const type = oneOf(cx, `${p}.type`, l.type, 'microsoft', ['microsoft', 'google', 'todoist', 'ha']);
+      if (type === 'ha') {
+        const entity = str(cx, `${p}.haEntity`, l.haEntity, '', 140).trim();
+        if (!HA_TODO_RE.test(entity)) cx.err(`${p}.haEntity`, 'Home Assistant to-do entity required');
+        return {
+          id: id(cx, `${p}.id`, l.id, 'tl_', seen),
+          type: 'ha',
+          haEntity: entity,
+          name: str(cx, `${p}.name`, l.name, '', 80).trim(),
+          enabled: bool(cx, `${p}.enabled`, l.enabled, true),
+        };
+      }
       if (type === 'todoist') {
         // one Todoist account per household (its token in secrets.json): a project id only
         const projectId = str(cx, `${p}.todoistProjectId`, l.todoistProjectId, '', 100).trim();

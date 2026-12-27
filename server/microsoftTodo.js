@@ -1,14 +1,15 @@
-// Microsoft To Do, Google Tasks and Todoist lists on the to-do list (config todo.lists; Graph calls in
+// Microsoft To Do, Google Tasks, Todoist and Home Assistant lists on the to-do list (config todo.lists; Graph calls in
 // server/microsoft.js, mapping in server/core/microsoftGraph.js; Google Tasks calls in server/google.js, mapping in
-// core/googleTasks.js; Todoist calls in server/todoist.js, mapping in core/todoist.js).
+// core/googleTasks.js; Todoist calls in server/todoist.js, mapping in core/todoist.js; Home Assistant's to-do entities in
+// server/haLists.js, mapping in core/haLists.js).
 // The background refresher reads the open tasks of every list that is on, each one at
 // most every 5 minutes (2 after a failure), and keeps them in memory. Displays get them in their config, after the
 // typed items (core screens.js displayConfig todoTasks), and a `todo` live event when they change. A list that fails
 // keeps showing its last tasks.
 //
 // A display sees the title, the due day, the importance, the Marco id of its list (tl_...) and an opaque id per task
-// (ms_, gt_ or td_ + an HMAC of the account, the list and the task id, with a key that lives in this process only): never
-// a Graph or Google id, an account or a token.
+// (ms_, gt_, td_ or ht_ + an HMAC of the account, the list and the task id, with a key that lives in this process only): never
+// a Graph or Google id, an entity id, an account or a token.
 // A touch screen may tick a task (POST /api/display/todo/toggle, routes/public.js): the id is looked up among the
 // tasks this server shows right now, and the task is marked done at Microsoft (Tasks.ReadWrite), Google (the tasks
 // scope) or Todoist (closed). It stays on screen,
@@ -30,6 +31,9 @@ import { displayTodoItem, enabledTodoLists, TODO_REFRESH_MS, TODO_RETRY_MS } fro
 import { enabledGoogleTaskLists } from './core/googleTasks.js';
 import * as todoist from './todoist.js';
 import { enabledTodoistLists } from './core/todoist.js';
+import { haUsable } from './homeassistant.js';
+import * as haLists from './haLists.js';
+import { enabledHaLists } from './core/haLists.js';
 import { todoAncestors, todoDescendants } from './core/todoCore.js';
 
 /**
@@ -56,10 +60,18 @@ const PROVIDERS = {
     reads: () => todoist.hasTodoistToken(), writes: () => todoist.hasTodoistToken(),
     read: (a, id) => todoist.listTodoistTasks(id), set: (a, id, taskId, done) => todoist.setTodoistTaskDone(taskId, done),
   },
+  // a todo.* entity of the household's Home Assistant: the entity is both the "account" and the list
+  ha: {
+    name: 'Home Assistant', prefix: 'ht_', account: (l) => l.haEntity, listId: (l) => l.haEntity,
+    lists: enabledHaLists, on: () => haUsable(),
+    reads: () => true, writes: (e) => haLists.haListWritable(e), takesNew: (e) => haLists.haListTakesNew(e),
+    read: (e) => haLists.listHaTasks(e), set: (e, id, taskId, done) => haLists.setHaTaskDone(e, taskId, done),
+    add: (e, id, text) => haLists.addHaTask(e, text),
+  },
 };
 const providerOf = (l) => PROVIDERS[l.type];
 
-/** `${type}|${account}|${listId}` → { items: [{ id, taskId, text, due?, important?, done? }], okAt, error, next } */
+/** `${type}|${account}|${listId}` → { items: [{ id, taskId, text, due?, important?, done?, doneAt? }], okAt, error, next } */
 const cache = new Map();
 const keyOf = (l) => `${l.type}|${providerOf(l).account(l)}|${providerOf(l).listId(l)}`;
 const ID_KEY = crypto.randomBytes(32);
@@ -114,12 +126,27 @@ function withParents(l, tasks) {
   });
 }
 
+/**
+ * A Home Assistant list is read again as soon as it changes, and a tick from a screen changes it: the task would go at
+ * once, with no way to put back a wrong tap. So one ticked here stays, struck through and in its place, for as long as
+ * it does in the lists that are read every 5 minutes.
+ */
+function withTicked(l, tasks, prev, now) {
+  if (l.type !== 'ha') return tasks;
+  const open = new Set(tasks.map((t) => t.taskId));
+  const out = [...tasks];
+  prev?.items.forEach((it, i) => {
+    if (it.done && it.doneAt > now - TODO_REFRESH_MS && !open.has(it.taskId)) out.splice(i, 0, it);
+  });
+  return out;
+}
+
 async function readList(l, now) {
   const k = keyOf(l);
   const prev = cache.get(k);
   const p = providerOf(l);
   try {
-    const tasks = await p.read(p.account(l), p.listId(l));
+    const tasks = withTicked(l, await p.read(p.account(l), p.listId(l)), prev, now);
     cache.set(k, { items: withParents(l, tasks), okAt: now, error: '', next: now + TODO_REFRESH_MS });
   } catch (err) {
     // Only a short code: never a token or the provider's description.
@@ -213,6 +240,7 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
   if (moves) await readList(list, Date.now());
   else {
     it.done = done;
+    it.doneAt = Date.now();
     delete it.doneWithParent;
     const items = cache.get(keyOf(list))?.items ?? [];
     if (list.type === 'todoist') {
@@ -244,9 +272,33 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
   return moves ? { ok: true, moved: true } : { ok: true };
 }
 
-/** The lists of one kind are read at the next refresh, whatever they waited for (a new token for them). */
-export function expireTodo(type) {
-  for (const [k, e] of cache) if (k.startsWith(`${type}|`)) e.next = 0;
+/** The lists of one kind (or of one account of it) are read at the next refresh, whatever they waited for. */
+export function expireTodo(type, account = '') {
+  for (const [k, e] of cache) if (k.startsWith(`${type}|${account ? `${account}|` : ''}`)) e.next = 0;
+}
+
+/** The lists of the config that take new tasks: [{ id, name }] (Home Assistant lists whose entity supports adding). */
+export const listsTakingNew = (cfg = getConfig()) => activeLists(cfg)
+  .filter((l) => providerOf(l).takesNew?.(providerOf(l).account(l)))
+  .map((l) => ({ id: l.id, name: l.name || '' }));
+
+/**
+ * Adds a task to one of those lists, reads the list again and tells the displays. The caller checks who may add.
+ * @returns {Promise<{ ok: true } | { error: 'not_found' | 'reconnect' | 'unavailable', provider?: string }>}
+ */
+export async function addListTask(cfg, listId, text) {
+  const list = activeLists(cfg).find((l) => l.id === listId && providerOf(l).takesNew?.(providerOf(l).account(l)));
+  if (!list) return { error: 'not_found' };
+  const p = providerOf(list);
+  try {
+    await p.add(p.account(list), p.listId(list), text);
+  } catch (err) {
+    console.warn(`[todo] ${p.name} new task failed:`, err.code || 'error');
+    return { error: err.code === 'auth_failed' ? 'reconnect' : 'unavailable', provider: list.type };
+  }
+  await readList(list, Date.now());
+  announce(cfg);
+  return { ok: true };
 }
 
 /** Tests only. */

@@ -72,6 +72,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Sensores de Home Assistant para el tiempo', route: 'weather', anchor: 'wx-ha', keywords: 'indoor temperatura humedad sensor', feature: 'homeassistant' },
   { label: 'Fuentes de noticias (RSS)', route: 'news', anchor: 'news-feeds', keywords: 'rss feed news noticias titulares' },
   { label: 'Lista de tareas', route: 'todo', keywords: 'todo tasks tareas pendientes' },
+  { label: 'Listas de Home Assistant', route: 'todo', anchor: 'todo-ha', keywords: 'home assistant todo tareas compra shopping list lista' },
+  { label: 'Calendarios de Home Assistant', route: 'calendars', anchor: 'cal-ha', keywords: 'home assistant calendar calendario entidad entity' },
   { label: 'Todoist', route: 'todo', anchor: 'todo-todoist', keywords: 'todoist token api tareas tasks proyectos projects' },
   { label: 'Mensaje personalizado', route: 'message', keywords: 'message mensaje bienvenida' },
   { label: 'Familia: miembros', route: 'family', anchor: 'fam-members', keywords: 'family familia família members miembros membros niños kids crianças avatar emoji color cor', feature: 'family' },

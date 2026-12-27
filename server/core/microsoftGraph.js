@@ -321,12 +321,12 @@ export function displayTodoItem(it, id, tick, list = '') {
   if (tick) out.tick = true;
   if (list) out.list = list;
   // a subtask (#60): the opaque id of its parent, when the parent is shown too (server/microsoftTodo.js)
-  if (typeof it.parent === 'string' && /^(?:ms|gt|td)_[A-Za-z0-9_-]{1,40}$/.test(it.parent) && it.parent !== id) out.parent = it.parent;
+  if (typeof it.parent === 'string' && /^(?:ms|gt|td|ht)_[A-Za-z0-9_-]{1,40}$/.test(it.parent) && it.parent !== id) out.parent = it.parent;
   return out;
 }
 
-/** Ids of to-do items that come from a Microsoft To Do, Google Tasks or Todoist list (displayTodoItem), not typed in the admin. */
-export const isListTask = (id) => typeof id === 'string' && /^(?:ms|gt|td)_/.test(id);
+/** Ids of to-do items that come from a Microsoft To Do, Google Tasks, Todoist or Home Assistant list (displayTodoItem), not typed in the admin. */
+export const isListTask = (id) => typeof id === 'string' && /^(?:ms|gt|td|ht)_/.test(id);
 
 /** The Microsoft To Do lists of a config that are on (todo.lists). */
 export const enabledTodoLists = (cfg) => (Array.isArray(cfg?.todo?.lists) ? cfg.todo.lists : []).filter((l) => l && l.enabled !== false && l.type === 'microsoft');

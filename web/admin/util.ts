@@ -217,7 +217,7 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
       if (!kept && (!src.url || !isHttpUrl(src.url, true))) e[`${p}.url`] = 'URL no válida (http, https o webcal)';
     } else if (src.type === 'microsoft') {
       if (!src.microsoftAccount || !src.microsoftCalendarId) e[`${p}.url`] = 'Falta la cuenta o el calendario de Microsoft';
-    } else {
+    } else if (src.type === 'google') {
       if (!src.googleAccount || !src.googleCalendarId) e[`${p}.url`] = 'Falta la cuenta o el calendario de Google';
     }
     if (!(src.refreshMin >= 1 && src.refreshMin <= 1440)) e[`${p}.refreshMin`] = 'Entre 1 y 1440 min';

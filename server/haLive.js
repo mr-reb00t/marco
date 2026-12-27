@@ -19,9 +19,9 @@ export const TIMING = Object.freeze({ backoffMin: 5000, backoffMax: 60_000, poll
 
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 
-/** Told the mirror's new connection state ('connected', 'polling', 'error', 'off'): the camera sessions of routes/ha.js. */
-let onHaConnectionChange = () => {};
-export function setHaConnectionChange(fn) { onHaConnectionChange = fn; }
+/** Told the mirror's new connection state ('connected', 'polling', 'error', 'off'): camera sessions, to-do lists. */
+const connectionListeners = new Set();
+export function onHaConnection(fn) { connectionListeners.add(fn); }
 
 /**
  * A mirror. `settings()` → { url, token, enabled }; `watched()` → Set of entity ids; `onChange(entities, kind)`
@@ -52,7 +52,7 @@ export function createHaLive({ settings, watched, onChange = () => {}, fetchStat
     status = { ...status, state, reason };
     if (before !== state) {
       onChange([], 'conn');
-      onHaConnectionChange(state);
+      for (const fn of connectionListeners) fn(state);
     }
   };
 

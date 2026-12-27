@@ -12,6 +12,8 @@
 import crypto from 'node:crypto';
 import { getConfig, getSecrets, updateSecrets, updateConfig } from './store.js';
 import { publish } from './pollHub.js';
+import { addListTask, listsTakingNew } from './microsoftTodo.js';
+import { LOCAL_TODO_LIST } from './core/todoCore.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, isLanClient } from './lib/net.js';
 import { familyOrigin, memberStarsState, setGoal, askReward, answerRequest } from './family.js';
@@ -292,7 +294,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId) });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), todoLists: listsTakingNew(cfg) });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -486,13 +488,23 @@ function saveChange(fn, req) {
   return r.conflict ? fail('conflict', 409) : fail('invalid', 400);
 }
 
-/** POST /api/member/todo { text }: a typed to-do on the list (config.todo.items). */
-export function memberTodo({ person }, body, { req } = {}) {
+/**
+ * POST /api/member/todo { text, list? }: a typed to-do on Marco's own list (config.todo.items), or a new one on a list
+ * of another app that takes them (`list`: its todo.lists id, from MemberState.todoLists).
+ */
+export async function memberTodo({ person }, body, { req } = {}) {
   if (!allowed(person, 'todo')) return NOT_ALLOWED;
   const r = memberTodoRequest(body);
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'todo');
   if (g) return g;
+  const list = typeof body?.list === 'string' && body.list !== LOCAL_TODO_LIST ? body.list : '';
+  if (list) {
+    const out = await addListTask(getConfig(), list, r.value.text);
+    if (out.error) return out.error === 'not_found' ? fail('not_found', 404) : fail('list_unavailable', 502);
+    logActivity('family.todo', { req, actor: actorOf(person), data: { person: person.name, text: r.value.text.slice(0, 60) } });
+    return { ok: true };
+  }
   if (getConfig().todo.items.length >= 100) return fail('todo_full', 409);
   const item = newTodoItem(r.value, newId('t_'));
   const err = saveChange((c) => { c.todo.items.push(item); }, req);

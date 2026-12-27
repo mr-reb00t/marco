@@ -17,7 +17,7 @@ export type LayoutPreset =
 /** Corner of the clock card in the 'photoFrame' layout: top-left, top-right, bottom-left, bottom-right. */
 export type FrameCorner = 'tl' | 'tr' | 'bl' | 'br';
 export type SourceKind = 'generic' | 'airbnb' | 'birthdays' | 'holidays';
-export type SourceType = 'ics' | 'google' | 'microsoft';
+export type SourceType = 'ics' | 'google' | 'microsoft' | 'ha';
 export type DateFormat = 'weekday_month_d' | 'weekday_d_month' | 'weekday_d_dot_month' | 'weekday_month_d_y' | 'weekday_mdy' | 'weekday_dmy' | 'weekday_iso' | 'custom';
 /** Every date format, in the order the admin offers them. */
 export const DATE_FORMATS: DateFormat[] = ['weekday_d_month', 'weekday_month_d', 'weekday_d_dot_month', 'weekday_month_d_y', 'weekday_mdy', 'weekday_dmy', 'weekday_iso', 'custom'];
@@ -532,6 +532,8 @@ export interface CalendarSource {
   /** Microsoft Graph calendar id (Outlook.com, Hotmail, Microsoft 365). Marco Cloud only for now. */
   microsoftCalendarId?: string; // microsoft only
   microsoftAccount?: string; // microsoft only
+  /** calendar.* entity of the household's Home Assistant (self-hosted). Never sent to a display. */
+  haEntity?: string; // ha only
   color: string;
   emoji?: string;
   kind: SourceKind;
@@ -890,7 +892,7 @@ export interface TodoView {
 }
 
 /** A Microsoft To Do, Google Tasks or Todoist list shown on the to-do list (config todo.lists). Its tasks are read by the server. */
-export type TodoList = MicrosoftTodoList | GoogleTaskList | TodoistList;
+export type TodoList = MicrosoftTodoList | GoogleTaskList | TodoistList | HaTodoList;
 
 export interface MicrosoftTodoList {
   id: string; // tl_...
@@ -916,6 +918,15 @@ export interface TodoistList {
   id: string; // tl_...
   type: 'todoist';
   todoistProjectId: string;
+  name: string;
+  enabled: boolean;
+}
+
+/** A to-do list of the household's Home Assistant (a todo.* entity). Self-hosted only. */
+export interface HaTodoList {
+  id: string; // tl_...
+  type: 'ha';
+  haEntity: string;
   name: string;
   enabled: boolean;
 }
@@ -2155,6 +2166,8 @@ export interface MemberState {
   nightScreens: { id: string; name: string }[];
   /** screens private now, out of all of them (privacy allowed), else null */
   privacy: { on: number; total: number } | null;
+  /** lists of other apps that take new to-dos, besides Marco's own (absent: none) */
+  todoLists?: { id: string; name: string }[];
   /** the local calendar is on (events are shown) */
   calendarOn: boolean;
   /** seconds a message may stay on the screens */

@@ -81,7 +81,7 @@ const api = {
   message: (text: string, screens: string[], durationSec: number) => call<{ ok: true; delivered: number }>('POST', '/api/member/message', { text, screens, durationSec }),
   privacy: (mode: 'on' | 'off') => call<{ ok: true; privacy: { on: number; total: number } }>('POST', '/api/member/privacy', { mode }),
   night: (mode: 'on' | 'off' | 'auto', screens: string[]) => call<{ ok: true; delivered: number }>('POST', '/api/member/night', { mode, screens }),
-  todo: (text: string) => call<{ ok: true }>('POST', '/api/member/todo', { text }),
+  todo: (text: string, list?: string) => call<{ ok: true }>('POST', '/api/member/todo', list ? { text, list } : { text }),
   event: (b: { title: string; date: string; allDay: boolean; startTime?: string; endTime?: string }) => call<{ ok: true }>('POST', '/api/member/event', b),
   forget: () => call<{ ok: true }>('POST', '/api/member/forget', {}),
   // #53: a kid's stars (their own member only: the server never takes a member from here)
@@ -321,7 +321,11 @@ function NightCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => bo
   );
 }
 
-function TodoCard({ onLost }: { onLost: (e: unknown) => boolean }) {
+function TodoCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => boolean }) {
+  const lists = st.todoLists ?? [];
+  const [list, setList] = useState('');
+  // a list taken away since it was picked: back to Marco's own
+  const picked = lists.some((l) => l.id === list) ? list : '';
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useFlash();
@@ -330,7 +334,7 @@ function TodoCard({ onLost }: { onLost: (e: unknown) => boolean }) {
     if (!text.trim() || busy) return;
     setBusy(true);
     try {
-      await api.todo(text.trim());
+      await api.todo(text.trim(), picked);
       setText('');
       setFlash({ kind: 'ok', text: t('Tarea añadida') });
     } catch (err) {
@@ -347,6 +351,15 @@ function TodoCard({ onLost }: { onLost: (e: unknown) => boolean }) {
           {t('Añadir')}
         </button>
       </form>
+      {lists.length > 0 && (
+        <div class="m-chips" role="group" aria-label={t('Listas')}>
+          {[{ id: '', name: 'Marco' }, ...lists].map((l) => (
+            <button type="button" class={`m-chip${picked === l.id ? ' is-on' : ''}`} aria-pressed={picked === l.id} onClick={() => setList(l.id)}>
+              {l.name || 'Home Assistant'}
+            </button>
+          ))}
+        </div>
+      )}
       <FlashLine flash={flash} />
     </Card>
   );
@@ -560,7 +573,7 @@ function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s
       {st.can.message && st.screens.length > 0 && <MessageCard st={st} onLost={onLost} />}
       {st.can.privacy && <PrivacyCard st={st} onLost={onLost} onChange={(p) => setSt({ ...st, privacy: p })} />}
       {st.can.night && <NightCard st={st} onLost={onLost} />}
-      {st.can.todo && <TodoCard onLost={onLost} />}
+      {st.can.todo && <TodoCard st={st} onLost={onLost} />}
       {st.can.events && <EventCard st={st} onLost={onLost} />}
       <footer class="m-foot">
         <button type="button" class="m-link" onClick={onForget}>

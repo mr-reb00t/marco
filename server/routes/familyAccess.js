@@ -17,7 +17,7 @@
 //     POST   /member/message  { text, screens?, durationSec? } → { ok, delivered }
 //     POST   /member/privacy  { mode: on | off }               → { ok, privacy }
 //     POST   /member/night    { mode: on | off | auto }        → { ok, delivered }
-//     POST   /member/todo     { text }                         → { ok, id }
+//     POST   /member/todo     { text, list? }                  → { ok, id? }
 //     POST   /member/event    { title, date, allDay, startTime?, endTime? } → { ok, id }
 //     POST   /member/goal     { rewardId | null }               → { ok, state }  (#53, a person linked to a kid: the
 //                              reward they save for)
@@ -110,8 +110,8 @@ export function familyAccessMemberRouter() {
 
   r.get('/member/state', (req, res) => res.json(stateOf(req.member.person)));
 
-  const action = (fn) => (req, res) => {
-    const out = fn(req.member, body(req), { req });
+  const action = (fn) => async (req, res) => {
+    const out = await fn(req.member, body(req), { req });
     if (out.error) return send(res, out);
     res.json(out);
   };

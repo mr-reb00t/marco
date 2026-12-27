@@ -12,7 +12,7 @@ import { UpdatesCard } from '../components/Updates';
 import { toast } from '../components/feedback';
 import { allCoolingSecs, coolOf, refreshErrorText, rowRefreshable, waitSecs } from '../sourceRefresh';
 
-const TODO_SOURCE: Record<TodoList['type'], string> = { microsoft: 'Microsoft To Do', google: 'Google Tasks', todoist: 'Todoist' };
+const TODO_SOURCE: Record<TodoList['type'], string> = { microsoft: 'Microsoft To Do', google: 'Google Tasks', todoist: 'Todoist', ha: 'Home Assistant' };
 
 /** A to-do list's last error code (server/microsoftTodo.js) in words. The tasks read before keep showing. */
 function todoErrorText(code: string): string {
