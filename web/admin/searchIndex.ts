@@ -111,6 +111,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Acceso a las pantallas', route: 'security', anchor: 'sec-display', keywords: 'display access private open privado abierto aberto key clave enlace', feature: 'openDisplayAccess' },
   { label: 'Exportar configuración', route: 'backups', anchor: 'bk-export', keywords: 'export backup descargar json', feature: 'importExport' },
   { label: 'Importar configuración', route: 'backups', anchor: 'bk-import', keywords: 'import restore subir json', feature: 'importExport' },
+  { label: 'Historial de cambios', route: 'backups', anchor: 'bk-history', keywords: 'history changes undo versions who quién cambió deshacer volver atrás versión anterior historial', feature: 'configHistory' },
   { label: 'Copias automáticas', route: 'backups', anchor: 'bk-auto', keywords: 'backups automatic restore restaurar versiones', feature: 'backups' },
   { label: 'Descargar fotos (.zip)', route: 'backups', anchor: 'bk-photos', keywords: 'photos gallery zip download export fotos galería descargar transferir', feature: ['importExport', 'gallery'] },
   { label: 'Registro de actividad', route: 'activity', keywords: 'activity log logins registro' },

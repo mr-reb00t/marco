@@ -91,6 +91,13 @@ export function listBackups() {
     .sort((a, b) => (a.createdAt === b.createdAt ? b.revision - a.revision : a.createdAt < b.createdAt ? 1 : -1));
 }
 
+/** Every backup by its name alone, oldest first ({ id, createdAt, revision, reason }): nothing is read but the old v1 copy. */
+export function backupFiles() {
+  const list = rotatedFiles().map((id) => ({ id, ...parseName(id) }));
+  const v1 = backupInfo(PREMIGRATION_ID);
+  return v1 ? [{ id: v1.id, createdAt: v1.createdAt, revision: v1.revision, reason: v1.reason }, ...list] : list;
+}
+
 /** Absolute path of a backup file, or null when the id is not a valid / existing backup. */
 export function backupPath(id) {
   if (typeof id !== 'string' || !BACKUP_ID_RE.test(id)) return null;

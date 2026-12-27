@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { AdminPhoto, BackupInfo, ImportNote, ImportPreview } from '../../shared/types';
+import type { AdminPhoto, BackupInfo, ImportNote, ImportPreview, StoredConfig } from '../../shared/types';
 import { api, ApiError, downloadJson } from '../api';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
@@ -12,6 +12,7 @@ import { sectionLabel } from '../activityText';
 import { formatBytes } from '../util';
 import { uniqueNames, zipParts, ZIP_MAX_BYTES } from '../zip';
 import type { SectionProps } from './common';
+import { confirmRestore, HistoryCard } from './HistoryCard';
 
 /** What an import leaves out on this server (ImportPreview.notes, Marco Cloud), in words. */
 export function importNoteText(n: ImportNote): string {
@@ -94,7 +95,10 @@ async function withPassword<T>(run: (password?: string) => Promise<T>): Promise<
   return null;
 }
 
-export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
+/** Copies on show before "Ver las {n}". */
+const FEW = 5;
+
+export function BackupsSection({ dirty, replaceConfig, full, saved }: SectionProps) {
   const hasPhotos = !!full?.family?.members?.some((m) => !!m.photo);
   const [secrets, setSecrets] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -113,6 +117,8 @@ export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
   const secretsOn = has('includeSecrets');
   const backupsOn = has('backups');
   const transferOn = has('importExport');
+  const historyOn = has('configHistory');
+  const [allCopies, setAllCopies] = useState(false);
 
   const load = async () => {
     try {
@@ -224,9 +230,21 @@ export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
     }
   };
 
+  const restored = (c: StoredConfig) => {
+    replaceConfig(c);
+    load();
+  };
   const restore = async (b: BackupInfo) => {
+    const title = t('¿Restaurar la copia del {date}?', { date: fmtDateTime(b.createdAt) });
+    if (historyOn) {
+      setBusy(`r-${b.id}`);
+      const c = await confirmRestore(b.id, title, dirty);
+      setBusy('');
+      if (c) restored(c);
+      return;
+    }
     const ok = await confirmDialog({
-      title: t('¿Restaurar la copia del {date}?', { date: fmtDateTime(b.createdAt) }),
+      title,
       body: (
         <>
           <p>{t('La configuración actual se reemplazará (antes se guarda una copia).')}</p>
@@ -240,10 +258,9 @@ export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
     setBusy(`r-${b.id}`);
     try {
       const r = await api.restoreBackup(b.id);
-      replaceConfig(r.config);
       if (r.repaired?.length) toast(t('Copia restaurada · se corrigieron {n} valores no válidos (ver Actividad)', { n: r.repaired.length }), 'info', 6000);
       else toast(t('Copia restaurada · las pantallas se actualizan solas'));
-      load();
+      restored(r.config);
     } catch (e) {
       toast((e as ApiError).message, 'error');
     } finally {
@@ -335,6 +352,8 @@ export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
   return (
     <>
       <PageHeader title={t('Copias de seguridad')} desc={t('Exporta toda la configuración a un archivo, impórtala en otra instalación o vuelve a una versión anterior.')} />
+
+      {historyOn && <HistoryCard version={`${saved.revision}|${list?.length ?? ''}|${list?.[0]?.id ?? ''}`} dirty={dirty} onRestored={restored} />}
 
       {transferOn && (
         <Card title={t('Exportar')} icon="download" id="bk-export" desc={t('Pantallas, calendarios, cumpleaños, filtros, avisos programados… en un archivo JSON.')}>
@@ -543,7 +562,7 @@ export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
             </Empty>
           ) : (
             <ul class="bk-list">
-              {list.map((b, i) => (
+              {(allCopies ? list : list.slice(0, FEW)).map((b, i) => (
                 <li class="bk">
                   <span class={`bk__icon bk__icon--${b.reason}`}>
                     <Icon name={b.reason === 'manual' ? 'star' : b.reason === 'save' ? 'check' : b.reason === 'migration' ? 'wand' : 'history'} size={14} />
@@ -573,6 +592,13 @@ export function BackupsSection({ dirty, replaceConfig, full }: SectionProps) {
                 </li>
               ))}
             </ul>
+          )}
+          {!allCopies && !!list && list.length > FEW && (
+            <div class="center">
+              <Button variant="ghost" onClick={() => setAllCopies(true)}>
+                {t('Ver las {n} copias', { n: list.length })}
+              </Button>
+            </div>
           )}
         </Card>
       )}

@@ -18,7 +18,7 @@ import { DA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DA_SINGULAR_VCARD, DA_VCARD } from './i18n-dict-vcard';
 import { DA_MEALIE } from './i18n-dict-mealie';
 import { DA_SHELL } from './i18n-dict-shell';
-import { DA_PAGES } from './i18n-dict-pages';
+import { DA_PAGES, DA_SINGULAR_PAGES } from './i18n-dict-pages';
 import { DA_CALEDIT } from './i18n-dict-caledit';
 import { DA_LISTS } from './i18n-dict-lists';
 import { DA_CARDS } from './i18n-dict-cards';
@@ -2243,6 +2243,7 @@ export const DA: Record<string, string> = {
 export const DA_SINGULAR: Record<string, string> = {
   ...DA_SINGULAR_BUILDER,
   ...DA_SINGULAR_VCARD,
+  ...DA_SINGULAR_PAGES,
   'Funciona: {n} eventos en los próximos meses': 'Virker: 1 begivenhed de kommende måneder',
   'Timbre enviado a {n} pantallas': 'Dørklokken er sendt til 1 skærm',
   '{n} fotos': '1 billede',

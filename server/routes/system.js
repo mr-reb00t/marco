@@ -1,6 +1,7 @@
 // backups, export/import, activity log, dashboard. See docs/API.md and docs/ARCHITECTURE.md.
 // Mounted at /api/admin (session required):
 //   GET /backups  POST /backups  GET /backups/:id  POST /backups/:id/restore  DELETE /backups/:id
+//   GET /history  GET /history/:id  GET /backups/:id/preview
 //   POST /export   POST /import/preview   POST /import/apply
 //   GET /activity   DELETE /activity
 //   GET /dashboard
@@ -11,8 +12,9 @@ import { requireAuth, rotateSessionEpoch, requireRecentAuth } from '../auth.js';
 import { getConfig, getSecrets, saveConfig, updateSecrets } from '../store.js';
 import {
   listBackups, writeBackup, backupPath, readBackup, deleteBackup, makeBundle, importPreview, parseImport,
-  mergeImport, absentSections, sanitizeImportedSecrets, repairConfig, bundleFamilyState, bundleFamilyPhotos,
+  mergeImport, absentSections, sanitizeImportedSecrets, bundleFamilyState, bundleFamilyPhotos,
 } from '../backups.js';
+import { listHistory, historyChanges, restoredConfig, restorePreview, keepSecurity } from '../history.js';
 import { familyState, replaceFamilyState, notifyFamily } from '../family.js';
 import { exportFamilyPhotos, importFamilyPhotos } from '../familyPhotos.js';
 import { logActivity, listActivity, clearActivity, recentActivity } from '../activity.js';
@@ -33,9 +35,6 @@ const LEVELS = ['info', 'warn', 'error'];
 
 /** Non-secret, human-sized summary of a stored config for activity entries. */
 const revOf = (c) => c?.revision ?? null;
-
-/** security for a restored / imported config: the current one (display access is owned by this install). */
-const keepSecurity = (cur, incoming) => ({ ...(incoming?.security || {}), ...structuredClone(cur.security) });
 
 /** Dashboard warnings (§7.1). */
 export function dashboardWarnings({ secrets, sources, displays, cfg }) {
@@ -89,35 +88,53 @@ export function systemRouter({ version = getServerVersion() } = {}) {
     res.send(fs.readFileSync(file));
   });
 
-  r.post('/backups/:id/restore', (req, res) => {
+  /** The backup named in the URL, or null once the error is sent. */
+  const backupOf = (req, res) => {
     let raw;
-    try { raw = readBackup(req.params.id); } catch { return res.status(422).json({ error: 'backup file is not valid JSON' }); }
-    if (!raw) return res.status(404).json({ error: 'not found' });
-    const parsed = parseImport(raw);
-    if (!parsed.value) return res.status(422).json({ error: 'invalid backup', details: parsed.errors });
-    // Values that no longer validate are repaired: broken list items are dropped and other settings fall
-    // back to defaults (backups may predate schema changes, or hold values a newer validator rejects).
-    const fixedUp = parsed.ok ? { ok: true, value: parsed.value, fixed: [] } : repairConfig(parsed.value);
-    if (!fixedUp.ok) return res.status(422).json({ error: 'invalid backup', details: fixedUp.errors });
+    try { raw = readBackup(req.params.id); } catch { res.status(422).json({ error: 'backup file is not valid JSON' }); return null; }
+    if (!raw) res.status(404).json({ error: 'not found' });
+    return raw;
+  };
+
+  // what restoring it would change, before doing it
+  r.get('/backups/:id/preview', (req, res) => {
+    const raw = backupOf(req, res);
+    if (!raw) return;
+    const { ok, errors, ...out } = restorePreview(raw);
+    if (!ok) return res.status(422).json({ error: 'invalid backup', details: errors });
+    res.json(out);
+  });
+
+  r.post('/backups/:id/restore', (req, res) => {
+    const raw = backupOf(req, res);
+    if (!raw) return;
     const cur = getConfig();
+    const restored = restoredConfig(raw, cur);
+    if (!restored.ok) return res.status(422).json({ error: 'invalid backup', details: restored.errors });
     writeBackup(cur, 'restore');
-    // Display access (private links / open LAN mode) belongs to the running install: a restore never changes it
-    // (an old backup must neither reopen private displays nor lock out open-mode kiosks). Switch it in Security.
-    const restored = { ...fixedUp.value, security: keepSecurity(cur, fixedUp.value) };
-    const result = saveConfig(restored, { reason: 'restore', req, backup: false });
+    const result = saveConfig(restored.value, { reason: 'restore', req, backup: false });
     if (!result.ok) return res.status(400).json({ error: 'invalid config', details: result.errors });
     logActivity('config.restored', {
       req,
-      level: fixedUp.fixed.length ? 'warn' : 'info',
-      data: { id: req.params.id, fromRevision: revOf(raw), revision: result.config.revision, warnings: parsed.errors.length, repaired: fixedUp.fixed.slice(0, 20) },
+      level: restored.fixed.length ? 'warn' : 'info',
+      data: { id: req.params.id, fromRevision: revOf(raw), revision: result.config.revision, warnings: restored.warnings, repaired: restored.fixed.slice(0, 20) },
     });
-    res.json({ ok: true, config: result.config, repaired: fixedUp.fixed });
+    res.json({ ok: true, config: result.config, repaired: restored.fixed });
   });
 
   r.delete('/backups/:id', (req, res) => {
     if (!deleteBackup(req.params.id)) return res.status(404).json({ error: 'not found' });
     logActivity('backup.deleted', { req, data: { id: req.params.id } });
     res.json({ ok: true });
+  });
+
+  // ---------------- change history (history.js) ----------------
+  r.get('/history', (req, res) => res.json(listHistory()));
+
+  r.get('/history/:id', (req, res) => {
+    const out = historyChanges(req.params.id);
+    if (!out) return res.status(404).json({ error: 'not found' });
+    res.json(out);
   });
 
   // ---------------- export / import (§6.2, §6.3) ----------------

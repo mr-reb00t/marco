@@ -2607,6 +2607,8 @@ export interface Features {
   /** Every camera type (MJPEG, go2rtc) and home network addresses. Absent = off: snapshot cameras on public https
    *  addresses only (Marco Cloud). */
   camerasLan: boolean;
+  /** The change history (GET /api/admin/history) and the preview before a restore. Absent = off. */
+  configHistory: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -3881,6 +3883,57 @@ export interface BackupInfo {
   size: number;
   screens: number;
   sources: number;
+}
+
+/** A save in the change history (GET /api/admin/history, server/history.js). */
+export interface HistoryEntry {
+  /** the backup made just before the save */
+  id: string;
+  at: string;
+  reason: Exclude<BackupReason, 'manual'>;
+  /** saves joined in this entry (several within two minutes) */
+  saves: number;
+  /** who saved, as in the activity log; [] = not known */
+  actors: string[];
+  /** the backup with the version this save left; null = the version in use */
+  restoreId: string | null;
+}
+export interface HistoryResponse {
+  /** newest first */
+  entries: HistoryEntry[];
+  /** the oldest version kept, from before every entry */
+  first: { restoreId: string } | null;
+}
+export type HistoryValue = string | number | boolean | null;
+/** A line of a change. Fields and lists are config paths ('*.color': of a thing in a list). */
+export type HistoryItem =
+  | { op: 'value'; field: string; from: HistoryValue; to: HistoryValue }
+  | { op: 'set'; field: string }
+  | { op: 'added' | 'removed' | 'changed'; list: string; name: string; kind?: string; fields?: { field: string; from?: HistoryValue; to?: HistoryValue }[] }
+  | { op: 'order'; list: string };
+/** What changed in a section, in a section of a screen, or a screen that came or went (server/core/historyCore.js). */
+export interface HistoryChange {
+  area: string;
+  screen?: string;
+  /** area 'screens': the screen's section ('' = its name or address) */
+  section?: string;
+  what: 'added' | 'removed' | 'changed';
+  items?: HistoryItem[];
+  /** other settings that changed */
+  more?: number;
+}
+/** GET /api/admin/history/:id */
+export interface HistoryChanges {
+  changes: HistoryChange[];
+  /** changes left out of a very long list */
+  more: number;
+  /** the backup could not be read */
+  unreadable?: boolean;
+}
+/** GET /api/admin/backups/:id/preview: from the config in use to that backup's */
+export interface RestorePreview extends HistoryChanges {
+  /** old values that are no longer valid and go back to the default */
+  repaired: number;
 }
 
 export interface ExportSecrets {
