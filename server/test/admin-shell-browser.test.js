@@ -94,6 +94,39 @@ describe('admin frame in a browser', { skip: !chrome && 'no Chrome' }, () => {
     await until(p, `document.querySelector('main.content--${id}') && document.querySelector('main h1')`);
   };
 
+  test('menus and small panels open whole: inside the page, over everything, on any width', async () => {
+    // how much of an open panel cannot be touched: past the window, or under the menu, the bottom bar, another card
+    const hidden = (sel) => `(() => {
+      const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.offsetWidth);
+      if (!e) return 'not open';
+      const r = e.getBoundingClientRect();
+      let n = 0;
+      for (let a = 0.05; a < 1; a += 0.1) for (let b = 0.05; b < 1; b += 0.1) if (!e.contains(document.elementFromPoint(r.left + r.width * a, r.top + r.height * b))) n++;
+      return n ? n + ' of 100 hidden at ' + [r.left, r.top, r.right, r.bottom].map(Math.round) : 'whole';
+    })()`;
+    for (const [width, height] of [[1440, 844], [1100, 700], [768, 844], [390, 760]]) {
+      const p = await open(width, height, '#/home');
+      try {
+        const check = async (button, panel, what) => {
+          await p.eval(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(button)})].find((x) => x.offsetWidth); b.scrollIntoView({ block: 'end' }); b.click(); })()`);
+          await until(p, `document.querySelector(${JSON.stringify(panel)})`);
+          await wait(250);
+          assert.equal(await p.eval(hidden(panel)), 'whole', `${what} at ${width}`);
+          await p.eval(`document.querySelector(${JSON.stringify(panel)}) && [...document.querySelectorAll(${JSON.stringify(button)})].find((x) => x.offsetWidth).click()`);
+        };
+        await check('.scr-switch__btn', '.scr-switch__menu', 'the list of screens');
+        await until(p, `document.querySelector('.privacy-menu > button')`);
+        await check('.privacy-menu > button', '.privacy-menu__pop', 'private mode');
+        await goTo(p, '#/layout', 'layout');
+        await check('.swatch-btn', '.pop__panel--color', 'the colours');
+        await check('.emoji-btn, .scr-switch__btn', '.pop__panel--emoji, .scr-switch__menu', 'a panel');
+        assert.deepEqual(uncaught(p), []);
+      } finally {
+        await p.close();
+      }
+    }
+  });
+
   test('every page opens from its address with its tab and its group marked, and one heading', async () => {
     const p = await open(1440, 900);
     try {

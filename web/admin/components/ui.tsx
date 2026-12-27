@@ -410,8 +410,11 @@ export function AnchoredPanel({ align = 'left', class: cls = '', children, ...re
     ro.observe(el);
     window.addEventListener('resize', place);
     document.addEventListener('scroll', place, { capture: true, passive: true });
+    // (a page or a dialog still coming in moves, and has its own coordinates only until then)
+    document.addEventListener('animationend', place, true);
     return () => {
       ro.disconnect();
+      document.removeEventListener('animationend', place, true);
       window.removeEventListener('resize', place);
       document.removeEventListener('scroll', place, { capture: true });
     };
