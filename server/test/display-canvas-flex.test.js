@@ -7,7 +7,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { CANVAS_KINDS, DATA_KIND_IDS } from '../core/canvasCore.js';
 import { flexSamples } from './flexSizes.js';
-import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, drawnPage, findChrome, launchChrome, startWeb } from './browser.js';
 
 /** In the page: each card, whether it is marked cramped, and the text the card's edge cuts through. */
 const CHECK = `(() => [...document.querySelectorAll('.cv-item:not([hidden])')].map((e) => {
@@ -65,9 +65,8 @@ describe('every card at boxes of its own size, in a browser', { skip: !chrome &&
       await Promise.all(Array.from({ length: 4 }, async () => {
         while (next < jobs.length) {
           const j = jobs[next++];
-          const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=canvas&shot=${j.shot}`, j.size);
+          const p = await drawnPage(browser, `${web.url}/?demo=1&lite=1&preset=canvas&shot=${j.shot}`, j.size, 900);
           try {
-            await p.eval(drawn(900));
             const cards = await p.eval(CHECK);
             if (!cards.length) bad.push(`${j.shot}: no cards`);
             for (const c of cards) {

@@ -216,4 +216,15 @@ export const drawn = (ms) => `(async () => {
   for (let i = 0; i < 200 && !document.querySelector('.cv-item .cv-card'); i++) await new Promise((r) => setTimeout(r, 100));
   await document.fonts.ready;
   await new Promise((r) => setTimeout(r, ${ms}));
+  return !!document.querySelector('.cv-item .cv-card');
 })()`;
+
+/** A page of a Custom screen with its cards drawn. One that drew none in its 20 seconds is opened once more. */
+export async function drawnPage(browser, url, size, ms) {
+  const p = await browser.page(url, size);
+  if (await p.eval(drawn(ms))) return p;
+  await p.close();
+  const again = await browser.page(url, size);
+  await again.eval(drawn(ms));
+  return again;
+}

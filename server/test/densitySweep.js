@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CANVAS_KINDS, boxAllowed, boxOf, cellRange, fullLookMin, posCells } from '../core/canvasCore.js';
 import { flexSamples, sizingKind } from './flexSizes.js';
-import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
+import { drawnPage, findChrome, launchChrome, startWeb } from './browser.js';
 
 // the same check as the normal grid's sweep (one source of truth for "fits")
 const CHECK = eval(fs.readFileSync(new URL('./display-canvas-flex.test.js', import.meta.url), 'utf8').match(/const CHECK = (`[\s\S]*?`);/)[1]);
@@ -96,9 +96,8 @@ export function densitySweep(only) {
         await Promise.all(Array.from({ length: 5 }, async () => {
           while (next < jobs.length) {
             const j = jobs[next++];
-            const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=canvas&shot=${j.shot}`, j.size);
+            const p = await drawnPage(browser, `${web.url}/?demo=1&lite=1&preset=canvas&shot=${j.shot}`, j.size, 900);
             try {
-              await p.eval(drawn(900));
               const cards = await p.eval(CHECK);
               if (!cards.length) bad.push(`${j.shot}: no cards`);
               for (const c of cards) {

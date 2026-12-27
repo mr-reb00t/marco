@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LAYOUT_PRESETS } from '../core/validate.js';
 import { loadWebModules } from './webModules.js';
-import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, drawnPage, findChrome, launchChrome, startWeb } from './browser.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const [glass, cfgMod] = await loadWebModules('/web/shared/glass.ts', '/web/display/widgets/canvas/config.ts');
@@ -352,9 +352,8 @@ describe('demo layouts in a browser', { skip: !chrome && 'no Chrome' }, () => {
         if (!kind.startsWith('ha.') && kind !== 'heading') continue;
         for (const sz of def.sizes) {
           const shot = `size:${kind}:${sz}:${o}${side ? `:${side}` : ''}`;
-          const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=canvas&shot=${shot}`, size ?? { width: 1920, height: 1080 });
+          const p = await drawnPage(browser, `${web.url}/?demo=1&lite=1&preset=canvas&shot=${shot}`, size ?? { width: 1920, height: 1080 }, 500);
           try {
-            await p.eval(drawn(500));
             const cards = await p.eval(FITS);
             if (!cards.length) bad.push(`${shot}: no cards`);
             for (const c of cards) {
