@@ -73,10 +73,10 @@ describe('the copy of the screen that leaves a carousel switch', { skip: !chrome
     fonts?.close();
   });
 
-  async function openCarousel(tr) {
+  async function openCarousel(tr, sizes = '0.8,1.3') {
     const p = await browser.page('about:blank');
     await p.send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE(`http://127.0.0.1:${fonts.address().port}/slow.woff2`) });
-    await p.send('Page.navigate', { url: `${web.url}/?demo=1&carousel=1&stepSec=3&tr=${tr}&stepFs=0.8,1.3&lang=en` });
+    await p.send('Page.navigate', { url: `${web.url}/?demo=1&carousel=1&stepSec=3&tr=${tr}&stepFs=${sizes}&lang=en` });
     await p.send('Page.bringToFront').catch(() => undefined);
     await p.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined);
     return p;
@@ -115,15 +115,18 @@ describe('the copy of the screen that leaves a carousel switch', { skip: !chrome
 
   test('a copy whose font does not come in time is never shown, and the screens go on changing', { timeout: 150_000 }, async () => {
     late = LATE;
-    const p = await openCarousel('slide');
+    // (the demo carousel has four steps: no two in a row with the same text size)
+    const p = await openCarousel('slide', '0.8,1.3,0.8,1.3');
     try {
       await seen(p, "[...document.fonts].filter((f) => f.family === 'SlowFace' && f.status === 'loaded')", 1);
       late = TOO_LATE;
       const before = await p.eval('window.__shots.length');
-      const shots = (await seen(p, `window.__shots.slice(${before} + 1)`, 3)).slice(0, 2);
-      assert.equal(shots.length, 2, 'the carousel goes on');
-      assert.notEqual(shots[0].fs, shots[1].fs, 'the other screen went in between the two');
-      assert.deepEqual(shots.map((s) => s.frames.length), [0, 0], `never a copy in another font: ${JSON.stringify(shots)}`);
+      // both text sizes have left: the screens change (a machine too busy for steps of 3 s may skip one)
+      const gone = `window.__shots.slice(${before} + 1, -1)`;
+      const sizes = await seen(p, `[...new Set(${gone}.map((s) => s.fs))]`, 2);
+      const shots = await p.eval(gone);
+      assert.equal(sizes.length, 2, `the carousel goes on: ${JSON.stringify(shots)}`);
+      assert.deepEqual(shots.filter((s) => s.frames.length), [], 'never a copy in another font');
     } finally {
       late = LATE;
       await p.close();
