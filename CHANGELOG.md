@@ -133,6 +133,8 @@ Outlook and CalDAV calendars, the e-ink image, photos from a NAS and MQTT. If so
 - A calendar on the internet that redirects to an address in your home is refused: type the home address instead.
 - `MARCO_OFFLINE=0` also stops the screens from keeping their last data, not only files and photos.
 - Calendars with many events that repeat are drawn much faster.
+- The words of the icon rules are looked for all at once: with thousands of different events a calendar is drawn more than
+  ten times faster, which a Raspberry Pi notices most.
 
 ### Fixed
 - Carousels on a slow board, a Raspberry Pi short of power for example: a change of screen could go through black for a

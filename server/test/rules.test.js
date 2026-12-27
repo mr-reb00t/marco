@@ -136,3 +136,43 @@ test('tidyTitleWhy (#10): why a title changed, and birthdayNames off keeps the b
   assert.deepEqual(tidyTitleWhy('Dentista', {}), { title: 'Dentista', why: null });
   assert.equal(tidyTitle('Cumpleaños de Juan', { emoji: '🎂', birthdayNames: false }), 'Cumpleaños de Juan');
 });
+
+test('every word at once (firstRule) answers as one word after another (keywordMatches)', async () => {
+  const { firstRule, keywordMatches: km, foldText } = await import('../lib/keywords.js');
+  const oneByOne = (rules, text) => rules.findIndex((r) => (r.match || []).some((k) => km(text, k)));
+  let seed = 7;
+  const n = (max) => { seed = (seed * 48271) % 2147483647; return seed % max; };
+  // few letters, so that words hide in words; accents, separators, letters and emoji of two halves, and halves alone
+  const parts = ['a', 'b', 'c', 'A', 'á', 'ß', 'ł', '1', ' ', '-', '\n', '’', '·', 'l·l', '😀', '\ud83d', '\ude00', '𝒜', '日', 'train', 'danza', '\u0301'];
+  const text = (max) => Array.from({ length: n(max) }, () => parts[n(parts.length)]).join('');
+  for (let i = 0; i < 400; i++) {
+    const rules = Array.from({ length: 1 + n(6) }, () => (n(20) ? { match: Array.from({ length: n(6) }, () => text(8)) } : {}));
+    for (let j = 0; j < 5; j++) {
+      const t = foldText(text(30));
+      assert.equal(firstRule(rules, t), oneByOne(rules, t), JSON.stringify([rules, t]));
+    }
+  }
+  for (const t of ['Reunión con Ana', 'Dentista', 'Fußballtraining', 'Train to Porto', 'Entrenamiento', 'Cena con Carmen', 'car', '', 'Llamar al vet.', '🚗 car!']) assert.equal(firstRule(RULES, foldText(t)), oneByOne(RULES, foldText(t)), t);
+  assert.equal(firstRule([], 'a'), -1);
+  assert.equal(firstRule(undefined, 'a'), -1);
+});
+
+test('rules changed after they were used are looked at again', () => {
+  const rules = [{ emoji: '1', match: ['piano'] }, { emoji: '2', match: ['guitar'] }];
+  assert.equal(matchRule(rules, 'Guitar').emoji, '2');
+  rules[0].match = ['guitar'];
+  assert.equal(matchRule(rules, 'Guitar').emoji, '1');
+  rules[0].match.push('drums');
+  assert.equal(matchRule(rules, 'Drums').emoji, '1');
+  rules.shift();
+  assert.equal(matchRule(rules, 'Drums'), null);
+});
+
+test('fifty thousand words are looked for in thousands of events in a moment', () => {
+  const rules = Array.from({ length: 200 }, (_, i) => ({ match: Array.from({ length: 250 }, (_, j) => `word${i * 250 + j}x`) }));
+  const at = performance.now();
+  for (let i = 0; i < 3000; i++) matchRule(rules, `Something in the calendar number ${i}`, 'with notes that say where it is and what to bring');
+  // (0.3 s here; one word after another takes over a minute)
+  assert.ok(performance.now() - at < 5000);
+  assert.equal(matchRule(rules, 'a word49999x b'), rules[199]);
+});
