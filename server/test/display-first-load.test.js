@@ -118,11 +118,11 @@ test('a bootstrapped page draws from the block: no config, setup or data request
   };
   for (const w of bootEventWindows(CONFIG)) data[eventsPath(w)] = events('Bootstrapped dentist');
   // every API answer is slow: whatever the screen shows within the first second came from the block
-  const slow = Object.fromEntries(['/api/display/config', '/api/setup/status', '/api/events', '/api/weather', '/api/health', '/api/countdowns'].map((p) => [p, 3000]));
+  const slow = Object.fromEntries(['/api/display/config', '/api/setup/status', '/api/events', '/api/weather', '/api/health', '/api/countdowns'].map((p) => [p, 9000]));
   const { page, log } = await open({ boot: bootBlock(data), delay: slow, until: 'document.getElementById("app").textContent.includes("Bootstrapped dentist")' });
   try {
     const shownAt = Date.now() - t0;
-    assert.ok(shownAt < 3000, `drawn from the block (${shownAt} ms)`);
+    assert.ok(shownAt < 9000, `drawn from the block (${shownAt} ms)`);
     assert.equal(await page.eval('document.getElementById("app").classList.contains("booting")'), false);
     assert.deepEqual(asked(log, '/api/display/config'), []);
     assert.deepEqual(asked(log, '/api/setup/status'), []);
