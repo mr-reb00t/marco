@@ -1,5 +1,6 @@
 // The presentation of a version ("What's new", web/admin/news/<version>), as check-release.js and the tests ask for it:
-// x.y.0 needs one, a patch has one or is listed in none.json; and each one is whole, in every language.
+// x.y.0 needs one, a patch has one or is listed in none.json; and each one is whole, in every language, with the list of
+// changes that Marco Cloud shows (cloud/<language>.json).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,11 +21,20 @@ export function newsProblems(version, dir = DIR) {
     return JSON.parse(fs.readFileSync(path.join(dir, 'none.json'), 'utf8')).includes(`${x}.${y}.${patch}`)
       ? [] : [`version ${version} has no presentation: add ${where}, or write "${x}.${y}.${patch}" in web/admin/news/none.json if there is nothing to tell`];
   }
+  // a patch may have only the list of changes of Marco Cloud
+  const listOnly = patch !== '0' && fs.readdirSync(own).join() === 'cloud';
+  if (listOnly) return textProblems(path.join(own, 'cloud'), `${where}/cloud`);
   const out = [];
   if (!fs.existsSync(path.join(own, 'slides.tsx'))) out.push(`${where}/slides.tsx is missing`);
+  return [...out, ...textProblems(own, where), ...textProblems(path.join(own, 'cloud'), `${where}/cloud`)];
+}
+
+/** A file per language in `dir`, with the same texts in each. */
+function textProblems(dir, where) {
+  const out = [];
   let first = null;
   for (const lang of LANGS) {
-    const file = path.join(own, `${lang}.json`);
+    const file = path.join(dir, `${lang}.json`);
     if (!fs.existsSync(file)) {
       out.push(`${where}/${lang}.json is missing`);
       continue;

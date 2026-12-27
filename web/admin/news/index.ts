@@ -12,6 +12,8 @@ import { compareVersions } from '../updates';
 /** What a slide shows. Its texts are in the language files, under `id`. */
 export type NewsSlide = {
   id: string;
+  /** only there: Marco Cloud reaches the internet and not the house, so some things are told in another way */
+  edition?: Caps['edition'];
   /** the button that takes there (a page of the admin and, if it helps, one of its cards) */
   to?: { page: string; anchor?: string; feature?: Gate };
   /** the slide is left out on a server without this (one of several is enough) */
@@ -38,12 +40,9 @@ export const SLIDES = import.meta.glob<{ slides: NewsSlide[] }>('./*/slides.tsx'
 /** The versions with a presentation, the newest first. */
 export const NEWS_VERSIONS: readonly string[] = Object.keys(SLIDES).map((p) => p.split('/')[1]).sort((a, b) => compareVersions(b, a));
 
-/** Marco Cloud has its own way to tell what changed (components/Updates.tsx WhatsNewHost) and not all of these features. */
-const here = (caps: Caps) => caps.edition === 'self-hosted' && caps.runtime === 'node';
-
 /** The slides and points this server can keep its word about. */
 export function slidesFor(caps: Caps, slides: readonly NewsSlide[], text: NewsText): { slides: NewsSlide[]; text: NewsText } {
-  const shown = slides.filter((s) => allowed(caps, s.feature)).map((s) => (allowed(caps, s.to?.feature) ? s : { ...s, to: undefined }));
+  const shown = slides.filter((s) => (!s.edition || s.edition === caps.edition) && allowed(caps, s.feature)).map((s) => (allowed(caps, s.to?.feature) ? s : { ...s, to: undefined }));
   const words = shown.map((s) => {
     const w = text.slides[s.id];
     return [s.id, { ...w, button: s.to && w.button, points: w.points?.filter((_, i) => allowed(caps, s.points?.[i])) }] as const;
@@ -59,7 +58,7 @@ export interface News {
 
 /** The presentation of the installed version, or of the last one before it that had one; null when there is none. */
 export function newsNow(caps: Caps, versions = NEWS_VERSIONS): News | null {
-  const [version, ...earlier] = here(caps) ? versions.filter((v) => compareVersions(v, caps.version) <= 0) : [];
+  const [version, ...earlier] = versions.filter((v) => compareVersions(v, caps.version) <= 0);
   return version ? { version, earlier } : null;
 }
 
@@ -74,6 +73,18 @@ export function newsAt(hash: string, versions = NEWS_VERSIONS): News | null {
   const at = m ? versions.indexOf(m[1] ?? versions[0]) : -1;
   return at < 0 ? null : { version: versions[at], earlier: versions.slice(at + 1) };
 }
+
+/** What changed in a version, for Marco Cloud: the changelog is about a server at home, and in English. */
+export interface NewsChanges {
+  groups: { title: string; items: string[] }[];
+}
+const CHANGES = import.meta.glob<{ default: NewsChanges }>('./*/cloud/*.json');
+export const hasChanges = (version: string): boolean => `./${version}/cloud/en.json` in CHANGES;
+export const changesOf = (version: string, lang: string): Promise<NewsChanges> => (CHANGES[`./${version}/cloud/${lang}.json`] ?? CHANGES[`./${version}/cloud/en.json`])().then((m) => m.default);
+
+export const CHANGES_EVENT = 'marco:changes';
+/** The whole list of a version, in Marco Cloud (components/Updates.tsx WhatsNewHost). */
+export const openChanges = (version: string): void => void window.dispatchEvent(new CustomEvent(CHANGES_EVENT, { detail: version }));
 
 export const NEWS_EVENT = 'marco:news';
 /** Open it again: the version on Home, Status and the account menu. */

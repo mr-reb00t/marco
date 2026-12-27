@@ -40,6 +40,16 @@
       ],
       "button": "Zu den Kalendern"
     },
+    "eventsCloud": {
+      "title": "Termine an Bildschirm und Handy",
+      "text": "Trage sie ein und ändere sie, wo du gerade bist, im Kalender von Marco und auch in deinen Kalendern von iCloud und CalDAV.",
+      "points": [
+        "Schalte zuerst „Marco darf in diesen Kalender schreiben“ ein, für jeden Kalender einzeln. iCloud und CalDAV brauchen ein App-Passwort.",
+        "Deine Kalender von Google und Outlook werden hier nur gelesen: Marco ändert darin nichts.",
+        "Ein Brief von der Schule? Marco findet die Termine in einem PDF oder Text, und du prüfst sie. Für Fotos brauchst du einen eigenen Schlüssel für einen KI-Dienst."
+      ],
+      "button": "Zu den Kalendern"
+    },
     "lists": {
       "title": "Einkauf und andere Listen",
       "text": "Die Einkaufsliste sortiert sich selbst nach Regalen. Sie ist auf dem Bildschirm und auf dem Handy von allen, die du auswählst.",
@@ -100,6 +110,16 @@
       ],
       "button": "Verbindungen ansehen"
     },
+    "assistants": {
+      "title": "Frag deinen Assistenten",
+      "text": "Claude, ChatGPT und andere Assistenten, die MCP sprechen, können Termine, Listen und Mahlzeiten lesen, wenn du sie verbindest.",
+      "points": [
+        "Jeder hat seinen eigenen Zugang: „Nur lesen“ oder „Lesen und ändern“.",
+        "Mit dem zweiten trägt er Termine ein, schreibt auf die Einkaufsliste oder schickt eine Meldung an die Bildschirme.",
+        "Du kannst den Zugang jederzeit wieder entziehen."
+      ],
+      "button": "Assistenten ansehen"
+    },
     "places": {
       "title": "Marco an mehr Orten",
       "text": "Jede Ecke im Haus braucht einen anderen Bildschirm, und jetzt hast du mehr Auswahl.",
@@ -109,6 +129,14 @@
         "Ist der Server aus, startet ein Bildschirm mit seinen letzten Daten. Im Browser geht das nur mit https, in der App auch ohne."
       ],
       "button": "Zu E-Ink"
+    },
+    "outage": {
+      "title": "Deine Bildschirme, auch ohne Internet",
+      "text": "Fällt der Strom oder das Internet aus, startet ein Bildschirm mit den letzten Daten und Fotos, die er hatte.",
+      "points": [
+        "Er zeigt, wie alt sie sind, und macht von selbst weiter, wenn die Verbindung zurück ist.",
+        "Du musst nichts einschalten: Es geht, sobald der Bildschirm einmal mit dieser Version geöffnet war."
+      ]
     },
     "ready": {
       "title": "Alles bereit",

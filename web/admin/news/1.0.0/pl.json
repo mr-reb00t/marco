@@ -40,6 +40,16 @@
       ],
       "button": "Przejdź do kalendarzy"
     },
+    "eventsCloud": {
+      "title": "Wydarzenia z ekranu i telefonu",
+      "text": "Dodawaj je i zmieniaj, gdziekolwiek jesteś, w kalendarzu Marco, a także w swoich kalendarzach iCloud i CalDAV.",
+      "points": [
+        "Najpierw włącz „Marco może zapisywać w tym kalendarzu” w każdym, który wybierzesz. iCloud i CalDAV wymagają hasła aplikacji.",
+        "Kalendarze Google i Outlook są tu tylko odczytywane: Marco niczego w nich nie zmienia.",
+        "Pismo ze szkoły? Marco znajdzie wydarzenia w PDF lub w tekście, a ty je sprawdzisz. Do zdjęć potrzebny jest twój własny klucz do usługi AI."
+      ],
+      "button": "Przejdź do kalendarzy"
+    },
     "lists": {
       "title": "Zakupy i inne listy",
       "text": "Lista zakupów sama układa się według alejek. Widać ją na ekranie i w telefonie każdego, kogo wybierzesz.",
@@ -100,6 +110,16 @@
       ],
       "button": "Zobacz Połączenia"
     },
+    "assistants": {
+      "title": "Poproś swojego asystenta",
+      "text": "Claude, ChatGPT i inni asystenci, którzy obsługują MCP, mogą czytać kalendarz, listy i posiłki, jeśli ich połączysz.",
+      "points": [
+        "Każdy ma własny dostęp: „Tylko odczyt” albo „Odczyt i zmiany”.",
+        "Z tym drugim dodaje wydarzenia, dopisuje do listy zakupów lub wysyła wiadomość na ekrany.",
+        "Dostęp możesz odebrać w każdej chwili."
+      ],
+      "button": "Zobacz asystentów"
+    },
     "places": {
       "title": "Marco w nowych miejscach",
       "text": "Każdy kąt w domu prosi się o inny ekran, a teraz jest z czego wybierać.",
@@ -109,6 +129,14 @@
         "Gdy serwer jest wyłączony, ekran uruchamia się z ostatnimi danymi. W przeglądarce potrzebne jest do tego https, w aplikacji nie."
       ],
       "button": "Przejdź do e-papieru"
+    },
+    "outage": {
+      "title": "Twoje ekrany bez internetu",
+      "text": "Gdy zabraknie prądu lub internetu, ekran uruchamia się z ostatnimi danymi i zdjęciami, jakie miał.",
+      "points": [
+        "Pokazuje, z kiedy są, i sam działa dalej, gdy połączenie wróci.",
+        "Niczego nie trzeba włączać: działa, gdy ekran został raz otwarty w tej wersji."
+      ]
     },
     "ready": {
       "title": "Gotowe",

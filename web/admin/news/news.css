@@ -108,21 +108,25 @@
   gap: 8px;
   margin-top: 18px;
 }
-.news__links a {
+.news__links > * {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 11px 13px;
   border: 1px solid var(--border-strong);
   border-radius: 11px;
+  background: none;
   color: var(--text);
+  font: inherit;
   font-weight: 550;
+  text-align: start;
+  cursor: pointer;
 }
-.news__links a:hover {
+.news__links > :hover {
   background: var(--surface-2);
   text-decoration: none;
 }
-.news__links a > span {
+.news__links > * > span {
   flex: 1;
 }
 .news__links .ico {

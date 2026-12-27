@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "Il pannello, in ordine",
+      "items": [
+        "Un nuovo menu: le pagine che vanno insieme sono schede di una sola voce. Puoi metterlo in ordine, nascondere quello che non usi e aggiungere voci tue.",
+        "«Collegamenti»: tutti i servizi in una pagina, con quello che non va quando uno si ferma.",
+        "Cronologia delle modifiche, in «Backup»: ogni salvataggio con quello che è cambiato e il modo di tornare indietro.",
+        "Francese e italiano. Le lingue sono dieci."
+      ]
+    },
+    {
+      "title": "Schermi touch e calendari",
+      "items": [
+        "Un menu rapido scorrendo dall’alto: luminosità, volume, modalità notte, modalità privata, timer e altro.",
+        "Aggiungi, modifica e sposta eventi sullo schermo e sul telefono, con «Annulla» e un PIN per quello che non tutti devono toccare.",
+        "Calendari CalDAV, come iCloud, Fastmail o Nextcloud, con una password per app. Marco può scriverci se glielo permetti. Quelli di Google e Outlook vengono solo letti.",
+        "Eventi da un PDF o da un testo, e dalle foto con la tua chiave di un servizio di IA.",
+        "Il calendario di Marco sul tuo telefono, con un link iCal privato."
+      ]
+    },
+    {
+      "title": "Liste e casa",
+      "items": [
+        "Fino a 12 liste, di attività o della spesa. La spesa si ordina da sola per corsia e sul telefono funziona anche senza campo.",
+        "L’orario scolastico, i turni di lavoro, i bidoni con promemoria e i timer da cucina.",
+        "Nuove schede: wifi per gli ospiti con codice QR, la luna e note con un testo o un disegno fatto con il dito."
+      ]
+    },
+    {
+      "title": "Ti avvisa",
+      "items": [
+        "Allerte meteo ufficiali in Europa e negli Stati Uniti, qualità dell’aria e pollini.",
+        "Promemoria degli eventi e, con la tua chiave di Google Maps, a che ora partire.",
+        "Un avviso quando uno schermo va offline o un calendario smette di aggiornarsi."
+      ]
+    },
+    {
+      "title": "I tuoi schermi",
+      "items": [
+        "«Giorno semplice», un layout a lettere molto grandi per persone anziane o con perdita di memoria. Contrasto elevato, lettura facile e meno movimento, su ogni layout.",
+        "Schermi già pronti pubblicati su marcohome.app, tra i modelli dell’editor.",
+        "Uno schermo parte con i suoi ultimi dati e foto quando non c’è internet.",
+        "Assistenti come Claude o ChatGPT possono leggere l’agenda e le liste se li colleghi."
+      ]
+    }
+  ]
+}

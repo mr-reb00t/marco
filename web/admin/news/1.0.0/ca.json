@@ -40,6 +40,16 @@
       ],
       "button": "Anar a Calendaris"
     },
+    "eventsCloud": {
+      "title": "Esdeveniments a la pantalla i al mòbil",
+      "text": "Afegeix-los i canvia'ls allà on siguis, al calendari de Marco i també als teus d'iCloud i CalDAV.",
+      "points": [
+        "Abans, activa «Marco pot escriure en aquest calendari» a cadascun que vulguis. iCloud i CalDAV demanen una contrasenya d'aplicació.",
+        "Els calendaris de Google i Outlook aquí només es llegeixen: Marco no hi canvia res.",
+        "Una circular de l'escola? Marco treu els esdeveniments d'un PDF o un text i tu els revises. Per a les fotos cal la teva pròpia clau d'un servei d'IA."
+      ],
+      "button": "Anar a Calendaris"
+    },
     "lists": {
       "title": "La compra i altres llistes",
       "text": "La llista de la compra s'ordena sola per passadissos. Es veu a la pantalla i al mòbil de qui tu vulguis.",
@@ -100,6 +110,16 @@
       ],
       "button": "Veure Connexions"
     },
+    "assistants": {
+      "title": "Demana-ho al teu assistent",
+      "text": "Claude, ChatGPT i altres assistents que parlen MCP poden llegir l'agenda, les llistes i els àpats, si els connectes.",
+      "points": [
+        "Cadascun té el seu accés: «Només llegir» o «Llegir i canviar».",
+        "Amb el segon afegeix esdeveniments, apunta a la compra o envia un avís a les pantalles.",
+        "Pots treure-li l'accés quan vulguis."
+      ],
+      "button": "Veure Assistents"
+    },
     "places": {
       "title": "Marco a més llocs",
       "text": "Cada racó de casa demana una pantalla diferent, i ara n'hi ha més per triar.",
@@ -109,6 +129,14 @@
         "Si el servidor està apagat, una pantalla arrenca amb les últimes dades. En un navegador cal https; a l'app, no."
       ],
       "button": "Anar a Tinta electrònica"
+    },
+    "outage": {
+      "title": "Les teves pantalles, sense internet",
+      "text": "Si se'n va la llum o internet, una pantalla arrenca amb les últimes dades i fotos que tenia.",
+      "points": [
+        "Diu de quan són i continua sola quan torna la connexió.",
+        "No cal activar res: funciona des que la pantalla s'obre amb aquesta versió."
+      ]
     },
     "ready": {
       "title": "Tot a punt",

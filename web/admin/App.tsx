@@ -1289,8 +1289,8 @@ export function App() {
       {palette && <CommandPalette items={paletteItems} onClose={() => setPalette(false)} />}
       <PairDialogHost saved={saved} defaultScreenId={screenId} onPaired={() => window.dispatchEvent(new Event('marco:paired'))} />
       <UpdateDialogHost />
-      <WhatsNewHost />
-      <NewsHost saved={saved} busy={dirty || saving || palette || sheet || navOpen || menuOpen || feedbackOpen} returning={returning} groups={groups} slug={hrefSlug} commit={commit} go={go} />
+      <WhatsNewHost newsSeen={saved.admin?.newsSeen} />
+      <NewsHost saved={saved} busy={dirty || saving || palette || sheet || navOpen || menuOpen || feedbackOpen} returning={returning} groups={groups} slug={hrefSlug} commit={commit} go={go} onFeedback={feedback ? () => setFeedbackOpen(true) : undefined} />
       {feedbackOpen && feedback && (
         <FeedbackDialog
           email={user.email}

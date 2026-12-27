@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "Panelet, i orden",
+      "items": [
+        "En ny menu: sider, der hører sammen, er faner under ét punkt. Du kan sætte den i rækkefølge, skjule det, du ikke bruger, og tilføje dine egne punkter.",
+        "“Forbindelser”: alle tjenester på én side, med hvad der er galt, når en af dem fejler.",
+        "Ændringshistorik under “Backups”: hver gang der er gemt, med hvad der blev ændret, og en vej tilbage.",
+        "Fransk og italiensk. Det gør ti sprog."
+      ]
+    },
+    {
+      "title": "Touchskærme og kalendere",
+      "items": [
+        "En hurtigmenu, når du stryger ned fra toppen: lysstyrke, lydstyrke, nattilstand, privat tilstand, timere og mere.",
+        "Tilføj, ændr og flyt begivenheder på skærmen og telefonen, med “Fortryd” og en pinkode til det, ikke alle skal røre ved.",
+        "CalDAV-kalendere som iCloud, Fastmail eller Nextcloud, med en app-adgangskode. Marco kan skrive i dem, hvis du giver lov. Kalendere fra Google og Outlook bliver kun læst.",
+        "Begivenheder fra en PDF eller en tekst, og fra billeder med din egen nøgle til en AI-tjeneste.",
+        "Marcos kalender på din telefon, med et privat iCal-link."
+      ]
+    },
+    {
+      "title": "Lister og hjemmet",
+      "items": [
+        "Op til 12 lister med opgaver eller indkøb. Indkøbene ordner sig selv efter butikkens gange og virker også uden dækning på telefonen.",
+        "Skoleskemaet, arbejdsvagter, skraldespandene med en påmindelse og køkkentimere.",
+        "Nye kort: gæstewifi med QR-kode, månen og noter med en tekst eller en tegning lavet med fingeren."
+      ]
+    },
+    {
+      "title": "Marco siger til",
+      "items": [
+        "Officielle vejrvarsler i Europa og USA, luftkvalitet og pollen.",
+        "Påmindelser om begivenheder og, med din Google Maps-nøgle, hvornår du skal af sted.",
+        "En besked, når en skærm går offline, eller en kalender holder op med at opdatere."
+      ]
+    },
+    {
+      "title": "Dine skærme",
+      "items": [
+        "“Enkel dag”, et layout med meget store bogstaver til ældre eller mennesker med hukommelsestab. Høj kontrast, lettere læsning og mindre bevægelse i alle layouts.",
+        "Færdige skærme fra marcohome.app blandt editorens skabeloner.",
+        "En skærm starter med sine seneste data og billeder, når der ikke er internet.",
+        "Assistenter som Claude eller ChatGPT kan læse kalenderen og listerne, hvis du forbinder dem."
+      ]
+    }
+  ]
+}

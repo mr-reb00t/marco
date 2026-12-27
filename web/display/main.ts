@@ -932,9 +932,13 @@ let revealArmed = false;
 function revealApp(cfg: DisplayConfig): void {
   if (!app.classList.contains('booting') || revealArmed) return;
   const waitPhoto = cfg.screen.style === 'modern' && cfg.background.enabled && !lite;
-  if (!waitPhoto) return void app.classList.remove('booting');
+  const show = () => {
+    app.classList.remove('booting');
+    // the demo in a frame of the admin ("What's new"), which may be at another address: its picture can be shown
+    if (forceDemo && isPreview) window.parent.postMessage({ type: 'marco:demo-ready' }, '*');
+  };
+  if (!waitPhoto) return show();
   revealArmed = true;
-  const show = () => app.classList.remove('booting');
   window.addEventListener('marco:photo-tone', show, { once: true });
   setTimeout(show, 1800);
 }

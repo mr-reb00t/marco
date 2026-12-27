@@ -17,7 +17,7 @@ const LOOK_MS = 700;
 /** Another dialog or menu is open, somebody is writing, or the page is not in view. */
 const busyPage = () => document.hidden || !!document.querySelector('[aria-modal="true"], .sheet-backdrop, [role="menu"]') || !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
 
-export function NewsHost({ saved, busy, returning, groups, slug, commit, go }: {
+export function NewsHost({ saved, busy, returning, groups, slug, commit, go, onFeedback }: {
   saved: StoredConfig;
   /** unsaved changes, or something of the admin's frame open */
   busy: boolean;
@@ -28,6 +28,7 @@ export function NewsHost({ saved, busy, returning, groups, slug, commit, go }: {
   slug: string;
   commit: (fn: (d: StoredConfig) => void) => Promise<StoredConfig>;
   go: (route: string) => void;
+  onFeedback?: () => void;
 }) {
   const [open, setOpen] = useState<News | null>(null);
   const [Dialog, setDialog] = useState<ComponentType<NewsDialogProps> | null>(null);
@@ -95,6 +96,7 @@ export function NewsHost({ saved, busy, returning, groups, slug, commit, go }: {
         setOpen(null);
       }}
       onDone={done}
+      onFeedback={onFeedback}
       onOpen={(version) => setOpen({ version, earlier: open.earlier.filter((v) => compareVersions(v, version) < 0) })}
     />
   );

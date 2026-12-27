@@ -111,7 +111,7 @@ export const authHeaders = (): Record<string, string> => ({ ...(credential ? { '
 
 /** Same-origin media URL with ?k= (an <img> / WebGL texture cannot send headers). Other URLs unchanged. */
 export function mediaUrl(url: string): string {
-  if (!credential || !url.startsWith('/media/')) return url;
+  if (!credential || !url.startsWith('/media/') || /[?&]k=/.test(url)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}k=${encodeURIComponent(credential)}`;
 }
 

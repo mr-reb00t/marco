@@ -39,10 +39,10 @@ test('due: once per presentation, the newest one, with the missed ones after it'
   // opened by hand: seen or not
   assert.deepEqual(news.newsNow(on('1.1.4'), versions), { version: '1.1.0', earlier: ['1.0.0'] });
   assert.equal(news.newsNow(on('0.70.0'), versions), null);
-  // Marco Cloud tells it in its own way
+  // in Marco Cloud too
   const cloud = capsMod.capsFrom({ ...healthBody({ version: '1.2.0', env: {} }), edition: 'cloud', runtime: 'workers' });
-  assert.equal(news.newsDue(cloud, undefined, versions), null);
-  assert.equal(news.newsNow(cloud, versions), null);
+  assert.deepEqual(news.newsDue(cloud, '1.1.0', versions), { version: '1.2.0', earlier: [] });
+  assert.equal(news.newsDue(cloud, '1.2.0', versions), null, 'a household made with this version starts with it seen');
 });
 
 test('the address to look at one, whatever the version', () => {
@@ -151,7 +151,7 @@ test('1.0.0 says only what the server has: without the home network, its slides 
   };
   const all = of([]);
   assert.deepEqual(all.slides.map((s) => s.id), ['story', 'menu', 'touch', 'events', 'lists', 'home', 'photos', 'tells', 'everybody', 'ha', 'places', 'ready']);
-  assert.deepEqual(JSON.parse(JSON.stringify(all.text)), text);
+  assert.deepEqual(JSON.parse(JSON.stringify(all.text)).slides, Object.fromEntries(all.slides.map((s) => [s.id, text.slides[s.id]])));
   const away = of(['eink', 'mqtt', 'photoFolders', 'immich', 'homeassistant']);
   assert.ok(!away.slides.some((s) => s.id === 'photos' || s.id === 'ha'));
   const places = away.slides.find((s) => s.id === 'places');
@@ -164,6 +164,25 @@ test('1.0.0 says only what the server has: without the home network, its slides 
     assert.deepEqual([png.toString('latin1', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG', 800, 480], lang);
     assert.ok(png.length < 12_000, lang);
   }
+});
+
+test('1.0.0 in Marco Cloud: nothing of the home network, in any language, and its own list of changes', async () => {
+  const [{ slides }] = await loadWebModules('/web/admin/news/1.0.0/slides.tsx');
+  const h = healthBody({ version: '1.0.0', env: {} });
+  const off = ['homeassistant', 'immich', 'photoFolders', 'mqtt', 'eink', 'haIntegration', 'haApp', 'calendarWriteAccounts', 'camerasLan', 'mealie', 'videos'];
+  const cloud = capsMod.capsFrom({ ...h, edition: 'cloud', runtime: 'workers', features: { ...h.features, ...Object.fromEntries(off.map((k) => [k, false])) } });
+  for (const lang of LANGS) {
+    const { slides: shown, text } = news.slidesFor(cloud, slides, JSON.parse(fs.readFileSync(path.join(DIR, '1.0.0', `${lang}.json`), 'utf8')));
+    assert.deepEqual(shown.map((s) => s.id), ['story', 'menu', 'touch', 'eventsCloud', 'lists', 'home', 'tells', 'everybody', 'assistants', 'outage', 'ready']);
+    const list = JSON.parse(fs.readFileSync(path.join(DIR, '1.0.0', 'cloud', `${lang}.json`), 'utf8'));
+    assert.ok(list.groups.every((g) => g.title && g.items.length));
+    for (const words of [JSON.stringify(text), JSON.stringify(list)]) {
+      assert.doesNotMatch(words, /Home Assistant|MQTT|Immich|NAS\b|ESPHome|Kindle|Android|Ollama|servidor|serveur|Server|server|serwer|GitHub|—/, lang);
+    }
+    if (lang === 'fr') assert.doesNotMatch(JSON.stringify(list.groups.flatMap((g) => [g.title, ...g.items])).replace(/"/g, ''), /[^\u00a0\d][:;!?»%]|«[^\u00a0]/);
+  }
+  assert.ok(news.hasChanges('1.0.0'));
+  assert.equal(news.hasChanges('0.70.0'), false);
 });
 
 test('the check before a release: x.y.0 needs one in every language, a patch may say it has none', () => {
@@ -179,14 +198,18 @@ test('the check before a release: x.y.0 needs one in every language, a patch may
     assert.match(newsProblems('2.0.2', dir).join(), /none\.json/);
     fs.mkdirSync(path.join(dir, '2.0.0'));
     fs.writeFileSync(path.join(dir, '2.0.0', 'slides.tsx'), '');
-    for (const l of LANGS) write('2.0.0', l, text);
+    fs.mkdirSync(path.join(dir, '2.0.0', 'cloud'));
+    for (const l of LANGS) (write('2.0.0', l, text), write('2.0.0/cloud', l, { groups: [{ title: 'A', items: ['B'] }] }));
     assert.deepEqual(newsProblems('2.0.0', dir), []);
+    fs.cpSync(path.join(dir, '2.0.0', 'cloud'), path.join(dir, '2.0.2', 'cloud'), { recursive: true });
+    assert.deepEqual(newsProblems('2.0.2', dir), [], 'a patch with only the list of Marco Cloud');
     fs.rmSync(path.join(dir, '2.0.0', 'it.json'));
+    fs.rmSync(path.join(dir, '2.0.0', 'cloud', 'nl.json'));
     write('2.0.0', 'fr', { ...text, slides: { a: { title: 'A', text: 'B' } } });
     write('2.0.0', 'de', { ...text, title: ' ' });
     fs.writeFileSync(path.join(dir, '2.0.0', 'pl.json'), '{');
     const bad = newsProblems('2.0.0', dir).join('\n');
-    for (const re of [/it\.json is missing/, /fr\.json does not have the same texts/, /de\.json has an empty text/, /pl\.json is not valid JSON/]) assert.match(bad, re);
+    for (const re of [/2\.0\.0\/it\.json is missing/, /cloud\/nl\.json is missing/, /fr\.json does not have the same texts/, /de\.json has an empty text/, /pl\.json is not valid JSON/]) assert.match(bad, re);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

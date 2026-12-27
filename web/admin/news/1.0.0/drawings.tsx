@@ -68,11 +68,12 @@ export function OwnMenu({ groups }: { groups: readonly NavGroupView[] }) {
   );
 }
 
-/** Marco in the middle of what it talks to. */
-export function Around() {
+/** Marco in the middle of what it talks to. `cloud`: of what an assistant reaches in Marco Cloud. */
+export function Around({ cloud = false }: { cloud?: boolean }) {
   const things: { icon: IconName; name: string }[] = [
-    { icon: 'home', name: 'Home Assistant' },
-    { icon: 'wifi', name: 'MQTT' },
+    ...(cloud
+      ? [{ icon: 'utensils', name: t('Menús') }, { icon: 'megaphone', name: t('Avisos') }] satisfies { icon: IconName; name: string }[]
+      : [{ icon: 'home', name: 'Home Assistant' }, { icon: 'wifi', name: 'MQTT' }] satisfies { icon: IconName; name: string }[]),
     { icon: 'calendar', name: t('Calendarios') },
     { icon: 'sparkles', name: t('Asistentes (MCP)') },
     { icon: 'checklist', name: t('Listas') },

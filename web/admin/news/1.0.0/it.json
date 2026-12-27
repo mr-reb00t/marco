@@ -40,6 +40,16 @@
       ],
       "button": "Vai a Calendari"
     },
+    "eventsCloud": {
+      "title": "Eventi dallo schermo e dal telefono",
+      "text": "Aggiungili e modificali ovunque tu sia, nel calendario di Marco e anche nei tuoi di iCloud e CalDAV.",
+      "points": [
+        "Prima attiva «Marco può scrivere in questo calendario» in ognuno di quelli che vuoi. iCloud e CalDAV chiedono una password per app.",
+        "I calendari di Google e Outlook qui vengono solo letti: Marco non cambia nulla.",
+        "Una circolare della scuola? Marco trova gli eventi in un PDF o in un testo e tu li controlli. Per le foto serve la tua chiave di un servizio di IA."
+      ],
+      "button": "Vai a Calendari"
+    },
     "lists": {
       "title": "La spesa e altre liste",
       "text": "La lista della spesa si ordina da sola per corsie. Si vede sullo schermo e sul telefono di chi vuoi tu.",
@@ -100,6 +110,16 @@
       ],
       "button": "Vedi Collegamenti"
     },
+    "assistants": {
+      "title": "Chiedi al tuo assistente",
+      "text": "Claude, ChatGPT e gli altri assistenti che parlano MCP possono leggere l’agenda, le liste e i pasti, se li colleghi.",
+      "points": [
+        "Ognuno ha il suo accesso: «Solo lettura» o «Lettura e modifica».",
+        "Con il secondo aggiunge eventi, scrive nella lista della spesa o manda un avviso agli schermi.",
+        "Puoi togliergli l’accesso quando vuoi."
+      ],
+      "button": "Vedi Assistenti"
+    },
     "places": {
       "title": "Marco in altri posti",
       "text": "Ogni angolo della casa chiede uno schermo diverso, e ora c’è più scelta.",
@@ -109,6 +129,14 @@
         "Se il server è spento, uno schermo parte con i suoi ultimi dati. In un browser serve https; nell’app no."
       ],
       "button": "Vai a Inchiostro elettronico"
+    },
+    "outage": {
+      "title": "I tuoi schermi, anche senza internet",
+      "text": "Se manca la corrente o internet, uno schermo parte con gli ultimi dati e le ultime foto che aveva.",
+      "points": [
+        "Dice di quando sono e riprende da solo quando torna la connessione.",
+        "Non c’è nulla da attivare: funziona da quando lo schermo è stato aperto con questa versione."
+      ]
     },
     "ready": {
       "title": "Tutto pronto",

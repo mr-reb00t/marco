@@ -40,6 +40,16 @@
       ],
       "button": "Ir para Calendários"
     },
+    "eventsCloud": {
+      "title": "Eventos no ecrã e no telemóvel",
+      "text": "Adiciona-os e altera-os onde estiveres, no calendário do Marco e também nos teus do iCloud e CalDAV.",
+      "points": [
+        "Antes, liga «O Marco pode escrever neste calendário» em cada um que quiseres. O iCloud e o CalDAV pedem uma palavra-passe de aplicação.",
+        "Os calendários do Google e do Outlook aqui só são lidos: o Marco não altera nada neles.",
+        "Uma circular da escola? O Marco tira os eventos de um PDF ou de um texto e tu revês. Para as fotos precisas da tua própria chave de um serviço de IA."
+      ],
+      "button": "Ir para Calendários"
+    },
     "lists": {
       "title": "As compras e outras listas",
       "text": "A lista de compras organiza-se sozinha por corredores. Vê-se no ecrã e no telemóvel de quem tu quiseres.",
@@ -100,6 +110,16 @@
       ],
       "button": "Ver Ligações"
     },
+    "assistants": {
+      "title": "Pede ao teu assistente",
+      "text": "O Claude, o ChatGPT e outros assistentes que falam MCP podem ler a agenda, as listas e as refeições, se os ligares.",
+      "points": [
+        "Cada um tem o seu acesso: «Só ler» ou «Ler e alterar».",
+        "Com o segundo, adiciona eventos, escreve na lista de compras ou envia um aviso para os ecrãs.",
+        "Podes tirar-lhe o acesso quando quiseres."
+      ],
+      "button": "Ver Assistentes"
+    },
     "places": {
       "title": "O Marco em mais sítios",
       "text": "Cada canto da casa pede um ecrã diferente, e agora há mais por onde escolher.",
@@ -109,6 +129,14 @@
         "Se o servidor estiver desligado, um ecrã arranca com os últimos dados. Num navegador é preciso https; na app, não."
       ],
       "button": "Ir para Tinta eletrónica"
+    },
+    "outage": {
+      "title": "Os teus ecrãs, sem internet",
+      "text": "Se faltar a luz ou a internet, um ecrã arranca com os últimos dados e fotos que tinha.",
+      "points": [
+        "Diz de quando são e continua sozinho quando a ligação volta.",
+        "Não é preciso ligar nada: funciona depois de o ecrã ser aberto com esta versão."
+      ]
     },
     "ready": {
       "title": "Tudo pronto",
