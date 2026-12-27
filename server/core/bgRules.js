@@ -8,6 +8,7 @@ import { fold, hash, randomId } from './lib/text.js';
 import { isGalleryFile } from './imageInfo.js';
 import { IMMICH_ID_RE } from './immichCore.js';
 import { FOLDER_ID_RE, cleanSub } from './folderCore.js';
+import { sanitizeClips } from './clipsCore.js';
 import { privatizeEvents, sourcePrivacyMode } from './privacy.js';
 import { BIRTHDAYS_SOURCE_ID } from './defaults.js';
 
@@ -104,6 +105,10 @@ export function sanitizeBackgroundRules(raw, { err = () => {}, path = 'backgroun
       if (files.length > MAX_BG_RULE_PHOTOS) { err(`${p}.photos.files`, `too many items (max ${MAX_BG_RULE_PHOTOS})`); files = files.slice(0, MAX_BG_RULE_PHOTOS); }
       if (!files.length) err(`${p}.photos.files`, 'at least one photo');
       photos = { source, files };
+    }
+    if (source !== 'gallery') {
+      const clips = sanitizeClips(ph.clips, err, `${p}.photos.clips`);
+      if (clips) photos.clips = clips;
     }
     // how often its photos change (#45); none = as the screen, card or sidebar
     let intervalSec;

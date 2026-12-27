@@ -1,0 +1,212 @@
+// Live Photos and videos in headless Chrome, on the real app with a fake Immich. The still has a red mark and its clip a
+// blue one in the same place, so a screenshot says which of the two shows and whether they lie exactly one over the other.
+// Skipped without a browser. (fixtures/clips: 1.5 s, upright 1.5 s and 13 s of H.264, and 1.5 s of HEVC.)
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import * as store from '../store.js';
+import * as immich from '../immich.js';
+import { albumId, asset, assetId, fakeImmich } from './fakeImmich.js';
+import { findChrome, launchChrome, startWeb } from './browser.js';
+import { until, wait, withApp } from './sourcesServer.js';
+
+const clip = (n) => fs.readFileSync(new URL(`./fixtures/clips/${n}.mp4`, import.meta.url));
+const CLIPS = { short: clip('short'), 'short-p': clip('short-p'), long: clip('long'), hevc: clip('hevc') };
+const still = (w, h) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#808080"/><rect x="${w * 0.55}" y="${h * 0.4}" width="${w * 0.1}" height="${w * 0.1}" fill="#ff0000"/></svg>`)).jpeg({ quality: 95 }).toBuffer();
+const live = (n) => asset(n, { livePhotoVideoId: assetId(100 + n) });
+const video = (n) => asset(n, { type: 'VIDEO', duration: '0:00:13.000000' });
+
+/** Where the red and the blue mark are in a screenshot, their widths, and the darkest a tenth of the picture gets. */
+async function marks(p) {
+  const { data, info } = await sharp(await p.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const seen = { red: [], blue: [] };
+  for (let i = 0, n = 0; i < data.length; i += 3, n++) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    if (r > 110 && g < 70 && b < 70) seen.red.push(n);
+    else if (b > 110 && r < 70 && g < 70) seen.blue.push(n);
+  }
+  const box = (l) => {
+    if (l.length < 200) return null;
+    const xs = l.map((n) => n % info.width).sort((a, b) => a - b), ys = l.map((n) => Math.floor(n / info.width)).sort((a, b) => a - b);
+    const at = (a, q) => a[Math.floor((a.length - 1) * q)];
+    return [at(xs, 0.02), at(ys, 0.02), at(xs, 0.98), at(ys, 0.98)];
+  };
+  const mid = data.subarray((Math.floor(info.height * 0.75) * info.width + Math.floor(info.width * 0.5)) * 3).subarray(0, 3);
+  return { red: box(seen.red), blue: box(seen.blue), light: Math.max(...mid) };
+}
+
+const chrome = findChrome();
+describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
+  let browser;
+  before(async () => { browser = await launchChrome(chrome, { gl: true }); });
+  after(async () => { await browser?.close(); });
+
+  /** The display with an album of `assets`; `videos`: asset number → name of a clip (missing: 404). */
+  async function show({ assets, videos = {}, wait: late = 0, folder = null, clips, bg = {}, screen = () => {}, upright = false, query = '', size = { width: 1280, height: 720 } }, fn) {
+    const picture = await still(...(upright ? [600, 800] : [800, 600]));
+    const asked = [];
+    const im = await fakeImmich({
+      albums: [{ id: albumId(1), albumName: 'A', assets }],
+      thumb: (req, res) => { res.writeHead(200, { 'content-type': 'image/jpeg' }).end(picture); return true; },
+      video: (req, res, id) => {
+        const n = Number.parseInt(id.slice(-12), 16);
+        const body = CLIPS[videos[n]];
+        const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+        if (!m || m[1] === '0') asked.push({ n, at: Date.now() });
+        if (!body) { res.writeHead(404).end(); return true; }
+        const from = m ? Number(m[1]) : 0, to = m?.[2] ? Math.min(Number(m[2]), body.length - 1) : body.length - 1;
+        res.writeHead(m ? 206 : 200, { 'content-type': 'video/mp4', 'content-length': to - from + 1, 'accept-ranges': 'bytes', ...(m ? { 'content-range': `bytes ${from}-${to}/${body.length}` } : {}) });
+        setTimeout(() => res.end(body.subarray(from, to + 1)), late);
+        return true;
+      },
+    });
+    let web;
+    try {
+      await withApp(async (app) => {
+        immich._reset();
+        store.updateSecrets((s) => { s.immich = { apiKey: 'test-key-0123456789' }; });
+        if (folder) {
+          fs.mkdirSync(path.join(app.dir, 'nas'));
+          for (const [name, body] of Object.entries(folder)) fs.writeFileSync(path.join(app.dir, 'nas', name), body);
+          await app.save((c) => {
+            c.photoFolders = [{ id: 'pf_nas01', name: 'NAS', type: 'local', path: path.join(app.dir, 'nas') }];
+            Object.assign(c.screens[0].background, { source: 'folder', folders: [{ id: 'pf_nas01', sub: '' }] });
+          });
+          await until(async () => (await app.admin('GET', '/api/admin/photo-folders')).json.folders[0].scannedAt);
+        }
+        web = await startWeb({ api: app.base });
+        const p = await browser.page(`${web.url}/?lang=en${query}`, size);
+        try {
+          // never more than one video on the page
+          await p.eval('window.__most = window.__longest = 0; setInterval(() => { const v = [...document.querySelectorAll("video")]; window.__most = Math.max(window.__most, v.length); for (const x of v) window.__longest = Math.max(window.__longest, x.currentTime); }, 20); 0');
+          await fn({ p, asked, ...app });
+          assert.ok((await p.eval('window.__most')) <= 1);
+        } finally { await p.close(); }
+      }, {
+        mut: (c) => {
+          c.security.displayAccess = 'open';
+          c.immich = { enabled: true, url: im.url, insecureTls: false };
+          const s = c.screens[0];
+          s.layout.preset = 'photoFrame';
+          Object.assign(s.background, { source: 'immich', order: 'name', immich: { albumIds: [albumId(1)], favoritesOnly: false }, intervalSec: 3600, transition: 'webgl', ambient: 'none', weatherFx: 'off', brightness: 1, clips, ...bg });
+          screen(s);
+        },
+      });
+    } finally {
+      immich._reset();
+      await web?.close();
+      await im.stop();
+    }
+  }
+  const playing = (p) => p.eval('!!document.querySelector(".ph-clip.is-on video")');
+  const none = (p) => p.eval('!document.querySelector(".ph-clip")');
+
+  for (const [name, o] of [
+    ['WebGL, cropped', { size: { width: 1280, height: 720 } }],
+    ['WebGL, upright photo over its blurred copy', { upright: true, bg: { portraitFit: 'auto' } }],
+    ['WebGL, whole with bands', { bg: { cover: false } }],
+    ['crossfade, cropped on an upright screen', { bg: { transition: 'fade', portraitFit: 'crop' }, size: { width: 720, height: 1280 } }],
+  ]) {
+    test(`a Live Photo moves once in the very place of its still, and the still is back: ${name}`, { timeout: 90_000 }, async () => {
+      await show({ assets: [live(1)], videos: { 101: o.upright ? 'short-p' : 'short' }, clips: { live: 'once' }, ...o }, async ({ p, asked }) => {
+        await until(async () => (await marks(p)).red, 'the still', 20_000);
+        const lights = [];
+        let before = null, during = null;
+        await until(async () => {
+          const m = await marks(p);
+          lights.push(m.light);
+          if (m.red && !m.blue && !(await playing(p))) before = m.red;
+          if (m.blue && !m.red) during = m.blue;
+          return during;
+        }, 'the clip', 20_000);
+        const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3);
+        assert.ok(near(before, during), `still ${before}, clip ${during}`);
+        await until(() => none(p), 'the clip is gone', 10_000);
+        const after = await marks(p);
+        assert.ok(after.red && !after.blue && near(after.red, before), 'the still again, where it was');
+        assert.ok(Math.min(...lights.slice(-6)) > 60, `never black: ${lights}`);
+        await wait(2500);
+        assert.equal(await none(p), true, 'once');
+        assert.equal(asked.length, 1);
+      });
+    });
+  }
+
+  test('what cannot play leaves the still: a clip that is gone, HEVC; lite mode asks for none; night stops one', { timeout: 120_000 }, async () => {
+    await show({ assets: [live(1)], videos: {}, clips: { live: 'loop' } }, async ({ p, asked }) => {
+      await until(() => asked.length, 'the clip is asked for', 20_000);
+      await until(() => none(p));
+      await until(async () => (await marks(p)).red, 'the still');
+    });
+    await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'loop' }, query: '&lite=1' }, async ({ p, asked }) => {
+      await until(async () => (await marks(p)).red, 'the still', 20_000);
+      await wait(4000);
+      assert.deepEqual(asked, []);
+    });
+    await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'loop' } }, async ({ p }) => {
+      await until(() => playing(p), 'it plays', 20_000);
+      await wait(3500);
+      assert.equal(await playing(p), true, 'again and again');
+      await p.eval('document.documentElement.classList.add("night"); 0');
+      await until(() => none(p), 'stopped at night');
+    });
+  });
+
+  test('only videos: each to its end or its limit, then the next; one that cannot play shows its still for a while', { timeout: 120_000 }, async () => {
+    await show({ assets: [video(1), video(2), video(3)], videos: { 1: 'short', 2: 'hevc', 3: 'long' }, clips: { videos: 'only', maxSec: 10 }, bg: { intervalSec: 10 } }, async ({ p, asked }) => {
+      await until(() => asked.some((x) => x.n === 2), 'the second after the first ended, not after the interval', 12_000);
+      const plays = await p.eval('!!document.createElement("video").canPlayType(\'video/mp4; codecs="hvc1.1.6.L93.B0"\')');
+      await until(() => asked.some((x) => x.n === 3), 'the third', 25_000);
+      const [, second, third] = [1, 2, 3].map((n) => asked.find((x) => x.n === n).at);
+      if (!plays) assert.ok(third - second > 8000, `the still stayed ${third - second} ms`);
+      // (Chrome plays the first again from its memory: the second is the one asked for again)
+      await until(() => asked.filter((x) => x.n === 2)[1], 'and round again', 30_000);
+      const longest = await p.eval('window.__longest');
+      assert.ok(longest > 9.8 && longest < 11.5, `cut at its limit: ${longest} s of 13`);
+      assert.ok((await marks(p)).light > 60);
+    });
+  });
+
+  test('a folder: a video without a picture starts from its own first frame, a Live Photo moves; HEVC alone never leaves it empty', { timeout: 120_000 }, async () => {
+    const files = { '1.mp4': CLIPS.short, '2.jpg': await still(800, 600), '2.mov': CLIPS.short };
+    await show({ assets: [], folder: files, clips: { videos: 'also', live: 'once' } }, async ({ p }) => {
+      await until(async () => { const m = await marks(p); return m.blue && !(await playing(p)); }, 'its first frame, before it plays', 20_000);
+      await until(() => playing(p), 'the video', 10_000);
+      await until(async () => (await marks(p)).red, 'then the photo', 15_000);
+      await until(() => playing(p), 'which moves', 10_000);
+      await until(async () => (await none(p)) && (await marks(p)).red, 'and is back');
+    });
+    await show({ assets: [], folder: { '1.mov': CLIPS.hevc, '2.mov': CLIPS.hevc, '3.mov': CLIPS.hevc, 'foto.jpg': await still(800, 600) }, clips: { videos: 'only' } }, async ({ p }) => {
+      if (await p.eval('!!document.createElement("video").canPlayType(\'video/mp4; codecs="hvc1.1.6.L93.B0"\')')) return;
+      await until(async () => (await marks(p)).red, 'the photos, as no video opens', 40_000);
+    });
+  });
+
+  test('a photo card with its own album, and a tap that opens the photo whole with a button to see it again', { timeout: 120_000 }, async () => {
+    const card = (s) => {
+      s.background.source = 'stock';
+      s.background.enabled = false;
+      s.layout.preset = 'canvas';
+      s.canvas.items = [{ id: 'cv_photo001', kind: 'photo', pos: { zone: 'main', x: 0, y: 0, size: 'custom', w: 18, h: 14 }, props: { photoSource: { mode: 'own', source: 'immich', order: 'name', immich: { albumIds: [albumId(1)], favoritesOnly: false }, clips: { live: 'once' } } } }];
+    };
+    await show({ assets: [live(1)], videos: { 101: 'short' }, wait: 2000, screen: card }, async ({ p }) => {
+      const before = await until(async () => (await marks(p)).red, 'the still', 20_000);
+      const during = await until(async () => { const m = await marks(p); return !m.red && m.blue; }, 'the clip', 20_000);
+      assert.ok(before.every((v, i) => Math.abs(v - during[i]) <= 3), `still ${before}, clip ${during}`);
+    });
+    await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'once' }, screen: (s) => { s.screen.touch = true; } }, async ({ p }) => {
+      await until(() => playing(p), 'it plays', 20_000);
+      await until(() => none(p), 'and ends');
+      const tap = async (x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
+      await tap(640, 560);
+      await until(() => p.eval('!!document.querySelector("#cal-sheet.show .ph-clip.is-on")'), 'it plays in the open photo');
+      const button = 'document.querySelector("#cal-sheet .cs-clip:not([hidden])")';
+      await until(() => p.eval(`!!${button}`), 'the button', 8000);
+      const [x, y] = await p.eval(`(() => { const r = ${button}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      await tap(x, y);
+      await until(() => p.eval('!!document.querySelector("#cal-sheet .ph-clip.is-on")'), 'again');
+    });
+  });
+});

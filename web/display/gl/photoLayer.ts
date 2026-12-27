@@ -123,9 +123,11 @@ export class PhotoLayer implements GLLayer {
   /**
    * Show a decoded image (ImageBitmap / HTMLImageElement), cropped around its focal point when it has one. `sec`:
    * the transition's length (default `duration`); 0 puts it in at once (a carousel switch animates the change).
+   * `hold`: no slow zoom, a clip goes over it in the same place (photoClip.ts).
    */
-  show(src: TexImageSource & { width: number; height: number }, focus?: Focus, sec = this.duration): void {
+  show(src: TexImageSource & { width: number; height: number }, focus?: Focus, sec = this.duration, hold = false): void {
     const slot = this.makeSlot(src, focus);
+    if (hold) slot.zoomFrom = slot.zoomTo = 1;
     if (sec <= 0) {
       this.cur?.tex.dispose();
       this.nxt?.tex.dispose();

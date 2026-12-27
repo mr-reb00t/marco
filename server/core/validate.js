@@ -419,6 +419,7 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     // "Fondos especiales" (#14, core/bgRules.js): other photos on some days; the first rule that matches wins
     ...(pick.files ? { files: pick.files } : {}),
     ...(pick.folders ? { folders: pick.folders } : {}),
+    ...(pick.clips ? { clips: pick.clips } : {}),
     rules: pick.rules,
   };
 

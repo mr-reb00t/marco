@@ -438,6 +438,7 @@ export interface PhotoSource {
   files?: string[];
   /** the folders played with source 'folder' (admin only: displays get foldersSig) */
   folders?: FolderPick[];
+  clips?: PhotoClips;
   rules: BackgroundRule[];
   weatherFx: 'off' | 'simple' | 'rich';
 }
@@ -454,6 +455,33 @@ export interface DisplayPhotoSource extends Omit<PhotoSource, 'rules' | 'folders
 export interface FolderPick {
   id: string;
   sub: string;
+}
+
+/** Movement among the photos of an album or a folder (server/core/clipsCore.js); only what differs from "off" is stored. */
+export interface PhotoClips {
+  /** Live Photos: 'once' = the clip plays once over the photo, 'loop' = while the photo is on screen */
+  live?: 'off' | 'once' | 'loop';
+  /** videos take their turn among the photos ('also'), or only videos show ('only') */
+  videos?: 'off' | 'also' | 'only';
+  /** the longest a video plays, in seconds: 10, 20 (default), 30, 60, or 0 = whole */
+  maxSec?: number;
+  /** the videos' sound (default off) and its volume, 0..100 */
+  sound?: boolean;
+  volume?: number;
+}
+
+/** What moves over a photo on a display. */
+export interface PhotoClip {
+  kind: 'live' | 'video';
+  src: string;
+  loop?: boolean;
+  maxSec?: number;
+  /** its length, when known */
+  sec?: number;
+  sound?: boolean;
+  volume?: number;
+  /** false: there is no picture of it (`url` is the video's); its first frame is taken here */
+  still?: false;
 }
 
 export interface ImmichBackground {
@@ -497,6 +525,8 @@ export interface BackgroundConfig {
   /** the folders played with source 'folder' (admin only: displays get foldersSig) */
   folders?: FolderPick[];
   foldersSig?: string;
+  /** with an album or a folder: Live Photos that move, videos in turn */
+  clips?: PhotoClips;
   /** 'side' (default) or 'screen': one photo behind the whole screen */
   scope?: BackgroundScope;
   /** with scope 'screen': how solid the calendar glass is, 0 = most see-through, 1 = almost opaque (default 0.5) */
@@ -524,7 +554,7 @@ export type BackgroundRuleWhen =
   | { type: 'birthday' };
 
 /** The photos of a special background rule: gallery files (at most 50), one Immich album or one folder. */
-export type BackgroundRulePhotos = { source: 'gallery'; files: string[] } | { source: 'immich'; albumId: string } | { source: 'folder'; folderId: string; sub: string };
+export type BackgroundRulePhotos = { source: 'gallery'; files: string[] } | { source: 'immich'; albumId: string; clips?: PhotoClips } | { source: 'folder'; folderId: string; sub: string; clips?: PhotoClips };
 
 export interface BackgroundRule {
   id: string;
@@ -1120,6 +1150,9 @@ export interface PhotoFolderStatus {
   id: string;
   name: string;
   photos: number;
+  /** its videos (without those of Live Photos), and how many of its photos are Live Photos with their clip */
+  videos: number;
+  live: number;
   /** its folders, each with the photos in it and below */
   dirs: { path: string; count: number }[];
   /** left out: HEIC this server cannot open, over 80 MB, a format that needs the image library */
@@ -2705,6 +2738,8 @@ export interface Photo {
   tone?: number;
   toneTop?: number;
   rgb?: [number, number, number];
+  /** a Live Photo or a video, only where they were asked for */
+  clip?: PhotoClip;
 }
 
 export interface PhotosResponse {

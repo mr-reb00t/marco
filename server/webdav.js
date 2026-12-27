@@ -36,6 +36,14 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
     return digestAuth({ username: user, password }, digest.challenge, method, `${u.pathname}${u.search}`, digest.nc);
   };
 
+  /** The Digest a 401 asks for, used from now on. False: it asks for something else. */
+  const takeChallenge = (header) => {
+    const ch = String(header || '').split(/,\s*(?=(?:Digest|Basic|Negotiate|NTLM)\b)/i).map(parseChallenge)
+      .find((c) => c?.scheme === 'digest' && c.nonce && /^(md5|md5-sess|sha-256|sha-256-sess)?$/i.test(c.algorithm || ''));
+    if (ch) digest = { challenge: ch, nc: 0 };
+    return Boolean(ch);
+  };
+
   async function call(method, href, { headers = {}, body, maxBytes, timeout }) {
     for (let attempt = 0; ; attempt++) {
       const auth = authorization(method, href);
@@ -46,9 +54,7 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
         throw new FolderError(failureOf(err), err.message);
       }
       if (res.status === 401 && attempt === 0 && (user || password)) {
-        const ch = String(res.headers['www-authenticate'] || '').split(/,\s*(?=(?:Digest|Basic|Negotiate|NTLM)\b)/i).map(parseChallenge)
-          .find((c) => c?.scheme === 'digest' && c.nonce && /^(md5|md5-sess|sha-256|sha-256-sess)?$/i.test(c.algorithm || ''));
-        if (ch) { digest = { challenge: ch, nc: 0 }; continue; }
+        if (takeChallenge(res.headers['www-authenticate'])) continue;
       }
       if (res.status === 401) throw new FolderError('auth');
       if (res.status === 403) throw new FolderError('denied');
@@ -69,6 +75,18 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
       } catch (err) {
         throw new FolderError('not_webdav', err.message);
       }
+    },
+    /** Where a file is and how to sign in for it, for a video that is passed on (lib/videoProxy.js). */
+    file(rel) {
+      const href = davHref(url, rel);
+      return {
+        url: new URL(href), insecureTls,
+        headers: (challenge) => {
+          if (challenge && !takeChallenge(challenge)) return null;
+          const auth = authorization('GET', href);
+          return { 'user-agent': 'Marco', ...(auth ? { authorization: auth } : {}) };
+        },
+      };
     },
     async read(rel, maxBytes) {
       const res = await call('GET', davHref(url, rel), { headers: { accept: 'image/*, */*;q=0.5' }, maxBytes, timeout: FILE_TIMEOUT });

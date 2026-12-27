@@ -116,6 +116,31 @@ export function photoKind(name) {
   return ext === 'heic' || ext === 'heif' ? 'heic' : '';
 }
 
+/** A video a browser may play. */
+export const isClipFile = (name) => typeof name === 'string' && /^[^.].*\.(?:mov|mp4|m4v|webm)$/i.test(name);
+
+const stem = (rel) => rel.slice(0, rel.lastIndexOf('.')).toLowerCase();
+/**
+ * The videos of one directory told apart: the clip of a Live Photo has the name of its photo (IMG_1234.HEIC and
+ * IMG_1234.MOV) and is never a video of its own. `entries`: what is in it, [{ rel, ... }]. → { live: Map(photo's rel →
+ * entry), videos: [entry] }.
+ */
+export function pairClips(entries) {
+  const nameOf = (e) => e.rel.slice(e.rel.lastIndexOf('/') + 1);
+  const clips = entries.filter((e) => isClipFile(nameOf(e)));
+  if (!clips.length) return { live: new Map(), videos: [] };
+  const byStem = new Map();
+  for (const e of clips) if (!byStem.has(stem(e.rel)) || /\.mov$/i.test(e.rel)) byStem.set(stem(e.rel), e);
+  const live = new Map();
+  const paired = new Set();
+  for (const e of entries) {
+    if (!photoKind(nameOf(e))) continue;
+    const clip = byStem.get(stem(e.rel));
+    if (clip) { live.set(e.rel, clip); paired.add(stem(e.rel)); }
+  }
+  return { live, videos: clips.filter((e) => !paired.has(stem(e.rel))) };
+}
+
 /**
  * The subfolders of a list of paths with how many photos each has, those inside it included, by path:
  * [{ path, count }], at most `max`.

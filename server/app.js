@@ -40,7 +40,7 @@ import { videosAdminRouter, videosDisplayRouter } from './routes/videos.js';
 import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
 import { listsAdminRouter } from './routes/lists.js';
 import { sourcesAdminRouter } from './routes/sources.js';
-import { folderMedia } from './photoFolders.js';
+import { folderClipMedia, folderMedia } from './photoFolders.js';
 import { einkImage } from './eink.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
@@ -208,6 +208,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.get('/media/videos/:name', videoMedia);
   app.get('/media/video-posters/:name', videoPosterMedia);
   app.get('/media/immich-video/:id', immichVideoMedia);
+  app.get('/media/folder-clips/:id', (req, res, next) => folderClipMedia(req, res).catch(next));
   // Mealie recipe photos (server/mealie.js): the dinner's photo of the meal plan, only recipes in the cached plan.
   app.get('/media/mealie/:id', (req, res, next) => mealieMedia(req, res).catch(next));
   // Gallery URLs carry ?v=<mtime> (replaced photos get a new URL), so they can be cached for long, privately. A

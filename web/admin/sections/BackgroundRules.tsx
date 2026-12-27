@@ -13,6 +13,7 @@ import { INTERVALS, intervalLabel, intervalsWith } from '../intervals';
 import { allSourceOptions, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
 import { FolderSelect } from './PhotoFolders';
+import { ClipFields, clipsLabel } from './ClipOptions';
 
 /** Caps of server/core/bgRules.js. */
 export const MAX_BG_RULES = 30;
@@ -251,7 +252,7 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                         </Button>
                       </>
                     ) : ph.source === 'folder' ? (
-                      <FolderSelect error={!!err('photos')} value={{ id: ph.folderId, sub: ph.sub }} onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'folder', folderId: v.id, sub: v.sub }))} />
+                      <FolderSelect error={!!err('photos')} value={{ id: ph.folderId, sub: ph.sub }} onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'folder', folderId: v.id, sub: v.sub, ...(ph.clips ? { clips: ph.clips } : {}) }))} />
                     ) : immichOn ? (
                       <Select
                         error={!!err('photos')}
@@ -261,7 +262,7 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                           ...(albums ?? []).map((a) => ({ value: a.id, label: `${a.name || a.id} (${a.count})` })),
                           ...(ph.albumId && albums && !albums.some((a) => a.id === ph.albumId) ? [{ value: ph.albumId, label: t('Álbum no encontrado') }] : []),
                         ]}
-                        onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'immich', albumId: v }))}
+                        onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'immich', albumId: v, ...(ph.clips ? { clips: ph.clips } : {}) }))}
                       />
                     ) : (
                       <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: 'Immich' })}</Callout>
@@ -277,6 +278,16 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                       onChange={(v) => upd(r.id, (x) => (v === '' ? void delete x.intervalSec : void (x.intervalSec = v)))}
                     />
                   </div>
+                  {ph.source !== 'gallery' && (
+                    <details class="pf-clips">
+                      <summary>
+                        {t('Movimiento y vídeos')} <span class="muted">{clipsLabel(ph.clips)}</span>
+                      </summary>
+                      <div class="stack">
+                        <ClipFields folder={ph.source === 'folder'} value={ph.clips} onChange={(v) => upd(r.id, (x) => { if (x.photos.source === 'gallery') return; if (v) x.photos.clips = v; else delete x.photos.clips; })} />
+                      </div>
+                    </details>
+                  )}
                   {(err('text') || err('photos') || err('interval')) && (
                     <div class="field__error">
                       <Icon name="alert" size={13} /> {t(err('text') || err('photos') || err('interval') || '')}

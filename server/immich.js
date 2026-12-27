@@ -5,15 +5,14 @@
 // Album lists: cached per album for 30 minutes (stale while revalidating, one fetch at a time), failures for
 // 60 seconds, and kept on disk so a restart while Immich is down still has photos (for up to 24 hours).
 import fs from 'node:fs';
-import http from 'node:http';
-import https from 'node:https';
 import path from 'node:path';
 import { requestBuffer } from './lib/http.js';
 import { events, getConfig, getSecrets, paths, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { mediaScreens } from './displayAccess.js';
 import { screenPhotoBlocks, screenVideoBlocks } from './core/screens.js';
-import { rulesAlbumIds } from './core/photoSource.js';
+import { wantsLive, wantsStills, wantsVideos } from './core/clipsCore.js';
+import { proxyVideo } from './lib/videoProxy.js';
 import {
   IMMICH_ID_RE, IMMICH_IMAGE_TYPES, MAX_IMMICH_ALBUMS, compactAsset, compactVideo, errorCodeFor, mapAlbum, mergeItems, missingScopes,
   normalizeImmichUrl, parseVersion, showableAsset, sniffImageType, usesSearch, versionText,
@@ -208,6 +207,7 @@ const albumFile = (albumId, fav, type = 'IMAGE') => path.join(albumsDir(), `${al
 function setItems(e, items, at) {
   e.items = items;
   e.byId = new Map(items.map((it) => [it.id, it.v]));
+  e.live = new Set(items.map((it) => it.l).filter(Boolean));
   e.at = at;
 }
 
@@ -215,11 +215,11 @@ function listEntry(albumId, fav, type = 'IMAGE') {
   const k = listKey(albumId, fav, type);
   let e = lists.get(k);
   if (e) return e;
-  e = { items: null, byId: new Map(), at: 0, failAt: 0, error: null, missing: false, inflight: null };
+  e = { items: null, byId: new Map(), live: new Set(), at: 0, failAt: 0, error: null, missing: false, inflight: null };
   try {
     const d = JSON.parse(fs.readFileSync(albumFile(albumId, fav, type), 'utf8'));
     if (Array.isArray(d?.items) && Number.isFinite(d.at) && Date.now() - d.at < STALE_MAX) {
-      setItems(e, d.items.filter((it) => it && typeof it.id === 'string' && IMMICH_ID_RE.test(it.id)), d.at);
+      setItems(e, d.items.filter((it) => it && typeof it.id === 'string' && IMMICH_ID_RE.test(it.id)), d.live ? d.at : Math.min(d.at, Date.now() - LIST_TTL)); // (saved before Live Photos were read: again soon)
     }
   } catch { /* nothing on disk yet */ }
   lists.set(k, e);
@@ -236,7 +236,7 @@ function refreshList(s, e, albumId, fav, type = 'IMAGE') {
       Object.assign(e, { failAt: 0, error: null, missing: false });
       try {
         fs.mkdirSync(albumsDir(), { recursive: true });
-        writeFileAtomic(albumFile(albumId, fav, type), JSON.stringify({ at: e.at, items }));
+        writeFileAtomic(albumFile(albumId, fav, type), JSON.stringify({ at: e.at, live: true, items }));
       } catch (err) {
         console.warn('[immich] album list not saved:', err.message);
       }
@@ -274,13 +274,20 @@ async function albumItems(s, albumId, fav, type = 'IMAGE') {
   }
 }
 
-/** Photos of a screen's selection ({ albumIds, favoritesOnly }), merged, duplicates removed. [] when unusable. */
-export async function immichItems(sel) {
+/**
+ * Photos of a screen's selection ({ albumIds, favoritesOnly }), merged, duplicates removed. [] when unusable. `clips`
+ * (core/clipsCore.js): the videos of the albums too, or only them; a video has `d`, its length.
+ */
+export async function immichItems(sel, clips) {
   const s = immichSettings();
   const ids = Array.isArray(sel?.albumIds) ? sel.albumIds.slice(0, MAX_IMMICH_ALBUMS) : [];
   if (!immichUsable(s) || !ids.length) return [];
   const fav = sel.favoritesOnly === true;
-  return mergeItems(await Promise.all(ids.map((id) => albumItems(s, id, fav))));
+  const of = (type) => Promise.all(ids.map((id) => albumItems(s, id, fav, type))).then(mergeItems);
+  const [photos, videos] = await Promise.all([of('IMAGE'), wantsVideos(clips) ? of('VIDEO') : []]);
+  // the clip of a Live Photo is no video of its own
+  const live = new Set(photos.map((it) => it.l).filter(Boolean));
+  return [...(wantsStills(clips) ? photos : []), ...videos.filter((it) => !live.has(it.id))];
 }
 
 /**
@@ -311,6 +318,12 @@ function videoSelections(cfg = getConfig()) {
  * item, or null. The playback proxy and the poster of a video read it.
  */
 export function videoAsset(id, screens = null) {
+  // among the photos (core/clipsCore.js)
+  for (const sel of selections()) {
+    if (!wantsVideos(sel.clips) || (screens && !screens.some((sc) => sc.id === sel.screenId))) continue;
+    const e = listEntry(sel.albumId, sel.fav, 'VIDEO');
+    if (e.byId.has(id)) return e.items.find((it) => it.id === id) || null;
+  }
   for (const sel of videoSelections()) {
     if (screens && !screens.some((sc) => sc.id === sel.screenId)) continue;
     const e = listEntry(sel.albumId, false, 'VIDEO');
@@ -328,12 +341,17 @@ function selections(cfg = getConfig()) {
   const out = [];
   for (const sc of cfg?.screens || []) {
     for (const { block: b } of screenPhotoBlocks(sc)) {
-      for (const albumId of rulesAlbumIds(b?.rules)) out.push({ albumId, fav: false, screenId: sc.id });
+      for (const r of b?.rules || []) if (r?.photos?.source === 'immich' && r.photos.albumId) out.push({ albumId: r.photos.albumId, fav: false, screenId: sc.id, clips: r.photos.clips });
       if (b?.source !== 'immich') continue;
-      for (const albumId of b.immich?.albumIds || []) out.push({ albumId, fav: b.immich.favoritesOnly === true, screenId: sc.id });
+      for (const albumId of b.immich?.albumIds || []) out.push({ albumId, fav: b.immich.favoritesOnly === true, screenId: sc.id, clips: b.clips });
     }
   }
   return out;
+}
+
+/** `id` is the clip of a Live Photo that moves on one of `screens` (null: on any). */
+function isLiveClip(id, screens) {
+  return selections().some((sel) => wantsLive(sel.clips) && (!screens || screens.some((sc) => sc.id === sel.screenId)) && listEntry(sel.albumId, sel.fav).live.has(id));
 }
 
 /** Version of an asset that belongs to a selection in use (of the screens in `screens` only, when given), or null. */
@@ -353,7 +371,8 @@ export async function refreshAll() {
   const s = immichSettings();
   if (!immichUsable(s)) return;
   const seen = new Set();
-  await Promise.all([...selections(), ...videoSelections().map((x) => ({ ...x, fav: false, type: 'VIDEO' }))].map(({ albumId, fav, type = 'IMAGE' }) => {
+  const picked = selections();
+  await Promise.all([...picked, ...picked.filter((x) => wantsVideos(x.clips)).map((x) => ({ ...x, type: 'VIDEO' })), ...videoSelections().map((x) => ({ ...x, fav: false, type: 'VIDEO' }))].map(({ albumId, fav, type = 'IMAGE' }) => {
     const k = listKey(albumId, fav, type);
     if (seen.has(k)) return null;
     seen.add(k);
@@ -624,17 +643,9 @@ export async function immichMedia(req, res) {
 // ---------------------------------------------------------------------------------------------------------------
 // Video playback (the Vídeos screen and the Vídeo card): streamed from Immich, never cached on disk
 
-/** A single byte range of the form the browsers send ("bytes=0-", "bytes=100-199", "bytes=-500"); anything else is dropped. */
-export const RANGE_RE = /^bytes=(?:\d{1,15}-\d{0,15}|-\d{1,15})$/;
-/** Time to get Immich's answer, and the longest pause while it streams. */
-const VIDEO_HEAD_TIMEOUT = 20_000;
-const VIDEO_IDLE_TIMEOUT = 60_000;
-/** Headers of Immich's answer passed on to the display. */
-const VIDEO_PASS = ['content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag'];
-
 /**
  * GET /media/immich-video/:id (after mediaAuth): the video of an asset a screen's video settings play (the Vídeos layout
- * or a Vídeo card, of the screens the credential may read; none while a screen is private with "hide photos"),
+ * or a Vídeo card, or among its photos: core/clipsCore.js, the clip of a Live Photo too; of the screens the credential may read; none while a screen is private with "hide photos"),
  * streamed from Immich's /api/assets/{id}/video/playback with the server's key. The display's Range header goes along
  * when it is a plain single range; the answer keeps Immich's status (200, 206 or 416) and its range headers.
  */
@@ -648,56 +659,15 @@ export function immichVideoMedia(req, res) {
   if (!IMMICH_ID_RE.test(id)) return fail(404, 'not found');
   const screens = mediaScreens(getConfig(), req.displayAccess || {});
   if (screens && !screens.length) return fail(404, 'not found');
-  if (!videoAsset(id, screens)) return fail(404, 'not found');
+  if (!videoAsset(id, screens) && !isLiveClip(id, screens)) return fail(404, 'not found');
   const s = immichSettings();
   if (!immichUsable(s)) return fail(503, 'immich not configured');
   let u;
   try { u = new URL(`${s.url}/api/assets/${id}/video/playback`); } catch { return fail(503, 'immich not configured'); }
-  const range = typeof req.headers.range === 'string' && RANGE_RE.test(req.headers.range.trim()) ? req.headers.range.trim() : '';
-  const mod = u.protocol === 'https:' ? https : http;
-  let done = false;
-  const up = mod.request(u, {
-    method: 'GET',
-    headers: { 'x-api-key': s.key, accept: 'video/*, */*;q=0.5', 'accept-encoding': 'identity', ...(range ? { range } : {}) },
-    rejectUnauthorized: !s.insecureTls,
-  }, (r) => {
-    clearTimeout(headTimer);
-    const status = r.statusCode || 0;
-    if (status !== 200 && status !== 206 && status !== 416) {
-      r.resume();
-      done = true;
-      return fail(502, 'immich unavailable');
-    }
-    let type = String(r.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-    if (!/^video\/[a-z0-9.+-]+$/.test(type)) type = 'video/mp4';
-    res.status(status);
-    res.set('content-type', type);
-    res.set('cache-control', 'private, no-store');
-    for (const h of VIDEO_PASS) if (r.headers[h] !== undefined) res.set(h, String(r.headers[h]));
-    if (status === 416) {
-      r.resume();
-      done = true;
-      return res.end();
-    }
-    r.setTimeout?.(VIDEO_IDLE_TIMEOUT, () => r.destroy(new Error('idle')));
-    r.on('error', () => res.destroy());
-    r.on('end', () => { done = true; });
-    r.pipe(res);
+  proxyVideo(req, res, {
+    url: u, insecureTls: s.insecureTls, fail, label: 'immich', headers: (challenge) => (challenge ? null : { 'x-api-key': s.key }),
+    type: (t) => (/^video\/[a-z0-9.+-]+$/.test(t) ? t : 'video/mp4'),
   });
-  const headTimer = setTimeout(() => up.destroy(new Error('timeout')), VIDEO_HEAD_TIMEOUT);
-  up.on('error', (err) => {
-    clearTimeout(headTimer);
-    if (done) return;
-    done = true;
-    if (!res.headersSent) console.warn('[immich] video failed:', err.message);
-    fail(502, 'immich unavailable');
-  });
-  // the display went away (next video, page closed): stop asking Immich
-  res.on('close', () => {
-    clearTimeout(headTimer);
-    if (!done) up.destroy();
-  });
-  up.end();
 }
 
 /** Tests: forget every cache in memory. */

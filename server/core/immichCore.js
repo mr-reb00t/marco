@@ -71,7 +71,8 @@ export function showableAsset(a, { favoritesOnly = false, type = 'IMAGE' } = {})
   if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !IMMICH_ID_RE.test(a.id)) return false;
   if (a.type !== type) return false;
   if (a.isTrashed === true || a.isOffline === true) return false;
-  if (a.visibility === 'hidden' || a.visibility === 'locked') return false;
+  // (`isVisible` false: how older servers mark the clip of a Live Photo)
+  if (a.visibility === 'hidden' || a.visibility === 'locked' || a.isVisible === false) return false;
   if (favoritesOnly && a.isFavorite !== true) return false;
   return true;
 }
@@ -81,7 +82,7 @@ const shortStr = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '
 /**
  * Compact item kept in memory and on disk: { id, t (local date and time taken, YYYY-MM-DDTHH:MM:SS, or only the
  * date; sort key, the caption shows the date), name (sort key only, never shown), city, country, v (version for the
- * image URL) }.
+ * image URL), l (only for a Live Photo: the id of its clip) }.
  */
 export function compactAsset(a) {
   const ex = a.exifInfo && typeof a.exifInfo === 'object' ? a.exifInfo : {};
@@ -95,6 +96,7 @@ export function compactAsset(a) {
     city: shortStr(ex.city, 80),
     country: shortStr(ex.country, 80),
     v: Number.isFinite(ms) ? Math.round(ms / 1000).toString(36) : '0',
+    ...(typeof a.livePhotoVideoId === 'string' && IMMICH_ID_RE.test(a.livePhotoVideoId) ? { l: a.livePhotoVideoId.toLowerCase() } : {}),
   };
 }
 

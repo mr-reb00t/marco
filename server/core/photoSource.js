@@ -9,6 +9,7 @@ import { IMMICH_ID_RE, MAX_IMMICH_ALBUMS } from './immichCore.js';
 import { MAX_BG_RULE_PHOTOS, sanitizeBackgroundRules } from './bgRules.js';
 import { isGalleryFile } from './imageInfo.js';
 import { sanitizeFolderPicks } from './folderCore.js';
+import { sanitizeClips } from './clipsCore.js';
 
 export const PHOTO_SOURCES = ['stock', 'gallery', 'mixed', 'immich', 'folder'];
 export const PHOTO_ORDERS = ['random', 'newest', 'name'];
@@ -94,6 +95,8 @@ export function sanitizePhotoPick(raw, D = PHOTO_PICK_DEFAULTS, { err = () => {}
   }
   // the folders it plays (core/folderCore.js), kept with another source too, like the gallery's photos
   const folders = sanitizeFolderPicks(x.folders, err, `${path}.folders`);
+  // Live Photos that move and videos in turn, with an album or a folder (core/clipsCore.js)
+  const clips = sanitizeClips(x.clips, err, `${path}.clips`);
   if (immichAvailable === false && source === 'immich') err(`${path}.source`, 'Immich is not available');
   if (immichAvailable === false && source === 'folder') err(`${path}.source`, 'photo folders are not available');
   return {
@@ -107,6 +110,7 @@ export function sanitizePhotoPick(raw, D = PHOTO_PICK_DEFAULTS, { err = () => {}
     // only when some are chosen: a block saved before stays exactly as it was
     ...(files.length ? { files } : {}),
     ...(folders.length ? { folders } : {}),
+    ...(clips ? { clips } : {}),
     // "Fondos especiales" (#14, core/bgRules.js): other photos on some days; the first rule that matches wins
     rules: sanitizeBackgroundRules(x.rules, { err, path: `${path}.rules`, sourceIds, immichAvailable: immichAvailable !== false }),
   };
@@ -143,7 +147,7 @@ const rulesForSig = (rules) => (Array.isArray(rules) ? rules.map(({ intervalSec,
  */
 export function photoSourceSig(b) {
   const files = pickedFiles(b);
-  return hash({ source: b?.source ?? 'stock', stockTopic: b?.stockTopic ?? '', order: b?.order ?? 'random', immich: b?.immich ?? null, rules: rulesForSig(b?.rules), ...(files ? { files } : {}), ...(b?.source === 'folder' ? { folders: b.folders ?? [] } : {}) }, 12);
+  return hash({ source: b?.source ?? 'stock', stockTopic: b?.stockTopic ?? '', order: b?.order ?? 'random', immich: b?.immich ?? null, rules: rulesForSig(b?.rules), ...(files ? { files } : {}), ...(b?.source === 'folder' ? { folders: b.folders ?? [] } : {}), ...(b?.clips ? { clips: b.clips } : {}) }, 12);
 }
 
 /** The folders of a block for a display: a signature, so another choice is a new list; never their names or paths. */
@@ -180,6 +184,6 @@ export function rulesAlbumIds(rules) {
   return [...out];
 }
 
-/** Folders the rules of a list play: [{ id, sub }]. */
+/** Folders the rules of a list play: [{ id, sub, clips? }]. */
 export const rulesFolderPicks = (rules) => (Array.isArray(rules) ? rules : [])
-  .filter((r) => r?.photos?.source === 'folder' && r.photos.folderId).map((r) => ({ id: r.photos.folderId, sub: r.photos.sub ?? '' }));
+  .filter((r) => r?.photos?.source === 'folder' && r.photos.folderId).map((r) => ({ id: r.photos.folderId, sub: r.photos.sub ?? '', clips: r.photos.clips }));

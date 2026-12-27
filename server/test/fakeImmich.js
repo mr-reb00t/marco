@@ -39,7 +39,7 @@ export function asset(n, over = {}) {
 /**
  * Start a fake server. opts: version ('1.120.0' | '2.5.0' | '3.3.0'), legacy, key, permissions,
  * albums: [{ id, albumName, assets: [...] }], tls: { key, cert }, thumb: (req, res, id) => boolean (custom answer),
- * thumbDelayMs. Returns { url, hits, stop, state } (`state` can be changed while it runs).
+ * video: (req, res, id) => boolean (custom answer), thumbDelayMs. Returns { url, hits, stop, state } (`state` can be changed while it runs).
  */
 export async function fakeImmich(opts = {}) {
   const state = {
@@ -49,6 +49,7 @@ export async function fakeImmich(opts = {}) {
     permissions: opts.permissions || ['all'],
     albums: opts.albums || [],
     thumb: opts.thumb || null,
+    video: opts.video || null,
     thumbDelayMs: opts.thumbDelayMs || 0,
     down: false,
   };
@@ -109,6 +110,7 @@ export async function fakeImmich(opts = {}) {
       if (!can('asset.view')) return deny('asset.view');
       stats.videos = (stats.videos || 0) + 1;
       stats.lastRange = req.headers.range ?? null;
+      if (state.video && state.video(req, res, m[1])) return;
       const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
       if (!r) {
         res.writeHead(200, { 'content-type': 'video/mp4', 'content-length': VIDEO.length, 'accept-ranges': 'bytes' });

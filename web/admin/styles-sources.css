@@ -327,3 +327,11 @@ button.pf-pick__more {
     grid-template-columns: minmax(0, 1fr) 104px;
   }
 }
+
+.pf-clips > summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.pf-clips[open] > summary {
+  margin-bottom: 12px;
+}

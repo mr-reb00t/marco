@@ -268,7 +268,7 @@ export function publicRouter({ version }) {
       // a special background rule that holds now (core/bgRules.js) brings its own photos; privacy still wins.
       // `rule` is only a signature, so the display knows when to change the photo at once (never the rule itself).
       const rule = hide ? null : await activeBackgroundRule(cfg, screen, new Date(), t.rules);
-      const { photos, fromRule } = await photoBatch(Number(req.query.count) || 20, background, { key: hide ? `${t.key}|private` : t.key, after: hide ? '' : after, rule });
+      const { photos, fromRule } = await photoBatch(Number(req.query.count) || 20, background, { key: hide ? `${t.key}|private` : t.key, after: hide ? '' : after, rule, stills: req.query.stills === '1' });
       // while the rule's own photos show, its pace (#45): only a number, never the rule
       res.json({ photos, rule: backgroundRuleSig(rule), ...(fromRule && rule.intervalSec ? { intervalSec: rule.intervalSec } : {}) });
     } catch (err) {

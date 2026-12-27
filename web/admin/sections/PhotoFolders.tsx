@@ -133,7 +133,7 @@ export function PhotoFoldersCard({ cfg, set, saved }: SectionProps) {
                     <span class="muted small">{t('Guarda los cambios para leer la carpeta.')}</span>
                   ) : s ? (
                     <span class="small">
-                      {s.scanning ? t('Leyendo la carpeta…') : s.scannedAt ? `${nPhotos(s.photos)} · ${t('leída {when}', { when: relTime(s.scannedAt) })}` : t('Sin leer todavía')}
+                      {s.scanning ? t('Leyendo la carpeta…') : s.scannedAt ? `${[nPhotos(s.photos), s.videos ? t('vídeos: {n}', { n: s.videos }) : '', s.live ? `Live Photos: ${s.live}` : ''].filter(Boolean).join(' · ')} · ${t('leída {when}', { when: relTime(s.scannedAt) })}` : t('Sin leer todavía')}
                       {!s.inUse && !!s.photos && <span class="muted"> · {t('ninguna pantalla la usa')}</span>}
                     </span>
                   ) : null}

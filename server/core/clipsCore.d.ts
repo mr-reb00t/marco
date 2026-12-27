@@ -1,0 +1,11 @@
+import type { PhotoClip, PhotoClips } from '../../web/shared/types';
+export const CLIP_DEFAULTS: Readonly<Required<PhotoClips>>;
+export const CLIP_LIVE: Required<PhotoClips>['live'][];
+export const CLIP_VIDEOS: Required<PhotoClips>['videos'][];
+export const CLIP_SECONDS: number[];
+export function sanitizeClips(raw: unknown, err?: (path: string, message: string) => void, path?: string): PhotoClips | undefined;
+export function clipsOf(clips?: PhotoClips | null): Required<PhotoClips>;
+export function wantsLive(clips?: PhotoClips | null): boolean;
+export function wantsVideos(clips?: PhotoClips | null): boolean;
+export function wantsStills(clips?: PhotoClips | null): boolean;
+export function clipFor(kind: 'live' | 'video', src: string, clips?: PhotoClips | null, opts?: { sec?: number; still?: boolean }): PhotoClip;

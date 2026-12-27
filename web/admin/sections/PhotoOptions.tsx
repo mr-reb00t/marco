@@ -12,9 +12,10 @@ import { sourceChoices, type PhotoSourceId } from '../photoChoices';
 import { AlbumCover, immichErrorText } from './Immich';
 import { PhotoPicker } from './BackgroundRules';
 import { FolderPicker } from './PhotoFolders';
+import { ClipFields } from './ClipOptions';
 
 /** The keys PhotoPickFields edits (a screen's background, a card's or the sidebar's photoSource). */
-export type PhotoPick = Pick<BackgroundConfig, 'source' | 'stockTopic' | 'order' | 'immich' | 'files' | 'folders'>;
+export type PhotoPick = Pick<BackgroundConfig, 'source' | 'stockTopic' | 'order' | 'immich' | 'files' | 'folders' | 'clips'>;
 type ImmichSel = { albumIds: string[]; favoritesOnly: boolean };
 
 const SOURCE_LABEL: Record<PhotoSourceId, { label: () => string; icon: 'globe' | 'photos' | 'sparkles' | 'image' | 'folder' }> = {
@@ -82,6 +83,9 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
         />
       )}
       {usesFolders && foldersOn && <FolderPicker value={b.folders ?? []} onChange={(v) => edit((x) => void (x.folders = v))} error={err('folders')} privacy={privacy} />}
+      {((usesImmich && immichOn) || (usesFolders && foldersOn)) && (
+        <ClipFields folder={usesFolders} value={b.clips} onChange={(v) => edit((x) => { if (v) x.clips = v; else delete x.clips; })} />
+      )}
       {(!galleryOn || b.source !== 'gallery') && !usesImmich && !usesFolders && (
         <Field label={t('Tema de las fotos de stock')} hint={t('Palabra clave orientativa (p. ej. naturaleza, mar, montaña).')}>
           <TextInput value={b.stockTopic} onValue={(v) => edit((x) => void (x.stockTopic = v))} placeholder="nature" />

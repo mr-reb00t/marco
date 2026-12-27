@@ -15,6 +15,7 @@ import { IMMICH_ID_RE, placeOf } from './core/immichCore.js';
 import { pickedFiles } from './core/photoSource.js';
 import { FOLDER_PHOTO_RE } from './core/folderCore.js';
 import { DATE_HEADER_BYTES, fileNameDate, jpegDateTaken, photoTitle } from './core/photoDate.js';
+import { clipFor, wantsLive } from './core/clipsCore.js';
 import { validStats } from './core/photoTone.js';
 import { badSize, loadSharp, parseSize, sendSized, toneStatsOf } from './imageOps.js';
 import {
@@ -477,20 +478,22 @@ function sortImmich(list, order) {
 }
 
 /** Photo sent to the display for an Immich asset: the server proxies the image, captions get date and place. */
-const immichPhoto = (it) => ({
+const immichPhoto = (it, clips) => ({
   url: `/media/immich/${it.id}?v=${it.v}`,
   source: 'immich',
   id: it.id,
   ...(it.t ? { takenAt: it.t.slice(0, 10) } : {}),
   ...(placeOf(it) ? { place: placeOf(it) } : {}),
   ...immichStats(it.id, it.v),
+  ...('d' in it ? { clip: clipFor('video', `/media/immich-video/${it.id}`, clips, { sec: it.d }) }
+    : it.l && wantsLive(clips) ? { clip: clipFor('live', `/media/immich-video/${it.l}`, clips) } : {}),
 });
 
-async function pickImmich(bg, order, n, key, after, sel = bg.immich) {
-  const items = await immichItems(sel);
+async function pickImmich(bg, order, n, key, after, sel = bg.immich, clips = bg.clips) {
+  const items = await immichItems(sel, clips);
   const picked = pickFrom(items, order, n, `${key}|immich`, after, { idOf: (it) => it.id, sort: (l) => sortImmich(l, order) });
   warm(picked);
-  return picked.map(immichPhoto);
+  return picked.map((it) => immichPhoto(it, clips));
 }
 
 /**
@@ -501,11 +504,11 @@ async function pickImmich(bg, order, n, key, after, sel = bg.immich) {
 const planned = new Map();
 const FOLDER_WAIT = 2;
 
-async function pickFolder(order, n, key, after, picks) {
-  const items = await folderItems(picks);
+async function pickFolder(order, n, key, after, picks, clips) {
+  const items = await folderItems(picks, clips);
   if (!items.length) return [];
   const k = `${key}|folder`;
-  const sig = JSON.stringify([picks, order, n]);
+  const sig = JSON.stringify([picks, order, n, clips ?? null]);
   const choose = (from) => pickFrom(items, order, n, k, from, { idOf: (it) => it.id, sort: (l) => sortImmich(l, order) });
   const plan = planned.get(k);
   let picked = [];
@@ -519,7 +522,7 @@ async function pickFolder(order, n, key, after, picks) {
     picked = choose(after);
     await Promise.race([readAhead(picked.slice(0, FOLDER_WAIT), FOLDER_WAIT), new Promise((r) => setTimeout(r, 4000).unref?.())]);
   }
-  const out = picked.map(folderPhoto);
+  const out = picked.map((it) => folderPhoto(it, clips));
   const ref = picked[picked.length - 1].id;
   const next = choose(ref);
   planned.delete(k);
@@ -537,9 +540,9 @@ async function rulePhotos(rule, bg, order, n, key, after) {
   const k = `${key}|rule|${rule.id}`;
   if (rule.photos?.source === 'immich') {
     if (!IMMICH_ID_RE.test(rule.photos.albumId || '')) return [];
-    return pickImmich(bg, order, n, k, IMMICH_ID_RE.test(after) ? after.toLowerCase() : '', { albumIds: [rule.photos.albumId], favoritesOnly: false });
+    return pickImmich(bg, order, n, k, IMMICH_ID_RE.test(after) ? after.toLowerCase() : '', { albumIds: [rule.photos.albumId], favoritesOnly: false }, rule.photos.clips);
   }
-  if (rule.photos?.source === 'folder') return pickFolder(order, n, k, FOLDER_PHOTO_RE.test(after) ? after : '', [{ id: rule.photos.folderId, sub: rule.photos.sub ?? '' }]);
+  if (rule.photos?.source === 'folder') return pickFolder(order, n, k, FOLDER_PHOTO_RE.test(after) ? after : '', [{ id: rule.photos.folderId, sub: rule.photos.sub ?? '' }], rule.photos.clips);
   const files = new Set(rule.photos?.files || []);
   return files.size ? pickGallery(order, n, k, isGalleryFile(after) ? after : '', files) : [];
 }
@@ -556,8 +559,15 @@ export async function getPhotos(count = 20, bg = defaultScreen(getConfig()).back
   return (await photoBatch(count, bg, opts)).photos;
 }
 
+const withoutBareVideos = (b) => (b?.source === 'folder' && b.clips ? { ...b, clips: { ...b.clips, videos: 'off' } } : b);
+
 /** getPhotos plus `fromRule`: true when the batch is the rule's own photos (so its interval applies, #45). */
-export async function photoBatch(count = 20, bg = defaultScreen(getConfig()).background, { key = '', after = '', rule = null } = {}) {
+export async function photoBatch(count = 20, bg = defaultScreen(getConfig()).background, { key = '', after = '', rule = null, stills = false } = {}) {
+  // a browser that cannot open the videos of a folder (they have no picture of their own): its photos alone
+  if (stills) {
+    bg = withoutBareVideos(bg);
+    if (rule) rule = { ...rule, photos: withoutBareVideos(rule.photos) };
+  }
   count = Math.max(1, Math.min(100, count | 0 || 20));
   const order = PHOTO_ORDERS.includes(bg.order) ? bg.order : 'random';
   key = String(key || 'default');
@@ -574,7 +584,7 @@ async function sourcePhotos(count, bg, order, key, after) {
     return p.length ? p : stockPhotos(count);
   }
   if (bg.source === 'folder') {
-    const p = await pickFolder(order, count, key, FOLDER_PHOTO_RE.test(after) ? after : '', bg.folders);
+    const p = await pickFolder(order, count, key, FOLDER_PHOTO_RE.test(after) ? after : '', bg.folders, bg.clips);
     return p.length ? p : stockPhotos(count);
   }
   if (!isGalleryFile(after)) after = '';

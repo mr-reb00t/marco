@@ -19,7 +19,9 @@ import { badSize, loadSharp, parseSize, sendSized, toneStatsOf } from './imageOp
 import { FolderError, davClient } from './webdav.js';
 import { screenPhotoBlocks } from './core/screens.js';
 import { rulesFolderPicks } from './core/photoSource.js';
-import { FOLDER_PHOTO_RE, RESCAN_DEFAULT, cleanSub, folderTree, inSub, originOf, passwordFor, photoKind, skipDir } from './core/folderCore.js';
+import { clipFor, wantsLive, wantsStills, wantsVideos } from './core/clipsCore.js';
+import { FOLDER_PHOTO_RE, RESCAN_DEFAULT, cleanSub, folderTree, inSub, isClipFile, originOf, pairClips, passwordFor, photoKind, skipDir } from './core/folderCore.js';
+import { proxyVideo, rangeOf } from './lib/videoProxy.js';
 import { exifDateTaken, fileNameDate, jpegDateTaken } from './core/photoDate.js';
 import { sniffImage, stripImageMetadata } from './core/imageInfo.js';
 import { SALIENCY_SIZE, saliencyPoint } from './core/saliency.js';
@@ -103,7 +105,7 @@ async function listLocal(root, rel, data) {
   const files = [];
   for (const e of list) {
     const r = rel ? `${rel}/${e.name}` : e.name;
-    if (e.isDirectory()) { if (path.join(at, e.name) !== data) out.push({ rel: r, dir: true }); } else if (e.isFile() && photoKind(e.name)) files.push(r);
+    if (e.isDirectory()) { if (path.join(at, e.name) !== data) out.push({ rel: r, dir: true }); } else if (e.isFile() && (photoKind(e.name) || isClipFile(e.name))) files.push(r);
   }
   for (let i = 0; i < files.length; i += 32) {
     const st = await Promise.all(files.slice(i, i + 32).map((r) => fs.promises.lstat(path.join(root, r)).catch(() => null)));
@@ -132,13 +134,15 @@ export async function heicReadable() {
 }
 
 /**
- * Every photo under a folder: { items: [{ p, s, m }], skipped: { heic, large, format }, partial }. `partial`: a limit
- * was reached, or a directory could not be read.
+ * Every photo under a folder: { items: [{ p, s, m, c? }], videos: [{ p, s, m }], skipped: { heic, large, format }, partial }.
+ * `c`: the clip of a Live Photo, { p, s, m } (core pairClips). `partial`: a limit was reached, or a directory could not be
+ * read.
  */
 async function readTree(f) {
   const list = listerOf(f);
   const [sharp, heic] = await Promise.all([loadSharp(), heicReadable()]);
   const items = [];
+  const videos = [];
   const skipped = { heic: 0, large: 0, format: 0 };
   let partial = false;
   let dirs = 1;
@@ -152,6 +156,12 @@ async function readTree(f) {
         partial = true;
         return [];
       })));
+      const live = new Map();
+      for (const one of got) {
+        const pairs = pairClips(one.filter((e) => !e.dir));
+        for (const [rel, clip] of pairs.live) live.set(rel, clip);
+        for (const e of pairs.videos) if (videos.length < FOLDER_LIMITS.files) videos.push({ p: e.rel, s: e.size, m: e.mtime });
+      }
       for (const e of got.flat()) {
         const name = e.rel.slice(e.rel.lastIndexOf('/') + 1);
         if (e.dir) {
@@ -167,25 +177,40 @@ async function readTree(f) {
         else if (kind === 'extra' && !sharp) skipped.format++;
         else if (e.size > FOLDER_LIMITS.fileBytes) skipped.large++;
         else if (items.length >= FOLDER_LIMITS.files) partial = true;
-        else items.push({ p: e.rel, s: e.size, m: e.mtime });
+        else {
+          const c = live.get(e.rel);
+          items.push({ p: e.rel, s: e.size, m: e.mtime, ...(c ? { c: { p: c.rel, s: c.size, m: c.mtime } } : {}) });
+        }
       }
     }
     level = next;
   }
-  return { items, skipped, partial };
+  return { items, videos, skipped, partial };
 }
 
-/** folder id → { sig, items, byId, skipped, partial, at, failAt, error, running } */
+/** folder id → { sig, items, byId, videos, clips, skipped, partial, at, failAt, error, running } */
 const indexes = new Map();
 const sigOf = (f) => hash(f.type === 'webdav' ? `webdav|${f.url}|${f.user}` : `local|${f.path}`, 16);
 const indexFile = (id) => dir(`${id}.json`);
 
-function setItems(e, f, { items, skipped, partial, at }) {
-  e.items = items.map((x) => {
+function setItems(e, f, { items, videos = [], skipped, partial, at }) {
+  const item = (x) => {
     const id = hash(`${e.sig}|${f.id}|${x.p}`, 24);
     const v = hash(`${x.s}|${x.m}`, 8);
     // the day in the name of the file, else its date, until the photo itself has been read
     return { id, v, p: x.p, s: x.s, m: x.m, name: x.p, t: fileNameDate(x.p) || new Date(x.m || 0).toISOString() };
+  };
+  // the videos that may be asked for by their address: those of their own, and the clips of Live Photos
+  e.clips = new Map();
+  e.videos = videos.map((x) => ({ ...item(x), video: true }));
+  for (const it of e.videos) e.clips.set(it.id, it);
+  e.items = items.map((x) => {
+    const it = item(x);
+    if (x.c) {
+      it.c = item(x.c);
+      e.clips.set(it.c.id, it.c);
+    }
+    return it;
   });
   e.byId = new Map(e.items.map((x) => [x.id, x]));
   Object.assign(e, { skipped, partial, at });
@@ -195,7 +220,7 @@ function indexOf(f) {
   const sig = sigOf(f);
   let e = indexes.get(f.id);
   if (e?.sig === sig) return e;
-  e = { sig, items: [], byId: new Map(), skipped: { heic: 0, large: 0, format: 0 }, partial: false, at: 0, failAt: 0, error: null, running: null };
+  e = { sig, items: [], byId: new Map(), videos: [], clips: new Map(), skipped: { heic: 0, large: 0, format: 0 }, partial: false, at: 0, failAt: 0, error: null, running: null };
   indexes.set(f.id, e);
   try {
     const d = JSON.parse(fs.readFileSync(indexFile(f.id), 'utf8'));
@@ -210,14 +235,14 @@ export function scan(f) {
   if (e.running) return e.running;
   e.running = readTree(f).then((r) => {
     if (indexes.get(f.id) !== e) return e; // another address meanwhile
-    const had = e.items.length;
+    const had = e.items.length + e.videos.length;
     setItems(e, f, { ...r, at: Date.now() });
     Object.assign(e, { failAt: 0, error: null });
     try {
       fs.mkdirSync(dir(), { recursive: true });
-      writeFileAtomic(indexFile(f.id), JSON.stringify({ sig: e.sig, at: e.at, skipped: e.skipped, partial: e.partial, items: r.items }));
+      writeFileAtomic(indexFile(f.id), JSON.stringify({ sig: e.sig, at: e.at, skipped: e.skipped, partial: e.partial, items: r.items, videos: r.videos }));
     } catch (err) { console.warn('[folders] list not saved:', err.message); }
-    if (!had && e.items.length) publish('photos', {});
+    if (!had && e.items.length + e.videos.length) publish('photos', {});
     return e;
   }, (err) => {
     // the photos read before keep showing: a NAS that sleeps is not an empty folder
@@ -285,22 +310,28 @@ export const cacheLimitBytes = (env = process.env) => {
 };
 const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-/** The bytes of a photo of a local folder, checked again: no link, still inside the folder. */
-async function readLocal(f, it) {
+/** A file of a local folder, opened and checked again: no link, still inside the folder. */
+async function openLocal(f, it) {
   const root = localRoot(f.path);
   const file = path.join(root, it.p);
   if (path.dirname(file) !== real(path.dirname(file)) || !within(file, root)) throw new FolderError('not_allowed');
   let fd;
   try {
     fd = await fs.promises.open(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
-    const st = await fd.stat();
-    if (!st.isFile()) throw new FolderError('not_allowed');
-    if (st.size > FOLDER_LIMITS.fileBytes) throw new FolderError('too_large');
-    return await fd.readFile();
+    if (!(await fd.stat()).isFile()) throw new FolderError('not_allowed');
+    return fd;
   } catch (err) {
-    throw err instanceof FolderError ? err : new FolderError(err.code === 'ENOENT' ? 'not_found' : 'denied', err.message);
-  } finally {
     await fd?.close();
+    throw err instanceof FolderError ? err : new FolderError(err.code === 'ENOENT' ? 'not_found' : 'denied', err.message);
+  }
+}
+async function readLocal(f, it) {
+  const fd = await openLocal(f, it);
+  try {
+    if ((await fd.stat()).size > FOLDER_LIMITS.fileBytes) throw new FolderError('too_large');
+    return await fd.readFile();
+  } finally {
+    await fd.close();
   }
 }
 
@@ -413,19 +444,23 @@ export function clearCache() {
 
 // ---------------------------------------------------------------- the photos of a screen
 
-/** The folders in use: [{ pick: { id, sub }, screenId }], those of special backgrounds and of cards included. */
+/** The folders in use: [{ pick: { id, sub }, screenId, clips }], those of special backgrounds and of cards included. */
 function picksInUse(cfg = getConfig()) {
   const out = [];
   for (const sc of cfg?.screens ?? []) {
     for (const { block: b } of screenPhotoBlocks(sc)) {
-      for (const pick of [...rulesFolderPicks(b?.rules), ...(b?.source === 'folder' ? b.folders ?? [] : [])]) out.push({ pick, screenId: sc.id });
+      for (const { clips, ...pick } of rulesFolderPicks(b?.rules)) out.push({ pick, screenId: sc.id, clips });
+      if (b?.source === 'folder') for (const pick of b.folders ?? []) out.push({ pick, screenId: sc.id, clips: b.clips });
     }
   }
   return out;
 }
 
-/** Photos of a selection [{ id, sub }], doubles out: [{ id, v, t, name }]. A folder never read is read now. */
-export async function folderItems(picks) {
+/**
+ * Photos of a selection [{ id, sub }], doubles out: [{ id, v, t, name }]. A folder never read is read now. `clips`
+ * (core/clipsCore.js): its videos too, or only them (`video`).
+ */
+export async function folderItems(picks, clips) {
   const out = new Map();
   const list = (picks ?? []).map((k) => ({ ...k, f: findFolder(k.id) })).filter((k) => k.f);
   await Promise.all([...new Set(list.map((k) => k.f))].map((f) => {
@@ -436,7 +471,10 @@ export async function folderItems(picks) {
   }));
   const m = metaStore();
   for (const { f, sub } of list) {
-    for (const it of indexOf(f).items) {
+    const e = indexOf(f);
+    if (wantsVideos(clips)) for (const it of e.videos) if (inSub(it.p, sub)) out.set(it.id, it);
+    if (!wantsStills(clips)) continue;
+    for (const it of e.items) {
       if (!inSub(it.p, sub) || out.has(it.id)) continue;
       const known = m.get(keyOf(it));
       if (known?.bad) continue;
@@ -463,12 +501,19 @@ function find(id, screens) {
 }
 
 /** A photo as the display gets it: an address by hash and what is known of the picture, nothing of the folder. */
-export function folderPhoto(it) {
+export function folderPhoto(it, clips) {
+  if (it.video) {
+    const src = `/media/folder-clips/${it.id}?v=${it.v}`;
+    const day = fileNameDate(it.p);
+    // (no picture of a video here: the display takes its first frame)
+    return { url: src, source: 'folder', id: it.id, ...(day ? { takenAt: day } : {}), clip: clipFor('video', src, clips, { still: false }) };
+  }
   const m = metaStore().get(keyOf(it)) ?? {};
   const day = m.t || fileNameDate(it.p);
   return {
     url: `/media/folders/${it.id}?v=${it.v}`, source: 'folder', id: it.id, ...(day ? { takenAt: day } : {}),
     ...(m.x !== undefined ? { focusX: m.x, focusY: m.y } : {}), ...validStats(m.tone),
+    ...(it.c && wantsLive(clips) ? { clip: clipFor('live', `/media/folder-clips/${it.c.id}?v=${it.c.v}`, clips) } : {}),
   };
 }
 
@@ -505,6 +550,66 @@ export async function folderMedia(req, res) {
   }
 }
 
+/** The folder and video of an address, when a screen of `screens` (null: any there is) plays it. */
+function findClip(id, screens) {
+  for (const { pick, screenId, clips } of picksInUse()) {
+    if (screens && !screens.some((s) => s.id === screenId)) continue;
+    const f = findFolder(pick.id);
+    const it = f ? indexOf(f).clips.get(id) : null;
+    if (it && inSub(it.p, pick.sub) && (it.video ? wantsVideos(clips) : wantsLive(clips))) return { f, it };
+  }
+  return null;
+}
+
+/** What a browser is told: a .mov it can play is an MP4 in all but the name, and some refuse "video/quicktime" unseen. */
+const clipType = (name) => (/\.webm$/i.test(name) ? 'video/webm' : 'video/mp4');
+
+/** GET /media/folder-clips/:id (after mediaAuth): a video or the clip of a Live Photo, with Range, nothing stored. */
+export async function folderClipMedia(req, res) {
+  res.set('x-content-type-options', 'nosniff');
+  const fail = (status, msg) => {
+    if (!res.headersSent) res.status(status).set('cache-control', 'no-store').type('text/plain').send(msg);
+    else res.destroy();
+  };
+  const id = String(req.params.id || '');
+  const hit = FOLDER_PHOTO_RE.test(id) ? findClip(id, mediaScreens(getConfig(), req.displayAccess || {})) : null;
+  if (!hit) return fail(404, 'not found');
+  const { f, it } = hit;
+  if (f.type === 'webdav') {
+    const { url, headers, insecureTls } = clientOf(f).file(it.p);
+    return proxyVideo(req, res, { url, headers, insecureTls, fail, label: 'folder', type: () => clipType(it.p) });
+  }
+  let fd;
+  try {
+    fd = await openLocal(f, it);
+    const { size } = await fd.stat();
+    const m = /^bytes=(\d*)-(\d*)$/.exec(rangeOf(req));
+    let start = 0, end = size - 1;
+    if (m) {
+      start = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+      if (m[1] !== '' && m[2] !== '') end = Math.min(end, Number(m[2]));
+      if (start > end) {
+        await fd.close();
+        return res.status(416).set('content-range', `bytes */${size}`).end();
+      }
+      res.status(206).set('content-range', `bytes ${start}-${end}/${size}`);
+    }
+    res.set({ 'content-type': clipType(it.p), 'content-length': String(Math.max(0, end - start + 1)), 'accept-ranges': 'bytes', 'cache-control': 'private, no-store' });
+    if (req.method === 'HEAD' || !size) {
+      await fd.close();
+      return res.end();
+    }
+    const stream = fd.createReadStream({ start, end }); // closes the file at its end
+    stream.on('error', () => res.destroy());
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
+  } catch (err) {
+    await fd?.close().catch(() => {});
+    if (!(err instanceof FolderError)) console.warn('[folders] video failed:', err.message);
+    fail(502, 'video unavailable');
+  }
+}
+
 // ---------------------------------------------------------------- the admin
 
 const secretsOf = () => getSecrets().photoFolders ?? {};
@@ -518,7 +623,8 @@ export async function folderStatus() {
       const e = indexOf(f);
       const s = secretsOf()[f.id];
       return {
-        id: f.id, name: f.name, photos: e.items.length, dirs: folderTree(e.items.map((x) => x.p)), skipped: e.skipped, partial: e.partial,
+        id: f.id, name: f.name, photos: e.items.length, videos: e.videos.length, live: e.items.filter((x) => x.c).length,
+        dirs: folderTree([...e.items, ...e.videos].map((x) => x.p)), skipped: e.skipped, partial: e.partial,
         samples: e.items.slice(-4).map((x) => `/media/folders/${x.id}?v=${x.v}`),
         scannedAt: e.at ? new Date(e.at).toISOString() : null, scanning: Boolean(e.running), error: e.error, inUse: used.has(f.id),
         password: { set: Boolean(s?.password), otherUrl: Boolean(s?.password) && !passwordFor(s, f) },
