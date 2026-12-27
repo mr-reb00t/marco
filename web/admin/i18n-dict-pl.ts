@@ -14,6 +14,7 @@ import { PL_SHELL } from './i18n-dict-shell';
 import { PL_FEW_PAGES, PL_PAGES, PL_SINGULAR_PAGES } from './i18n-dict-pages';
 import { PL_CALEDIT } from './i18n-dict-caledit';
 import { PL_LISTS } from './i18n-dict-lists';
+import { PL_TOUCH2 } from './i18n-dict-touch2';
 import { PL_CARDS } from './i18n-dict-cards';
 import { PL_ALERTS } from './i18n-dict-alerts';
 import { PL_HALINK } from './i18n-dict-halink';
@@ -42,7 +43,7 @@ export const PL: Record<string, string> = {
   ...PL_GROUP,
   ...PL_PHOTOSOURCE,
   ...PL_VCARD,
-  ...PL_SHELL, ...PL_PAGES, ...PL_CALEDIT, ...PL_LISTS, ...PL_CARDS, ...PL_ALERTS, ...PL_HALINK, ...PL_DEVICES, ...PL_LEGIBLE, ...PL_AI, ...PL_SOURCES, ...PL_MEALIE,
+  ...PL_SHELL, ...PL_PAGES, ...PL_CALEDIT, ...PL_LISTS, ...PL_TOUCH2, ...PL_CARDS, ...PL_ALERTS, ...PL_HALINK, ...PL_DEVICES, ...PL_LEGIBLE, ...PL_AI, ...PL_SOURCES, ...PL_MEALIE,
   ...PL_TOUCH,
   ...PL_DEDUPE,
   ...PL_SWIPE,

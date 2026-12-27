@@ -165,10 +165,13 @@ export function touchAdminRouter() {
 
 /** GET and POST `base` for a phone page. `who(req)`: { key, by } (already let in). */
 export function timersPhone(r, base, who) {
-  r.get(base, noStore, (req, res) => res.json(timersNow()));
+  // only where they can be seen and heard: with no screen that shows them the page says nothing of them
+  const used = () => getConfig().screens.some(showsTimers) || timersNow().items.length > 0;
+  r.get(base, noStore, (req, res) => res.json({ ...timersNow(), ...(used() ? {} : { off: true }) }));
   r.post(base, noStore, (req, res) => {
     const ops = opsOf(body(req));
     if (!ops) return no(res, 400, 'bad_ops');
+    if (!used()) return no(res, 404, 'timers_off');
     const w = who(req);
     if (!allowTimers(w.key)) return tooMany(res);
     const { results, view } = changeTimers(ops, { by: w.by, req });

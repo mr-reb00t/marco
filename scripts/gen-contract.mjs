@@ -51,6 +51,7 @@ const FEATURE_RULES = [
   [/^\/api\/admin\/doorbell$/, 'doorbell'],
   [/^\/api\/admin\/(test\/widget$|widgets\/)/, 'widgets'],
   [/^\/api\/admin\/family-access(\/|$)/, 'familyAccess'],
+  [/^\/api\/admin\/touch-pin$/, 'touchPin'],
   [/^\/api\/admin\/(commute\/|test\/commute$)/, 'commute'],
 ];
 

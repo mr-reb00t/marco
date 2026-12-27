@@ -7,6 +7,7 @@ import { AnnounceForm } from '../components/AnnounceForm';
 import { toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { FirstSteps } from '../components/FirstSteps';
+import { TouchAskHome } from '../components/TouchCard';
 import { PrivacyActions, PrivacyMenu, privacyUntilText, usePrivacy } from '../components/Privacy';
 import { Button, Callout, Card, Empty, StatusDot } from '../components/ui';
 import { daysBetween, eventDay, eventTimeLabel, fmtDay, relDays, todayIn } from '../dates';
@@ -491,6 +492,8 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit, syn
       </div>
 
       <FirstSteps me={me} saved={saved} dash={d} go={go} commit={commit} onScreenPending={setScreenPending} />
+
+      <TouchAskHome saved={saved} commit={commit} />
 
       {err && !d && <Callout kind="error">{t('No se pudo cargar el resumen')}: {err}</Callout>}
       {d?.warnings.map((w) => {

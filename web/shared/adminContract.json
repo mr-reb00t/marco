@@ -2864,6 +2864,57 @@
       ]
     },
     {
+      "method": "DELETE",
+      "path": "/api/admin/touch-pin",
+      "query": [],
+      "feature": "touchPin",
+      "callers": [
+        "removeTouchPin"
+      ],
+      "request": null,
+      "response": "TouchPinInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "length",
+        "setAt"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/touch-pin",
+      "query": [],
+      "feature": "touchPin",
+      "callers": [
+        "touchPin"
+      ],
+      "request": null,
+      "response": "TouchPinInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "length",
+        "setAt"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/touch-pin",
+      "query": [],
+      "feature": "touchPin",
+      "callers": [
+        "setTouchPin"
+      ],
+      "request": "{pin}",
+      "response": "TouchPinInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "length",
+        "setAt"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/admin/update",
       "query": [],

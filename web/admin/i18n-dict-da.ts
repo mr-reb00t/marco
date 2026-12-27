@@ -21,6 +21,7 @@ import { DA_SHELL } from './i18n-dict-shell';
 import { DA_PAGES, DA_SINGULAR_PAGES } from './i18n-dict-pages';
 import { DA_CALEDIT } from './i18n-dict-caledit';
 import { DA_LISTS } from './i18n-dict-lists';
+import { DA_TOUCH2 } from './i18n-dict-touch2';
 import { DA_CARDS } from './i18n-dict-cards';
 import { DA_ALERTS } from './i18n-dict-alerts';
 import { DA_HALINK } from './i18n-dict-halink';
@@ -57,7 +58,7 @@ export const DA: Record<string, string> = {
   ...DA_GROUP,
   ...DA_PHOTOSOURCE,
   ...DA_VCARD,
-  ...DA_SHELL, ...DA_PAGES, ...DA_CALEDIT, ...DA_LISTS, ...DA_CARDS, ...DA_ALERTS, ...DA_HALINK, ...DA_DEVICES, ...DA_LEGIBLE, ...DA_AI, ...DA_SOURCES, ...DA_MEALIE,
+  ...DA_SHELL, ...DA_PAGES, ...DA_CALEDIT, ...DA_LISTS, ...DA_TOUCH2, ...DA_CARDS, ...DA_ALERTS, ...DA_HALINK, ...DA_DEVICES, ...DA_LEGIBLE, ...DA_AI, ...DA_SOURCES, ...DA_MEALIE,
   ...DA_TOUCH,
   ...DA_DEDUPE,
   ...DA_SWIPE,

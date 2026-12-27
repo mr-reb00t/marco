@@ -1,0 +1,18 @@
+/* The kitchen timers on a phone (TimersCard.tsx): it sits in the page's own card and takes its colours. */
+.tmr { display: flex; flex-direction: column; gap: 10px; }
+.tmr-none { margin: 0; opacity: 0.7; font-size: 15px; }
+.tmr-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tmr-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmr-row > b { font-size: 21px; font-variant-numeric: tabular-nums; }
+.tmr-row.is-over > b { color: #d6353c; font-size: 17px; }
+.tmr-row.is-paused > b { opacity: 0.55; }
+.tmr-b { display: flex; gap: 6px; }
+.tmr button { min-width: 46px; min-height: 46px; padding: 0 12px; border: 0; border-radius: 14px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.tmr-new { display: flex; flex-wrap: wrap; gap: 8px; }
+.tmr-new button { flex: 1 0 62px; }
+.tmr-new small { margin-left: 3px; font-weight: 500; opacity: 0.7; }
+.tmr-other { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.tmr-other input { min-width: 0; height: 46px; padding: 0 12px; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.tmr-other button { grid-column: 1 / -1; }
+.tmr button:disabled { opacity: 0.45; }
+.tmr-err { margin: 0; color: #d6353c; font-size: 14px; }

@@ -4,6 +4,7 @@ import type {
   HaStatistic,
   HookValueInfo,
   TokenScope,
+  TouchPinInfo,
   TestWidgetResponse,
   WidgetType,
   TestPricesResponse,
@@ -426,6 +427,11 @@ export const api = {
   revokeFamilyLink: () => request<{ ok: true }>('DELETE', '/api/admin/family/link'),
   /** A cropped profile photo (base64 of a small square JPEG): its id, for family.members[].photo. */
   familyPhoto: (data: string) => request<{ photo: string }>('POST', '/api/admin/family/photos', { data }),
+
+  // ---- The PIN of the touch screens (server/touchPin.js): whether there is one, never the PIN ----
+  touchPin: () => request<TouchPinInfo>('GET', '/api/admin/touch-pin'),
+  setTouchPin: (pin: string) => request<TouchPinInfo>('PUT', '/api/admin/touch-pin', { pin }),
+  removeTouchPin: () => request<TouchPinInfo>('DELETE', '/api/admin/touch-pin'),
 
   // ---- Family access: each person's own dashboard on the phone (server/routes/familyAccess.js) ----
   familyAccess: () => request<FamilyAccessListResponse>('GET', '/api/admin/family-access'),

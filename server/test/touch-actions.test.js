@@ -345,6 +345,9 @@ test('timers: two screens and a phone share them; a TV only shows them; a privat
     assert.equal((await call('POST', '/api/member/timers', { body: { ops: [{ op: 'stop', id }] }, headers: { 'x-member-token': token } })).json.state.items.length, 0);
     assert.equal((await call('GET', '/api/member/timers')).status, 401);
     assert.deepEqual((await kitchen.get('/timers')).json.items, []);
+    // no screen of the house uses them any more: the phone says nothing of them
+    store.updateConfig((c) => { for (const s of c.screens) delete s.screen.timers; });
+    assert.equal((await call('GET', '/api/member/timers', { headers: { 'x-member-token': token } })).json.off, true);
   });
 });
 

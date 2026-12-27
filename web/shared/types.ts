@@ -178,6 +178,8 @@ export interface TimersState {
   rev: number;
   now: number;
   items: KitchenTimer[];
+  /** on a phone: no screen of the house uses timers, so there is nothing to show */
+  off?: true;
 }
 /** A change of the timers. `oid`: the same change sent twice counts once. `ago`: ms since it was made. */
 export type TimerOp = ({ op: 'start'; id: string; ms: number; name?: string } | { op: 'pause' | 'resume' | 'stop'; id: string } | { op: 'add'; id: string; ms: number }) & { oid?: string; ago?: number };
@@ -2848,6 +2850,12 @@ export interface Features {
   /** Several own lists, shopping lists with aisles and their own API (/api/{admin,member,family}/lists, hooks, adding from
    *  a touch screen). Absent = off: the admin edits the one original list with the rest of the config. */
   ownLists: boolean;
+  /** what people do by touch besides opening things: the quick menu, moving events, meals, Undo (screen.touchMore, B9) */
+  touchActions: boolean;
+  /** a PIN for what the owner chooses on touch screens (/api/admin/touch-pin, B9) */
+  touchPin: boolean;
+  /** kitchen timers on screens, phones and through the hooks (B9) */
+  timers: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -4378,6 +4386,10 @@ export type ActivityType =
   | 'family.goal'
   | 'family.points'
   | 'family.undone'
+  | 'family.meal'
+  | 'timer'
+  | 'pin.changed'
+  | 'pin.locked'
   | 'family.link'
   | 'family.key_rejected'
   | 'family.access'
