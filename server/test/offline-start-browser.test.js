@@ -138,7 +138,13 @@ describe('a display that starts while the server is down', { skip: !chrome && 'n
   });
 
   const link = () => `/d/${displayKeyFor(store.getConfig().screens[0].id)}`;
-  const open = (p) => browser.page(`http://127.0.0.1:${port}${p}`, { width: 1280, height: 720 });
+  // (in front, as a screen is: in a hidden page Chrome runs timers once a minute after a while)
+  const open = async (url) => {
+    const p = await browser.page('about:blank', { width: 1280, height: 720 });
+    await p.send('Page.bringToFront');
+    await p.send('Page.navigate', { url: `http://127.0.0.1:${port}${url}` });
+    return p;
+  };
   /** Wait until `expr` is true in the page. */
   async function until(p, expr, what, ms = 30_000) {
     const end = Date.now() + ms;
@@ -243,7 +249,7 @@ describe('a display that starts while the server is down', { skip: !chrome && 'n
     await q.close();
   });
 
-  test('a new version is never answered with the old one, and takes its place', { timeout: 180_000 }, async () => {
+  test('a new version is never answered with the old one, and takes its place', { timeout: 300_000 }, async () => {
     const version = (p) => p.eval(`document.querySelector('script[type=module]').src`);
     const first = await goodVisit(link());
     const old = await version(first.page);
@@ -256,8 +262,10 @@ describe('a display that starts while the server is down', { skip: !chrome && 'n
     await start(dists.b, '2.0.0');
     await until(p, `document.querySelector('script[type=module]')?.src !== ${JSON.stringify(old)} && ${TEXT}.includes('Dentist')`, 'the new version', 90_000);
     const now = await version(p);
+    // (on a busy machine Chrome can take a minute to ask for the new worker; until then the old version's files stay
+    // whole, and the page itself comes from the server)
     let k;
-    for (let i = 0; i < 150; i++) {
+    for (const end = Date.now() + 120_000; Date.now() < end;) {
       k = await p.eval(KEPT);
       if (k.text.includes(new URL(now).pathname) && !k.text.includes(new URL(old).pathname)) break;
       await wait(150);
