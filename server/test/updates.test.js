@@ -323,6 +323,66 @@ test('auto update: off by default, only inside the window, never retries a faile
   assert.equal(u.autoDue(), false);
 });
 
+test('layout: after an update from 0.70 the root service is asked once more, three times at most, and only for this version', async () => {
+  const gh = fakeGithub(rel('1.0.0'));
+  const clock = { t: Date.parse('2026-12-29T12:00:00Z') };
+  const conf = path.join(tmp(), 'marco.conf');
+  const old = 'MARCO_MODE=server\nMARCO_LAYOUT=release\nMARCO_DIR=/opt/marco\nMARCO_USER=marco\n';
+  fs.writeFileSync(conf, old);
+  const env = { MARCO_CONF: conf };
+  const { u, dataDir } = makeUpdater({ gh, clock, env, version: '1.0.0' });
+  const reqFile = path.join(dataDir, 'update', 'request');
+  const asked = () => fs.existsSync(reqFile) && JSON.parse(fs.readFileSync(reqFile, 'utf8'));
+  await u.tick();
+  assert.equal(asked().by, 'layout');
+  assert.equal(u.info().status, null, 'nobody asked for an update: the admin shows none');
+  await u.tick();
+  // nobody could do it: again the next day, and the day after
+  for (const more of [true, true, false, false]) {
+    fs.rmSync(reqFile);
+    clock.t += DAY_MS / 2;
+    await u.tick();
+    assert.equal(asked(), false, 'not twice in a day');
+    clock.t += DAY_MS / 2;
+    await u.tick();
+    assert.equal(Boolean(asked()), more);
+    if (!more) fs.writeFileSync(reqFile, '');
+  }
+
+  const asks = async (o, version = '1.0.0') => {
+    fs.writeFileSync(conf, o.conf ?? old);
+    const x = makeUpdater({ gh, clock, version, ...o, env: { ...env, ...o.env } });
+    if (o.settings) x.u.saveSettings(o.settings);
+    await x.u.tick();
+    return fs.existsSync(path.join(x.dataDir, 'update', 'request'));
+  };
+  assert.equal(await asks({}), true);
+  assert.equal(await asks({ conf: `${old}MARCO_OWNER=root\n` }), false, 'an installer from 1.0 on was here');
+  assert.equal(await asks({ conf: `${old}MARCO_OWNER=pi\n` }), false);
+  assert.equal(await asks({ conf: old.replace('release', 'checkout') }), false);
+  assert.equal(await asks({ install: { kind: 'release', canApply: false, cli: true } }), false, 'no root service to ask');
+  assert.equal(await asks({ settings: { check: false } }), false, 'this server is not to ask GitHub for anything');
+  assert.equal(await asks({ env: { MARCO_UPDATE_CHECK: '0' } }), false);
+  assert.equal(await asks({}, '0.9.0'), false, 'there is a newer version: it is not installed unasked');
+
+  // updated from a terminal before the daily check knew of this version: it is asked for once, not on every tick
+  fs.writeFileSync(conf, old);
+  gh.release = rel('0.70.0');
+  const y = makeUpdater({ gh, clock, env, version: '1.0.0' });
+  await makeUpdater({ gh, clock, env, version: '0.70.0', dataDir: y.dataDir, install: { kind: 'manual', canApply: false, cli: false } }).u.check();
+  const before = gh.calls.length;
+  clock.t += 60_000;
+  const z = makeUpdater({ gh, clock, env, version: '1.0.0', dataDir: y.dataDir });
+  await z.u.tick();
+  await z.u.tick();
+  assert.equal(gh.calls.length, before + 1);
+  assert.equal(fs.existsSync(path.join(y.dataDir, 'update', 'request')), false, 'GitHub does not know this version');
+  gh.release = rel('1.0.0');
+  clock.t += 60_000;
+  await makeUpdater({ gh, clock, env, version: '1.0.0', dataDir: y.dataDir }).u.tick();
+  assert.equal(fs.existsSync(path.join(y.dataDir, 'update', 'request')), true);
+});
+
 // ---------------------------------------------------------------- routes
 
 test('routes: admin only, settings, check, apply', async () => {

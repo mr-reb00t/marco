@@ -1496,6 +1496,8 @@ export const DA: Record<string, string> = {
   'Hay una pantalla en {where} esperando con este código. Mostrará «{screen}».': 'En skærm i {where} venter med denne kode. Den kommer til at vise “{screen}”.',
   'Hay una pantalla esperando con este código. Mostrará «{screen}».': 'En skærm venter med denne kode. Den kommer til at vise “{screen}”.',
   'Vincula solo una pantalla que tengas delante. Si el código te llegó en un enlace o un mensaje de otra persona, cancela.': 'Par kun en skærm, du står foran. Hvis koden kom i et link eller en besked fra en anden, så annullér.',
+  '¿Es {where} la dirección de la pantalla que tienes delante?': 'Er {where} adressen på den skærm, du står foran?',
+  'La encuentras en los ajustes de red de la pantalla. Si es otra, cancela: el código es de otro aparato.': 'Den står i skærmens netværksindstillinger. Er det en anden, så annullér: koden hører til en anden enhed.',
   'Abre Marco en la pantalla nueva (o la dirección /pair): mostrará un código de {n} caracteres. Escríbelo aquí.': 'Åbn Marco på den nye skærm (eller adressen /pair): den viser en kode på {n} tegn. Skriv den her.',
   'Demasiadas búsquedas seguidas. Espera unos minutos.': 'For mange søgninger i træk. Vent et par minutter.',
   'Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.': 'For mange forespørgsler i træk. Vent lidt, og prøv igen.',

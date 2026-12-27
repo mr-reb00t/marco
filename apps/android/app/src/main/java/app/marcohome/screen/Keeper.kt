@@ -12,6 +12,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.security.MessageDigest
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 /**
@@ -25,10 +26,14 @@ import java.util.concurrent.Executors
  * WebView's storage. The page asks for all of it to be forgotten when the screen's access is gone, and for the photos
  * when private mode begins (web/display/offline/keeper.ts).
  */
-class Keeper(shellDir: File, photoDir: File, private val now: () -> Long = System::currentTimeMillis) {
+class Keeper(
+    shellDir: File,
+    photoDir: File,
+    private val work: Executor = Executors.newSingleThreadExecutor { Thread(it, "keeper").apply { isDaemon = true } },
+    private val now: () -> Long = System::currentTimeMillis,
+) {
     private val shell = Shell(shellDir)
     private val photos = Photos(photoDir, now)
-    private val work = Executors.newSingleThreadExecutor { Thread(it, "keeper").apply { isDaemon = true } }
 
     @Volatile var origin = ""
     @Volatile private var downUntil = 0L
@@ -61,12 +66,19 @@ class Keeper(shellDir: File, photoDir: File, private val now: () -> Long = Syste
         work.execute { if (from.isNotEmpty() && gen == generation) shell.refresh(from) { gen == generation } }
     }
 
+    /** What is still to be forgotten ("all" has the photos in it): calls that come before it is done are one. */
+    private var forgetting: String? = null
+
     fun forget(what: String) {
         if (what != "all" && what != "photos") return
-        generation++
-        work.execute {
+        val waiting = synchronized(work) {
+            generation++
+            (forgetting != null).also { if (forgetting != "all") forgetting = what }
+        }
+        if (!waiting) work.execute {
+            val all = synchronized(work) { (forgetting == "all").also { forgetting = null } }
             photos.clear()
-            if (what == "all") shell.clear()
+            if (all) shell.clear()
         }
     }
 

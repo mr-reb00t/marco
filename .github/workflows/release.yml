@@ -4,6 +4,10 @@ name: Release
 # release with the notes from CHANGELOG.md, plus install.sh and install.sh.sha256 (install.sh downloads that tarball)
 # and proxmox-lxc.sh with proxmox-lxc.sh.sha256 (run on a Proxmox host; it installs the same release in a container).
 # Then the Docker image of the same tag goes to ghcr.io/<owner>/marco (#71).
+#
+# The packages of npm run code while Marco is built and tested, so that job (build) can only read the repository, and its
+# files go on as an artifact to a job that runs none of it and may write releases (publish). Actions are named by commit
+# (a tag can be moved); Dependabot says when there is a newer one (.github/dependabot.yml).
 # The demo video (marco-demo.mp4) is too big for the repository. The READMEs link to a fixed pre-release tagged
 # "media" (releases/download/media/marco-demo.mp4), created once by hand:
 #   gh release create media marco-demo.mp4 --prerelease --title "Media" --notes "Files linked from the README"
@@ -15,14 +19,14 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -73,11 +77,30 @@ jobs:
           [ "$ok" = 1 ]
       - name: Release notes
         run: node scripts/release-notes.js "$GITHUB_REF_NAME" > release/notes.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+          path: release
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           v="${GITHUB_REF_NAME#v}"
+          (cd release && sha256sum -c ./*.sha256)
           files=("release/marco-$v.tar.gz" "release/marco-$v.tar.gz.sha256" release/install.sh release/install.sh.sha256
                  release/proxmox-lxc.sh release/proxmox-lxc.sh.sha256)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
@@ -89,14 +112,16 @@ jobs:
   # Only after the release is out (its tests passed and this image was seen to start). The only job that can write
   # packages; it uses the run's own token and no third-party action.
   image:
-    needs: release
+    needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Sign in to ghcr.io
         env:
           GH_TOKEN: ${{ github.token }}

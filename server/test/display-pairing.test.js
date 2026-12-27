@@ -109,6 +109,8 @@ test('admin pairing codes follow pairCodeLength; claim answers from both servers
   assert.equal(pc.confirmWhere({ where: '', screenId: 's', screenName: 'x' }), '');
   assert.equal(pc.confirmWhere({ country: 'PT', city: 'Porto', screenId: 's' }), 'Porto, PT');
   assert.equal(pc.confirmWhere({ country: null, city: null, screenId: 's' }), '');
+  // only an address can be compared with the one in the screen's own settings
+  assert.deepEqual(['192.168.1.50', 'fd00::50', 'fe80::1%eth0', 'localhost', 'Porto, PT', ''].map(pc.isIpAddress), [true, true, false, false, false, false]);
 });
 
 test('display pairing: code length from health, where to open the admin, the page after pairing', async () => {

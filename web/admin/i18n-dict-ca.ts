@@ -1474,6 +1474,8 @@ export const CA: Record<string, string> = {
   'Hay una pantalla en {where} esperando con este código. Mostrará «{screen}».': 'Hi ha una pantalla a {where} esperant amb aquest codi. Mostrarà «{screen}».',
   'Hay una pantalla esperando con este código. Mostrará «{screen}».': 'Hi ha una pantalla esperant amb aquest codi. Mostrarà «{screen}».',
   'Vincula solo una pantalla que tengas delante. Si el código te llegó en un enlace o un mensaje de otra persona, cancela.': "Vincula només una pantalla que tinguis al davant. Si el codi t'ha arribat en un enllaç o un missatge d'una altra persona, cancel·la.",
+  '¿Es {where} la dirección de la pantalla que tienes delante?': "És {where} l'adreça de la pantalla que tens al davant?",
+  'La encuentras en los ajustes de red de la pantalla. Si es otra, cancela: el código es de otro aparato.': "La trobaràs als ajustos de xarxa de la pantalla. Si és una altra, cancel·la: el codi és d'un altre aparell.",
   'Abre Marco en la pantalla nueva (o la dirección /pair): mostrará un código de {n} caracteres. Escríbelo aquí.': "Obre Marco a la pantalla nova (o l'adreça /pair): mostrarà un codi de {n} caràcters. Escriu-lo aquí.",
   'Demasiadas búsquedas seguidas. Espera unos minutos.': 'Massa cerques seguides. Espera uns minuts.',
   'Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.': 'Massa peticions seguides. Espera un moment i torna-ho a provar.',

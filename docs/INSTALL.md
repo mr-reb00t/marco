@@ -116,6 +116,9 @@ with a screen) or as a new `marco` system user (server only).
 ~/.config/marco/kiosk.env       kiosk settings (screen and all-in-one modes)
 ```
 
+In `/opt/marco` all of it belongs to root except `data/`, which is the service user's: edit the settings with
+`sudo nano /opt/marco/.env`. In a home folder it is all yours. [SECURITY.md](../SECURITY.md#installer-and-updates) says why.
+
 ## The `marco` command
 
 | Command | What it does |
@@ -180,6 +183,10 @@ restore them from *System → Backups* once you update again.
    lists in *To-dos and lists*. Almost everything new is off until you turn it on: touch actions, warnings, reminders, writing to your
    calendars, Live Photos, MQTT.
 
+In `/opt/marco`, Marco restarts once more a few minutes after this update: it installs the same version again, so that the
+program belongs to root from now on (the installer of 0.70 left it to the service user). `sudo marco update` does it at once,
+also with the update checks turned off.
+
 A Raspberry Pi kiosk picks up the new version by itself. If you change the address of Immich later, Marco asks for its key again.
 
 ### Automatic updates
@@ -192,7 +199,7 @@ fails to start is rolled back and not tried again; the next release is.
 
 The server runs as a normal user and cannot update itself. It writes `data/update/request`; a systemd path unit
 installed by the installer (`marco-update.path`) sees it and starts `marco-update.service`, which runs
-`marco update --requested` as root, the same as `sudo marco update`. Nothing in the request is read except that it
+`marco update --requested` as root, the same as `sudo marco update`. Nothing in the request is used except that it
 exists, so all the server can ask for is "the latest release". Progress and the installer's output go to
 `data/update/` for the admin. If the admin asks for it, run
 `sudo marco update` once on the server: it adds those units.
@@ -678,8 +685,8 @@ Most problems have an answer somewhere above; this is the short list.
 
 - **Where is the setup URL?** `marco logs | grep setup`, `journalctl -u marco | grep setup` or
   `docker compose logs marco | grep setup`. See [Who can run it](#first-steps-the-setup-wizard).
-- **Lost the phone for two-step sign-in, and the recovery codes?** Stop Marco and run `npm run disable-2fa` in its
-  folder (Docker: `docker compose run --rm marco npm run disable-2fa`), then start it again.
+- **Lost the phone for two-step sign-in, and the recovery codes?** Stop Marco (`sudo systemctl stop marco`) and run
+  `npm run disable-2fa` in its folder (`~/marco/current`, or `/opt/marco/current` with `sudo`; Docker: `docker compose run --rm marco npm run disable-2fa`), then start it again.
 - **A host name gets `421`:** add it with `PUBLIC_URL` or `ALLOWED_HOSTS` ([CONFIGURATION.md](CONFIGURATION.md)).
 - **Everyone behind the proxy is treated as remote:** set `TRUST_PROXY` and make sure the proxy sends
   `X-Forwarded-For` ([Remote access](#remote-access-with-https)).

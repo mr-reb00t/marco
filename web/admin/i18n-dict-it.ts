@@ -1479,6 +1479,8 @@ export const IT: Record<string, string> = {
   'Hay una pantalla en {where} esperando con este código. Mostrará «{screen}».': 'C’è uno schermo ({where}) in attesa con questo codice. Mostrerà «{screen}».',
   'Hay una pantalla esperando con este código. Mostrará «{screen}».': 'C’è uno schermo in attesa con questo codice. Mostrerà «{screen}».',
   'Vincula solo una pantalla que tengas delante. Si el código te llegó en un enlace o un mensaje de otra persona, cancela.': 'Abbina solo uno schermo che hai davanti. Se il codice ti è arrivato con un link o un messaggio di un’altra persona, annulla.',
+  '¿Es {where} la dirección de la pantalla que tienes delante?': '{where} è l’indirizzo dello schermo che hai davanti?',
+  'La encuentras en los ajustes de red de la pantalla. Si es otra, cancela: el código es de otro aparato.': 'Lo trovi nelle impostazioni di rete dello schermo. Se è un altro, annulla: il codice è di un altro dispositivo.',
   'Abre Marco en la pantalla nueva (o la dirección /pair): mostrará un código de {n} caracteres. Escríbelo aquí.': 'Apri Marco sul nuovo schermo (o l’indirizzo /pair): mostrerà un codice di {n} caratteri. Scrivilo qui.',
   'Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.': 'Troppe richieste di fila. Aspetta un momento e riprova.',
   'Has llegado al máximo de pantallas.': 'Hai raggiunto il massimo di schermi.',

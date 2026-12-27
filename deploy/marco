@@ -36,19 +36,21 @@ ENV_FILE="$MARCO_DIR/.env"
 NODE="${MARCO_NODE:-$(command -v node || echo node)}"
 
 root() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
-as_owner() { # runs a command as the service user (it owns the data folder)
+as_owner() { # runs a command as the service user (it owns the data folder); from root, away from root's terminal
   if [ "$(id -un)" = "$MARCO_USER" ]; then "$@"
-  elif [ "$(id -u)" -eq 0 ]; then runuser -u "$MARCO_USER" -- "$@"
+  elif [ "$(id -u)" -eq 0 ]; then setsid -w runuser -u "$MARCO_USER" -- "$@"
   else sudo -u "$MARCO_USER" "$@"; fi
 }
-env_get() { [ -r "$ENV_FILE" ] || return 0; grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d "\"' " || true; }
+# peek <file>: a file of the install folder; root reads it as the service user, who can change that folder in some installs
+peek() { if [ "$(id -u)" -eq 0 ]; then as_owner cat "$1" 2>/dev/null || true; elif [ -r "$1" ]; then cat "$1"; fi; }
+env_get() { peek "$ENV_FILE" | grep -E "^$1=" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true; }
 port() { local p; p="$(env_get PORT 2>/dev/null || true)"; printf '%s' "${p:-3000}"; }
 lan_ip() {
   local ip
   ip="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | grep -vE '^(127\.|172\.(1[7-9]|2[0-9]|3[01])\.)' | head -n1 || true)"
   printf '%s' "${ip:-localhost}"
 }
-installed_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$APP/package.json" 2>/dev/null | head -n1; }
+installed_version() { peek "$APP/package.json" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' | head -n1; }
 latest_version() {
   local loc
   loc="$(curl -fsSI --connect-timeout 10 "${MARCO_RELEASES_URL:-https://github.com/${MARCO_REPO}/releases}/latest" 2>/dev/null | tr -d '\r' | sed -n 's/^[Ll]ocation: *//p' | tail -n1 || true)"
@@ -326,18 +328,21 @@ installer() {
 }
 
 # marco update --requested: run by marco-update.service (root) when the admin asked for an update. The data folder
-# belongs to the service user, so everything written there is written as that user (a link planted in that folder
-# cannot make root overwrite another file), and nothing in the request is used except that it exists.
+# belongs to the service user, so everything in it is read, written and removed as that user (a link planted there
+# cannot lead root to another file), and nothing in the request is used except that it exists: `by` and `target` are only
+# for the admin. "by":"layout" is not somebody's update (server/updates.js layoutDue), so the admin is told nothing.
 cmd_update_requested() {
   [ "$(id -u)" -eq 0 ] || die "marco update --requested is run by the marco-update service (as root)."
-  local udir="$MARCO_DIR/data/update" req from to rc by=admin state rolled=false target=""
+  local udir="$MARCO_DIR/data/update" req body from to rc by=admin state rolled=false target=""
   req="$udir/request"
-  [ -e "$req" ] || [ -L "$req" ] || { echo "No update requested."; return 0; }
-  if [ -f "$req" ] && [ ! -L "$req" ]; then
-    case "$(head -c 300 "$req" 2>/dev/null || true)" in *'"by":"auto"'*) by=auto ;; esac
-    target="$(head -c 300 "$req" 2>/dev/null | sed -n 's/.*"target":"\([0-9A-Za-z.+-]*\)".*/\1/p' | head -n1 || true)"
-  fi
-  rm -rf "$req"
+  # shellcheck disable=SC2016
+  as_owner sh -c '[ -e "$1" ] || [ -L "$1" ]' sh "$req" || { echo "No update requested."; return 0; }
+  body="$(as_owner head -c 300 "$req" 2>/dev/null | tr -d '\0' || true)"
+  as_owner rm -rf "$req" || die "Could not remove $req."
+  case "$body" in *'"by":"auto"'*) by=auto ;; *'"by":"layout"'*) by=layout ;; esac
+  target="$(printf '%s' "$body" | sed -n 's/.*"target":"\([0-9A-Za-z.+-]*\)".*/\1/p' | head -n1 || true)"
+  if [ -n "$MARCO_RELEASES_URL" ]; then export MARCO_RELEASES_URL; fi
+  if [ "$by" = layout ]; then exec bash "$INSTALLER" --update --yes --dir "$MARCO_DIR" --mode "$MARCO_MODE" --user "$MARCO_USER"; fi
   if [ "$MARCO_LAYOUT" != release ] || [ "$MARCO_MODE" = kiosk ]; then
     write_status failed "$(installed_version)" "" "$by" false "$target"
     die "Updates from the admin need a release install (this one is: $MARCO_LAYOUT, $MARCO_MODE)."
@@ -346,7 +351,6 @@ cmd_update_requested() {
   write_status running "$from" "" "$by" false "$target"
   echo "Update requested from the admin ($by): Marco $from, latest release ${target:-unknown}"
   [ -x "$INSTALLER" ] || { write_status failed "$from" "" "$by" false "$target"; die "$INSTALLER is missing."; }
-  if [ -n "$MARCO_RELEASES_URL" ]; then export MARCO_RELEASES_URL; fi
   set +e
   bash "$INSTALLER" --update --yes --dir "$MARCO_DIR" --mode "$MARCO_MODE" --user "$MARCO_USER" 2>&1 \
     | as_owner tee "$udir/update.log"

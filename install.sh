@@ -31,12 +31,15 @@
 #   <dir>/current        -> releases/<version>   (the running version; swapped atomically on update)
 #   <dir>/releases/      the installed versions (the current one and the previous one, for rollback)
 #   <dir>/data/          config, secrets, photos, backups (kept on update and on uninstall without --purge)
+#   (all of it but data/ belongs to root when only root can change the way to <dir>, as in /opt/marco; in a home folder
+#   it belongs to that user)
 #   <dir>/.env           settings (port, secrets), see .env.example
 #   /etc/marco.conf      what was installed and where (read by the `marco` command)
 #   /usr/local/bin/marco command line: marco status | logs | restart | update | url | version | power | kiosk | uninstall
 #   /etc/systemd/system/marco-update.{path,service}   updates started from the admin (release installs)
 #   /etc/systemd/system/marco-power.{path,service}    only with --power-button: the "Shut down" card powers off the device
 set -euo pipefail
+umask 022
 
 MARCO_REPO="${MARCO_REPO:-mr-reb00t/marco}"
 MARCO_REPO_URL="${MARCO_REPO_URL:-https://github.com/${MARCO_REPO}.git}"
@@ -104,18 +107,32 @@ run() {
   if [ "$DRY" = 1 ]; then plan "$(q "$@")"; return 0; fi
   if [ -n "$SUDO" ]; then sudo "$@"; else "$@"; fi
 }
-# as_user <cmd...>: as the service / desktop user
+# as_user <cmd...>: as the service / desktop user. From root, in a session of its own: a program of that user must not
+# get hold of the terminal root is typing in (Ctrl+C waits for it to end).
 as_user() {
   if [ "$DRY" = 1 ]; then plan "(as $RUN_USER) $(q "$@")"; return 0; fi
   if [ "$(id -un)" = "$RUN_USER" ]; then
     "$@"
-  elif command -v sudo >/dev/null 2>&1 && { [ -n "$SUDO" ] || [ "$(id -u)" -eq 0 ]; }; then
+  elif [ -n "$SUDO" ]; then
     sudo -u "$RUN_USER" -H "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    setsid -w sudo -u "$RUN_USER" -H "$@"
   else
-    runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" PATH="$PATH" "$@"
+    setsid -w runuser -u "$RUN_USER" -- env HOME="$RUN_HOME" PATH="$PATH" "$@"
   fi
 }
-# put_file <path> <mode> <owner|root> : writes stdin to <path>
+trap 'exit 130' INT
+# own <cmd...>: as whoever the install folder belongs to (decide_owner)
+own() { if [ "$ROOT_OWNS" = 1 ]; then run "$@"; else as_user "$@"; fi; }
+# peek <file>: a file of the install folder, read as the service user and never as root: it may be a link that user made
+peek() {
+  if [ "$(id -u)" -ne 0 ] && [ -r "$1" ]; then cat "$1"; return 0; fi
+  if [ "$DRY" = 1 ] && [ "$(id -u)" -ne 0 ]; then return 0; fi
+  local DRY=0
+  as_user cat "$1" 2>/dev/null || true
+}
+# put_file <path> <mode> <root|root:group|user> : writes stdin to <path>. A user's file is written as that user: root
+# never works on a path in a folder somebody else can change.
 put_file() {
   local dest="$1" mode="$2" owner="$3" tmp
   if [ "$DRY" = 1 ]; then
@@ -125,10 +142,13 @@ put_file() {
   fi
   tmp="$(mktemp)"
   cat > "$tmp"
-  # Folders in a user's home are created as that user (a root-owned ~/.config breaks the desktop session).
-  if [ "$owner" != root ]; then as_user mkdir -p "$(dirname "$dest")"; fi
-  run install -D -m "$mode" "$tmp" "$dest"
-  [ "$owner" = root ] || run chown "$owner:$(id -gn "$owner")" "$dest"
+  # shellcheck disable=SC2016
+  case "$owner" in
+    root) run install -D -m "$mode" "$tmp" "$dest" ;;
+    root:*) run install -m "$mode" -o root -g "${owner#root:}" "$tmp" "$dest" ;;
+    *) as_user sh -c 'mkdir -p "$(dirname "$1")" && rm -f "$1.new" && (umask 077; cat > "$1.new") && chmod "$2" "$1.new" && mv -f "$1.new" "$1"' \
+         sh "$dest" "$mode" < "$tmp" ;;
+  esac
   rm -f "$tmp"
 }
 
@@ -172,8 +192,9 @@ lan_ip() {
 }
 env_get() { # env_get <file> <KEY>
   [ -f "$1" ] || return 0
-  grep -E "^$2=" "$1" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d "\"' " || true
+  peek "$1" | grep -E "^$2=" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true
 }
+version_in() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' | head -n1 | tr -cd '0-9A-Za-z.+\n-'; } # the version in a package.json (stdin)
 show_qr() {
   if have qrencode; then qrencode -t ANSIUTF8 -m 2 "$1" 2>/dev/null || true; fi
 }
@@ -340,12 +361,80 @@ create_user() {
 }
 run_group() { if [ "${NEW_USER:-0}" = 1 ] && [ "$DRY" = 1 ]; then echo "$RUN_USER"; else id -gn "$RUN_USER"; fi; }
 
+# Who the program belongs to (releases/, current, .env). Root, where only root can change the way to the folder, as in
+# /opt/marco: a server that somebody else controls can then not change its own code, nor put a link where root is about
+# to write. In a home folder root's name on them would protect nothing (the user can move the folder itself), so there
+# they are the user's, and every step in them is taken as that user. A git checkout is always its user's.
+ROOT_OWNS=0
+decide_owner() {
+  ROOT_OWNS=0
+  [ "$LAYOUT" = release ] && [ "$MODE" != kiosk ] || return 0
+  local way
+  way="$(namei -mo -- "$DIR" 2>/dev/null | grep -E '^ +d' || true)"
+  # (the folder itself does not count, only what leads to it, links followed)
+  if [ -d "$DIR" ]; then way="$(printf '%s\n' "$way" | sed '$d')"; fi
+  # every line: root's, and neither its group nor others can write in it
+  if [ -n "$way" ] && ! printf '%s\n' "$way" | grep -qvE '^ +d....-..-. root '; then ROOT_OWNS=1; fi
+}
+program_owner() { if [ "$ROOT_OWNS" = 1 ]; then echo root; else printf '%q\n' "$RUN_USER"; fi; }
+# True when every folder has its owner. Installers before 1.0 gave all of them to the service user, and did not write
+# MARCO_OWNER.
+owners_right() {
+  [ -n "$CONF_OWNER" ] || return 1
+  [ "$ROOT_OWNS" = 0 ] || [ "$(stat -Lc %u "$DIR" "$DIR/releases" "$DIR/current" "$DIR/.env" 2>/dev/null | sort -u)" = 0 ]
+}
+own_folders() {
+  local g; g="$(run_group)"
+  if [ "$DRY" = 1 ]; then
+    if [ "$ROOT_OWNS" = 1 ]; then plan "mkdir -p $DIR/releases (owner root) $DIR/data (owner $RUN_USER)"
+    else plan "(as $RUN_USER) mkdir -p $DIR/data $DIR/releases"; fi
+    return 0
+  fi
+  if [ "$ROOT_OWNS" = 1 ]; then
+    # From the top down: what is in a folder of root's stays as it is, so the next step can look at it and trust it.
+    run mkdir -p "$DIR"
+    run chown root:root "$DIR/."
+    run chmod 755 "$DIR/."
+  elif ! as_user mkdir -p "$DIR" 2>/dev/null || ! as_user test -w "$DIR"; then
+    # a new folder in a place that user cannot write in
+    [ -z "$EXISTING" ] || die "$RUN_USER cannot write in $DIR. Give it back to that user (sudo chown -R $RUN_USER $(q "$DIR")) and run the installer again."
+    run mkdir -p "$DIR"
+    run chown -h "$RUN_USER:$g" "$DIR"
+  fi
+  if [ -L "$DIR/releases" ]; then die "$DIR/releases is a symbolic link: move it away and run the installer again."; fi
+  if [ -e "$DIR/current" ] && [ ! -L "$DIR/current" ]; then die "$DIR/current is not a symbolic link: move it away and run the installer again."; fi
+  own mkdir -p "$DIR/releases"
+  if [ "$ROOT_OWNS" = 1 ]; then
+    run chown root:root "$DIR/releases"
+    run chmod 755 "$DIR/releases"
+    # (data/ may be a link the owner made to another disk)
+    [ -e "$DIR/data" ] || [ -L "$DIR/data" ] || run mkdir "$DIR/data"
+    run chown -h "$RUN_USER:$g" "$DIR/data"
+    # npm's cache of older installers, when this folder was the service user's home
+    if [ "$RUN_HOME" = "$DIR" ]; then run rm -rf "$DIR/.npm"; fi
+  else
+    as_user mkdir -p "$DIR/data"
+  fi
+  # what an interrupted update left
+  own rm -rf "$DIR/.current.new"
+  drop_stage
+}
+# Removes the version in the making (stage_release). It is closed first: the service user may still be writing in there.
+drop_stage() {
+  local d
+  for d in "$DIR"/releases/.new.*; do
+    if [ "$ROOT_OWNS" = 1 ] && [ -d "$d" ] && [ ! -L "$d" ]; then run chmod 700 "$d"; fi
+    own rm -rf "$d"
+  done
+}
+
 # ---- Existing install ------------------------------------------------------------------------------------
 EXISTING=""          # release | checkout | kiosk
 EXISTING_VERSION=""
 LAYOUT=release
 CUR_REL=""           # what $DIR/current points to (releases/<id>)
 CUR_GIT=0            # 1 when the running release was built from git (<version>-git.<commit>)
+CONF_OWNER=""        # MARCO_OWNER of /etc/marco.conf: who the program belongs to (none before 1.0)
 
 load_existing() {
   if [ -r "$CONF" ]; then
@@ -356,6 +445,7 @@ load_existing() {
     c_layout="$(sed -n 's/^MARCO_LAYOUT=//p' "$CONF" | tail -n1)"
     c_power="$(sed -n 's/^MARCO_POWER=//p' "$CONF" | tail -n1)"
     case "$c_power" in 0|1) POWER="${POWER:-$c_power}" ;; esac
+    CONF_OWNER="$(sed -n 's/^MARCO_OWNER=//p' "$CONF" | tail -n1)"
     DIR="${DIR:-$c_dir}"
     RUN_USER="${RUN_USER:-$c_user}"
     if [ -z "$MODE" ] && [ -n "$c_mode" ]; then MODE="$c_mode"; fi
@@ -370,14 +460,15 @@ inspect_dir() {
     elif [ -f "$DIR/package.json" ] && [ -d "$DIR/.git" ] && grep -q '"name": "marco"' "$DIR/package.json" 2>/dev/null; then EXISTING=checkout
     fi
   }
+  if [ "$EXISTING" = checkout ] || [ -n "$SOURCE_DIR" ]; then LAYOUT=checkout; fi
+  decide_owner
   case "$EXISTING" in
     release)
-      EXISTING_VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$DIR/current/package.json" 2>/dev/null | head -n1 || true)"
+      EXISTING_VERSION="$(peek "$DIR/current/package.json" | version_in || true)"
       CUR_REL="$(readlink "$DIR/current" 2>/dev/null || true)"
       case "$CUR_REL" in *-git.*) CUR_GIT=1 ;; esac ;;
-    checkout) EXISTING_VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$DIR/package.json" 2>/dev/null | head -n1 || true)"; LAYOUT=checkout ;;
+    checkout) EXISTING_VERSION="$(peek "$DIR/package.json" | version_in || true)" ;;
   esac
-  if [ -n "$SOURCE_DIR" ]; then LAYOUT=checkout; fi
 }
 
 # ---- System packages -------------------------------------------------------------------------------------
@@ -531,8 +622,8 @@ refuse_older() {
 }
 
 # The files that end up running as root (the marco command, the stored installer, the systemd units) are copied out of
-# the release while it is still private to the installer: once the release folder belongs to the service user, a
-# compromised server could change them before root installs them.
+# the release while it is still private to the installer: in a home folder the release belongs to the service user, and
+# a server that somebody else controls could change them before root installs them.
 TRUSTED=""
 keep_trusted() {
   local f
@@ -541,17 +632,44 @@ keep_trusted() {
     if [ -f "$1/$f" ]; then cp "$1/$f" "$TRUSTED/$(basename "$f")"; fi
   done
 }
-# trusted <release dir> <file>: the trusted copy of deploy/<file> or install.sh when there is one, else the release's own
+# trusted <source dir> <file>: that copy of deploy/<file> or install.sh (which may not exist: an old version has no
+# deploy/marco); the source's own where there is no release (a checkout, the scripts of a kiosk)
 trusted() {
-  if [ -n "$TRUSTED" ] && [ -f "$TRUSTED/$(basename "$2")" ]; then printf '%s' "$TRUSTED/$(basename "$2")"
+  if [ -n "$TRUSTED" ]; then printf '%s' "$TRUSTED/$(basename "$2")"
   else printf '%s' "$1/$2"; fi
 }
 
-# Downloads and prepares a release into $DIR/releases/<id>; sets NEW_REL to its id.
+# npm_in <folder> <npm arguments...>: npm as the service user. In an install of root it has no home folder it could use:
+# its cache and its settings stay in <folder>.
+npm_in() {
+  local dir="$1" home=(); shift
+  if [ "$ROOT_OWNS" = 1 ]; then home=(HOME="$dir" npm_config_cache="$dir/.npm"); fi
+  # shellcheck disable=SC2016
+  as_user env "${home[@]}" sh -c 'cd "$1" && shift && exec npm "$@"' sh "$dir" "$@" --no-update-notifier
+}
+
+# adopt <folder> <name>: <folder>/<name>, which the service user made, into the new version, as root's. That user can
+# still change it, so root does not follow it anywhere: it is read as that user and written again from what arrives, in a
+# folder nobody else sees, and only folders, plain files and links without special permissions are taken.
+adopt() {
+  local in="$STAGE/in" odd
+  run mkdir -m 700 "$in"
+  as_user tar -C "$1" -cf - "$2" | run tar -C "$in" --no-same-owner --no-same-permissions -xf - || die "Could not copy $2 to the new version."
+  odd="$(run find "$in" -mindepth 1 \( ! -type l -perm /7022 -o ! -type d ! -type f ! -type l \) -print -quit)"
+  if [ -z "$odd" ] && [ -z "$(run find "$in/$2" -maxdepth 0 -type d)" ]; then odd="$in/$2"; fi
+  [ -z "$odd" ] || die "Something that does not belong there came up while installing (${odd#"$in/"}). Nothing was changed."
+  run mv "$in/$2" "$STAGE/app/$2"
+  run rm -rf "$in"
+}
+
+# Downloads and prepares a release into $DIR/releases/<id>; sets NEW_REL to its id. It is made in $STAGE, next to the
+# others, and gets its name when it is complete.
 NEW_REL=""
+STAGE=""
+cleanup() { if [ -n "$STAGE" ]; then drop_stage || true; fi; }
+trap cleanup EXIT
 stage_release() {
-  local tmp url sha base id
-  run mkdir -p "$DIR/releases"
+  local tmp url sha base id work
   if [ "$REL_SOURCE" = tarball ]; then
     if [ -n "$TARBALL_URL" ]; then url="$TARBALL_URL"
     else url="$RELEASES_URL/download/v${REL_VERSION}/marco-${REL_VERSION}.tar.gz"
@@ -576,7 +694,7 @@ stage_release() {
     if [ ! -f "$tmp/x/package.json" ] || [ ! -f "$tmp/x/server/index.js" ] || [ ! -f "$tmp/x/dist/index.html" ]; then
       die "$base is not a Marco release"
     fi
-    id="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$tmp/x/package.json" | head -n1)"
+    id="$(version_in < "$tmp/x/package.json")"
     [ -n "$id" ] || die "No version in $base"
     if older_than_installed "$id"; then rm -rf "$tmp"; refuse_older "$id"; fi
     REL_VERSION="$id"
@@ -596,11 +714,11 @@ stage_release() {
     else
       git clone -q --depth 1 "$MARCO_REPO_URL" "$tmp/x" || die "Could not clone $MARCO_REPO_URL"
     fi
-    id="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$tmp/x/package.json" | head -n1)-git.$(git -C "$tmp/x" rev-parse --short HEAD)"
+    id="$(version_in < "$tmp/x/package.json")-git.$(git -C "$tmp/x" rev-parse --short HEAD)"
     REL_VERSION="${id%%-git.*}"
     if older_than_installed "$REL_VERSION"; then rm -rf "$tmp"; refuse_older "$REL_VERSION"; fi
     # Same commit as the running build: nothing to do (--force rebuilds it).
-    if [ "$FORCE" = 0 ] && [ "$CUR_GIT" = 1 ]; then
+    if [ "$FORCE" = 0 ] && [ "$CUR_GIT" = 1 ] && owners_right; then
       case "${CUR_REL#releases/}" in
         "$id"|"$id"-[0-9]*)
           rm -rf "$tmp"
@@ -611,55 +729,72 @@ stage_release() {
     rm -rf "$tmp/x/.git"
     keep_trusted "$tmp/x"
   fi
-  if [ -e "$DIR/releases/$id" ]; then
+  STAGE="$DIR/releases/.new.$$"
+  own mkdir "$STAGE" "$STAGE/app"
+  chmod -R u+rwX,go+rX,go-w "$tmp/x"
+  tar -C "$tmp/x" -cf - . | own tar -C "$STAGE/app" --no-same-owner --no-same-permissions -xf - || die "Could not write to $STAGE"
+  rm -rf "$tmp"
+  info "Installing dependencies for $id..."
+  work="$STAGE/app"
+  if [ "$ROOT_OWNS" = 1 ]; then
+    # npm runs in a folder of the service user's, with only what it needs
+    work="$STAGE/npm"
+    run install -d -m 700 -o "$RUN_USER" -g "$(run_group)" "$work"
+    if [ "$REL_SOURCE" = git ]; then run tar -C "$STAGE/app" -cf - . | as_user tar -C "$work" -xf -
+    else run tar -C "$STAGE/app" -cf - package.json package-lock.json | as_user tar -C "$work" -xf -; fi
+  fi
+  if [ "$REL_SOURCE" = git ]; then
+    npm_in "$work" ci --no-audit --no-fund --loglevel=error || die "npm ci failed"
+    info "Building the web interface..."
+    npm_in "$work" run build --silent || die "npm run build failed"
+    npm_in "$work" prune --omit=dev --no-audit --no-fund --loglevel=error || warn "npm prune failed (harmless)"
+  else
+    npm_in "$work" ci --omit=dev --no-audit --no-fund --loglevel=error || die "npm ci failed"
+  fi
+  if [ "$ROOT_OWNS" = 1 ]; then
+    adopt "$work" node_modules
+    if [ "$REL_SOURCE" = git ]; then adopt "$work" dist; fi
+  fi
+  link_shared "$STAGE/app"
+  if [ -e "$DIR/releases/$id" ] || [ -L "$DIR/releases/$id" ]; then
     if [ "$(readlink "$DIR/current" 2>/dev/null)" = "releases/$id" ]; then
       id="$id-$(date +%Y%m%d%H%M%S)"
     else
-      run rm -rf "$DIR/releases/$id"
+      own rm -rf "$DIR/releases/$id"
     fi
   fi
-  run mv "$tmp/x" "$DIR/releases/$id"
-  rm -rf "$tmp"
-  run chown -R "$RUN_USER:$(run_group)" "$DIR/releases/$id"
-  run chmod 755 "$DIR/releases/$id"
+  own mv -T "$STAGE/app" "$DIR/releases/$id"
+  drop_stage
+  STAGE=""
   NEW_REL="$id"
-  link_shared "$DIR/releases/$id"
-  info "Installing dependencies in releases/$id..."
-  if [ "$REL_SOURCE" = git ]; then
-    (cd "$DIR/releases/$id" && as_user npm ci --no-audit --no-fund --no-update-notifier --loglevel=error) || die "npm ci failed"
-    info "Building the web interface..."
-    (cd "$DIR/releases/$id" && as_user npm run build --silent --no-update-notifier) || die "npm run build failed"
-    (cd "$DIR/releases/$id" && as_user npm prune --omit=dev --no-audit --no-fund --no-update-notifier --loglevel=error) || warn "npm prune failed (harmless)"
-  else
-    (cd "$DIR/releases/$id" && as_user npm ci --omit=dev --no-audit --no-fund --no-update-notifier --loglevel=error) || die "npm ci failed"
-  fi
   ok "Marco $REL_VERSION ready in $DIR/releases/$id"
 }
 
 # Each release sees the shared data folder and .env through symlinks, so relative paths keep working.
 link_shared() {
-  run ln -sfn ../../data "$1/data"
-  run ln -sfn ../../.env "$1/.env"
+  own ln -sfn ../../data "$1/data"
+  own ln -sfn ../../.env "$1/.env"
 }
 
-# Points $DIR/current at releases/<id> (atomic rename of a new symlink).
+# Points $DIR/current at <releases/id> (atomic rename of a new symlink).
 PREV_REL=""
-swap_current() {
-  PREV_REL="$(readlink "$DIR/current" 2>/dev/null || true)"
-  run ln -sfn "releases/$1" "$DIR/.current.new"
-  run mv -T "$DIR/.current.new" "$DIR/current"
-  run chown -h "$RUN_USER:$(run_group)" "$DIR/current"
+point_current() {
+  own ln -sfn "$1" "$DIR/.current.new"
+  own mv -T "$DIR/.current.new" "$DIR/current"
 }
 
 prune_releases() {
   [ "$DRY" = 0 ] || return 0
-  local keep_cur keep_prev d
-  keep_cur="$(readlink "$DIR/current" 2>/dev/null || true)"
-  keep_prev="$PREV_REL"
+  local cur d
+  cur="$(readlink "$DIR/current" 2>/dev/null || true)"
   for d in "$DIR"/releases/*; do
     [ -d "$d" ] || continue
-    case "releases/$(basename "$d")" in "$keep_cur"|"$keep_prev") continue ;; esac
-    run rm -rf "$d"
+    case "releases/$(basename "$d")" in
+      "$cur") continue ;;
+      # the previous one stays, unless it was the service user's until now: nobody knows what is in it
+      "$PREV_REL") if [ "$ROOT_OWNS" = 0 ] || [ "$(stat -c %u "$d")" = 0 ]; then continue; fi ;;
+    esac
+    own rm -rf "$d"
   done
 }
 
@@ -670,27 +805,34 @@ gen_secret() {
 
 ENV_FILE=""
 setup_env() {
-  local example="$1" cur
+  local example="$1" cur mode=600 owner="$RUN_USER"
   ENV_FILE="$DIR/.env"
+  # root's, for the server to read
+  if [ "$ROOT_OWNS" = 1 ]; then mode=640; owner="root:$(run_group)"; fi
   if [ -L "$ENV_FILE" ]; then die "$ENV_FILE is a symbolic link. Replace it with the file itself and run the installer again."; fi
   if [ ! -f "$ENV_FILE" ]; then
     info "Creating $ENV_FILE"
     if [ "$DRY" = 1 ]; then
-      plan "write $ENV_FILE from .env.example with a random SESSION_SECRET and PORT=${PORT:-3000} (mode 600)"
+      plan "write $ENV_FILE from .env.example with a random SESSION_SECRET and PORT=${PORT:-3000} (owner $owner, mode $mode)"
     else
-      { if [ -f "$example" ]; then cat "$example"; else echo "PORT=3000"; echo "SESSION_SECRET=change-me"; fi; } \
+      { if [ -f "$example" ]; then peek "$example"; else echo "PORT=3000"; echo "SESSION_SECRET=change-me"; fi; } \
         | sed -e "s|^SESSION_SECRET=.*|SESSION_SECRET=$(gen_secret)|" -e "s|^PORT=.*|PORT=${PORT:-3000}|" \
-        | put_file "$ENV_FILE" 600 "$RUN_USER"
+        | put_file "$ENV_FILE" "$mode" "$owner"
     fi
   else
-    if grep -qE '^SESSION_SECRET=(change-me)?$' "$ENV_FILE" 2>/dev/null; then
-      run sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$(gen_secret)|" "$ENV_FILE"
+    if [ "$ROOT_OWNS" = 1 ] && [ "$DRY" = 0 ] && [ "$(stat -c '%U:%G %a' "$ENV_FILE")" != "$owner $mode" ]; then
+      # (one with a second name may be somebody else's file)
+      [ "$(stat -c %h "$ENV_FILE")" = 1 ] || die "$ENV_FILE is a hard link. Replace it with a copy of the file and run the installer again."
+      run cat "$ENV_FILE" | put_file "$ENV_FILE" "$mode" "$owner"
+    fi
+    if peek "$ENV_FILE" | grep -qE '^SESSION_SECRET=(change-me)?$'; then
+      own sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$(gen_secret)|" "$ENV_FILE"
       ok "Random SESSION_SECRET generated"
     fi
     cur="$(env_get "$ENV_FILE" PORT)"
     if [ -n "$PORT" ] && [ "$PORT" != "${cur:-3000}" ]; then
-      if grep -q '^PORT=' "$ENV_FILE"; then run sed -i "s|^PORT=.*|PORT=$PORT|" "$ENV_FILE"
-      else run sh -c "echo PORT=$PORT >> $(q "$ENV_FILE")"; fi
+      if peek "$ENV_FILE" | grep '^PORT=' >/dev/null; then own sed -i "s|^PORT=.*|PORT=$PORT|" "$ENV_FILE"
+      else own sh -c "echo PORT=$PORT >> $(q "$ENV_FILE")"; fi
       ok "Port set to $PORT"
     fi
   fi
@@ -719,8 +861,8 @@ install_service() {
 # Updates started from the admin (release installs). The server runs as an unprivileged user and cannot update itself:
 # it writes <data>/update/request, marco-update.path sees it and starts marco-update.service, which runs
 # `marco update --requested` as root (the same as `sudo marco update`). Nothing in the request is read except that it
-# exists, so all the server can ask for is "the latest release". The units are written from here, never from files in
-# the install folder (which belongs to the service user).
+# exists, so all the server can ask for is "the latest release" (or, once, that the folders of an older install get
+# their owner). The units are written from here, never from files in the install folder.
 install_update_units() {
   if [ "$DRY" = 1 ]; then
     plan "write /etc/systemd/system/$UPDATE_UNIT.path (watches $DIR/data/update/request) and $UPDATE_UNIT.service (runs marco update --requested as root)"
@@ -802,6 +944,7 @@ install_cli() {
     echo "MARCO_LAYOUT=$LAYOUT"
     echo "MARCO_DIR=$(printf '%q' "$DIR")"
     echo "MARCO_USER=$(printf '%q' "$RUN_USER")"
+    if [ "$MODE" != kiosk ]; then echo "MARCO_OWNER=$(program_owner)"; fi
     echo "MARCO_NODE=$(printf '%q' "${NODE_BIN:-}")"
     echo "MARCO_REPO=$MARCO_REPO"
     if [ -n "$MARCO_RELEASES_URL" ]; then echo "MARCO_RELEASES_URL=$(printf '%q' "$MARCO_RELEASES_URL")"; fi
@@ -877,10 +1020,10 @@ apply_power_units() {
   if [ "$POWER" = 1 ]; then install_power_units; else remove_power_units; fi
 }
 
-# MARCO_POWER in /etc/marco.conf, the other lines kept (sudo marco power on|off, an up-to-date install with a flag).
-set_conf_power() {
+# set_conf <KEY> <value>: one line of /etc/marco.conf, the others kept (sudo marco power on|off, an up-to-date install).
+set_conf() {
   [ -r "$CONF" ] || return 0
-  { grep -v '^MARCO_POWER=' "$CONF" || true; echo "MARCO_POWER=${POWER:-0}"; } | put_file "$CONF" 644 root
+  { grep -v "^$1=" "$CONF" || true; echo "$1=$2"; } | put_file "$CONF" 644 root
 }
 
 # sudo marco power on|off: the units and the setting only. Both write to /etc, so not under the read-only overlay.
@@ -889,7 +1032,7 @@ do_power() {
   [ "$MODE" != kiosk ] || die "This device only shows a screen: the Shut down card powers off the computer that runs the Marco server. Run this there."
   check_overlay
   apply_power_units
-  set_conf_power
+  set_conf MARCO_POWER "${POWER:-0}"
   if [ "$POWER" = 1 ] && [ "$SYSTEMD" = 0 ]; then warn "systemd is not running here: the Shut down card cannot power off this device."; fi
   return 0
 }
@@ -921,7 +1064,7 @@ setup_kiosk() {
   # All in one, no --url, but kiosk.env still holds a link to another server (from an earlier screen-only install)
   if [ "$MODE" = all ] && [ -z "$KIOSK_URL" ] && [ -r "$kenv" ]; then
     local saved
-    saved="$(sed -n 's/^KIOSK_URL=//p' "$kenv" | tail -n1 | tr -d "\"'")"
+    saved="$(peek "$kenv" | sed -n 's/^KIOSK_URL=//p' | tail -n1 | tr -d "\"'")"
     case "$saved" in
       ""|http://localhost[:/]*|http://localhost|http://127.0.0.1[:/]*|http://127.0.0.1) ;;
       *) warn "$kenv still makes this screen show $(printf '%s' "$saved" | sed -E 's|/d/[^/?#]+|/d/<private link>|')."
@@ -1010,10 +1153,10 @@ remove_kiosk() {
     if [ "$DRY" = 1 ]; then plan "remove marco_kiosk from $f"; else as_user sed -i '/^marco_kiosk/d' "$f"; fi
   fi
   for f in "$RUN_HOME/.config/autostart/marco-kiosk.desktop" "$RUN_HOME/.local/share/applications/marco-kiosk.desktop" "$RUN_HOME/.local/bin/marco-kiosk" "$RUN_HOME/.local/bin/marco-schedule"; do
-    if [ -e "$f" ]; then run rm -f "$f"; fi
+    if [ -e "$f" ]; then as_user rm -f "$f"; fi
   done
   # The kiosk settings hold the private link: kept unless --purge
-  if [ "$PURGE" = 1 ] && [ -d "$RUN_HOME/.config/marco" ]; then run rm -rf "$RUN_HOME/.config/marco"; fi
+  if [ "$PURGE" = 1 ] && [ -d "$RUN_HOME/.config/marco" ]; then as_user rm -rf "$RUN_HOME/.config/marco"; fi
   return 0
 }
 
@@ -1039,7 +1182,7 @@ summary() {
   fi
   if [ "$MODE" = kiosk ]; then
     local link="$KIOSK_URL"
-    if [ -z "$link" ]; then link="$(sed -n 's/^KIOSK_URL=//p' "$RUN_HOME/.config/marco/kiosk.env" 2>/dev/null | tail -n1 | tr -d "\"'")"; fi
+    if [ -z "$link" ]; then link="$(peek "$RUN_HOME/.config/marco/kiosk.env" | sed -n 's/^KIOSK_URL=//p' | tail -n1 | tr -d "\"'")"; fi
     echo "  This screen will show: $(printf '%s' "${link:-the link in ~/.config/marco/kiosk.env}" | sed -E 's|/d/[^/?#]+|/d/<private link>|')"
   fi
   if [ "$MODE" != server ]; then
@@ -1052,7 +1195,7 @@ summary() {
   if [ "$SYSTEMD" = 0 ] && [ "$MODE" != kiosk ]; then
     echo
     echo "  systemd is not running here. Start the server by hand:"
-    echo "    cd $DIR/current && sudo -u $RUN_USER env \$(grep -v '^#' $DIR/.env | xargs) DATA_DIR=$DIR/data $NODE_BIN server/index.js"
+    echo "    cd $DIR/current && sudo -u $RUN_USER env NODE_ENV=production DATA_DIR=$DIR/data $NODE_BIN server/index.js"
   fi
 }
 
@@ -1064,17 +1207,11 @@ do_install_release() {
     return
   fi
   create_user
-  # The install folder belongs to the service user, and root works in it: links where folders are expected are refused.
-  if [ -L "$DIR/releases" ]; then die "$DIR/releases is a symbolic link: move it away and run the installer again."; fi
-  if [ -e "$DIR/current" ] && [ ! -L "$DIR/current" ]; then die "$DIR/current is not a symbolic link: move it away and run the installer again."; fi
-  if [ "$DRY" = 1 ]; then plan "mkdir -p $DIR/data $DIR/releases (owner $RUN_USER)"
-  else
-    run mkdir -p "$DIR/data" "$DIR/releases"
-    run chown -h "$RUN_USER:$(run_group)" "$DIR" "$DIR/data" "$DIR/releases"
-  fi
+  own_folders
   stage_release
   setup_env "$DIR/releases/$NEW_REL/.env.example"
-  swap_current "$NEW_REL"
+  PREV_REL="$(readlink "$DIR/current" 2>/dev/null || true)"
+  point_current "releases/$NEW_REL"
   # The unit that runs now, put back as it is if the new version has to be rolled back.
   local old_unit=""
   if [ "$DRY" = 0 ] && [ -f "/etc/systemd/system/$SERVICE.service" ]; then
@@ -1091,15 +1228,14 @@ do_install_release() {
     if [ "$cur_ok" = 0 ] && [ "$DRY" = 0 ]; then
       if [ -n "$PREV_REL" ] && [ "$PREV_REL" != "releases/$NEW_REL" ]; then
         warn "The new version did not start. Rolling back to ${PREV_REL#releases/}..."
-        run ln -sfn "$PREV_REL" "$DIR/.current.new"
-        run mv -T "$DIR/.current.new" "$DIR/current"
+        point_current "$PREV_REL"
         if [ -n "$old_unit" ]; then
           put_file "/etc/systemd/system/$SERVICE.service" 644 root < "$old_unit"
           run systemctl daemon-reload
         fi
         restart_service
         if wait_healthy; then ok "Rolled back: the previous version is running."; else warn "The previous version does not answer either."; fi
-        run rm -rf "$DIR/releases/$NEW_REL"
+        own rm -rf "$DIR/releases/$NEW_REL"
         die "Update failed. Logs: journalctl -u $SERVICE -n 80 --no-pager"
       fi
       warn "The server is not answering yet. Check: journalctl -u $SERVICE -n 50 --no-pager"
@@ -1112,7 +1248,7 @@ do_install_release() {
   prune_releases
   if [ -n "$TRUSTED" ]; then rm -rf "$TRUSTED"; TRUSTED=""; fi
   if [ "$MODE" = all ]; then
-    run chmod +x "$DIR/current/deploy/kiosk.sh" "$DIR/current/deploy/screen-schedule.sh"
+    own chmod +x "$DIR/current/deploy/kiosk.sh" "$DIR/current/deploy/screen-schedule.sh"
     setup_kiosk_current "$DIR/current/deploy/kiosk.sh"
   fi
 }
@@ -1158,11 +1294,8 @@ stage_kiosk_scripts() {
     done
     KIOSK_SRC="$KIOSK_TMP/x"
   fi
-  # Copied as root (KIOSK_TMP is private to whoever runs the installer, which may not be the desktop user),
-  # then given to the desktop user. The folder itself is created as that user so ~/.local stays theirs.
-  as_user mkdir -p "$RUN_HOME/.local/bin"
-  run install -o "$RUN_USER" -g "$(run_group)" -m 755 "$KIOSK_SRC/deploy/kiosk.sh" "$RUN_HOME/.local/bin/marco-kiosk"
-  run install -o "$RUN_USER" -g "$(run_group)" -m 755 "$KIOSK_SRC/deploy/screen-schedule.sh" "$RUN_HOME/.local/bin/marco-schedule"
+  put_file "$RUN_HOME/.local/bin/marco-kiosk" 755 "$RUN_USER" < "$KIOSK_SRC/deploy/kiosk.sh"
+  put_file "$RUN_HOME/.local/bin/marco-schedule" 755 "$RUN_USER" < "$KIOSK_SRC/deploy/screen-schedule.sh"
   ok "Kiosk scripts installed in $RUN_HOME/.local/bin"
 }
 
@@ -1194,7 +1327,7 @@ do_install_checkout() {
     if wait_healthy; then ok "The server is up"; else warn "The server is not answering yet. Check: journalctl -u $SERVICE -n 50 --no-pager"; fi
   fi
   if [ "$MODE" = all ]; then
-    run chmod +x "$app/deploy/kiosk.sh" "$app/deploy/screen-schedule.sh"
+    as_user chmod +x "$app/deploy/kiosk.sh" "$app/deploy/screen-schedule.sh"
     setup_kiosk_current "$app/deploy/kiosk.sh"
   fi
 }
@@ -1221,11 +1354,13 @@ do_uninstall() {
   remove_power_units
   remove_kiosk
   if [ "$LAYOUT" = release ] && [ "$MODE" != kiosk ]; then
-    if [ -L "$DIR/current" ]; then run rm -f "$DIR/current"; fi
-    if [ -d "$DIR/releases" ]; then run rm -rf "$DIR/releases"; fi
+    # (an install of 0.70 or older: the folder may still be the service user's)
+    if [ "$ROOT_OWNS" = 1 ] && [ -d "$DIR" ]; then run chown root:root "$DIR/."; run chmod 755 "$DIR/."; fi
+    if [ -L "$DIR/current" ]; then own rm -f "$DIR/current"; fi
+    if [ -d "$DIR/releases" ]; then own rm -rf "$DIR/releases"; fi
     if [ "$PURGE" = 1 ]; then
-      run rm -rf "$DIR/data" "$DIR/.env" "$DIR/.npm"
-      run rmdir "$DIR" 2>/dev/null || true
+      own rm -rf "$DIR/data" "$DIR/.env" "$DIR/.npm"
+      own rmdir "$DIR" 2>/dev/null || true
       ok "Program and data removed"
     else
       ok "Program removed. Your data is kept in $DIR/data (and settings in $DIR/.env)."
@@ -1233,7 +1368,7 @@ do_uninstall() {
     fi
   elif [ "$LAYOUT" = checkout ]; then
     if [ "$PURGE" = 1 ]; then
-      run rm -rf "$DIR/data" "$DIR/.env"
+      own rm -rf "$DIR/data" "$DIR/.env"
       ok "Data and settings removed ($DIR/data, $DIR/.env)."
     fi
     ok "The code in $DIR is left as it is (a git checkout: delete the folder yourself if you do not need it)."
@@ -1385,6 +1520,7 @@ main() {
   echo "  Mode:     $MODE"
   echo "  Folder:   $DIR$([ "$MODE" = kiosk ] && echo " (not used: the kiosk scripts go to ~/.local/bin)")"
   echo "  User:     $RUN_USER$([ "${NEW_USER:-0}" = 1 ] && echo " (will be created)")"
+  if [ "$MODE" != kiosk ]; then echo "  Owner:    $([ "$ROOT_OWNS" = 1 ] && echo "root, and $RUN_USER of data/" || echo "$RUN_USER")"; fi
   if [ -n "$EXISTING" ]; then echo "  Found:    an existing install ($EXISTING${EXISTING_VERSION:+, version $EXISTING_VERSION})"; fi
   echo "  Source:   $(source_label)"
   if [ "${SAVED_LINK:-0}" = 1 ]; then echo "  Link:     the one saved in $RUN_HOME/.config/marco/kiosk.env"; fi
@@ -1399,7 +1535,17 @@ main() {
   fi
   if [ "$EXISTING" = release ] && [ "$REL_SOURCE" = tarball ] && [ -z "$TARBALL_URL" ] \
      && [ "$EXISTING_VERSION" = "$REL_VERSION" ] && [ "$CUR_GIT" = 0 ] && [ "$FORCE" = 0 ]; then
-    ok "Marco $EXISTING_VERSION is installed and up to date."
+    local again=0
+    if [ "$MODE" != kiosk ] && ! owners_right && { [ "$DRY" = 1 ] || [ "$(id -u)" -eq 0 ] || sudo -n true 2>/dev/null; }; then
+      # Installed by 0.70 or older. In a home folder only the record is missing; in one of root's, the program is
+      # installed again: what the service user could change until now is not kept.
+      if [ "$ROOT_OWNS" = 1 ]; then again=1; else set_conf MARCO_OWNER "$(program_owner)"; fi
+    fi
+    if [ "$again" = 1 ]; then
+      info "Marco $EXISTING_VERSION is up to date, but its files still belong to $RUN_USER: installing it again, as root's."
+    else
+      ok "Marco $EXISTING_VERSION is installed and up to date."
+    fi
     # Installs updated by an installer older than the admin's update button get its units here.
     if [ "$MODE" != kiosk ] && [ ! -f "/etc/systemd/system/$UPDATE_UNIT.path" ] && { [ "$(id -u)" -eq 0 ] || sudo -n true 2>/dev/null; }; then
       install_update_units
@@ -1411,9 +1557,9 @@ main() {
     # --power-button / --no-power-button on an install that is up to date: only that changes
     if [ "$MODE" != kiosk ] && [ "$POWER_FLAG" = 1 ] && { [ "$DRY" = 1 ] || [ "$(id -u)" -eq 0 ] || sudo -n true 2>/dev/null; }; then
       apply_power_units
-      set_conf_power
+      set_conf MARCO_POWER "${POWER:-0}"
     fi
-    [ "$DRY" = 1 ] || exit 0
+    [ "$DRY" = 1 ] || [ "$again" = 1 ] || exit 0
   fi
   if [ "$EXISTING" = release ] && [ "$REL_SOURCE" = tarball ] && [ -z "$TARBALL_URL" ] && older_than_installed "$REL_VERSION"; then
     refuse_older "$REL_VERSION"

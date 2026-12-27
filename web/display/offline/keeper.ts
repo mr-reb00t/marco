@@ -8,8 +8,10 @@ import { isPreview } from '../identity';
 
 declare global {
   interface Window {
-    /** Marco's Android app (Bridge.kt). Every frame of the page can call it, so it only takes things away. */
-    MarcoApp?: { forget(what: string): void };
+    /** Marco's Android app (ScreenActivity.kt, Bridge). Every frame of the page finds it, so it wants the app's key. */
+    MarcoApp?: { forget(what: string, key: string): void };
+    /** That key: the app gives it to this page once it has loaded, and says so with the event "marco:app". */
+    marcoAppKey?: string;
   }
 }
 
@@ -50,14 +52,33 @@ export function keepScreen(c: Pick<DisplayConfig, 'offline'>): void {
   }, START_DELAY_MS);
 }
 
+/** What the app is still to be told: it is kept for this browser session, the page may go elsewhere before it has the key. */
+const ASK_SS = 'marco.appForget';
+let ask = '';
+function tellApp(what: 'photos' | 'all' | '' = ''): void {
+  try {
+    ask ||= sessionStorage.getItem(ASK_SS) ?? '';
+  } catch { /* no storage: only what this page asks */ }
+  if (ask !== 'all') ask = what || ask;
+  if (ask && window.marcoAppKey) {
+    window.MarcoApp?.forget(ask, window.marcoAppKey);
+    ask = '';
+  }
+  try {
+    if (ask) sessionStorage.setItem(ASK_SS, ask);
+    else sessionStorage.removeItem(ASK_SS);
+  } catch { /* the same */ }
+}
+if (nativeApp && !isPreview) window.addEventListener('marco:app', () => tellApp());
+
 /** Private mode began: photos the screen showed before may be hidden now. */
 export function forgetPhotos(): void {
-  if (nativeApp) return void window.MarcoApp?.forget('photos');
+  if (nativeApp) return tellApp('photos');
   if (canHaveWorker) navigator.serviceWorker.controller?.postMessage({ type: 'marco:forget-photos' });
 }
 
 /** The screen's access is gone (or it may not keep anything): files, photos and the worker itself go. */
 export async function leaveNothing(): Promise<void> {
-  if (nativeApp) return void window.MarcoApp?.forget('all');
+  if (nativeApp) return tellApp('all');
   if (canHaveWorker) await forgetFiles();
 }

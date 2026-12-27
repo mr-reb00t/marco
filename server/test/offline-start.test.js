@@ -165,6 +165,40 @@ test('the list of the display\'s files has what the page leads to, also what loa
   assert.equal(offlineList({}), null);
 });
 
+test('the app is told to forget with its own key, once the page has it, and nothing is lost on the way', async () => {
+  const told = [];
+  const stored = new Map();
+  const page = async () => {
+    const window = Object.assign(new EventTarget(), { MarcoApp: { forget: (...a) => told.push(a) } });
+    const fakes = {
+      window,
+      location: new URL('http://127.0.0.1/pair'),
+      navigator: { userAgent: 'Mozilla/5.0 Chrome/120.0.0.0 MarcoApp/1.0.0 (Android TV)' },
+      sessionStorage: { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k) },
+    };
+    for (const [k, value] of Object.entries(fakes)) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+    const [m] = await loadWebModules('/web/display/offline/keeper.ts');
+    return { ...m, key: (k) => { window.marcoAppKey = k; window.dispatchEvent(new Event('marco:app')); } };
+  };
+  const before = ['window', 'location', 'navigator', 'sessionStorage'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  try {
+    const a = await page();
+    await a.leaveNothing();
+    a.forgetPhotos();
+    assert.deepEqual(told, [], 'the app would not listen yet');
+    // the page went to another one before the app gave it the key
+    const b = await page();
+    b.key('k1');
+    assert.deepEqual(told, [['all', 'k1']], 'the photos are part of all of it');
+    b.key('k1');
+    b.forgetPhotos();
+    assert.deepEqual(told, [['all', 'k1'], ['photos', 'k1']]);
+    assert.equal(stored.size, 0);
+  } finally {
+    for (const [k, d] of before) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
+  }
+});
+
 test('the page inside the Android app says so, and only there', async () => {
   globalThis.window ??= globalThis;
   globalThis.location ??= new URL('http://127.0.0.1/');

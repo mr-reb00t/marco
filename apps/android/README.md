@@ -29,11 +29,11 @@ debugging*. Apps like *Downloader* or *Send files to TV* also work.
 
 ## Set up
 
-1. Open **Marco**. It lists the servers it finds on your network (port 3000). Choose one, type an address
+1. Open **Marco**. It lists the servers it finds on your network (port 3000). Choose yours by its address, type one
    (`192.168.1.20`, `marco.example.com`, or a screen's private link), or choose Marco Cloud. A name outside your home is
    only tried over `https`; for a server without it, type `http://` in front.
 2. The screen shows a code. In the admin, open *Connected devices → Pair a screen*, type it and pick a screen or a
-   carousel.
+   carousel. The admin asks whether the address it shows is the screen's: it is in the network settings of the TV or tablet.
 
 *Connected devices* then shows the app ("Android TV · Marco 1.0.0"), and *Revoke* there disconnects it.
 
@@ -73,7 +73,8 @@ none of that: the server stays as closed as it is, the pairing and the data stay
 the server's own.
 
 What the app keeps is in its private storage, where other apps cannot read it, and is not included in backups. The page
-can call one function of the app, `MarcoApp.forget()`, which only deletes. The device's key is never written to the kept
+can call one function of the app, `MarcoApp.forget()`, which only deletes, and only with a random value the app gives to the
+page itself and not to the web pages inside its widgets. The device's key is never written to the kept
 files. Pages in web widgets load inside the display as in a browser and cannot open anything else.
 
 ## Build

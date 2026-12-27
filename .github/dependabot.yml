@@ -1,0 +1,18 @@
+# Newer versions of what is named by commit or digest: the actions of the workflows and the base image of the Dockerfile.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # another major version of Node.js is a change to try by hand
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

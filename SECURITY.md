@@ -15,18 +15,43 @@ You should get an answer within a week.
 - `install.sh` downloads release packages from GitHub over HTTPS and checks each one against the `.sha256` file
   published with it before unpacking it; Node.js builds are checked against nodejs.org's `SHASUMS256.txt`. An update
   that does not start within 45 s is rolled back to the previous version.
+- **What that checksum proves:** that the package arrived whole and is the one of that release on GitHub. It does not
+  prove who made the release, because the `.sha256` comes from the same place as the package: whoever could publish
+  there (a stolen account or token) could replace both. The packages are not signed yet. The same goes for
+  `install.sh.sha256` and `proxmox-lxc.sh.sha256`.
+- Releases are built by GitHub Actions: the job that installs and runs the npm packages can only read the repository, and
+  another one, which runs none of them, publishes its files. The actions and the Docker base image are named by commit
+  and by digest.
 - If you do not want to pipe a script into `bash`, download `install.sh` and `install.sh.sha256` from the release
   page, run `sha256sum -c install.sh.sha256`, read the script and run it (`--dry-run` shows every action first).
-- The installer writes `.env` and the kiosk's `kiosk.env` with mode 600 and never prints a private link in full.
 - The service runs as a normal user (yours, or a `marco` system user for a server-only install made as root), unless
   you pass `--user root` yourself.
+- **Who the files belong to.** In a folder that only root can move or replace, such as `/opt/marco` (installs made as root
+  or with `sudo bash`, Proxmox), the program is root's: the folder, `releases/`, `current` and `.env` (mode 640, for the
+  service's group to read). The service user has `data/` and nothing else, so a server that somebody else controls can
+  neither change the code it runs nor put a link where root is about to write. npm runs as the service user in a folder
+  of its own, and what it leaves is copied from there into root's; while that lasts, a server already in other hands could
+  still change those libraries, which run as that same user and never as root.
+- In a home folder (`~/marco`, installs made by a desktop user with `sudo`) everything is that user's, who could move the
+  folder anyway. Root takes no step in it: when an update runs as root, it works there as that user. Two things are
+  weaker than in `/opt/marco`: the server can change its own code, and systemd reads `.env` as root, so that user could
+  make it a link to another `KEY=value` file and read its values. On a Raspberry Pi whose user has `sudo` without a
+  password there is no such line to cross. For a server of its own, install as root.
+- Installs made before 1.0 gave the whole folder to the service user. The first update to 1.0 is still done by the
+  installer they had; the new server then asks for the folders to be put right within minutes (the same version is
+  installed again as root's and what the service user could change before is deleted), and so does the next
+  `marco update`, also when there is nothing newer.
+- A git checkout set up with `deploy/install.sh` belongs to its user, installer included: there `sudo marco update` runs
+  what that user's folder says.
+- The kiosk's `kiosk.env` has mode 600, the installer never prints a private link in full, and Chromium is started with a
+  private file that leads to the screen, so the link and the kiosk key are not in the list of processes.
 - Updates started from the admin (release installs): the server only creates `<data>/update/request`. A systemd path
   unit written by the installer (`marco-update.path`) starts `marco-update.service`, which runs
-  `marco update --requested` as root. It reads nothing from the request except that it exists, writes its progress
-  into the data folder as the service user (so a link planted there cannot make root overwrite another file) and
+  `marco update --requested` as root. It uses nothing of the request except that it exists, reads, writes and deletes in
+  the data folder as the service user (so a link planted there cannot lead root to another file) and
   always installs the latest release, checksum checked. The files that run as root (the `marco` command, the stored
   installer, the systemd units) come from the verified package or the installer itself, never from the install
-  folder, which belongs to the service user.
+  folder.
 - The daily update check is a single `GET` to the GitHub API with no identifier; `MARCO_UPDATE_CHECK=0` turns it off.
 
 ## Deployment model (what is and is not protected)
@@ -203,8 +228,9 @@ how much of it.
   `$request_uri`/`$args`, or `access_log off` for `/api/stream` and `/media/`).
 - *Social engineering of the pairing dialog* ("type this code to fix your screen"): pairing gives the code's display a
   token for the screen the admin picks. The claim has two steps: the admin first shows the address of the display
-  that is waiting with that code and asks the owner to confirm it is the screen in front of them; only the second
-  request pairs. Only type codes shown on your own screens; the new device appears in *Connected screens → Paired
+  that is waiting with that code and asks whether it is the address of the screen in front of you (it is in the network
+  settings of the screen); only the second request pairs. That also uncovers a device on your network that answers the
+  Android app's search like Marco and shows a code of its own. Only type codes shown on your own screens; the new device appears in *Connected screens → Paired
   devices*, where it can be revoked.
 - *Malicious websites in a family member's browser* (CSRF, DNS rebinding): admin actions (claim, regenerate, revoke)
   need the session cookie (`SameSite=Lax`), JSON bodies and a matching `Origin` (never `null`); unknown host names

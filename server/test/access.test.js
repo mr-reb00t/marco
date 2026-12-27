@@ -24,6 +24,7 @@ import {
   PAIR_TTL_MS, WAITING_GRACE_MS, CLAIM_FAIL_LIMIT, CLAIM_FAIL_GLOBAL, START_LIMIT, MAX_PENDING_PER_ADDRESS,
 } from '../pairing.js';
 import { redactSecrets } from '../core/activityCore.js';
+import { _setContainerGateway } from '../lib/net.js';
 
 const realFetch = globalThis.fetch;
 // No network in tests: Open-Meteo / picsum calls fail fast (the display endpoints then answer 502 / fall back).
@@ -426,6 +427,15 @@ test('pairing claim has two steps: the first only names the waiting display, con
     assert.equal(wrong.code, 'invalid_code');
     assert.equal(displayAddress('127.0.0.1'), 'localhost');
     assert.equal(displayAddress(''), '');
+    assert.equal(displayAddress('::ffff:192.168.1.50'), '192.168.1.50');
+    // the admin asks whether the address is the screen's: Docker's own would never be
+    try {
+      _setContainerGateway('172.17.0.1');
+      assert.equal(displayAddress('::ffff:172.17.0.1'), '');
+      assert.equal(displayAddress('192.168.1.50'), '192.168.1.50');
+    } finally {
+      _setContainerGateway(null);
+    }
   });
 });
 

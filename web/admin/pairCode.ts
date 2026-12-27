@@ -26,3 +26,6 @@ type ConfirmAnswer = Partial<PairConfirm> & { city?: string | null; country?: st
 /** Where the waiting display is, from the confirm step (Marco Cloud servers before 0.5 send city and country). */
 export const confirmWhere = (c: ConfirmAnswer): string =>
   typeof c.where === 'string' ? c.where : [c.city, c.country].filter(Boolean).join(', ');
+
+/** `where` is an address on the network, which can be compared with the one in the screen's own settings (not a city, nor "localhost"). */
+export const isIpAddress = (where: string): boolean => /^\d{1,3}(\.\d{1,3}){3}$|^[0-9a-f:.]*:[0-9a-f:.]*$/i.test(where);

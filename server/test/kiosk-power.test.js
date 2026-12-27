@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -25,6 +26,7 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetActivityThrottle, listActivity } from '../activity.js';
 import { _resetPrivacy } from '../privacy.js';
 import { _resetDisplayAccess, listDisplayLinks, syncDisplayKeys } from '../displayAccess.js';
+import { findChrome } from './browser.js';
 import { loadWebModules } from './webModules.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -516,11 +518,11 @@ const has = (cmd) => spawnSync('bash', ['-c', `command -v ${cmd}`]).status === 0
 const shellOk = has('bash') && has('flock') && has('pkill') && has('pgrep');
 
 /** kiosk.sh with a fake Chromium (a bash loop that keeps its flags), no server wait, temp folders. */
-function kioskRun(t, { env: more = {}, curl = 'exit 0' } = {}) {
+function kioskRun(t, { env: more = {}, curl = 'exit 0', browser = 'while :; do sleep 0.2; done' } = {}) {
   const fake = path.join(t, 'bin');
   fs.mkdirSync(fake, { recursive: true });
-  // the fake browser keeps its pid and its last argument (the URL)
-  fs.writeFileSync(path.join(fake, 'chromium-browser'), `#!/usr/bin/env bash\necho $$ >> "${t}/browser.pids"\nprintf '%s\\n' "\${@: -1}" >> "${t}/browser.urls"\nwhile :; do sleep 0.2; done\n`, { mode: 0o755 });
+  // the fake browser keeps what it was started with and its pid
+  fs.writeFileSync(path.join(fake, 'chromium-browser'), `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${t}/browser.args"\necho $$ >> "${t}/browser.pids"\n${browser}\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(fake, 'curl'), `#!/bin/sh\n${curl}\n`, { mode: 0o755 });
   for (const d of ['run', 'xdg', 'home']) fs.mkdirSync(path.join(t, d), { recursive: true });
   const env = {
@@ -542,6 +544,12 @@ const alive = (pid) => {
   }
 };
 const pidsOf = (t) => (fs.existsSync(path.join(t, 'browser.pids')) ? fs.readFileSync(path.join(t, 'browser.pids'), 'utf8').trim().split('\n').map(Number) : []);
+/** Where the browser goes: it is started with a file of the desktop user that sends it on. */
+function openedUrl(t) {
+  const page = fs.readFileSync(path.join(t, 'browser.args'), 'utf8').trim().split('\n').at(-1).replace('file://', '');
+  assert.equal(fs.statSync(page).mode & 0o077, 0, 'nobody else reads that file');
+  return /<a href="([^"]*)">/.exec(fs.readFileSync(page, 'utf8'))[1].replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+}
 async function until(fn, ms = 8000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -641,7 +649,7 @@ test('kiosk.sh: a request while it waits for the server keeps Chromium closed; n
   }
 });
 
-test('kiosk.sh: the kiosk key goes to the page in the URL fragment, never in the log', { skip: !shellOk && 'needs bash, flock, pkill', timeout: 30_000 }, async () => {
+test('kiosk.sh: the kiosk key goes to the page in the URL fragment, never in the log nor in the list of processes', { skip: !shellOk && 'needs bash, flock, pkill', timeout: 30_000 }, async () => {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-kiosk-key-'));
   let a = null;
   try {
@@ -649,26 +657,60 @@ test('kiosk.sh: the kiosk key goes to the page in the URL fragment, never in the
     fs.mkdirSync(path.join(t, 'data'), { recursive: true });
     fs.writeFileSync(path.join(t, 'data', 'secrets.json'), JSON.stringify({ kioskToken: key }));
     fs.writeFileSync(path.join(t, 'data', 'config.json'), JSON.stringify({ security: { displayAccess: 'open' } }));
-    a = kioskRun(t, { env: { MARCO_DATA_DIR: path.join(t, 'data') } });
+    a = kioskRun(t, { env: { MARCO_DATA_DIR: path.join(t, 'data'), KIOSK_URL: 'http://127.0.0.1:9/?screen=a&lang=es' } });
     assert.ok(await until(() => pidsOf(t).length === 1), 'the browser starts');
-    assert.equal(fs.readFileSync(path.join(t, 'browser.urls'), 'utf8').trim(), `http://127.0.0.1:9/?client=test#kp=${key}`);
+    assert.equal(openedUrl(t), `http://127.0.0.1:9/?screen=a&lang=es&client=test#kp=${key}`);
+    assert.ok(!fs.readFileSync(path.join(t, 'browser.args'), 'utf8').includes(key));
     const log = fs.readFileSync(path.join(t, 'kiosk.log'), 'utf8');
     assert.ok(!log.includes(key), log);
     assert.match(log, /#kp=<kiosk-key>/);
     a.p.kill('SIGTERM');
     await Promise.race([a.done, wait(5000)]);
-    // a server on another machine never gets it
-    fs.rmSync(path.join(t, 'browser.urls'));
+    // a server on another machine never gets it, and a private link typed in the settings is not in the list either
+    const link = 'http://192.0.2.10:9/d/3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37';
     fs.rmSync(path.join(t, 'browser.pids'));
-    a = kioskRun(t, { env: { MARCO_DATA_DIR: path.join(t, 'data'), KIOSK_URL: 'http://192.0.2.10:9/' } });
-    assert.ok(await until(() => fs.existsSync(path.join(t, 'browser.urls'))), 'the browser starts');
-    assert.equal(fs.readFileSync(path.join(t, 'browser.urls'), 'utf8').trim(), 'http://192.0.2.10:9/?client=test');
+    a = kioskRun(t, { env: { MARCO_DATA_DIR: path.join(t, 'data'), KIOSK_URL: link } });
+    assert.ok(await until(() => pidsOf(t).length === 1), 'the browser starts');
+    assert.equal(openedUrl(t), `${link}?client=test`);
+    assert.ok(!fs.readFileSync(path.join(t, 'browser.args'), 'utf8').includes('/d/'));
   } finally {
     if (a && a.p.exitCode === null) a.p.kill('SIGTERM');
     await wait(300);
     if (a && a.p.exitCode === null) a.p.kill('SIGKILL');
     for (const pid of pidsOf(t)) if (alive(pid)) process.kill(pid, 'SIGKILL');
     fs.rmSync(t, { recursive: true, force: true });
+  }
+});
+
+const chrome = findChrome();
+test('kiosk.sh: a real browser goes from that file to the screen, with the key', { skip: (!shellOk && 'needs bash, flock, pkill') || (!chrome && 'no Chrome'), timeout: 60_000 }, async () => {
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-kiosk-real-'));
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    seen.push(req.url);
+    res.setHeader('content-type', 'text/html');
+    res.end('<script>if (location.pathname === "/") fetch("/said?" + encodeURIComponent(location.href) + "&" + history.length)</script>');
+  });
+  let a = null;
+  try {
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${server.address().port}/`;
+    const key = newKioskKey();
+    fs.mkdirSync(path.join(t, 'data'), { recursive: true });
+    fs.writeFileSync(path.join(t, 'data', 'secrets.json'), JSON.stringify({ kioskToken: key }));
+    fs.writeFileSync(path.join(t, 'data', 'config.json'), '{}');
+    a = kioskRun(t, { env: { MARCO_DATA_DIR: path.join(t, 'data'), KIOSK_URL: base, KIOSK_EXTRA_ARGS: '--headless=new --no-sandbox --disable-gpu' }, browser: `exec "${chrome}" "$@"` });
+    assert.ok(await until(() => seen.some((u) => u.startsWith('/said?')), 30_000), JSON.stringify(seen));
+    assert.equal(seen.find((u) => u.startsWith('/said?')), `/said?${encodeURIComponent(`${base}?client=test#kp=${key}`)}&1`, 'and there is no way back to the file');
+    assert.ok(!seen.some((u) => u.includes('kp=')), 'the key is never in a request');
+  } finally {
+    if (a && a.p.exitCode === null) a.p.kill('SIGTERM');
+    await Promise.race([a?.done, wait(8000)]);
+    if (a && a.p.exitCode === null) a.p.kill('SIGKILL');
+    for (const pid of pidsOf(t)) if (alive(pid)) process.kill(pid, 'SIGKILL');
+    server.closeAllConnections();
+    server.close();
+    fs.rmSync(t, { recursive: true, force: true, maxRetries: 5 });
   }
 });
 

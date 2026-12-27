@@ -54,6 +54,14 @@ export function disableTwoFactorFile(dir) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = dataDir(process.argv.slice(2));
+  // With sudo, in an install where the program is root's: go on as the server's own user, who has to read the file later
+  // (and root never writes in a folder somebody else can change).
+  const owner = fs.statSync(dir, { throwIfNoEntry: false });
+  if (process.getuid?.() === 0 && owner?.uid) {
+    process.setgroups([]);
+    process.setgid(owner.gid);
+    process.setuid(owner.uid);
+  }
   const r = disableTwoFactorFile(dir);
   console[r.ok ? 'log' : 'error'](`[disable-2fa] ${r.message}`);
   if (r.ok && r.changed) console.log(`[disable-2fa] data folder: ${dir}`);

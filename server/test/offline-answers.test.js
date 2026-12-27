@@ -15,6 +15,7 @@ globalThis.localStorage = {
 };
 globalThis.location = new URL('http://192.168.1.20:3000/pair');
 globalThis.window = globalThis;
+globalThis.addEventListener ??= () => {}; // (keeper.ts waits for the app's key)
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Mozilla/5.0 Chrome/120.0 MarcoApp/1.0.0 (Android TV)', language: 'en' } });
 const [a] = await loadWebModules('/web/display/offline/answers.ts');
 
