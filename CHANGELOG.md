@@ -124,6 +124,13 @@ Outlook and CalDAV calendars, the e-ink image, photos from a NAS and MQTT. If so
   another screen and the assistants are ticked on their own.
 - On a device that asks for reduced motion, screens and photos change at once.
 - Displays work on Chromium 93 and later.
+- **A screen that opens Marco through a reverse proxy or from outside shows the doorbell without its picture.** To see it
+  there as before, turn off *Home Assistant* > *Cameras* > *Cameras on the home network only*.
+- The data folder can be read only by the user Marco runs as. If another user of that computer copies it, for a backup for
+  example, run that copy as Marco's user or as root.
+- A calendar on the internet that redirects to an address in your home is refused: type the home address instead.
+- `MARCO_OFFLINE=0` also stops the screens from keeping their last data, not only files and photos.
+- Calendars with many events that repeat are drawn much faster.
 
 ### Fixed
 - Carousels on a slow board, a Raspberry Pi short of power for example: a change of screen could go through black for a
@@ -133,15 +140,29 @@ Outlook and CalDAV calendars, the e-ink image, photos from a NAS and MQTT. If so
 - Menus and colour panels of the admin always open whole inside the page, and names are no longer cut on a phone.
 - "Fußballtraining", "Voetbaltraining" and "Training" get the sports icon, not the train.
 - Cameras that sign in with Digest work with user names such as `łukasz`.
+- A user and password in a calendar or feed address (`https://user:password@...`) work, and never show in the log.
+- One event that cannot be read no longer hides its whole calendar.
+- With Docker, the Microsoft keys of `.env` reach the container.
 - The Docker image can be built with the optional photo library in it.
 
 ### Security
-- A calendar or another server that answers with a broken redirect can no longer stop Marco.
+The whole version was reviewed before it was published. Updating is a good idea also if you do not need anything new.
+- **What comes from outside has limits.** A calendar, news feed, CalDAV, Immich, WebDAV, MQTT or Home Assistant server made to
+  do it, or a broken redirect, can no longer stop Marco or fill its memory. A calendar over the limits shows what fits and
+  *Status* says so.
+- **Private mode hides more:** while a screen is private it can only open the screens of its carousel and others that are
+  private too, it forgets at once what it had, also with the connection cut, and it no longer receives the names of hidden
+  calendars or its HTML overlays. With a PIN for private mode, a carousel asks for it while any of its screens is private.
+- The pictures of the doorbell and of motion alerts follow *Cameras on the home network only*.
+- A screen gets only the to-dos it shows. Screens no longer receive who sent an alert.
+- The lists on a phone are deleted when its access is taken away, and signing out of the admin deletes what the screens opened
+  in that browser had kept.
+- The admin and the phone pages only run Marco's own files, and a page in a web widget cannot open Marco inside itself.
 - Importing a configuration with its secrets keeps what each API token may do. Before, a limited token came back able to do
   everything.
-- A screen gets only the to-dos it shows.
 - The Immich API key is only sent to the address it was saved for.
-- *Export this screen* leaves out photos, albums, videos and places of your home.
+- *Export this screen* leaves out photos, albums, videos and places of your home. *Export* without the private data says that
+  the file has the addresses of your calendars.
 
 ## [0.70.0] - 2026-12-27
 
