@@ -432,6 +432,24 @@
       "responseKeys": null
     },
     {
+      "method": "GET",
+      "path": "/api/admin/backups/:id/preview",
+      "query": [],
+      "feature": "backups",
+      "callers": [
+        "backupPreview"
+      ],
+      "request": null,
+      "response": "RestorePreview",
+      "responseArray": false,
+      "responseKeys": [
+        "changes",
+        "more",
+        "unreadable?",
+        "repaired"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/admin/backups/:id/restore",
       "query": [],
@@ -1373,6 +1391,39 @@
       "responseKeys": [
         "id",
         "name"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/history",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "history"
+      ],
+      "request": null,
+      "response": "HistoryResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "entries",
+        "first"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/history/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "historyChanges"
+      ],
+      "request": null,
+      "response": "HistoryChanges",
+      "responseArray": false,
+      "responseKeys": [
+        "changes",
+        "more",
+        "unreadable?"
       ]
     },
     {
