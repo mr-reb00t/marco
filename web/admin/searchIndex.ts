@@ -34,6 +34,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Tamaño de letra', route: 'screen', anchor: 'scr-general', keywords: 'font size escala texto grande' },
   { label: 'Pantalla táctil', route: 'screen', anchor: 'scr-general', keywords: 'touch táctil tátil tablet tableta tocar tap toque aanraken tryk dotyk berührung calendario calendar mes month semana week' },
   { label: 'Tema claro / oscuro', route: 'layout', anchor: 'layout-look', keywords: 'theme dark light tema' },
+  { label: 'Alto contraste, lectura fácil y menos movimiento', route: 'layout', anchor: 'layout-look', keywords: 'accessibility accesibilidad acessibilidad contrast contraste contrast kontrast legible readable letra font typeface animation animación animaciones reduced motion movimiento vista baja low vision dyslexia dislexia toegankelijkheid tilgængelighed dostępność barrierefreiheit accessibilitat' },
+  { label: 'Día sencillo, para personas mayores', route: 'layout', anchor: 'layout-presets', keywords: 'older people elderly mayores abuelos abuela grandparents dementia demencia alzheimer memoria memory loss day clock reloj calendario simple idosos demência ouderen dementie ældre demens seniorzy demencja senioren demenz gent gran demència' },
   { label: 'Color de acento', route: 'layout', anchor: 'layout-look', keywords: 'accent color cor' },
   { label: 'Añadir y cambiar eventos en la pantalla', route: 'screen', anchor: 'scr-general', keywords: 'touch táctil add edit delete event evento añadir cambiar borrar teclado keyboard tocar', feature: 'calendarWrite' },
   { label: 'Modo noche (horario y brillo)', route: 'screen', anchor: 'scr-night', keywords: 'night dim noche noturno brillo atenuar bedside mesilla cabeceira negro black apagar off agenda semanas weeks' },

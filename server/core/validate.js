@@ -38,6 +38,7 @@ import {
 } from './pricesCore.js';
 import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
+import { sanitizeLegible, sanitizeSimpleDay } from './legibleCore.js';
 import { sanitizeAdminPrefs } from './homeCore.js';
 import { CALDAV_ACCOUNT_RE, caldavAddress } from './caldavCore.js';
 import { sanitizeNotices } from './noticesCore.js';
@@ -54,6 +55,8 @@ export const TOUCH_BACK_DEFAULT = 2;
 /** Screen layouts (docs/ARCHITECTURE.md); the display, the admin and server/setup.js use the same ids. */
 export const LAYOUT_PRESETS = [
   'bigCalendar', 'leftRight', 'topBottom', 'bigTime', 'agenda', 'today', 'people', 'photoFrame', 'twoWeeks', 'board', 'bedside', 'planner',
+  // Día sencillo: for older people, the day in very large words and what is next in a sentence (core/legibleCore.js)
+  'simpleDay',
   // one widget fills the screen (layout.widgetId)
   'widget',
   // kids layouts (Familia): the display shows them with the Modern style only
@@ -394,6 +397,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   // what the e-ink image of the screen shows (core/einkCore.js), only where it is not the default
   const eink = sanitizeEink(sc.eink, (path, m) => ctx.err(path, m), `${p}.screen.eink`);
   if (eink) screen.eink = eink;
+  // high contrast, easier reading, less motion (core/legibleCore.js): stored only when on
+  Object.assign(screen, sanitizeLegible(sc, (path, m) => ctx.err(path, m), `${p}.screen`));
 
   const ly = obj(ctx, `${p}.layout`, x.layout);
   const layout = {
@@ -409,6 +414,9 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     // 'widget' layout: the widget shown full screen (a deleted one is dropped quietly)
     widgetId: typeof ly.widgetId === 'string' && widgetIds.has(ly.widgetId) ? ly.widgetId : null,
   };
+  // 'simpleDay' layout: only the options that are on (core/legibleCore.js)
+  const simpleDay = sanitizeSimpleDay(ly.simpleDay, (path, m) => ctx.err(path, m), `${p}.layout.simpleDay`, familyMemberIds);
+  if (simpleDay) layout.simpleDay = simpleDay;
 
   const bg = obj(ctx, `${p}.background`, x.background);
   // the photo keys a Personalizado photo card or sidebar may have too (core/photoSource.js): source, topic, order,

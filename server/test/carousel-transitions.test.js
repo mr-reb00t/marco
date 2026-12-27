@@ -75,7 +75,7 @@ test('switchNumber: one more at every step start, the same within a step', () =>
   assert.equal(typeof switchNumber([], t), 'number');
 });
 
-test('planSwitch: speeds, reduced motion and low power give a short fade, dissolve needs GL, ?tr= forces', () => {
+test('planSwitch: speeds, reduced motion is a cut, low power a short fade, dissolve needs GL, ?tr= forces', () => {
   const env = { reduced: false, lowPower: false, gl: true };
   const info = (transition, speed = 'normal', n = 0) => ({ transition, speed, n, seed: 'v_a' });
   assert.deepEqual(planSwitch(info('slide', 'fast'), env), { effect: 'slide', ms: 400 });
@@ -87,7 +87,7 @@ test('planSwitch: speeds, reduced motion and low power give a short fade, dissol
   assert.deepEqual(planSwitch(info('none'), env), { effect: 'none', ms: 0 });
   assert.deepEqual(planSwitch(info('spin'), env), { effect: 'fade', ms: 800 });
   for (const tr of ['slide', 'zoom', 'wipe', 'dissolve', 'random']) {
-    assert.deepEqual(planSwitch(info(tr, 'slow'), { ...env, reduced: true }), { effect: 'fade', ms: SHORT_FADE_MS, light: true });
+    assert.deepEqual(planSwitch(info(tr, 'slow'), { ...env, reduced: true }), { effect: 'none', ms: 0 });
     assert.deepEqual(planSwitch(info(tr, 'slow'), { ...env, lowPower: true }), { effect: 'fade', ms: SHORT_FADE_MS, light: true });
   }
   assert.equal(planSwitch(info('none'), { ...env, lowPower: true }).effect, 'none', 'off stays off');
@@ -96,7 +96,7 @@ test('planSwitch: speeds, reduced motion and low power give a short fade, dissol
   assert.deepEqual(planSwitch(info('slide'), { ...env, force: 'nonsense' }), { effect: 'slide', ms: 800 });
 });
 
-test('planSwitch with a swipe: a fast slide its way whatever the carousel uses; reduced and low power fade', () => {
+test('planSwitch with a swipe: a fast slide its way whatever the carousel uses; a cut with reduced motion, a fade with low power', () => {
   const env = { reduced: false, lowPower: false, gl: true };
   const info = (transition, dir, speed = 'slow') => ({ transition, speed, n: 3, seed: 'v_a', dir });
   assert.deepEqual(planSwitch(info('fade', -1), env), { effect: 'slide', ms: 400, dir: -1 });
@@ -105,7 +105,7 @@ test('planSwitch with a swipe: a fast slide its way whatever the carousel uses; 
   assert.deepEqual(planSwitch(info('none', 1), env), { effect: 'slide', ms: 400, dir: 1 });
   assert.deepEqual(planSwitch(info('random', 1), env), { effect: 'slide', ms: 400, dir: 1 });
   assert.deepEqual(planSwitch(info('zoom', -1), { ...env, force: 'wipe' }), { effect: 'slide', ms: 400, dir: -1 });
-  assert.deepEqual(planSwitch(info('slide', -1), { ...env, reduced: true }), { effect: 'fade', ms: SHORT_FADE_MS, light: true });
+  assert.deepEqual(planSwitch(info('slide', -1), { ...env, reduced: true }), { effect: 'none', ms: 0 });
   assert.deepEqual(planSwitch(info('none', 1), { ...env, lowPower: true }), { effect: 'fade', ms: SHORT_FADE_MS, light: true });
   // automatic switches keep their plan (no dir)
   assert.deepEqual(planSwitch(info('slide', undefined, 'fast'), env), { effect: 'slide', ms: 400 });

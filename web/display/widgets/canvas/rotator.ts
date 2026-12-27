@@ -19,14 +19,7 @@ import { ROTATOR_EVERY_DEFAULT, ROTATOR_EVERY_MAX, ROTATOR_EVERY_MIN, ROTATOR_TR
 import type { AdapterEnv, CanvasAdapter } from './types';
 import { calTouchOn, calTouchWakes, touchIdleMs } from '../../calTouch';
 import { isTap } from '../../taps';
-
-const reduced = (): boolean => {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-};
+import { lessMotion } from '../../legible';
 
 /** The card the admin's editor is changing, by Rotativa id: shown and held while it is edited (main.ts). */
 export const rotatorPins = new Map<string, string>();
@@ -181,7 +174,7 @@ class Rotator implements CanvasAdapter {
 
   private draw(live: HTMLElement[]): void {
     const { dots, transition } = this.props();
-    const still = transition === 'none' || this.env.calm() || reduced();
+    const still = transition === 'none' || this.env.calm() || lessMotion();
     const slide = transition === 'slide' && !still;
     this.root.classList.toggle('no-motion', still);
     this.root.classList.toggle('tr-slide', slide);
@@ -301,7 +294,7 @@ class Rotator implements CanvasAdapter {
     // a swipe that comes while the last one settles: that one ends where it was going
     const stops = !!this.settling;
     this.finishSettle();
-    const follow = !this.env.calm() && !reduced();
+    const follow = !this.env.calm() && !lessMotion();
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), on: false, follow, dead: false, stops };
   };
 

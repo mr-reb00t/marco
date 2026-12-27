@@ -7,6 +7,7 @@ import { CANVAS_GLASS_DEFAULTS, defaultCanvas, startCanvasGlass, canvasCards } f
 import { CanvasStyleThumb, CanvasThumb } from '../builder/thumb';
 import { Icon } from '../components/icons';
 import { EventStyleField, PLANNER_CALENDAR, undoPlannerPick, weeksCap, WeeksField } from '../components/PlannerFields';
+import { ReadingFields, SimpleDayCard } from '../components/ReadingFields';
 import { Button, Callout, Card, ColorPicker, Field, PageHeader, ReorderButtons, Segmented, Select, Slider, ToggleRow } from '../components/ui';
 import { api } from '../api';
 import { has } from '../caps';
@@ -29,6 +30,7 @@ export const PRESETS: { id: LayoutPreset; name: string; desc: string; wizard?: b
   { id: 'bigTime', name: 'Hora grande', desc: 'Reloj protagonista sobre la foto, con la agenda de hoy y mañana.', wizard: true },
   { id: 'photoFrame', name: 'Marco de fotos', desc: 'La foto es la protagonista: solo un reloj pequeño, la temperatura y el próximo evento en una esquina. Ideal para un marco vertical.' },
   { id: 'bedside', name: 'Mesilla', desc: 'Reloj enorme, el próximo evento y la temperatura con muy poco brillo, para el dormitorio. Se atenúa más por la noche.' },
+  { id: 'simpleDay', name: 'Día sencillo', desc: 'Para personas mayores o con pérdida de memoria: el día, la parte del día, la hora y la fecha en letra muy grande, y lo siguiente en una frase.' },
   { id: 'planner', name: 'Planificador', desc: 'Para familias con muchas citas: el mes con tarjetas que llenan cada día, y el reloj, la fecha y el tiempo arriba. En pantallas horizontales también pueden ir al lado o abajo.' },
   { id: 'widget', name: 'Widget', desc: 'Un widget ocupa toda la pantalla. Útil en carruseles.' },
   // self-hosted only (features.videos)
@@ -298,6 +300,19 @@ export function Schematic({ id, side, plannerBar = 'side' }: { id: LayoutPreset;
             7:05
           </text>
           <rect x="52" y="64" width="56" height="3.5" rx="1.5" fill="#c99a76" opacity=".4" />
+        </g>
+      )}
+      {id === 'simpleDay' && (
+        <g>
+          <rect width="160" height="90" rx="6" fill="#050505" />
+          <rect x="10" y="9" width="64" height="9" rx="2" fill="#fff" />
+          <rect x="10" y="22" width="34" height="4" rx="1.5" fill="#fff" opacity=".6" />
+          <rect x="10" y="30" width="58" height="15" rx="2.5" fill={accent} />
+          <rect x="10" y="49" width="46" height="4" rx="1.5" fill="#fff" opacity=".6" />
+          <rect x="96" y="9" width="54" height="44" rx="4" fill={photo} />
+          <rect x="10" y="60" width="140" height="22" rx="4" fill="#26262c" />
+          <rect x="17" y="65" width="96" height="5" rx="1.5" fill="#fff" />
+          <rect x="17" y="74" width="44" height="3.5" rx="1.5" fill="#fff" opacity=".6" />
         </g>
       )}
       {id === 'agenda' && (
@@ -892,6 +907,7 @@ function PresetOptions({ cfg, set, full, go }: SectionProps) {
       </Card>
     );
   }
+  if (l.preset === 'simpleDay') return <SimpleDayCard cfg={cfg} set={set} full={full} />;
   if (l.preset === 'video') {
     return (
       <Card id="layout-options" scope="screen" title={t('Vídeos en esta pantalla')} icon="play" desc={t('Qué vídeos se ponen y cómo. Los vídeos se suben en Vídeos.')}>
@@ -1146,6 +1162,7 @@ export function LayoutSection(props: SectionProps) {
             <ColorPicker value={cfg.screen.accent} error={!!props.errors['screen.accent']} onChange={(v) => v && set((d) => void (d.screen.accent = v))} />
           </Field>
         </div>
+        <ReadingFields cfg={cfg} set={set} />
         <PhotoScopeFields cfg={cfg} set={set} kids={kids} />
         {!canvasOn && !kids && (
           <ToggleRow

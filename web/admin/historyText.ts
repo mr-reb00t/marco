@@ -10,6 +10,7 @@ export const FIELD_LABELS: Record<string, string> = {
   name: 'Nombre', slug: 'Dirección',
   'screen.language': 'Idioma', 'screen.fontScale': 'Tamaño de letra', 'screen.theme': 'Tema', 'screen.style': 'Estilo', 'screen.accent': 'Color de acento',
   'screen.orientation': 'Orientación', 'screen.touch': 'Pantalla táctil',
+  'screen.highContrast': 'Alto contraste', 'screen.easyReading': 'Lectura fácil', 'screen.lessMotion': 'Menos movimiento', 'layout.simpleDay': 'Día sencillo',
   'screen.nightMode.enabled': 'Modo noche', 'screen.nightMode.from': 'Modo noche desde', 'screen.nightMode.to': 'Modo noche hasta',
   'screen.nightMode.dim': 'Brillo de noche', 'screen.nightMode.action': 'Durante el modo noche',
   'layout.preset': 'Diseño',
@@ -47,7 +48,7 @@ const CHOICES: Record<string, Record<string, string>> = {
   'screen.nightMode.action': { dim: 'Atenuar', bedside: 'Vista de mesilla', black: 'En negro' },
   'layout.preset': {
     bigCalendar: 'Calendario grande', twoWeeks: 'Dos semanas', leftRight: 'Izquierda / Derecha', topBottom: 'Arriba / Abajo', agenda: 'Agenda', today: 'Hoy', people: 'Por persona',
-    board: 'Tablero', bigTime: 'Hora grande', photoFrame: 'Marco de fotos', bedside: 'Mesilla', planner: 'Planificador', widget: 'Widget', video: 'Vídeos', kidsRoutines: 'Rutinas',
+    board: 'Tablero', bigTime: 'Hora grande', photoFrame: 'Marco de fotos', bedside: 'Mesilla', planner: 'Planificador', simpleDay: 'Día sencillo', widget: 'Widget', video: 'Vídeos', kidsRoutines: 'Rutinas',
     kidsFamily: 'Familia', kidsMeals: 'Semana de comidas', canvas: 'Personalizado',
   },
   'background.source': { stock: 'Stock', gallery: 'Mi galería', mixed: 'Mezcla', immich: 'Immich', folder: 'Carpetas' },
@@ -64,7 +65,7 @@ const CHOICES: Record<string, Record<string, string>> = {
   'security.displayAccess': { open: 'Abierto (red local)', private: 'Privado' },
 };
 /** What a setting left out of the config means. */
-const ABSENT: Record<string, HistoryValue> = { 'canvas.density': 'normal', 'calendar.mergeDuplicates': false, 'screen.touch': false, '*.hidden': false };
+const ABSENT: Record<string, HistoryValue> = { 'canvas.density': 'normal', 'calendar.mergeDuplicates': false, 'screen.touch': false, 'screen.highContrast': false, 'screen.easyReading': false, 'screen.lessMotion': false, '*.hidden': false };
 
 const PERCENT = new Set(['screen.fontScale', 'screen.nightMode.dim', 'background.brightness', 'datetime.clockSize', 'alerts.volume']);
 const SECONDS = new Set(['background.intervalSec', 'news.rotateSec']);

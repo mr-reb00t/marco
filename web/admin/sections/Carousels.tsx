@@ -286,7 +286,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
                     </button>
                     <Icon name="repeat" size={18} />
                     {open ? (
-                      <TextInput class="screen-card__name" value={c.name} maxLength={40} onValue={(v) => upd(c.id, (x) => void (x.name = v))} error={!!err('name')} />
+                      <TextInput class="screen-card__name" aria-label={t('Nombre')} value={c.name} maxLength={40} onValue={(v) => upd(c.id, (x) => void (x.name = v))} error={!!err('name')} />
                     ) : (
                       <button type="button" class="car-fold__name" onClick={() => toggleOpen(c.id)}>
                         <strong>{c.name}</strong>

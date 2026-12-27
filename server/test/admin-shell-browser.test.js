@@ -173,6 +173,36 @@ describe('admin frame in a browser', { skip: !chrome && 'no Chrome' }, () => {
     }
   });
 
+  test('a dialog keeps the keyboard inside it, and closing gives it back to its button', async () => {
+    const p = await open(1280, 900);
+    const tab = async (shift = false) => {
+      for (const type of ['keyDown', 'keyUp']) await p.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: shift ? 8 : 0 });
+    };
+    try {
+      await goTo(p, '#/connections', 'connections');
+      const button = `document.querySelector('#conn-commute button')`;
+      await p.eval(`${button}.focus()`);
+      await key(p, 'Enter', 13);
+      await until(p, `document.querySelector('[role="dialog"]')?.contains(document.activeElement)`);
+      // it is called by its title
+      assert.ok(await p.eval(`document.getElementById(document.querySelector('[role="dialog"]').getAttribute('aria-labelledby'))?.textContent.trim().length > 3`));
+      const stops = new Set();
+      for (let i = 0; i < 25; i++) {
+        await tab();
+        stops.add(await p.eval(`(() => { const d = document.querySelector('[role="dialog"]'), a = document.activeElement; return d.contains(a) ? [...d.querySelectorAll('*')].indexOf(a) : 'outside ' + a.outerHTML.slice(0, 80); })()`));
+      }
+      assert.deepEqual([...stops].filter((x) => typeof x === 'string'), []);
+      assert.ok(stops.size > 2, 'Tab goes through the dialog');
+      for (let i = 0; i < 4; i++) await tab(true);
+      assert.ok(await p.eval(`document.querySelector('[role="dialog"]').contains(document.activeElement)`), 'and back');
+      await key(p, 'Escape', 27);
+      await until(p, `!document.querySelector('[role="dialog"]') && document.activeElement === ${button}`);
+      assert.deepEqual(uncaught(p), []);
+    } finally {
+      await p.close();
+    }
+  });
+
   test('first steps: a step is skipped for every device, the rest open their page, and closing ends the list', async () => {
     const p = await open(1280, 900);
     try {

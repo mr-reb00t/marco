@@ -7,6 +7,7 @@
 // A title that fits never moves. Every motion is one Web Animation on the transform of an inner wrapper (runs on the
 // compositor, no per-frame script); titles are measured after each render and when the screen size or fonts change.
 import { ctx } from './ctx';
+import { lessMotion } from './legible';
 import {
   MARQUEE_MAX, MARQUEE_MAX_LITE, creditsTiming, marqueeDelay, marqueeTiming, onceTiming, pickMovers,
   type MarqueeTiming,
@@ -47,14 +48,6 @@ interface MqEl extends HTMLElement {
   __mq?: MqState;
 }
 
-const reduceQuery = (() => {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)');
-  } catch {
-    return null;
-  }
-})();
-
 /** Narrowest box (in display units) worth sliding a title in. */
 const MIN_BOX_U = 5;
 
@@ -77,7 +70,7 @@ export function refreshMarquee(): void {
 }
 
 function enabled(): boolean {
-  return ctx.cfg.calendar.marquee !== false && !reduceQuery?.matches;
+  return ctx.cfg.calendar.marquee !== false && !lessMotion();
 }
 
 function innerOf(el: HTMLElement): HTMLElement | null {
@@ -294,10 +287,7 @@ function scan(): void {
   phase = keep;
 }
 
-// The screen size, the fonts or the motion preference changed: measure again.
-try {
-  reduceQuery?.addEventListener('change', refreshMarquee);
-} catch { /* old browser */ }
+// The screen size or the fonts changed: measure again.
 try {
   if ('ResizeObserver' in window) {
     let w = 0, h = 0;

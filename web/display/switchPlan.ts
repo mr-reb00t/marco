@@ -114,15 +114,16 @@ export function planSwitch(info: SwitchInfo, env: SwitchEnv): SwitchPlan {
   if (info.dir === 1 || info.dir === -1) {
     // a swipe is a direct manipulation: its direction must show whatever the carousel's own animation is ('none'
     // and 'random' included), and ?tr= is left out since it is for filming the automatic rotation. Where motion is
-    // unwelcome or too heavy it is the same short fade as any other switch.
-    if (env.reduced || env.lowPower) return { effect: 'fade', ms: SHORT_FADE_MS, light: true };
+    // too heavy it is the same short fade as any other switch, and where it is unwelcome a plain cut.
+    if (env.reduced) return { effect: 'none', ms: 0 };
+    if (env.lowPower) return { effect: 'fade', ms: SHORT_FADE_MS, light: true };
     return { effect: 'slide', ms: CAROUSEL_SPEEDS.fast, dir: info.dir };
   }
   const forced = env.force && (CAROUSEL_TRANSITIONS as readonly string[]).includes(env.force) ? (env.force as CarouselTransition) : null;
   const name: CarouselTransition = forced ?? ((CAROUSEL_TRANSITIONS as readonly string[]).includes(info.transition) ? info.transition : 'fade');
-  if (name === 'none') return { effect: 'none', ms: 0 };
+  if (name === 'none' || env.reduced) return { effect: 'none', ms: 0 };
   const ms = CAROUSEL_SPEEDS[speedOf(env.forceSpeed || info.speed)];
-  if (env.reduced || env.lowPower) return { effect: 'fade', ms: Math.min(ms, SHORT_FADE_MS), light: true };
+  if (env.lowPower) return { effect: 'fade', ms: Math.min(ms, SHORT_FADE_MS), light: true };
   let effect: SwitchEffect = name === 'random' ? randomPick(info.n, info.seed) : name;
   if (effect === 'dissolve' && !env.gl) effect = 'fade';
   return { effect, ms };

@@ -372,7 +372,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const current = useMemo(() => {
     if (!props.copyFrom || props.copyFrom === 'canvas' || props.copyFrom === 'widget') return null;
     const r = canvasFromDesign({ layout: { ...cfg.layout, preset: props.copyFrom }, background: cfg.background, calendar: cfg.calendar as unknown as Record<string, unknown>, datetime: cfg.datetime }, refs, opts);
-    const name = { bigCalendar: 'Calendario grande', twoWeeks: 'Dos semanas', leftRight: 'Izquierda / Derecha', topBottom: 'Arriba / Abajo', agenda: 'Agenda', today: 'Hoy', people: 'Por persona', board: 'Tablero', bigTime: 'Hora grande', photoFrame: 'Marco de fotos', bedside: 'Mesilla', planner: 'Planificador', kidsRoutines: 'Rutinas', kidsFamily: 'Familia', kidsMeals: 'Semana de comidas' }[props.copyFrom as string] ?? 'Diseño';
+    const name = { bigCalendar: 'Calendario grande', twoWeeks: 'Dos semanas', leftRight: 'Izquierda / Derecha', topBottom: 'Arriba / Abajo', agenda: 'Agenda', today: 'Hoy', people: 'Por persona', board: 'Tablero', bigTime: 'Hora grande', photoFrame: 'Marco de fotos', bedside: 'Mesilla', planner: 'Planificador', simpleDay: 'Día sencillo', kidsRoutines: 'Rutinas', kidsFamily: 'Familia', kidsMeals: 'Semana de comidas' }[props.copyFrom as string] ?? 'Diseño';
     return { name, canvas: r.canvas, theme: r.theme };
   }, [props.copyFrom]);
   const copyTo = async (sid: string) => {

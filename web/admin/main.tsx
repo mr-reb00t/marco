@@ -10,5 +10,6 @@ import './styles-family.css';
 import './styles-shell.css';
 import './styles-pages.css';
 import './styles-sources.css';
+import './styles-legible.css';
 
 render(<App />, document.getElementById('app')!);

@@ -4,6 +4,7 @@
 import type { CanvasPos, DisplayCanvas, DisplayCanvasItem, DisplayConfig } from '../../../shared/types';
 import { SIDE_UNITS, portraitSide } from '../../../../server/core/canvasCore.js';
 import { normalizeWeekdays } from '../../defaults';
+import { easyReading, highContrast } from '../../legible';
 
 const cache = new WeakMap<DisplayConfig, Map<string, DisplayConfig>>();
 
@@ -31,7 +32,7 @@ function build(screen: DisplayConfig, item: DisplayCanvasItem): DisplayConfig {
     cfg.calendar = { ...screen.calendar, enabled: true, sources, hidePast: !!p.hidePast };
     if (item.kind === 'calendar.month') {
       Object.assign(cfg.calendar, {
-        view: 'month', weeks: p.weeks === 'auto' || !p.weeks ? 'auto' : p.weeks, startOn: 'week', eventStyle: p.eventStyle === 'cards' ? 'cards' : 'lines',
+        view: 'month', weeks: p.weeks === 'auto' || !p.weeks ? 'auto' : p.weeks, startOn: 'week', eventStyle: p.eventStyle === 'cards' || easyReading() ? 'cards' : 'lines',
         maxEventsPerDay: p.maxEventsPerDay ?? 4, showLegend: p.showLegend !== false, showMonth: p.showMonth !== false,
       });
     } else if (item.kind === 'calendar.week') {
@@ -44,6 +45,7 @@ function build(screen: DisplayConfig, item: DisplayCanvasItem): DisplayConfig {
       cfg.calendar.gridLines = p.gridLines === 'clear' || p.gridLines === 'strong' ? p.gridLines : 'soft';
       cfg.calendar.eventFill = p.eventFill === 'strong' || p.eventFill === 'solid' ? p.eventFill : 'soft';
       cfg.calendar.gridColor = typeof p.gridColor === 'string' ? p.gridColor : null;
+      if (highContrast()) Object.assign(cfg.calendar, { gridLines: p.gridLines === 'strong' ? 'strong' : 'clear', eventFill: 'soft', gridColor: null });
       // the card's own days (#39): a card saved without them shows all seven, whatever days the screen hides
       cfg.calendar.weekdays = normalizeWeekdays(p.weekdays);
     }

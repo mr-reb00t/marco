@@ -1,0 +1,60 @@
+/* Reading the admin: accent-coloured text at 4.5:1 or more on its surface in both themes, and the keyboard's focus.
+   The accent is the screen's own colour (set on the shell), so the darker or lighter ink of it is mixed where it is set. */
+:root,
+[style*='--accent:'] {
+  --accent-text: color-mix(in srgb, var(--accent) 72%, var(--text));
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--accent) 60%, var(--text));
+}
+:root[data-theme='light'],
+:root[data-theme='light'] [style*='--accent:'] {
+  --accent-text: color-mix(in srgb, var(--accent) 58%, var(--text));
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']),
+  :root:not([data-theme='dark']) [style*='--accent:'] {
+    --accent-text: color-mix(in srgb, var(--accent) 58%, var(--text));
+  }
+}
+a:not([class]),
+a.ext-link,
+.link-btn,
+.l-aisle .l-text,
+.badge--soft,
+.badge--accent,
+.scope--screen,
+.toast__action,
+.ha-combo__opt.is-on .ha-combo__name,
+.howto li::before,
+.bday-row__next.is-soon,
+.cd-row__days.is-soon,
+.preview__scr,
+.preview__pick,
+.wz-google a,
+.date-custom__tokens code,
+.meals-day__today,
+.frule__hits.is-on,
+.rule-chip--style {
+  color: var(--accent-text);
+}
+.rule-chip__m,
+.pev__orig {
+  opacity: 1 !important;
+}
+/* a countdown's own colour, as a text colour */
+.cd-chip__days {
+  color: color-mix(in srgb, var(--cd) 50%, var(--text));
+}
+.avatar--letter {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 76%, #000), color-mix(in srgb, var(--accent) 45%, #5b21b6));
+}
+.codeblock__bar .muted {
+  color: #b7bdca;
+}
+/* controls with a shadow of their own */
+:is(.btn--primary, .toggle, .hero__stat, .scr-switch__btn, .access-mode__opt):focus-visible {
+  box-shadow: var(--focus);
+}
+/* a control inside something that clips: the ring goes inside it */
+:is(.menu__item, .cmdk__item, .lang-menu__item, .seg button, .card__head--toggle):focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, var(--text));
+}

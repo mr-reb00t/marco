@@ -96,9 +96,11 @@ export function bootEventWindows(config, now = new Date()) {
     night: nightViewOf(config),
   };
   const out = [eventsWindow(today, { ...o, weeks })];
-  if (typeof weeks === 'number' && weeks > 4) {
-    const capped = eventsWindow(today, { ...o, weeks: 4 });
-    if (capped.join() !== out[0].join()) out.push(capped);
+  // the shorter grids: small landscape screens, and easier reading (three rows, or four in portrait)
+  for (const n of config.screen.easyReading ? [4, 3] : [4]) {
+    if (typeof weeks !== 'number' || weeks <= n) continue;
+    const capped = eventsWindow(today, { ...o, weeks: n });
+    if (!out.some((w) => w.join() === capped.join())) out.push(capped);
   }
   return out;
 }

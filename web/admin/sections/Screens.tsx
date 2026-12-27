@@ -18,7 +18,7 @@ import { pruneCarousels } from '../../shared/carousels';
 import { withPollNote } from '../liveNote';
 import type { SectionProps } from './common';
 
-const PRESET_LABEL: Record<string, string> = { bigCalendar: 'Calendario grande', leftRight: 'Izquierda / derecha', topBottom: 'Arriba / abajo', bigTime: 'Reloj grande', agenda: 'Agenda', today: 'Hoy', people: 'Por persona', photoFrame: 'Marco de fotos', twoWeeks: 'Dos semanas', board: 'Tablero', bedside: 'Mesilla', planner: 'Planificador', widget: 'Widget', kidsRoutines: 'Rutinas', kidsFamily: 'Familia', kidsMeals: 'Semana de comidas', canvas: 'Personalizado', video: 'Vídeos' };
+const PRESET_LABEL: Record<string, string> = { bigCalendar: 'Calendario grande', leftRight: 'Izquierda / derecha', topBottom: 'Arriba / abajo', bigTime: 'Reloj grande', agenda: 'Agenda', simpleDay: 'Día sencillo', today: 'Hoy', people: 'Por persona', photoFrame: 'Marco de fotos', twoWeeks: 'Dos semanas', board: 'Tablero', bedside: 'Mesilla', planner: 'Planificador', widget: 'Widget', kidsRoutines: 'Rutinas', kidsFamily: 'Familia', kidsMeals: 'Semana de comidas', canvas: 'Personalizado', video: 'Vídeos' };
 
 function uniqueSlug(base: string, taken: Set<string>) {
   let s = slugify(base) || 'pantalla';
@@ -248,7 +248,7 @@ export function ScreensSection({ full, setFull, saved, screenId, setScreenId, go
               </div>
               <div class="screen-card__body">
                 <div class="screen-card__head">
-                  <TextInput class="screen-card__name" value={s.name} maxLength={60} onValue={(v) => upd(s.id, (x) => void (x.name = v))} error={!s.name.trim()} />
+                  <TextInput class="screen-card__name" aria-label={t('Nombre')} value={s.name} maxLength={60} onValue={(v) => upd(s.id, (x) => void (x.name = v))} error={!s.name.trim()} />
                   {isDefault ? (
                     <span class="badge badge--accent" title={t('Se muestra cuando la URL no indica pantalla')}>
                       ★ {t('Predeterminada')}

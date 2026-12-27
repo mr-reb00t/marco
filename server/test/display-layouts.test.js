@@ -7,7 +7,7 @@ import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { displayConfig } from '../core/screens.js';
 import { parseSetupBody } from '../setup.js';
 
-const NEW = ['today', 'people', 'photoFrame', 'twoWeeks', 'board', 'bedside', 'planner', 'kidsRoutines', 'kidsFamily', 'kidsMeals'];
+const NEW = ['today', 'people', 'photoFrame', 'twoWeeks', 'board', 'bedside', 'planner', 'kidsRoutines', 'kidsFamily', 'kidsMeals', 'simpleDay'];
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 test('every layout is accepted and reaches the display', () => {
@@ -125,12 +125,12 @@ test('display, admin and types know every layout', () => {
 
 test('the new layouts have Spanish, English and Portuguese texts (Dutch and Danish: i18n-complete.test.js)', () => {
   const admin = read('web/admin/sections/Layout.tsx');
-  const dict = ['', '2', '3', '4', '5', '6', '7', '-planner', '-family'].map((n) => read(`web/admin/i18n-dict${n}.ts`)).join('\n');
+  const dict = ['', '2', '3', '4', '5', '6', '7', '-planner', '-family', '-legible'].map((n) => read(`web/admin/i18n-dict${n}.ts`)).join('\n');
   for (const m of admin.matchAll(/\{ id: '(\w+)', name: '([^']+)', desc: '([^']+)'/g)) {
     if (!NEW.includes(m[1])) continue;
     for (const s of [m[2], m[3]]) {
       // English rows with an apostrophe use double quotes
-      const row = new RegExp(`\\['${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}', (?:'[^']+'|"[^"]+"), (?:'[^']+'|"[^"]+")\\]`);
+      const row = new RegExp(`\\[\\s*'${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}',\\s+(?:'[^']+'|"[^"]+"),\\s+(?:'[^']+'|"[^"]+")[\\],]`);
       assert.ok(row.test(dict), `no en/pt for "${s}"`);
     }
   }

@@ -1,0 +1,171 @@
+/* =============================================================================================
+   Marco: the options that make a screen easier to read (screen.highContrast, easyReading, lessMotion; legible.ts puts
+   .hc, .easy and .less-motion on <html>). Loaded last. Nothing here applies while the three are off.
+   Measured with scripts/contrast.mjs (every layout and card, both themes).
+   ============================================================================================= */
+
+/* ------------------------------------------------------------------------------- high contrast
+   One ink per theme on solid surfaces, for every layout, both styles and the Custom cards. Colour stays where it is not
+   text: bars, dots, tiles, rings and lines. Every text takes the ink of the surface it is on (the first rule), so a
+   card added later is covered too; what follows names the surfaces and undoes the fades. */
+.hc {
+  --hc-bg: #000; --hc-card: #17171a; --hc-ink: #fff; --hc-ink-2: #d2d2da; --hc-line: #8e8e98;
+  --bg: var(--hc-bg); --panel: var(--hc-bg);
+  --m-ink: var(--hc-ink); --m-ink-2: var(--hc-ink-2); --m-fill: var(--hc-card); --m-sep: var(--hc-line); --m-glass: var(--hc-card); --m-blur: none; --m-shadow: none;
+  --glass: var(--hc-card); --glass-line: var(--hc-line);
+}
+.hc.theme-light { --hc-bg: #f1f1f4; --hc-card: #fff; --hc-ink: #000; --hc-ink-2: #35353c; --hc-line: #6c6c76; }
+.hc #app#app :is(.main, .side, .cv-card), .hc #app#app, .hc #app#app .bs-cal {
+  --fg: var(--hc-ink); --fg-2: var(--hc-ink-2); --fg-3: var(--hc-ink-2); --fg-dark: var(--hc-ink); --line: var(--hc-line); --cell-we: transparent;
+  --m-ink: var(--hc-ink); --m-ink-2: var(--hc-ink-2); --m-fill: var(--hc-card); --m-sep: var(--hc-line);
+}
+.hc body, .hc #app { background: var(--hc-bg); color: var(--hc-ink); }
+.hc :is(#app, #alerts, #cal-sheet) *:not(svg *) { color: inherit !important; text-shadow: none !important; }
+.hc #app#app :is(svg text, .clock.analog .num) { fill: var(--hc-ink) !important; stroke: var(--hc-card); stroke-width: 0.3em; stroke-linejoin: round; paint-order: stroke; }
+/* what is second in a card stays a step quieter (at least 7:1 on its surface) */
+.hc #app :is(.ag-sub, .ag-date span, .cal-title span, .wxm-hl, .wx-meta em, .dp .dmn, .wxm-day .dmn, .cd-when, .td-sub, .news-sum, .loc, .cv-title, .cs-rm, .k-date, .kf-sub, .bd-none, .pp-none, .wx-src) { color: var(--hc-ink-2) !important; }
+
+/* surfaces: solid, with an edge */
+.hc #app :is(.side .side-bottom .weather, .cd-card, .sched, .side .card, .agenda.compact .ag-list, .hl-pill, .np-pill, .bd-card, .pf-card, .pw, .cw, .vw, .fxw, .dp, .cd, .td-card, .pp-col, .cs-card, .kb-card),
+.hc #app.portrait .cd-card .cd, .hc #alerts .an,
+.hc #app#app.preset-canvas .cv-card:is(.is-glass, .is-solid), .hc #app#app.preset-canvas:is(.cv-fill-glass, .cv-fill-solid) > .side {
+  background: var(--hc-card) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 1px var(--hc-line) !important;
+  border-color: transparent;
+  color: var(--hc-ink) !important;
+}
+.hc #app :is(.side .side-bottom .weather, .cd-card, .sched, .side .card, .agenda.compact .ag-list, .hl-pill, .np-pill, .bd-card, .pf-card, .pw, .cw, .pp-col, .cv-card)::before, .hc #alerts .an::before { display: none; }
+/* the calendar side: the page's own plain colour, whatever is behind it (photo, animated backdrop) */
+.hc #app#app .main { background: var(--hc-bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.hc #app#app:is(.preset-board, .preset-photoFrame, .preset-canvas, .is-kids) .main { background: transparent !important; }
+.hc #app#app.is-kids .main { background: var(--k-bg) !important; }
+.hc #app#app.no-photo .side { background: var(--hc-bg); }
+.hc .scrim { background: none !important; }
+
+/* the clock and the date over the photo: on a plate of their own */
+.hc #app.has-photo .side-top .clock-wrap { padding: 1.6rem 2.4rem; border-radius: 2.4rem; background: var(--hc-card); box-shadow: inset 0 0 0 1px var(--hc-line); }
+.hc #app.pbar.has-photo .side { background: var(--hc-card); }
+.hc #app.pbar.has-photo .side-top .clock-wrap { padding: 0; background: none; box-shadow: none; }
+.hc #app .agenda.compact .ag-day { padding: 1rem 1.2rem; border-radius: 2rem; background: var(--hc-card); box-shadow: inset 0 0 0 1px var(--hc-line); }
+.hc #app .agenda.compact .ag-list { box-shadow: none !important; }
+.hc:not(.style-modern) #app .weather { padding: 1.8rem 2.2rem; border-radius: 2rem; background: var(--hc-card); box-shadow: inset 0 0 0 1px var(--hc-line); }
+.hc .photo-meta { padding: 0.2rem 0.8rem; border-radius: 0.8rem; background: var(--hc-card); }
+
+/* (the rows of a countdown card, not chips of their own) */
+.hc #app:not(.portrait) .cd-card .cd, .hc #app.preset-canvas .cd { background: none !important; box-shadow: none !important; }
+
+/* events: the calendar's colour is a bar or a dot, the words are ink */
+.hc #app :is(.ev, .td-ev, .td-chip, .pp-chip, .pp-ev.allday, .ag-ev.ongoing) { background: linear-gradient(rgb(var(--c) / 0.16), rgb(var(--c) / 0.16)), var(--hc-bg); }
+.hc #app :is(.ev.bar, .ev.airbnb, .td-chip, .pp-chip, .pp-ev.allday) { box-shadow: inset 0 0 0 1px rgb(var(--c)), inset 0.6rem 0 0 rgb(var(--c)); padding-left: 1.4rem; }
+.hc #app :is(.ev.ongoing, .td-ev.ongoing) { box-shadow: inset 0 0 0 0.2rem var(--hc-ink); }
+.hc #app .cd.is-today { box-shadow: inset 0 0 0 0.2rem var(--hc-ink) !important; }
+.hc #app .badge { background: none; box-shadow: inset 0 0 0 1px currentColor; }
+.hc #app .ev.timed:has(> .em, > .tx > .em)::before { display: block; }
+.hc #app .ev.timed:has(> .em, > .tx > .em) { padding-left: 1.9rem; }
+.hc.style-modern #app .cal:not(.is-week) .ev.timed:not(.card) { background: none; }
+.hc #app .past .ag-sub { color: var(--hc-ink) !important; }
+.hc #app .pp-av { background: rgb(var(--c) / 0.2); box-shadow: inset 0 0 0 0.35rem rgb(var(--c)); }
+.hc #app .pf-ev { background: none; border: 0; }
+.hc #app.preset-bigTime .side-mid { -webkit-mask-image: none; mask-image: none; }
+/* today */
+.hc #app .num .dot::after { display: none; }
+.hc #app .num .dot, .hc #app .td-now span { background: var(--hc-ink) !important; color: var(--hc-bg) !important; box-shadow: none; }
+.hc #app .cell.today::before { display: none; }
+.hc #app .cell.today { background: none; box-shadow: inset 0 0 0 0.3rem var(--hc-ink); }
+.hc #app :is(.cal-dow > div.is-today, .ag-day.today .ag-date b, .pp-sec.is-today .pp-day) { text-decoration: underline; text-decoration-thickness: 0.2em; text-underline-offset: 0.25em; }
+
+/* nothing that says something is faded: what is over keeps --past-op (legible.ts), the rest is whole */
+.hc #app :is(.ev .loc, .ev .dx, .td-chip em, .pp-chip em, .pp-ev em, .bd-meta small, .wx-src, .np-src, .cs-kf-h, .cs-rd-note, .td-due, .td-qty, .wx-desc .hilo i, .sh-none, .sh-more, .cv-nav-note, .cv-sp-rk, .cv-chip, .is-stale *, .is-old .cv-cm-dur, .tone-na, .cv-ha.is-ha-down > *, .td-hr.past span, .clock, .clock .colon) { opacity: 1 !important; }
+.hc #app :is(.todo li.done, .bd-task.done, .k-chore.is-skip, .cv-sp-game.is-off, .cv-nav-btn.is-muted > *, .num.out) { opacity: 0.72 !important; }
+.hc .ico { opacity: 1 !important; }
+
+.hc #app .cal .cstack.cards .ev.card.past { opacity: var(--past-op); }
+
+/* the thin digits of the Classic style, a step up */
+.hc:not(.style-modern) #app :is(.num, .wx-temp, .clock.digital, .clock .sec) { font-weight: 400; }
+.hc:not(.style-modern) #app .num .dot > span { font-size: 0.8em; }
+.hc:not(.style-modern) #app .pf-card { padding: 2.4rem 3rem; border-radius: 2.4rem; }
+.hc:not(.style-modern) #app:is(.preset-people, .preset-board) .weather { padding: 0.8rem 1.6rem; gap: 0.6rem; }
+.hc:not(.style-modern) #app:is(.preset-people, .preset-board) .wx-icon svg { width: 7rem; height: 7.4rem; }
+.hc:not(.style-modern) #app:is(.preset-people, .preset-board) .wx-temp { font-size: 8rem; }
+
+/* the weather icons are drawn for a dark page: darker lines on the light cards */
+.hc.theme-light #app .wx [stroke='#eef2f7'] { stroke: #5c677a; }
+.hc.theme-light #app .wx [fill='#0b0d12'] { fill: #fff; fill-opacity: 1; }
+.hc.theme-light #app .wx [stroke='#eae6ff'] { stroke: #6355c4; }
+.hc.theme-light #app .wx [fill='#eae6ff'] { fill: #6355c4; }
+.hc.theme-light #app .wx [stroke='#ffffff'] { stroke: #64809f; }
+.hc.theme-light #app .wx [stroke='#ffc94a'] { stroke: #b06f00; }
+.hc.theme-light #app svg { filter: none; }
+
+/* clocks with hands */
+.hc #app .clock.analog .rim { fill: var(--hc-card); stroke: var(--hc-line); }
+.hc #app .clock.analog :is(.tk.big, .hh, .mh) { stroke: var(--hc-ink); }
+.hc #app .clock.analog .tk { stroke: var(--hc-line); }
+.hc #app .clock.analog .pin { fill: var(--hc-card); }
+
+/* Bedside: one bright ink; the warm one at night keeps the room calm (still over 7:1) */
+.hc #app#app.preset-bedside { --bs-bg: var(--hc-bg); --bs-ink: var(--hc-ink); --bs-ink-2: var(--hc-ink-2); }
+.hc #app#app.preset-bedside.bedside-late, .hc.night #app#app.preset-bedside.bedside-late { --bs-bg: #000; --bs-ink: #ffb98a; --bs-ink-2: #e8a67a; --hc-ink: #ffb98a; --hc-ink-2: #e8a67a; --hc-card: #000; --hc-bg: #000; }
+.hc #app#app.preset-bedside .main { background: var(--bs-bg) !important; color: var(--bs-ink); }
+
+/* the kids layouts and the family cards */
+.hc #app#app:is(.is-kids, .preset-canvas), .hc #app#app .cv-fam {
+  --k-bg: var(--hc-bg); --k-card: var(--hc-card); --k-raise: var(--hc-card); --k-ink: var(--hc-ink); --k-ink-2: var(--hc-ink-2); --k-ink-3: var(--hc-ink-2); --k-track: var(--hc-line);
+  --k-fill: var(--hc-card); --k-shadow: inset 0 0 0 1px var(--hc-line); --k-star: var(--hc-ink); --k-star-bg: transparent; --k-mix: var(--hc-card); --k-accent-ink: var(--hc-ink);
+}
+.hc #app :is(.k-banner, .k-slot-ok, .k-slot-n, .k-tab-n, .k-by) { background: var(--hc-ink) !important; color: var(--hc-card) !important; }
+.hc #app :is(.k-chore, .kf-task).is-done .k-check { background: var(--hc-ink) !important; color: var(--hc-card) !important; }
+
+.hc #app .k-tab { opacity: 1 !important; }
+.hc #app .k-tab[aria-pressed='false'] { outline: 0.2rem dashed var(--hc-line); outline-offset: -0.2rem; }
+
+/* (three classes and an id in the family cards' own mixes) */
+.hc #app#app#app [style*='--kc:'] { --kc-soft: color-mix(in srgb, var(--kc) 16%, var(--hc-card)); --kc-ink: var(--hc-ink); }
+/* a list with more below or above: a line instead of a fade over its last row */
+.hc #app#app :is(.k-more-down, .k-more-up, .t-more-down, .t-more-up) { -webkit-mask-image: none !important; mask-image: none !important; }
+.hc #app :is(.k-more-down, .t-more-down) { border-bottom: 0.3rem solid var(--hc-ink); }
+.hc #app :is(.k-more-up, .t-more-up) { border-top: 0.3rem solid var(--hc-ink); }
+
+/* coloured chips and fills of the Custom cards: ink on the card, their colour as a bar or a ring */
+.hc #app .wn-chip { border-radius: 0.2em; box-shadow: inset 0 1.4em 0 0 var(--hc-card); }
+.hc #app .cv-sp-ini { background: var(--hc-card) !important; box-shadow: inset 0 0 0 1px var(--hc-ink); }
+.hc #app .cv-chip { background: none; box-shadow: inset 0 0 0 1px var(--hc-line); }
+.hc #app .cv-chip.is-on { background: var(--hc-ink) !important; color: var(--hc-card) !important; }
+.hc #app#app#app .cv-slider > i { background: color-mix(in srgb, var(--hc-ink) 26%, var(--hc-card)); }
+.hc #app :is(.cv-cam-label, .cv-cam-live, .cv-cam-msg, .cv-ha-toast) { background: var(--hc-card) !important; box-shadow: inset 0 0 0 1px var(--hc-line); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* the sheets a touch screen opens */
+.hc #cal-sheet { --cs-bg: var(--hc-card); --cs-fg: var(--hc-ink); --cs-fg-2: var(--hc-ink-2); --cs-line: var(--hc-line); color: var(--hc-ink); }
+.hc #cal-sheet .cs-card { background: var(--hc-card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hc #cal-sheet :is(.cs-kf-opt[aria-pressed='true'], .cs-rd-btn.is-yes, .cs-la-chip.is-on) { background: var(--hc-ink); color: var(--hc-card) !important; }
+.hc #cal-sheet :is(.cs-brow, .cs-rt, .cs-kf-h, .cs-rd-note) { opacity: 1; }
+
+/* ------------------------------------------------------------------------------- easier reading */
+.easy {
+  --fs-min: 2rem; --caps: none; --caps-ls: normal;
+  --font-ui: 'Marco Digits', 'Marco Legible', 'Inter Variable', system-ui, 'Apple Color Emoji', 'Noto Color Emoji', 'Marco Emoji', sans-serif;
+  --font-num: var(--font-ui);
+  --chip-fs: 2.25rem; --lane-h: 3.4rem; --lane-min: 3.1rem;
+}
+.easy body { letter-spacing: 0; }
+.easy .cal { --chip-fs: 2.25rem; }
+/* no thin digits (the font has no weight under 400), and nothing tighter than the typeface is drawn */
+.easy #app :is(.clock.digital, .wx-temp, .wxm-temp, .td-tt, .cal-title, .ag-tt, .pp-name) { letter-spacing: normal; }
+/* a long title takes a second line instead of being cut or sliding */
+.easy #app :is(.ag-tt, .ag-sub, .td-tt, .td-sub, .pp-tt, .bd-tt, .pf-tt, .hl-tt, .cd-tt, .bs-tt, .sched-body, .news-title, .news-sum, .kf-ev-tt, .kf-rw-t, .km-next > span, .cvm-tt, .cv-next-tt, .cs-rt) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; text-overflow: clip; overflow-wrap: anywhere;
+}
+.easy #app :is(.pp-ev, .kf-ev, .hl-pill, .cd, .pf-ev) { white-space: normal; }
+.easy #app :is(.hl-pill, .pf-ev) { border-radius: 2.4rem; }
+.easy #app :is(.pp-tm, .bd-meta, .hl-lead, .cd-when, .pf-when, .kf-ev-tm) { white-space: nowrap; }
+
+/* ------------------------------------------------------------------------------- less motion
+   (also on a device that asks for reduced motion). Animations end at once instead of "none", so one that leaves
+   something shown or hidden still does; what the display draws by script asks lessMotion(). */
+.less-motion *, .less-motion *::before, .less-motion *::after {
+  animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important;
+}
+.less-motion .ph { animation: none !important; }

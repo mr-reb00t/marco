@@ -3361,7 +3361,7 @@ export const CANVAS_TEMPLATES = [
 export const DESIGN_TEMPLATES = {
   bigCalendar: 'design.bigCalendar', twoWeeks: 'design.twoWeeks', leftRight: 'design.leftRight', topBottom: 'design.topBottom',
   agenda: 'design.agenda', today: 'design.today', people: 'design.people', board: 'design.board', bigTime: 'design.bigTime',
-  photoFrame: 'photoFrame', bedside: 'design.bedside', planner: 'design.planner',
+  photoFrame: 'photoFrame', bedside: 'design.bedside', planner: 'design.planner', simpleDay: 'design.bedside',
   kidsRoutines: 'design.kidsRoutines', kidsFamily: 'design.kidsFamily', kidsMeals: 'design.kidsMeals',
 };
 

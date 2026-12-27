@@ -56,7 +56,8 @@ interface Keyed extends HTMLElement {
   __data?: string[];
 }
 
-export const reducedMotion = () => document.documentElement.classList.contains('lite');
+/** No animations: the lite look, or less motion (web/display/legible.ts). */
+export const reducedMotion = () => document.documentElement.classList.contains('lite') || document.documentElement.classList.contains('less-motion');
 
 /**
  * Keyed reconciliation of `parent`'s children against `specs`.

@@ -66,9 +66,9 @@ always get *Light*.
 
 <img src="screenshots/display-portrait-1080x1920.webp" width="280" align="right" alt="Portrait layout at 1080x1920">
 
-- **Calendar:** month (a number of weeks, or *Auto*), agenda and week views; twelve layouts (*big calendar*,
+- **Calendar:** month (a number of weeks, or *Auto*), agenda and week views; thirteen layouts (*big calendar*,
   *two weeks*, *left/right*, *top/bottom*, *agenda*, *today*, *per person*, *board*, *big time*, *photo frame*,
-  *bedside*, *planner*) plus three for kids (*routines*, *family*, *meals of the week*), landscape or portrait, each
+  *bedside*, *planner*, *simple day*) plus three for kids (*routines*, *family*, *meals of the week*), landscape or portrait, each
   calendar with its own colour.
 - **Busy days:** a day with more events than fit lists them as small one-line entries, and weeks with more events get
   more height; what still does not fit takes turns.
@@ -82,6 +82,12 @@ always get *Light*.
   message of the day, upcoming birthdays and a short agenda. *Photo frame* leaves the photo alone with a small clock
   card in the corner you choose. *Bedside* is a huge, very dim clock with the next event and the temperature that
   dims further at night. *Two weeks* is the month grid with two roomy rows.
+- **For older people, or someone with memory loss:** the *Simple day* layout says the day of the week, the part of the
+  day, the time and the date in very large type, and what comes next in a sentence: *At 17:30, Dentist, with Ana. In 2
+  hours.* At night it says it is night. Add a photo, a clock face, a note (the message of the day) or up to three more
+  things of today. It needs no touching.
+- **Easier to see:** per screen, in *Layout → Appearance*: *High contrast* (solid cards, black or white text, calendar
+  colours as bars), *Easier reading* (a clearer typeface, larger small text, titles on two lines) and *Less motion*.
 - **Two styles per screen:** *Modern* (the default), a minimal Apple-like look with glass cards over the photo,
   a Lock Screen clock and an iOS-style month grid, or *Classic*. The style is independent of the layout. A third
   card, *Kids*, is the Modern style with the kids layouts: soft colours on a plain background.
