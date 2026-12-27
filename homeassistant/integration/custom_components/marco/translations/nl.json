@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Verbinden met Marco",
+        "description": "Elk scherm van Marco wordt een apparaat.",
+        "data": {
+          "url": "Adres",
+          "token": "API-token",
+          "verify_ssl": "Certificaat controleren"
+        },
+        "data_description": {
+          "url": "Waar je Marco opent, bijvoorbeeld `http://192.168.1.50:3000`",
+          "token": "Maak het in Marco: API en webhooks > Nieuw token, met het recht Home Assistant",
+          "verify_ssl": "Zet dit alleen uit bij een https-adres met een eigen certificaat"
+        }
+      },
+      "reconfigure": {
+        "title": "Verbinding wijzigen",
+        "description": "Een nieuw adres of token van dezelfde Marco.",
+        "data": {
+          "url": "Adres",
+          "token": "API-token",
+          "verify_ssl": "Certificaat controleren"
+        },
+        "data_description": {
+          "url": "Waar je Marco opent, bijvoorbeeld `http://192.168.1.50:3000`",
+          "token": "Maak het in Marco: API en webhooks > Nieuw token, met het recht Home Assistant",
+          "verify_ssl": "Zet dit alleen uit bij een https-adres met een eigen certificaat"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nieuw token nodig",
+        "description": "Marco accepteert het token niet meer. Misschien is het ingetrokken.",
+        "data": {
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Maak het in Marco: API en webhooks > Nieuw token, met het recht Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco op deze Home Assistant",
+        "description": "Verbinden met de Marco-app die hier draait? Elk scherm wordt een apparaat."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco antwoordt niet op dat adres, of is ouder dan deze integratie nodig heeft.",
+      "invalid_auth": "Marco accepteert dit token niet.",
+      "missing_permission": "Het token werkt, maar niet hiervoor. Geef het in Marco het recht Home Assistant.",
+      "invalid_url": "Dat is geen adres.",
+      "unknown": "Marco antwoordde met een fout. Het logboek van Home Assistant zegt welke."
+    },
+    "abort": {
+      "already_configured": "Deze Marco is al verbonden.",
+      "reauth_successful": "Het nieuwe token werkt.",
+      "reconfigure_successful": "De verbinding is gewijzigd.",
+      "another_marco": "Dat is een andere Marco. Voeg hem apart toe."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Herladen"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Bericht"
+      },
+      "message_all": {
+        "name": "Bericht op elk scherm"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Toont"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Agenda's met een probleem"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Nachtmodus"
+      },
+      "privacy": {
+        "name": "Privémodus"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco accepteert het token niet."
+    },
+    "update_failed": {
+      "message": "Marco kon niet worden gelezen: {error}"
+    },
+    "command_failed": {
+      "message": "Marco heeft het niet gedaan: {error}"
+    },
+    "not_connected": {
+      "message": "Er is geen Marco verbonden."
+    },
+    "unknown_screen": {
+      "message": "Een van de apparaten is geen scherm van een verbonden Marco."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Informatie",
+        "success": "Goed nieuws",
+        "warning": "Waarschuwing",
+        "urgent": "Dringend"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Bericht tonen",
+      "description": "Toont een tijdje een bericht op de schermen van Marco.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "In grote letters. Hoogstens 120 tekens."
+        },
+        "message": {
+          "name": "Bericht",
+          "description": "Onder de titel. Hoogstens 500 tekens. Een van de twee is nodig."
+        },
+        "icon": {
+          "name": "Pictogram",
+          "description": "Een emoji."
+        },
+        "level": {
+          "name": "Niveau",
+          "description": "De kleur en hoe sterk het opvalt."
+        },
+        "duration": {
+          "name": "Tijd op het scherm",
+          "description": "In seconden."
+        },
+        "sound": {
+          "name": "Geluid",
+          "description": "Speelt een geluid op schermen die dat kunnen."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "Alle schermen als je er geen kiest."
+        }
+      }
+    }
+  }
+}

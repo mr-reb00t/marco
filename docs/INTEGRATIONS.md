@@ -9,7 +9,8 @@ Calendars: [iCal / ICS feeds](#ical--ics-feeds) · [Vacation rentals](#vacation-
 [Google Calendar](#connecting-google-calendar) · [Google Tasks](#4-google-tasks-optional) · [Todoist](#todoist) ·
 [Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar)
 <br>
-Home: [Home Assistant](#home-assistant) · [Doorbell camera](#doorbell-camera) ·
+Home: [Home Assistant](#home-assistant) · [Its calendars and lists](#home-assistant-calendars-and-to-do-lists) ·
+[Marco inside Home Assistant](#marco-inside-home-assistant) · [Doorbell camera](#doorbell-camera) ·
 [API tokens and webhooks](#api-tokens-and-webhooks)
 <br>
 Screens: [Weather](#weather) · [News](#news-rssatom) · [Spotify](#showing-what-plays-on-spotify) ·
@@ -198,6 +199,9 @@ Long-lived access tokens → Create token**; in *Admin → Home Assistant* enter
 `http://homeassistant.local:8123`) and the token, then *Test connection*. In *Weather* you can then choose a
 `weather.*` entity and/or indoor temperature/humidity `sensor.*` entities.
 
+If Marco runs as an [app of your Home Assistant](INSTALL.md#home-assistant-app), skip this: it is connected from the
+start, with no token.
+
 | | |
 |---|---|
 | ![Home Assistant page: local URL, the saved token and the weather and indoor entities](screenshots/admin-homeassistant.webp) | ![A Home Assistant light card picked in the editor, with its entity, what to show and touch options](screenshots/admin-builder-homeassistant.webp) |
@@ -226,6 +230,71 @@ Long-lived access tokens → Create token**; in *Admin → Home Assistant* enter
 
 Marco Cloud cannot reach a Home Assistant inside your home, so these cards are for self-hosted servers. The *Value*
 card and webhooks work on both.
+
+### Home Assistant calendars and to-do lists
+
+- **Calendars.** *Admin → Calendars → Home Assistant* lists the `calendar.*` entities of your Home Assistant. One you
+  add is a calendar like any other in Marco: colour, icon, rules, filters, privacy. Marco reads it every 5 minutes (you
+  can change that) and never writes to it. It is the short way for Google, Outlook, CalDAV or a local calendar that is
+  already there.
+- **To-do lists.** *Admin → To-dos → Home Assistant lists* adds `todo.*` entities: the shopping list, Todoist, Bring!, local
+  lists and so on. A change shows on the screens at once. Tasks can be ticked on a screen under the same conditions as
+  the other lists: touch allowed on that screen, and not in privacy mode. A person with a phone dashboard and the
+  to-do permission can also add to the lists that take new tasks.
+- If Home Assistant stops, the last events and tasks stay on screen and *Status* says since when. If an entity is
+  removed or renamed there, *Status* and the list say so.
+
+### Marco inside Home Assistant
+
+The Marco integration makes each screen and carousel a device of Home Assistant:
+
+| Entity | What it does |
+|---|---|
+| Connected | On while a display has the screen open; when one was last seen |
+| Shows | What the screen shows: its own content, or any other screen until you set it back |
+| Night mode, Privacy mode | Night mode follows the screen's own schedule again at its next change. Privacy mode stays until you turn it off |
+| Reload, Identify | The same buttons as *Connected devices* |
+| Message | A `notify` entity for automations, one per screen and one for all of them |
+| Calendars with a problem | How many calendars Marco cannot read, and which |
+
+It needs Home Assistant 2026.8 or later and Marco 0.71 or later.
+
+**Install it** with [HACS](https://hacs.xyz): *HACS → menu → Custom repositories*, add the integration's repository
+(type *Integration*), download *Marco* and restart Home Assistant. By hand: copy
+[`homeassistant/integration/custom_components/marco`](../homeassistant/integration/custom_components/marco) into the
+`custom_components` folder next to `configuration.yaml` and restart.
+
+**Connect it.** If Marco runs as an app of the same Home Assistant, it shows up under *Settings → Devices & services*
+as discovered: press *Add*. Otherwise press *Add integration → Marco* and give it Marco's address and a token from
+*Admin → API & webhooks → New token*, with *Home Assistant* ticked: that gives it the five permissions it needs and no
+more.
+
+**Messages** with an icon and a level go through its action, `marco.announce`:
+
+```yaml
+automation:
+  - alias: "The washing machine is done"
+    triggers:
+      - trigger: state
+        entity_id: sensor.washing_machine_status
+        to: "finished"
+    actions:
+      - action: marco.announce
+        data:
+          title: "The washing machine is done"
+          icon: "🧺"
+          level: success      # info, success, warning, urgent
+          duration: 300       # seconds
+          device_id: 1a2b3c…  # leave it out for every screen
+```
+
+To show the cameras screen in the hall while the alarm is set:
+
+```yaml
+      - action: select.select_option
+        target: { entity_id: select.hall_shows }
+        data: { option: "Cameras" }
+```
 
 ### Doorbell camera
 
@@ -329,7 +398,8 @@ On Marco Cloud only *Photo* cameras on a public `https` address work; cameras at
 
 ## API tokens and webhooks
 
-Create a token in *Admin → API & webhooks* (shown once; only a hash is stored). Then, from Home Assistant:
+Create a token in *Admin → API & webhooks* (shown once; only a hash is stored). In Home Assistant the
+[integration](#marco-inside-home-assistant) does this for you; without it:
 
 ```yaml
 # configuration.yaml

@@ -1,0 +1,42 @@
+announce:
+  fields:
+    title:
+      example: "Dinner is ready"
+      selector:
+        text:
+    message:
+      example: "Wash your hands first"
+      selector:
+        text:
+          multiline: true
+    icon:
+      example: "🍽️"
+      selector:
+        text:
+    level:
+      default: info
+      selector:
+        select:
+          translation_key: level
+          options:
+            - info
+            - success
+            - warning
+            - urgent
+    duration:
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 86400
+          unit_of_measurement: seconds
+          mode: box
+    sound:
+      selector:
+        boolean:
+    device_id:
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: marco

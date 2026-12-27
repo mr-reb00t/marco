@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar con Marco",
+        "description": "Cada pantalla de Marco será un dispositivo.",
+        "data": {
+          "url": "Dirección",
+          "token": "Token de API",
+          "verify_ssl": "Comprobar el certificado"
+        },
+        "data_description": {
+          "url": "Donde abres Marco, por ejemplo `http://192.168.1.50:3000`",
+          "token": "Se crea en Marco: API y webhooks > Nuevo token, con el permiso Home Assistant",
+          "verify_ssl": "Desactívalo solo si usas https con un certificado propio"
+        }
+      },
+      "reconfigure": {
+        "title": "Cambiar la conexión",
+        "description": "Otra dirección u otro token del mismo Marco.",
+        "data": {
+          "url": "Dirección",
+          "token": "Token de API",
+          "verify_ssl": "Comprobar el certificado"
+        },
+        "data_description": {
+          "url": "Donde abres Marco, por ejemplo `http://192.168.1.50:3000`",
+          "token": "Se crea en Marco: API y webhooks > Nuevo token, con el permiso Home Assistant",
+          "verify_ssl": "Desactívalo solo si usas https con un certificado propio"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Hace falta otro token",
+        "description": "Marco ya no acepta el token. Puede que se haya revocado.",
+        "data": {
+          "token": "Token de API"
+        },
+        "data_description": {
+          "token": "Se crea en Marco: API y webhooks > Nuevo token, con el permiso Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco en este Home Assistant",
+        "description": "¿Conectar con la app de Marco que funciona aquí? Cada una de sus pantallas será un dispositivo."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco no responde en esa dirección, o es más antiguo de lo que necesita esta integración.",
+      "invalid_auth": "Marco no acepta este token.",
+      "missing_permission": "El token vale, pero no para esto. En Marco, dale el permiso Home Assistant.",
+      "invalid_url": "Eso no es una dirección.",
+      "unknown": "Marco ha respondido con un error. El registro de Home Assistant dice cuál."
+    },
+    "abort": {
+      "already_configured": "Este Marco ya está conectado.",
+      "reauth_successful": "El token nuevo funciona.",
+      "reconfigure_successful": "La conexión ha cambiado.",
+      "another_marco": "Ese es otro Marco. Añádelo como nuevo."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Recargar"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Mensaje"
+      },
+      "message_all": {
+        "name": "Mensaje en todas las pantallas"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Muestra"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Calendarios con problemas"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Modo noche"
+      },
+      "privacy": {
+        "name": "Modo privado"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco no acepta el token."
+    },
+    "update_failed": {
+      "message": "No se pudo leer Marco: {error}"
+    },
+    "command_failed": {
+      "message": "Marco no lo ha hecho: {error}"
+    },
+    "not_connected": {
+      "message": "No hay ningún Marco conectado."
+    },
+    "unknown_screen": {
+      "message": "Uno de los dispositivos no es una pantalla de un Marco conectado."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Información",
+        "success": "Buena noticia",
+        "warning": "Atención",
+        "urgent": "Urgente"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Mostrar un aviso",
+      "description": "Muestra un aviso en las pantallas de Marco durante un rato.",
+      "fields": {
+        "title": {
+          "name": "Título",
+          "description": "En grande. Como mucho, 120 caracteres."
+        },
+        "message": {
+          "name": "Mensaje",
+          "description": "Debajo del título. Como mucho, 500 caracteres. Hace falta uno de los dos."
+        },
+        "icon": {
+          "name": "Icono",
+          "description": "Un emoji."
+        },
+        "level": {
+          "name": "Nivel",
+          "description": "Su color y cuánto destaca."
+        },
+        "duration": {
+          "name": "Tiempo en pantalla",
+          "description": "En segundos."
+        },
+        "sound": {
+          "name": "Sonido",
+          "description": "Suena en las pantallas que pueden."
+        },
+        "device_id": {
+          "name": "Pantallas",
+          "description": "Todas, si no eliges ninguna."
+        }
+      }
+    }
+  }
+}

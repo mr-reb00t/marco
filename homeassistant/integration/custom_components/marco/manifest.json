@@ -1,0 +1,12 @@
+{
+  "domain": "marco",
+  "name": "Marco",
+  "codeowners": ["@mr-reb00t"],
+  "config_flow": true,
+  "documentation": "https://github.com/mr-reb00t/marco/blob/main/docs/INTEGRATIONS.md",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/mr-reb00t/marco/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

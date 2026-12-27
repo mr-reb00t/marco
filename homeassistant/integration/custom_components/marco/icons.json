@@ -1,0 +1,13 @@
+{
+  "entity": {
+    "button": { "reload": { "default": "mdi:refresh" } },
+    "notify": { "message": { "default": "mdi:message-text" }, "message_all": { "default": "mdi:bullhorn" } },
+    "select": { "showing": { "default": "mdi:monitor-dashboard" } },
+    "sensor": { "calendar_problems": { "default": "mdi:calendar-alert" } },
+    "switch": {
+      "night": { "default": "mdi:weather-night", "state": { "off": "mdi:white-balance-sunny" } },
+      "privacy": { "default": "mdi:eye-off", "state": { "off": "mdi:eye" } }
+    }
+  },
+  "services": { "announce": { "service": "mdi:bullhorn" } }
+}

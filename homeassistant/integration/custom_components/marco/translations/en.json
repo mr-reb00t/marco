@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Marco",
+        "description": "Each screen of Marco becomes a device.",
+        "data": {
+          "url": "Address",
+          "token": "API token",
+          "verify_ssl": "Verify the certificate"
+        },
+        "data_description": {
+          "url": "Where you open Marco, for example `http://192.168.1.50:3000`",
+          "token": "Create it in Marco: API & webhooks > New token, with the Home Assistant permission",
+          "verify_ssl": "Turn it off only for an https address with a certificate of your own"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "A new address or token of the same Marco.",
+        "data": {
+          "url": "Address",
+          "token": "API token",
+          "verify_ssl": "Verify the certificate"
+        },
+        "data_description": {
+          "url": "Where you open Marco, for example `http://192.168.1.50:3000`",
+          "token": "Create it in Marco: API & webhooks > New token, with the Home Assistant permission",
+          "verify_ssl": "Turn it off only for an https address with a certificate of your own"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New token needed",
+        "description": "Marco does not accept the token any more. It may have been revoked.",
+        "data": {
+          "token": "API token"
+        },
+        "data_description": {
+          "token": "Create it in Marco: API & webhooks > New token, with the Home Assistant permission"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco on this Home Assistant",
+        "description": "Connect to the Marco app that runs here? Each of its screens becomes a device."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco does not answer at that address, or it is older than the version this integration needs.",
+      "invalid_auth": "Marco does not accept this token.",
+      "missing_permission": "The token works, but not for this. In Marco, give it the Home Assistant permission.",
+      "invalid_url": "That is not an address.",
+      "unknown": "Marco answered with an error. The log of Home Assistant says which."
+    },
+    "abort": {
+      "already_configured": "This Marco is already connected.",
+      "reauth_successful": "The new token works.",
+      "reconfigure_successful": "The connection has changed.",
+      "another_marco": "That is another Marco. Add it as a new one."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Reload"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Message"
+      },
+      "message_all": {
+        "name": "Message on every screen"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Shows"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Calendars with a problem"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Night mode"
+      },
+      "privacy": {
+        "name": "Privacy mode"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco does not accept the token."
+    },
+    "update_failed": {
+      "message": "Marco could not be read: {error}"
+    },
+    "command_failed": {
+      "message": "Marco did not do it: {error}"
+    },
+    "not_connected": {
+      "message": "No Marco is connected."
+    },
+    "unknown_screen": {
+      "message": "One of the devices is not a screen of a connected Marco."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Information",
+        "success": "Good news",
+        "warning": "Warning",
+        "urgent": "Urgent"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Show a message",
+      "description": "Shows a message on the screens of Marco for a while.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "In large type. At most 120 characters."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Under the title. At most 500 characters. One of the two is needed."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "An emoji."
+        },
+        "level": {
+          "name": "Level",
+          "description": "Its colour and how much it stands out."
+        },
+        "duration": {
+          "name": "Time on screen",
+          "description": "In seconds."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Plays a sound on the screens that can."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "Every screen when none is chosen."
+        }
+      }
+    }
+  }
+}

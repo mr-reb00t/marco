@@ -543,7 +543,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
       {providers.length === 0 ? (
         (offers('googleCalendar') || offers('microsoftCalendar')) && (
           <Callout kind="warn">
-            {t('Para vincular cuentas, añade GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET (Google) o MICROSOFT_CLIENT_ID y MICROSOFT_CLIENT_SECRET (Microsoft) al archivo .env y reinicia. Mientras tanto puedes usar la URL iCal secreta de tu calendario.')}
+            {has('haApp') ? t('Para vincular cuentas, añade los datos de tu app de Google o de Microsoft en la configuración de la app de Marco, en Home Assistant. Si esos calendarios ya están en Home Assistant, es más fácil añadirlos desde ahí.') : t('Para vincular cuentas, añade GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET (Google) o MICROSOFT_CLIENT_ID y MICROSOFT_CLIENT_SECRET (Microsoft) al archivo .env y reinicia. Mientras tanto puedes usar la URL iCal secreta de tu calendario.')}
           </Callout>
         )
       ) : accounts === null ? (

@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Połącz z Marco",
+        "description": "Każdy ekran Marco będzie urządzeniem.",
+        "data": {
+          "url": "Adres",
+          "token": "Token API",
+          "verify_ssl": "Sprawdzaj certyfikat"
+        },
+        "data_description": {
+          "url": "Tam, gdzie otwierasz Marco, na przykład `http://192.168.1.50:3000`",
+          "token": "Utwórz go w Marco: API i webhooki > Nowy token, z uprawnieniem Home Assistant",
+          "verify_ssl": "Wyłącz tylko przy adresie https z własnym certyfikatem"
+        }
+      },
+      "reconfigure": {
+        "title": "Zmień połączenie",
+        "description": "Nowy adres lub token tego samego Marco.",
+        "data": {
+          "url": "Adres",
+          "token": "Token API",
+          "verify_ssl": "Sprawdzaj certyfikat"
+        },
+        "data_description": {
+          "url": "Tam, gdzie otwierasz Marco, na przykład `http://192.168.1.50:3000`",
+          "token": "Utwórz go w Marco: API i webhooki > Nowy token, z uprawnieniem Home Assistant",
+          "verify_ssl": "Wyłącz tylko przy adresie https z własnym certyfikatem"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Potrzebny nowy token",
+        "description": "Marco nie przyjmuje już tokenu. Mógł zostać unieważniony.",
+        "data": {
+          "token": "Token API"
+        },
+        "data_description": {
+          "token": "Utwórz go w Marco: API i webhooki > Nowy token, z uprawnieniem Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco na tym Home Assistant",
+        "description": "Połączyć z aplikacją Marco, która tu działa? Każdy jej ekran będzie urządzeniem."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco nie odpowiada pod tym adresem albo jest starsze, niż wymaga ta integracja.",
+      "invalid_auth": "Marco nie przyjmuje tego tokenu.",
+      "missing_permission": "Token działa, ale nie do tego. Nadaj mu w Marco uprawnienie Home Assistant.",
+      "invalid_url": "To nie jest adres.",
+      "unknown": "Marco odpowiedziało błędem. Szczegóły są w dzienniku Home Assistant."
+    },
+    "abort": {
+      "already_configured": "To Marco jest już połączone.",
+      "reauth_successful": "Nowy token działa.",
+      "reconfigure_successful": "Połączenie zostało zmienione.",
+      "another_marco": "To inne Marco. Dodaj je osobno."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Odśwież"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Komunikat"
+      },
+      "message_all": {
+        "name": "Komunikat na wszystkich ekranach"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Pokazuje"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Kalendarze z problemem"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Tryb nocny"
+      },
+      "privacy": {
+        "name": "Tryb prywatny"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco nie przyjmuje tokenu."
+    },
+    "update_failed": {
+      "message": "Nie udało się odczytać Marco: {error}"
+    },
+    "command_failed": {
+      "message": "Marco tego nie zrobiło: {error}"
+    },
+    "not_connected": {
+      "message": "Żadne Marco nie jest połączone."
+    },
+    "unknown_screen": {
+      "message": "Jedno z urządzeń nie jest ekranem połączonego Marco."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Informacja",
+        "success": "Dobra wiadomość",
+        "warning": "Ostrzeżenie",
+        "urgent": "Pilne"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Pokaż komunikat",
+      "description": "Pokazuje przez chwilę komunikat na ekranach Marco.",
+      "fields": {
+        "title": {
+          "name": "Tytuł",
+          "description": "Dużą czcionką. Najwyżej 120 znaków."
+        },
+        "message": {
+          "name": "Treść",
+          "description": "Pod tytułem. Najwyżej 500 znaków. Potrzebne jest jedno z dwóch."
+        },
+        "icon": {
+          "name": "Ikona",
+          "description": "Emoji."
+        },
+        "level": {
+          "name": "Poziom",
+          "description": "Kolor i to, jak bardzo się wyróżnia."
+        },
+        "duration": {
+          "name": "Czas na ekranie",
+          "description": "W sekundach."
+        },
+        "sound": {
+          "name": "Dźwięk",
+          "description": "Odtwarza dźwięk na ekranach, które to potrafią."
+        },
+        "device_id": {
+          "name": "Ekrany",
+          "description": "Wszystkie ekrany, gdy żaden nie jest wybrany."
+        }
+      }
+    }
+  }
+}

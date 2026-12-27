@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import * as store from '../store.js';
 import { _setSupervisor, announceToHomeAssistant, haAdmin, prepareHaApp, refreshScreensOrigin } from '../haApp.js';
@@ -16,6 +17,7 @@ import { listActivity } from '../activity.js';
 import { hasWebSocket } from '../haWs.js';
 import { FAKE_HA_TOKEN, FAKE_JPEG, fakeHa } from './fakeHa.js';
 import { PASSWORD, until, withHaServer } from './haServer.js';
+import { findChrome, launchChrome } from './browser.js';
 
 const skip = hasWebSocket() ? false : 'needs a WebSocket (Node 22)';
 const BASE = '/api/hassio_ingress/Xs3Vq0_token-abc';
@@ -240,4 +242,61 @@ test('at startup the example address gives way to the Home Assistant it runs on,
     assert.equal(store.getConfig().homeassistant.url, example);
     assert.equal(haSettings().token, 'typed-by-hand');
   }, { mut: (c) => { c.homeassistant.url = example; }, secrets: { homeassistant: { token: 'typed-by-hand', url: example } } });
+});
+
+test('in the browser no address of the admin or its preview leaves the ingress path', { skip: skip || (findChrome() ? false : 'no Chrome') }, async () => {
+  const { build } = await import('vite');
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-dist-'));
+  await build({ configFile: path.resolve('vite.config.ts'), logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
+  const chrome = await launchChrome();
+  try {
+    await withApp(async ({ url }) => {
+      // Home Assistant: the app is under its ingress path, and whatever is asked for outside it is noted
+      const outside = [];
+      const inPath = [];
+      const front = http.createServer((req, res) => {
+        if (!req.url.startsWith(`${BASE}/`)) {
+          outside.push(req.url);
+          res.writeHead(404).end();
+          return;
+        }
+        const p = req.url.slice(BASE.length);
+        inPath.push(p);
+        const up = http.request(url + p, { method: req.method, headers: { ...req.headers, ...fromAna({ 'x-forwarded-host': req.headers.host }) } }, (r) => {
+          res.writeHead(r.statusCode, r.headers);
+          r.pipe(res);
+        });
+        up.on('error', () => res.destroy());
+        res.on('close', () => up.destroy());
+        req.pipe(up);
+      });
+      await new Promise((r) => front.listen(0, '127.0.0.1', r));
+      const at = `http://127.0.0.1:${front.address().port}${BASE}`;
+      try {
+        const page = await chrome.page(`${at}/admin/`, { width: 1440, height: 900 });
+        await until(() => page.eval("!!document.querySelector('main h1')"), 'the admin', 20_000);
+        const pages = await page.eval("[...new Set([...document.querySelectorAll('nav a[href^=\"#/\"]')].map((a) => a.getAttribute('href').slice(2)))]");
+        assert.ok(pages.length > 20, `only ${pages.length} pages in the menu`);
+        for (const id of pages) {
+          await page.eval(`location.hash = '#/${id}'`);
+          await until(() => page.eval(`location.hash.startsWith('#/${id}') && !!document.querySelector('main h1')`), id, 10_000);
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        assert.deepEqual(await page.eval("document.cookie"), '');
+        await page.close();
+        const before = inPath.length;
+        const screen = await chrome.page(`${at}/?preview=1&screen=${store.getConfig().screens[0].slug}`);
+        await until(() => inPath.slice(before).some((p) => p.startsWith('/api/events')), 'the events of the preview', 20_000);
+        await until(() => inPath.slice(before).some((p) => p.startsWith('/api/stream') || p.startsWith('/api/display/poll')), 'the live channel of the preview', 20_000);
+        await screen.close();
+        assert.deepEqual(outside.filter((p) => p !== '/favicon.ico'), []);
+      } finally {
+        front.closeAllConnections?.();
+        await new Promise((r) => front.close(r));
+      }
+    }, { dist });
+  } finally {
+    await chrome.close();
+    fs.rmSync(dist, { recursive: true, force: true });
+  }
 });

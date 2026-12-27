@@ -29,6 +29,8 @@ function targetRow(cfg, x, kind, displays) {
   const seen = mine.map((d) => d.lastSeen).filter(Boolean).sort().at(-1) ?? null;
   return {
     id: x.id, kind, slug: x.slug, name: x.name,
+    // the screens behind it: itself, or a carousel's (messages and privacy mode go to screens)
+    screens: members,
     online: live.length > 0, displays: live.length, lastSeen: seen,
     night: nights.length ? nights.some((d) => d.night) : null,
     // a carousel is private when all of its screens are

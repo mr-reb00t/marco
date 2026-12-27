@@ -1,7 +1,18 @@
 #!/usr/bin/env node
 // Pre-release check: fails while a repository URL placeholder (an OWNER account in a github.com URL) is still present in
-// tracked files. Run before publishing a release or a fork:  npm run check:release
+// tracked files, or while the Home Assistant app names another version (it starts from the image of that version). Run
+// before publishing a release or a fork:  npm run check:release
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const APP = 'homeassistant/app/marco/config.yaml';
+const version = JSON.parse(read('package.json')).version;
+const appVersion = /^version: "?([^"\s]+)"?$/m.exec(read(APP))?.[1];
+if (appVersion !== version) {
+  console.error(`check:release: ${APP} has version ${appVersion}, package.json has ${version}. Set both to the same.`);
+  process.exit(1);
+}
 
 const PLACEHOLDER = 'OWNER';
 const PATTERN = `github\\.com/${PLACEHOLDER}/`;

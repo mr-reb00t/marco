@@ -895,7 +895,8 @@
       "responseArray": false,
       "responseKeys": [
         "displays",
-        "serverVersion"
+        "serverVersion",
+        "showing?"
       ]
     },
     {
@@ -926,6 +927,23 @@
       "responseArray": false,
       "responseKeys": [
         "ok",
+        "delivered"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/displays/show",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "displayShow"
+      ],
+      "request": "DisplayShowRequest",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "showing",
         "delivered"
       ]
     },
@@ -1491,7 +1509,8 @@
         "count",
         "watched",
         "tokenSaved?",
-        "tokenForOtherUrl?"
+        "tokenForOtherUrl?",
+        "managed?"
       ]
     },
     {
@@ -2849,7 +2868,9 @@
         "account?",
         "microsoftConfigured?",
         "googleTasks?",
-        "twoFactorPending?"
+        "twoFactorPending?",
+        "ingress?",
+        "passwordSet?"
       ]
     },
     {
@@ -2947,7 +2968,9 @@
         "tokenRequired?",
         "tokenValid?",
         "defaults?",
-        "lanAddresses?"
+        "lanAddresses?",
+        "ingress?",
+        "displayOrigin?"
       ]
     },
     {

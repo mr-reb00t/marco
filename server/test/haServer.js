@@ -33,9 +33,9 @@ export const until = async (fn, what = 'the condition', ms = 5000) => {
 
 /**
  * Run `fn({ call, login, ha, dir, app, base })`. `opts`: ha (fakeHa options), mut(config), live (start the mirror),
- * password (false: a fresh install), secrets (merged).
+ * password (false: a fresh install), secrets (merged), dist (a built frontend; else two empty pages).
  */
-export async function withHaServer(fn, { ha: haOpts = {}, mut = () => {}, live = false, password = true, secrets = {} } = {}) {
+export async function withHaServer(fn, { ha: haOpts = {}, mut = () => {}, live = false, password = true, secrets = {}, dist: built = '' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-halink-'));
   const ha = await fakeHa(haOpts);
   const c = defaultConfig();
@@ -67,7 +67,7 @@ export async function withHaServer(fn, { ha: haOpts = {}, mut = () => {}, live =
   setServerVersion('0.70.0');
   await ensurePassword();
   if (live) startHomeAssistantLive({ timing: { backoffMin: 40, backoffMax: 80, coalesceMs: 5 } });
-  const app = createApp({ version: '0.70.0', dist });
+  const app = createApp({ version: '0.70.0', dist: built || dist });
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
   const call = async (method, url, { body, headers = {}, cookie = '' } = {}) => {

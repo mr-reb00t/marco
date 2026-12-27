@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Forbind til Marco",
+        "description": "Hver skærm i Marco bliver en enhed.",
+        "data": {
+          "url": "Adresse",
+          "token": "API-token",
+          "verify_ssl": "Kontrollér certifikatet"
+        },
+        "data_description": {
+          "url": "Hvor du åbner Marco, for eksempel `http://192.168.1.50:3000`",
+          "token": "Opret det i Marco: API og webhooks > Nyt token, med tilladelsen Home Assistant",
+          "verify_ssl": "Slå det kun fra ved en https-adresse med dit eget certifikat"
+        }
+      },
+      "reconfigure": {
+        "title": "Skift forbindelsen",
+        "description": "En ny adresse eller et nyt token til samme Marco.",
+        "data": {
+          "url": "Adresse",
+          "token": "API-token",
+          "verify_ssl": "Kontrollér certifikatet"
+        },
+        "data_description": {
+          "url": "Hvor du åbner Marco, for eksempel `http://192.168.1.50:3000`",
+          "token": "Opret det i Marco: API og webhooks > Nyt token, med tilladelsen Home Assistant",
+          "verify_ssl": "Slå det kun fra ved en https-adresse med dit eget certifikat"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nyt token kræves",
+        "description": "Marco accepterer ikke længere tokenet. Det kan være tilbagekaldt.",
+        "data": {
+          "token": "API-token"
+        },
+        "data_description": {
+          "token": "Opret det i Marco: API og webhooks > Nyt token, med tilladelsen Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco på denne Home Assistant",
+        "description": "Forbind til Marco-appen, der kører her? Hver af dens skærme bliver en enhed."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco svarer ikke på den adresse, eller er ældre end denne integration kræver.",
+      "invalid_auth": "Marco accepterer ikke dette token.",
+      "missing_permission": "Tokenet virker, men ikke til dette. Giv det tilladelsen Home Assistant i Marco.",
+      "invalid_url": "Det er ikke en adresse.",
+      "unknown": "Marco svarede med en fejl. Loggen i Home Assistant viser hvilken."
+    },
+    "abort": {
+      "already_configured": "Denne Marco er allerede forbundet.",
+      "reauth_successful": "Det nye token virker.",
+      "reconfigure_successful": "Forbindelsen er skiftet.",
+      "another_marco": "Det er en anden Marco. Tilføj den som en ny."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Genindlæs"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Besked"
+      },
+      "message_all": {
+        "name": "Besked på alle skærme"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Viser"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Kalendere med problemer"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Nattilstand"
+      },
+      "privacy": {
+        "name": "Privat tilstand"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco accepterer ikke tokenet."
+    },
+    "update_failed": {
+      "message": "Marco kunne ikke læses: {error}"
+    },
+    "command_failed": {
+      "message": "Marco gjorde det ikke: {error}"
+    },
+    "not_connected": {
+      "message": "Ingen Marco er forbundet."
+    },
+    "unknown_screen": {
+      "message": "En af enhederne er ikke en skærm på en forbundet Marco."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Information",
+        "success": "Godt nyt",
+        "warning": "Advarsel",
+        "urgent": "Haster"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Vis en besked",
+      "description": "Viser en besked på Marcos skærme i et stykke tid.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Med store bogstaver. Højst 120 tegn."
+        },
+        "message": {
+          "name": "Besked",
+          "description": "Under titlen. Højst 500 tegn. En af de to er nødvendig."
+        },
+        "icon": {
+          "name": "Ikon",
+          "description": "En emoji."
+        },
+        "level": {
+          "name": "Niveau",
+          "description": "Farven, og hvor meget den skiller sig ud."
+        },
+        "duration": {
+          "name": "Tid på skærmen",
+          "description": "I sekunder."
+        },
+        "sound": {
+          "name": "Lyd",
+          "description": "Afspiller en lyd på de skærme, der kan."
+        },
+        "device_id": {
+          "name": "Skærme",
+          "description": "Alle skærme, hvis ingen er valgt."
+        }
+      }
+    }
+  }
+}
