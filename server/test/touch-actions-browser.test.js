@@ -20,7 +20,7 @@ import { closeAll } from '../sse.js';
 import { _resetDisplays, listDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess } from '../displayAccess.js';
-import { _resetPrivacy, screenPrivacy } from '../privacy.js';
+import { _resetPrivacy, applyPrivacy, screenPrivacy } from '../privacy.js';
 import { _resetFamily } from '../family.js';
 import { _resetTimers, timersNow } from '../timers.js';
 import { _resetPin, setPin } from '../touchPin.js';
@@ -431,6 +431,62 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       assert.ok(await settle(() => !on().length));
       clean(p);
     } finally { await p.close(); }
+  });
+
+  test('a private screen does not lead to one that is not: its menu, the screen it was sent to, a reload', async () => {
+    const TODAY = `!!document.querySelector('#app.preset-today')`;
+    const PRIVATE = `document.documentElement.classList.contains('is-private')`;
+    const menu = async (p) => {
+      await drag(p, { x: 300, y: 4 }, { x: 300, y: 260 });
+      assert.ok(await until(p, MENU));
+      return p.eval(`[...document.querySelectorAll('#qm [data-q^="go:"]')].map((b) => b.dataset.q.slice(3))`);
+    };
+    const visit = async (p) => {
+      assert.ok((await menu(p)).includes('s_today'));
+      await tap(p, '[data-q="go:s_today"]');
+      assert.ok(await until(p, TODAY));
+      await wait(500);
+    };
+    for (const [slug, ids] of [['cocina', ['s_main']], ['vuelta', ['s_main', 's_plain']]]) {
+      const p = await open(slug);
+      try {
+        if (slug === 'vuelta') await goStep(p, 1, 760);
+        await visit(p);
+        applyPrivacy({ mode: 'on', screenIds: ids });
+        assert.ok(await until(p, `!(${TODAY}) && ${PRIVATE}`), `${slug}: back on its own screen, private`);
+        await wait(900);
+        assert.equal((await menu(p)).includes('s_today'), false, `${slug}: not offered`);
+        await shot(p, `menu-private-${slug}`);
+        await tap(p, '#qm .qm-grip');
+        // the screen next to it is private as well: it may be opened, and stays
+        applyPrivacy({ mode: 'on', screenIds: [...ids, 's_today'] });
+        if (slug === 'cocina') {
+          await until(p, `!(${MENU})`);
+          await p.eval('location.reload()');
+          await wait(500);
+          assert.ok(await until(p, `!!document.querySelector('#app:not(.booting)')`));
+          await wait(400);
+          await visit(p);
+          assert.equal(await p.eval(PRIVATE), true);
+          // not private any more by itself: a reload does not bring it back
+          applyPrivacy({ mode: 'off', screenIds: ['s_today'] });
+          assert.ok(await until(p, `!(${TODAY})`), 'back again');
+          await p.eval('location.reload()');
+          await wait(500);
+          assert.ok(await until(p, `!!document.querySelector('#app:not(.booting)')`));
+          assert.equal(await p.eval(TODAY), false);
+          await settle(() => listDisplays().some((d) => d.connected && d.screenId === 's_main'));
+          await wait(400);
+        }
+        applyPrivacy({ mode: 'off' });
+        assert.ok(await until(p, `!(${PRIVATE})`));
+        clean(p);
+      } finally {
+        applyPrivacy({ mode: 'off' });
+        await p.eval('localStorage.clear()');
+        await p.close();
+      }
+    }
   });
 
   test('the quick menu at night: the first tap on a screen goes there', async () => {

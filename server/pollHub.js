@@ -111,6 +111,8 @@ function pollersReached(target, filter, sseIds, now) {
 /** Write one event to the ring buffer. */
 export function record(event, data, target = null, filter = null, now = Date.now()) {
   if (!POLL_EVENTS.includes(event)) return;
+  // an announcement taken off before a poller asked is not delivered late
+  if (event === 'announce-clear') for (const e of ring) if (e.event === 'announce' && (data.id === null || e.data.id === data.id)) e.cleared = true;
   seq++;
   ring.push({ seq, event, data: data ?? {}, target, filter, at: now });
   if (ring.length > RING_SIZE) ring.splice(0, ring.length - RING_SIZE);
@@ -156,7 +158,7 @@ export function readSince(cursor, client, screenOf, now = Date.now()) {
     if (e.seq <= c || !matches(client, e.target)) continue;
     if (e.filter && !e.filter(client)) continue;
     if (e.event === 'announce' || e.event === 'doorbell' || e.event === 'access-code') {
-      if (!(Date.parse(e.data.expiresAt) > now) || e.data.clearedAt) continue;
+      if (!(Date.parse(e.data.expiresAt) > now) || e.cleared || e.data.clearedAt) continue;
     } else if (now - e.at > (TTL_MS[e.event] ?? 0)) continue;
     if (e.event === 'identify') {
       const s = screenOf(client.screenId);
