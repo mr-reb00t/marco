@@ -15,7 +15,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'touchActions', 'touchPin', 'timers',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarWriteAccounts', 'calendarFeed', 'configHistory', 'ownLists', 'touchActions', 'touchPin', 'timers',
   'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts',
   'timetable',
   'weatherWarnings', 'airQuality', 'reminders', 'watch',
@@ -58,7 +58,8 @@ export const FEATURE_KEYS = Object.freeze([
  *  core/houseCore.js) and their pages: the guest wifi's QR, the bins and their reminder, the notes a finger draws on,
  *  the work shifts and the school timetable. Nothing in them needs the home network. `caldav`: CalDAV calendars (server/caldav.js).
  *  `calendarWrite`: adding and changing events from touch screens and phones, also in the connected calendars the owner
- *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
+ *  allows (server/calendarWrite.js). `calendarWriteAccounts`: also in Google and
+ *  Microsoft calendars (Marco Cloud only reads those). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
  *  `photoFolders`: photos from a folder of this machine or a WebDAV server (server/photoFolders.js). `mqtt`: the state of
  *  the screens on the household's MQTT broker, and orders from it (server/mqtt.js). `eink`: a picture of a screen for
  *  e-ink panels at an address of its own (server/eink.js).
