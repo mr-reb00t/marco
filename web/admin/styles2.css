@@ -226,7 +226,7 @@ h1 .scope {
 .scr-switch__menu {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  left: 0;
   z-index: 60;
   width: 300px;
   max-width: calc(100vw - 24px);
@@ -235,7 +235,7 @@ h1 .scope {
   box-shadow: var(--shadow-pop);
   padding: 6px;
   animation: pop-in 0.18s var(--ease);
-  transform-origin: top right;
+  transform-origin: top left;
 }
 .scr-switch__title {
   font-size: 10.5px;

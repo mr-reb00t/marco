@@ -105,9 +105,16 @@
 .tabs__tab.is-off {
   color: var(--muted);
 }
+.tabs__tab .ico {
+  flex: none;
+  color: var(--muted);
+}
 .tabs__tab.is-active {
   color: var(--text);
   border-color: var(--accent);
+}
+.tabs__tab.is-active .ico {
+  color: var(--accent);
 }
 .tabs__tab:focus-visible {
   outline: 2px solid var(--accent);

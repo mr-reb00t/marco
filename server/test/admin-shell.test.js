@@ -46,6 +46,13 @@ test('routes: every page from before opens itself, in its group, with and withou
     assert.deepEqual(nav.parseRoute(`#/${id}/some-card`), { id, anchor: 'some-card' });
     assert.equal(groups.find((g) => g.pages.some((p) => p.id === id))?.id, group, id);
   }
+  // a page that edits a screen names it in its address; the others never do
+  assert.deepEqual(nav.parseRoute('#/background?screen=salon'), { id: 'background', anchor: '', screen: 'salon' });
+  assert.deepEqual(nav.parseRoute('#/layout/layout-kids?screen=a%26b'), { id: 'layout', anchor: 'layout-kids', screen: 'a&b' });
+  for (const n of nav.NAV_ITEMS) {
+    assert.deepEqual(nav.parseRoute(nav.pageHref(n, 'salon')), { id: n.id, anchor: '', ...(n.perScreen ? { screen: 'salon' } : {}) });
+    assert.equal(nav.pageHref(n), `#/${n.id}`);
+  }
   assert.deepEqual(nav.parseRoute('#/nope/x').id, 'home');
   assert.deepEqual(nav.parseRoute(''), { id: 'home', anchor: '' });
 });

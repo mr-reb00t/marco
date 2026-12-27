@@ -272,16 +272,6 @@ button {
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   color: var(--text);
 }
-.nav__item.is-active::before {
-  content: '';
-  position: absolute;
-  left: -10px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
-}
 .nav__item.is-active .ico {
   color: var(--accent);
 }

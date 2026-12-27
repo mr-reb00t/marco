@@ -25,7 +25,7 @@ import { Preview } from './Preview';
 import { WidgetPreviewPanel } from './WidgetPreviewPanel';
 import { SETTINGS_INDEX } from './searchIndex';
 import { caps as currentCaps, has, hasFeature, loadCaps, type Caps } from './caps';
-import { accountNav, filterActions, filterNav, filterSettings, groupLabel, NAV_ITEMS, navGroups, parseRoute, type NavMeta } from './navFilter';
+import { accountNav, filterActions, filterNav, filterSettings, groupLabel, NAV_ITEMS, navGroups, pageHref, parseRoute, type NavMeta } from './navFilter';
 import { accountLinks, accountMode, authRedirect, logoutRedirect } from './authRedirect';
 import { pruneDrafts } from './builder/draftStore';
 import { clearAllRows } from './valuesYaml';
@@ -465,8 +465,27 @@ export function App() {
     lsSet(LS_SCREEN, id);
   }, []);
 
+  // the address names the screen a page edits ("#/background?screen=salon"): it opens that one, and follows the switcher
+  const ready = !!draft;
+  useEffect(() => {
+    const on = () => {
+      const want = parseHash().screen;
+      const s = want && draftRef.current?.screens.find((x) => x.slug === want || x.id === want);
+      if (s && s.id !== screenIdRef.current) setScreenId(s.id);
+    };
+    on();
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, [ready]);
+
   const view = useMemo(() => (draft ? projectScreen(draft, screenId) : null), [draft, screenId]);
   const curScreen = draft?.screens.find((s) => s.id === screenId) ?? (draft ? defaultScreenOf(draft) : null);
+  const hrefSlug = draft && draft.screens.length > 1 ? curScreen!.slug || curScreen!.id : '';
+  useEffect(() => {
+    const h = parseHash();
+    const page = NAV_ITEMS.find((n) => n.id === h.id);
+    if (hrefSlug && page?.perScreen && h.screen !== hrefSlug) history.replaceState(null, '', `${location.pathname}${location.search}${pageHref(page, hrefSlug, h.anchor)}`);
+  }, [route, hrefSlug]);
   setScopeScreenName(curScreen?.name ?? '');
   // Preview and "view" links use the SAVED slug: the draft one changes on every keystroke and the server
   // doesn't know it until saved (null = screen not saved yet).
@@ -974,7 +993,7 @@ export function App() {
           <span>{t('Buscar…')}</span>
           <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
         </button>
-        <SideNav groups={groups} route={current.id} errors={errCountBySection} screen={{ name: curScreen.name, accent: curScreen.screen.accent }} onNavigate={() => setNavOpen(false)} />
+        <SideNav groups={groups} route={current.id} errors={errCountBySection} screen={{ name: curScreen.name, accent: curScreen.screen.accent, slug: hrefSlug }} onNavigate={() => setNavOpen(false)} />
         <div class="sidebar__foot">
           <LangMenu value={getLang()} onChange={changeLang} label={t('Idioma del panel')} up />
           <div class="sidebar__tools">
@@ -1132,7 +1151,7 @@ export function App() {
         <PrivacyBanner tz={saved.datetime.timezone} go={go} />
         <div class="content-row">
           <div class="content-col">
-            <NavTabs group={group} route={current.id} errors={errCountBySection} view={view} online={displays ? onlineTotal : null} />
+            <NavTabs group={group} route={current.id} errors={errCountBySection} view={view} online={displays ? onlineTotal : null} slug={hrefSlug} />
             <main class={`content content--${route}`} ref={mainRef} key={`${route}`}>
               <Section {...sectionProps} />
             </main>

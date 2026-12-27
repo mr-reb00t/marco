@@ -180,7 +180,25 @@ export function FamilySection(props: SectionProps) {
         )}
       </Card>
       <div class="fam-tabs" ref={tabsRow}>
-        <Segmented full value={tab} options={tabs().map((x) => ({ value: x.id, label: t(x.label), ...(tabs().length > 5 ? {} : { icon: x.icon }) }))} onChange={setTab} />
+        <nav class="fam-tabs__row" aria-label={t('Familia')}>
+          {tabs().map((x) => (
+            <a
+              key={x.id}
+              href={`#/family/fam-${x.id}`}
+              class={x.id === tab ? 'is-active' : ''}
+              aria-current={x.id === tab ? 'page' : undefined}
+              onClick={(e) => {
+                // (a new tab or window follows the address)
+                if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                setTab(x.id);
+              }}
+            >
+              <Icon name={x.icon} size={15} />
+              {t(x.label)}
+            </a>
+          ))}
+        </nav>
       </div>
       {/* #53: rewards a kid asked for from a phone wait for a grown-up (the list is in Premios) */}
       {tab !== 'rewards' && (fam.st?.requests?.length ?? 0) > 0 && (

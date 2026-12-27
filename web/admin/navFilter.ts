@@ -134,12 +134,20 @@ const MOVED: Record<string, string> = {
   'api/api-doorbell': 'doorbell/api-doorbell',
 };
 
-/** Page and anchor of a hash ("#/family/fam-members"); an unknown page is Home. */
-export function parseRoute(hash: string): { id: string; anchor: string } {
-  const raw = hash.replace(/^#\/?/, '');
+/**
+ * Page, anchor and screen of a hash ("#/family/fam-members", "#/background?screen=salon"); an unknown page is Home.
+ * `screen` (a slug or an id) is only there when the address names one.
+ */
+export function parseRoute(hash: string): { id: string; anchor: string; screen?: string } {
+  const [raw, query = ''] = hash.replace(/^#\/?/, '').split('?');
   const [id, anchor = ''] = (MOVED[raw] ?? raw).split('/');
-  return NAV_ITEMS.some((n) => n.id === id) ? { id, anchor } : { id: 'home', anchor };
+  const screen = new URLSearchParams(query).get('screen');
+  return { ...(NAV_ITEMS.some((n) => n.id === id) ? { id, anchor } : { id: 'home', anchor }), ...(screen ? { screen } : {}) };
 }
+
+/** The address of a page: one that edits a screen names it (`slug`; '' in a house with a single screen). */
+export const pageHref = (p: Pick<NavMeta, 'id' | 'perScreen'>, slug = '', anchor = ''): string =>
+  `#/${p.id}${anchor ? `/${anchor}` : ''}${p.perScreen && slug ? `?screen=${encodeURIComponent(slug)}` : ''}`;
 
 /** Palette actions whose feature is on; actions not listed in ACTION_FEATURES always stay. */
 export function filterActions<T extends { id: string }>(items: readonly T[], caps: Caps): T[] {

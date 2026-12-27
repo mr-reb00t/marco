@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { AppConfig } from '../../shared/types';
 import { t } from '../i18n';
-import { pageOff, type NavGroupView } from '../navFilter';
+import { pageHref, pageOff, type NavGroupView } from '../navFilter';
 import { Icon } from './icons';
 
 /** Validation errors per page id. */
@@ -22,8 +22,8 @@ export function SideNav({ groups, route, errors, screen, onNavigate }: {
   groups: NavGroupView[];
   route: string;
   errors: NavErrors;
-  /** the selected screen, named under "Esta pantalla" */
-  screen: { name: string; accent: string };
+  /** the selected screen, named under "Esta pantalla"; `slug` goes in the address when there are several */
+  screen: { name: string; accent: string; slug: string };
   onNavigate: () => void;
 }) {
   const item = (g: NavGroupView) => {
@@ -31,7 +31,7 @@ export function SideNav({ groups, route, errors, screen, onNavigate }: {
     return (
       <a
         key={g.id}
-        href={`#/${g.pages[0].id}`}
+        href={pageHref(g.pages[0], screen.slug)}
         class={`nav__item ${here ? 'is-active' : ''} ${g.off ? 'is-off' : ''}`}
         aria-current={here ? (g.pages[0].id === route ? 'page' : 'true') : undefined}
         title={g.off ? t('Desactivado') : undefined}
@@ -66,13 +66,15 @@ export function SideNav({ groups, route, errors, screen, onNavigate }: {
 }
 
 /** The pages of a group as tabs. They are links (each page has its address), so they work with Tab and Enter. */
-export function NavTabs({ group, route, errors, view, online }: {
+export function NavTabs({ group, route, errors, view, online, slug }: {
   group: NavGroupView;
   route: string;
   errors: NavErrors;
   view: AppConfig;
   /** devices connected now (null = not known yet) */
   online: number | null;
+  /** the selected screen's, for the address ('' with a single screen) */
+  slug: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // a long row scrolls sideways: fade the edge that hides something and keep the open tab in sight
@@ -103,11 +105,12 @@ export function NavTabs({ group, route, errors, view, online }: {
           return (
             <a
               key={p.id}
-              href={`#/${p.id}`}
+              href={pageHref(p, slug)}
               class={`tabs__tab ${p.id === route ? 'is-active' : ''} ${off ? 'is-off' : ''}`}
               aria-current={p.id === route ? 'page' : undefined}
               title={off ? t('Desactivado') : undefined}
             >
+              <Icon name={p.icon} size={16} />
               <span>
                 {t(p.tab ?? p.label)}
                 {off && <OffNote />}

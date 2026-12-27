@@ -670,24 +670,46 @@
 .fam-tabs {
   overflow-x: auto;
   scrollbar-width: none;
+  border-radius: calc(var(--r) + 1px);
 }
-.fam-tabs .seg {
+.fam-tabs__row {
   display: flex;
   width: max-content;
   min-width: 100%;
-  max-width: none;
+  padding: 3px;
+  border-radius: calc(var(--r) + 1px);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
-.fam-tabs .seg button {
+.fam-tabs__row a {
   flex: 1 0 auto;
-  padding-inline: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  white-space: nowrap;
 }
-/* (the sliding thumb is for buttons of one width) */
-.fam-tabs .seg__thumb {
-  display: none;
+.fam-tabs__row a:hover {
+  color: var(--text);
+  text-decoration: none;
 }
-.fam-tabs .seg button.is-active {
+.fam-tabs__row a.is-active {
+  color: var(--text);
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--border-strong);
+}
+.fam-tabs__row a.is-active .ico {
+  color: var(--accent);
+}
+.fam-tabs__row a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }
 .hsa-list {
   list-style: none;
