@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import * as store from '../store.js';
 import { ensurePassword, hashPassword, _resetLoginLimits, GLOBAL_FAIL_LIMIT } from '../auth.js';
 import { createApp } from '../app.js';
@@ -15,7 +16,7 @@ import {
   findRecoveryCode, normalizeRecoveryCode, STEP_SECONDS,
 } from '../lib/totp.js';
 import { startChallenge, challengeOf, dropAllChallenges, CHALLENGE_TTL_MS, CHALLENGE_ATTEMPTS, SETUP_TTL_MS, _challengeCount } from '../twofactor.js';
-import { disableTwoFactorFile } from '../disable-2fa.js';
+import { disableTwoFactorFile, refuseRoot } from '../disable-2fa.js';
 
 const PASSWORD = 'secret-pass-123';
 const realFetch = globalThis.fetch;
@@ -432,6 +433,50 @@ test('locked out: server/disable-2fa.js turns it off in the data folder and logs
     assert.equal(line.type, 'auth.2fa_disabled');
     assert.equal(disableTwoFactorFile(dir).changed, false);
     assert.equal(disableTwoFactorFile(path.join(dir, 'missing')).ok, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('locked out: root is sent to the right command, before anything but Node itself is loaded', { skip: process.getuid?.() !== 0 && 'needs root' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-2fa-root-'));
+  try {
+    // an install whose libraries say that they were loaded
+    const files = {
+      'package.json': '{"type":"module"}',
+      'server/disable-2fa.js': fs.readFileSync(new URL('../disable-2fa.js', import.meta.url), 'utf8'),
+      'node_modules/dotenv/package.json': '{"name":"dotenv","exports":{"./config":"./config.js"}}',
+      'node_modules/dotenv/config.js': 'require("node:fs").writeFileSync(__dirname + "/loaded", "");',
+      'data/secrets.json': '{"twoFactor":{}}',
+    };
+    for (const [f, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), text);
+    }
+    const secrets = path.join(dir, 'data/secrets.json');
+    const run = () => spawnSync(process.execPath, ['server/disable-2fa.js'], { cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH } });
+    fs.chownSync(secrets, 12345, 12345);
+    const no = run();
+    assert.equal(no.status, 1);
+    assert.match(no.stderr, /Not as root/);
+    assert.match(no.stderr, /marco disable-2fa/);
+    assert.match(no.stderr, /docker compose run --rm marco npm run disable-2fa/);
+    assert.match(no.stderr, /sudo -u '#12345' node server\/disable-2fa\.js/);
+    assert.match(no.stderr, /Home Assistant/);
+    assert.equal(fs.existsSync(path.join(dir, 'node_modules/dotenv/loaded')), false);
+    assert.equal(fs.readFileSync(secrets, 'utf8'), '{"twoFactor":{}}');
+    // a link to a file of root's is not the server's file; another user may
+    fs.renameSync(secrets, `${secrets}.real`);
+    fs.symlinkSync('/etc/passwd', secrets);
+    fs.lchownSync(secrets, 12345, 12345);
+    assert.notEqual(refuseRoot(path.join(dir, 'data'), 0), '');
+    assert.equal(refuseRoot(path.join(dir, 'data'), 12345), '');
+    fs.rmSync(secrets);
+    fs.renameSync(`${secrets}.real`, secrets);
+    // a server that runs as root itself
+    fs.chownSync(secrets, 0, 0);
+    assert.equal(run().status, 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(secrets, 'utf8')), {});
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

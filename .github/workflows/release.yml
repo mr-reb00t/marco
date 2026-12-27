@@ -103,10 +103,14 @@ jobs:
           (cd release && sha256sum -c ./*.sha256)
           files=("release/marco-$v.tar.gz" "release/marco-$v.tar.gz.sha256" release/install.sh release/install.sh.sha256
                  release/proxmox-lxc.sh release/proxmox-lxc.sh.sha256)
+          # a tag with a "-" (v1.1.0-rc.1) is for trying: never the latest release, which homes install by themselves
+          kind=()
+          case "$v" in *-*) kind=(--prerelease --latest=false) ;; esac
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            if [ "${#kind[@]}" -gt 0 ]; then gh release edit "$GITHUB_REF_NAME" "${kind[@]}"; fi
             gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Marco $v" --notes-file release/notes.md --verify-tag
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Marco $v" --notes-file release/notes.md --verify-tag "${kind[@]}"
           fi
 
   # Only after the release is out (its tests passed and this image was seen to start). The only job that can write

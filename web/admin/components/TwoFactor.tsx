@@ -82,12 +82,16 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
   );
 }
 
-/** Password (sessions signed in with it) or a code, for turning it off and for new recovery codes. */
-function ProofModal({ title, confirm, danger, canPassword, onProof, onClose }: {
+/**
+ * Password (sessions signed in with it) or a code, for turning it off and for new recovery codes. `free`: only a
+ * confirmation (Home Assistant's sidebar, where the server asks its administrators for neither).
+ */
+function ProofModal({ title, confirm, danger, canPassword, free = false, onProof, onClose }: {
   title: string;
   confirm: string;
   danger?: boolean;
   canPassword: boolean;
+  free?: boolean;
   onProof: (proof: { password?: string; code?: string }) => Promise<void>;
   onClose: () => void;
 }) {
@@ -97,11 +101,11 @@ function ProofModal({ title, confirm, danger, canPassword, onProof, onClose }: {
   const [err, setErr] = useState('');
   const submit = async (e: Event) => {
     e.preventDefault();
-    if (!value.trim()) return;
+    if (!free && !value.trim()) return;
     setBusy(true);
     setErr('');
     try {
-      await onProof(usePw ? { password: value } : { code: value.trim() });
+      await onProof(free ? {} : usePw ? { password: value } : { code: value.trim() });
     } catch (e2) {
       setErr(proofError(e2));
     } finally {
@@ -111,7 +115,7 @@ function ProofModal({ title, confirm, danger, canPassword, onProof, onClose }: {
   return (
     <Modal title={title} icon="shield" size="sm" onClose={onClose}>
       <form class="tfa-form" onSubmit={submit}>
-        {usePw ? (
+        {free ? null : usePw ? (
           <Field label={t('Contraseña actual')}>
             <input class="input" type="password" autocomplete="current-password" value={value} onInput={(e) => setValue(e.currentTarget.value)} />
           </Field>
@@ -122,10 +126,10 @@ function ProofModal({ title, confirm, danger, canPassword, onProof, onClose }: {
         )}
         {err && <p class="err-text">{err}</p>}
         <div class="tfa-row">
-          <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={busy} disabled={!value.trim()}>
+          <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={busy} disabled={!free && !value.trim()}>
             {confirm}
           </Button>
-          {canPassword && (
+          {canPassword && !free && (
             <button type="button" class="link-btn" onClick={() => { setUsePw(!usePw); setValue(''); setErr(''); }}>
               {usePw ? t('Usar un código en su lugar') : t('Usar la contraseña en su lugar')}
             </button>
@@ -293,6 +297,7 @@ export function TwoFactorCard({ me, client = ADMIN_2FA, desc }: { me: AuthMeResp
           confirm={t('Desactivar')}
           danger
           canPassword={passwordSession}
+          free={me.ingress}
           onProof={async (p) => {
             await client.disable(p);
             setAsk(null);
@@ -307,6 +312,7 @@ export function TwoFactorCard({ me, client = ADMIN_2FA, desc }: { me: AuthMeResp
           title={t('Nuevos códigos de recuperación')}
           confirm={t('Crear códigos nuevos')}
           canPassword={passwordSession}
+          free={me.ingress}
           onProof={async (p) => {
             const r = await client.recoveryCodes(p);
             setAsk(null);

@@ -125,6 +125,15 @@ test('refused on the ingress port: another address, no user, no path, a user who
   }, { from: '172.30.32.2' });
 });
 
+test('two-step sign-in is turned off in the sidebar without a code (the phone is lost), and not from the app\'s own port', { skip }, async () => {
+  await withApp(async ({ inside, call }) => {
+    assert.equal((await inside('GET', '/api/admin/2fa')).json.enabled, true);
+    assert.equal((await call('POST', '/api/admin/2fa/disable', { headers: fromAna(), body: {} })).status, 401);
+    assert.equal((await inside('POST', '/api/admin/2fa/disable', { body: {} })).status, 200);
+    assert.equal((await inside('GET', '/api/admin/2fa')).json.enabled, false);
+  }, { secrets: { twoFactor: { secret: 'JBSWY3DPEHPK3PXP', enabledAt: 1, recovery: [] } } });
+});
+
 test('requests made by another site are refused through ingress too', { skip }, async () => {
   await withApp(async ({ inside }) => {
     const post = (h) => inside('POST', '/api/admin/announce', { headers: fromAna(h), body: { title: 'x' } });

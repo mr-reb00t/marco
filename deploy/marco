@@ -9,6 +9,7 @@
 #   marco url               admin address and the private link of every screen, with QR codes
 #   marco version           installed version and the latest release
 #   marco power on|off|status  whether the "Shut down" card on a screen of this device may power it off
+#   marco disable-2fa       turn off the two-step sign-in of the admin (phone and recovery codes lost); restarts the server
 #   marco kiosk [start|stop]   open the kiosk again in the desktop session (after "Exit kiosk"); stop closes it
 #   marco uninstall [--purge]  remove Marco; your data is kept unless you add --purge
 set -euo pipefail
@@ -56,8 +57,9 @@ latest_version() {
   loc="$(curl -fsSI --connect-timeout 10 "${MARCO_RELEASES_URL:-https://github.com/${MARCO_REPO}/releases}/latest" 2>/dev/null | tr -d '\r' | sed -n 's/^[Ll]ocation: *//p' | tail -n1 || true)"
   case "$loc" in */releases/tag/v*) printf '%s' "${loc##*/tag/v}" ;; esac
 }
+# (on its input: a private link as an argument would be in the list of processes)
 qr() {
-  if have qrencode; then qrencode -t ANSIUTF8 -m 2 "$1"
+  if have qrencode; then printf '%s' "$1" | qrencode -t ANSIUTF8 -m 2
   else printf '%s(install qrencode to show a QR code here: sudo apt install qrencode)%s\n' "$C_DIM" "$C_0"; fi
 }
 need_server() { [ "$MARCO_MODE" != kiosk ] || die "This device only runs the kiosk (screen); the server is elsewhere."; }
@@ -140,6 +142,19 @@ cmd_power() {
     status) echo "Shut down card: $(power_state)" ;;
     *) die "Usage: marco power on|off|status" ;;
   esac
+}
+
+# A running server would write its own copy of the settings back, so it is stopped meanwhile. The script runs as the
+# service user, never as root: that user has to read the file later, and could have a hand in what the script loads.
+cmd_disable_2fa() {
+  need_server
+  local rc=0
+  [ -f "$APP/server/disable-2fa.js" ] || die "$APP/server/disable-2fa.js is missing. Run the installer again: marco update --force"
+  root systemctl stop "$SERVICE"
+  # shellcheck disable=SC2016
+  as_owner sh -c 'cd "$1" && exec "$2" server/disable-2fa.js' sh "$APP" "$NODE" || rc=$?
+  root systemctl start "$SERVICE"
+  return "$rc"
 }
 
 # ---- Kiosk -----------------------------------------------------------------------------------------------------
@@ -342,15 +357,19 @@ cmd_update_requested() {
   case "$body" in *'"by":"auto"'*) by=auto ;; *'"by":"layout"'*) by=layout ;; esac
   target="$(printf '%s' "$body" | sed -n 's/.*"target":"\([0-9A-Za-z.+-]*\)".*/\1/p' | head -n1 || true)"
   if [ -n "$MARCO_RELEASES_URL" ]; then export MARCO_RELEASES_URL; fi
-  if [ "$by" = layout ]; then exec bash "$INSTALLER" --update --yes --dir "$MARCO_DIR" --mode "$MARCO_MODE" --user "$MARCO_USER"; fi
   if [ "$MARCO_LAYOUT" != release ] || [ "$MARCO_MODE" = kiosk ]; then
-    write_status failed "$(installed_version)" "" "$by" false "$target"
+    [ "$by" = layout ] || write_status failed "$(installed_version)" "" "$by" false "$target"
     die "Updates from the admin need a release install (this one is: $MARCO_LAYOUT, $MARCO_MODE)."
+  fi
+  if [ "$by" = layout ]; then
+    wait_turn
+    exec bash "$INSTALLER" --update --yes --dir "$MARCO_DIR" --mode "$MARCO_MODE" --user "$MARCO_USER"
   fi
   from="$(installed_version)"
   write_status running "$from" "" "$by" false "$target"
   echo "Update requested from the admin ($by): Marco $from, latest release ${target:-unknown}"
   [ -x "$INSTALLER" ] || { write_status failed "$from" "" "$by" false "$target"; die "$INSTALLER is missing."; }
+  wait_turn
   set +e
   bash "$INSTALLER" --update --yes --dir "$MARCO_DIR" --mode "$MARCO_MODE" --user "$MARCO_USER" 2>&1 \
     | as_owner tee "$udir/update.log"
@@ -367,6 +386,10 @@ cmd_update_requested() {
   echo "Update finished: $state (from $from to ${to:-?})"
   [ "$state" != failed ] || exit 1
 }
+
+# An update from a terminal is running: the one asked for in the admin comes after it (install.sh one_at_a_time stops a
+# second one, and the admin would show it as failed).
+wait_turn() { (umask 077; flock -w 900 /run/marco-update.lock true) || true; }
 
 # write_status <state> <from> <to> <by> <rolledBack> <target>: <data>/update/status.json, written as the service user
 write_status() {
@@ -392,6 +415,7 @@ case "${1:-}" in
   url|urls|links) cmd_url ;;
   version|--version|-v) cmd_version ;;
   power) shift; cmd_power "$@" ;;
+  disable-2fa) cmd_disable_2fa ;;
   kiosk) shift; cmd_kiosk "$@" ;;
   uninstall) shift; installer --uninstall --dir "$MARCO_DIR" "$@" ;;
   ""|help|-h|--help) usage ;;
