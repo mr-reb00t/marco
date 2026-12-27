@@ -196,7 +196,7 @@ function blankEntry(clientId, now) {
     clientId, screenKey: '', screenId: '', ip: '', userAgent: '', firstSeen: now, lastSeen: now,
     viewport: null, screenRes: null, dpr: null, webgl: null, lite: null, version: null, build: null,
     night: null, nightOverride: null, uptimeSec: null, lastError: null, lastConnectAt: null,
-    streams: 0, connectedAt: null, access: 'open', deviceId: null, showingScreenId: null,
+    streams: 0, connectedAt: null, access: 'open', deviceId: null, showingScreenId: null, client: null, supports: null,
   };
 }
 
@@ -453,6 +453,42 @@ const wh = (v) => {
 };
 const boolOrNull = (v) => (typeof v === 'boolean' ? v : null);
 
+/** What sends heartbeats: Marco's web display, or a native app (the Tizen app, for example). */
+export const CLIENT_KINDS = ['web', 'native'];
+/** The web display, which sends no `client`. */
+const WEB_CLIENT = Object.freeze({ kind: 'web', platform: null, app: null, version: null });
+/** Most entries kept from `supports`. */
+export const MAX_SUPPORTS = 200;
+/**
+ * One entry of `supports`: a layout id ("bigCalendar", "canvas") or "canvas:" and a Personalizado card kind
+ * ("canvas:clock.digital", "canvas:group" for a group inside a Rotativa).
+ */
+export const SUPPORT_RE = /^(?:[a-z][A-Za-z0-9]{0,31}|canvas:[a-z][a-z0-9]{0,23}(?:\.[a-z][a-z0-9]{0,23}){0,3})$/;
+
+/** A short one-line text: control and format characters become spaces, spaces fold, at most `max` characters; null when empty. */
+const label = (v, max) => {
+  if (typeof v !== 'string') return null;
+  const s = [...v.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trimEnd();
+  return s || null;
+};
+
+/** DisplayHeartbeat.client: a kind other than 'web' or 'native', or no object at all, is the web display. */
+function sanitizeClient(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c) || !CLIENT_KINDS.includes(c.kind)) return WEB_CLIENT;
+  return { kind: c.kind, platform: label(c.platform, 40), app: label(c.app, 40), version: label(c.version, 32) };
+}
+
+/** DisplayHeartbeat.supports: the entries that match SUPPORT_RE, each once, at most MAX_SUPPORTS; null when absent. */
+function sanitizeSupports(v) {
+  if (!Array.isArray(v)) return null;
+  const out = new Set();
+  for (const x of v) {
+    if (out.size >= MAX_SUPPORTS) break;
+    if (typeof x === 'string' && SUPPORT_RE.test(x)) out.add(x);
+  }
+  return [...out];
+}
+
 /**
  * Validate/clamp a DisplayHeartbeat body (unknown keys ignored). Returns { ok, value } or { ok: false, error }.
  */
@@ -479,6 +515,8 @@ export function sanitizeHeartbeat(body) {
       uptimeSec: (() => { const n = finite(body.uptimeSec, 0, 1e9); return n === null ? null : Math.round(n); })(),
       lastError: body.lastError === null ? null : clampStr(body.lastError, 200),
       photoFrame: sanitizePhotoFrame(body.photoFrame),
+      client: sanitizeClient(body.client),
+      supports: sanitizeSupports(body.supports),
     },
   };
 }
@@ -535,6 +573,7 @@ export function recordHeartbeat(body, req) {
     viewport: hb.viewport, screenRes: hb.screenRes, dpr: hb.dpr, webgl: hb.webgl, lite: hb.lite,
     version: hb.version, build: hb.build, night: hb.night, nightOverride: hb.nightOverride,
     uptimeSec: hb.uptimeSec, lastError: hb.lastError, photoFrame: hb.photoFrame,
+    client: hb.client, supports: hb.supports,
   });
   scheduleSave();
   return { ok: true, now: nowIso, revision: cfg.revision };
@@ -545,6 +584,8 @@ function toInfo(d, cfg) {
   const m = screenMeta(cfg, d.screenId);
   const connected = isLive(d);
   const showing = d.showingScreenId ? cfg.screens.find((s) => s.id === d.showingScreenId) : null;
+  // a row with no heartbeat yet, or saved before heartbeats had a client: the web display
+  const client = d.client ?? WEB_CLIENT;
   return {
     clientId: d.clientId,
     ...m,
@@ -566,13 +607,15 @@ function toInfo(d, cfg) {
     lite: d.lite ?? null,
     version: d.version ?? null,
     build: d.build ?? null,
-    // Old builds never send a heartbeat (anonymous) → outdated too.
-    outdated: d.version ? d.version !== serverVersion : d.clientId.startsWith('anon-'),
+    // Old builds never send a heartbeat (anonymous) → outdated too. A native app has its own versions: never outdated.
+    outdated: client.kind === 'native' ? false : d.version ? d.version !== serverVersion : d.clientId.startsWith('anon-'),
     night: d.night ?? null,
     nightOverride: d.nightOverride ?? null,
     uptimeSec: d.uptimeSec ?? null,
     lastError: d.lastError ?? null,
     photoFrame: d.photoFrame ?? null,
+    client,
+    supports: Array.isArray(d.supports) ? d.supports : null,
     // How the display got in: private link ('key'), paired device ('device'), admin session or open (no key).
     access: d.access || 'open',
     deviceId: d.deviceId || null,

@@ -2484,6 +2484,14 @@ export interface Photo {
   /** Focal point (0..1 of width / height, from the top-left) the cover crop is kept around. Gallery only. */
   focusX?: number;
   focusY?: number;
+  /**
+   * Gallery and Immich, once the server measured the photo (server/core/photoTone.js; all three or none): how bright
+   * and busy its bottom half (tone, the display's --tone-bottom) and its top 40 % (toneTop, --tone-top) are, 0 = dark
+   * and calm, 1 = bright and busy, and its main colour weighted by saturation (rgb, 0..255 each).
+   */
+  tone?: number;
+  toneTop?: number;
+  rgb?: [number, number, number];
 }
 
 export interface PhotosResponse {
@@ -3522,6 +3530,20 @@ export interface CountdownsResponse {
 
 // ---- §4 displays ----
 
+/** What sends heartbeats: Marco's web display, or a native app (the Tizen app, for example). */
+export type DisplayClientKind = 'web' | 'native';
+
+/** DisplayHeartbeat.client. The web display sends none: it counts as { kind: 'web' }. */
+export interface DisplayClient {
+  kind: DisplayClientKind;
+  /** e.g. "tizen" (≤ 40 characters) */
+  platform?: string | null;
+  /** e.g. "Marco TV" (≤ 40 characters) */
+  app?: string | null;
+  /** the app's own version, e.g. "1.2.0" (≤ 32 characters) */
+  version?: string | null;
+}
+
 /** Sent by the display: POST /api/display/heartbeat (on SSE open, every 60 s, after a command). */
 export interface DisplayHeartbeat {
   clientId: string; // [A-Za-z0-9_-]{8,64}, persisted in localStorage
@@ -3540,6 +3562,13 @@ export interface DisplayHeartbeat {
   lastError: string | null; // last uncaught error message (≤ 200 chars)
   /** photo panel geometry and the part not covered by text (focal-point editor preview) */
   photoFrame?: PhotoFrame | null;
+  /** a native app says what it is (absent: the web display) */
+  client?: DisplayClient;
+  /**
+   * what a native app can draw: layout ids ("bigCalendar", "canvas") and "canvas:" + card kind ("canvas:clock.digital",
+   * "canvas:group"), at most 200. Only a hint for the admin.
+   */
+  supports?: string[];
 }
 
 export interface HeartbeatResponse {
@@ -3580,6 +3609,10 @@ export interface DisplayInfo {
   uptimeSec: number | null;
   lastError: string | null;
   photoFrame?: PhotoFrame | null;
+  /** what sent the heartbeats (older servers: absent = the web display); every field is there, null when not sent */
+  client?: DisplayClient;
+  /** what a native app said it can draw (DisplayHeartbeat.supports); null = it said nothing (older servers: absent) */
+  supports?: string[] | null;
   /** how the display got in: private link, paired device, admin session or open mode (no key) */
   access?: DisplayAccessVia;
   deviceId?: string | null;

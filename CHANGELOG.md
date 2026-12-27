@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- Native display apps (a TV app, for example): the heartbeat may say what the app is (`client`) and what it can draw
+  (`supports`). *Dispositivos conectados* shows its platform and version, and the carousel editor, the *Diseño* page
+  and the screen builder say when a connected app cannot show the layout or a card of that screen.
+- `GET /media/photos/<file>?w=&h=` and `GET /media/immich/<id>?w=&h=`: the photo cut to that size around its focal
+  point, as a JPEG, kept on disk (`MARCO_SIZED_CACHE_MB`, 300 MB by default), with the same access rules.
+- Gallery and Immich photos in `GET /api/photos` carry `tone`, `toneTop` and `rgb`, measured once on the server; the
+  display uses them instead of reading the photo itself.
+- The server uses [sharp](https://sharp.pixelplumbing.com/) for this when it is installed (an optional dependency);
+  without it, photos are served as they are.
+
 ## [0.70.0] - 2026-12-27
 
 ### Added

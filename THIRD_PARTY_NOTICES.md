@@ -21,6 +21,7 @@ their own licenses. Most are MIT, ISC, BSD or Apache-2.0; the ones below deserve
 | [node-ical](https://github.com/jens-maus/node-ical) | Apache-2.0 |
 | [rrule](https://github.com/jkbrzt/rrule) | BSD-3-Clause |
 | [dotenv](https://github.com/motdotla/dotenv) | BSD-2-Clause |
+| [sharp](https://sharp.pixelplumbing.com/) (optional: photos cut to size, their light and colour), with its prebuilt [libvips](https://www.libvips.org/) | Apache-2.0; libvips LGPL-3.0-or-later |
 
 ## Build-time only (not shipped)
 

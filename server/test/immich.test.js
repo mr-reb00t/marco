@@ -258,6 +258,42 @@ test('favorites only, empty selection and unusable settings fall back to stock',
   }, { mutate: (c) => { c.immich.enabled = false; } });
 });
 
+test('media proxy ?w=&h=: the preview cut to size (centre), a bad size refused before Immich; tone in /api/photos', async () => {
+  const { default: sharp } = await import('sharp');
+  // a 300×200 preview: a white top half over a black bottom half
+  const white = await sharp({ create: { width: 300, height: 100, channels: 3, background: '#ffffff' } }).png().toBuffer();
+  const real = await sharp({ create: { width: 300, height: 200, channels: 3, background: '#000000' } }).composite([{ input: white, left: 0, top: 0 }]).jpeg().toBuffer();
+  const thumb = (req, res) => {
+    res.writeHead(200, { 'content-type': 'image/jpeg' });
+    res.end(real);
+    return true;
+  };
+  await withApp(async ({ call, photos, fake, k }) => {
+    const [p] = await photos();
+    await settle();
+    const before = fake.stats.thumbs;
+    assert.equal((await call('GET', `${p.url}&w=5000&h=100&k=${k}`)).status, 400);
+    assert.equal(fake.stats.thumbs, before, 'refused before asking Immich');
+    const r = await call('GET', `${p.url}&w=120&h=80&k=${k}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'image/jpeg');
+    assert.match(r.headers.get('cache-control'), /private, max-age=2592000/);
+    const m = await sharp(r.buf).metadata();
+    assert.deepEqual([m.width, m.height], [120, 80]);
+    // without a size: the preview as Immich sent it
+    assert.deepEqual((await call('GET', `${p.url}&k=${k}`)).buf, real);
+    // measured once cached: the bright top and the dark bottom told apart
+    let q;
+    for (let i = 0; i < 50; i++) {
+      q = (await photos()).find((x) => x.id === p.id);
+      if (q?.tone !== undefined) break;
+      await new Promise((res) => setTimeout(res, 50));
+    }
+    assert.ok(q && q.toneTop > 0.5 && q.tone < 0.1, JSON.stringify(q));
+    assert.equal(q.rgb.length, 3);
+  }, { fake: { thumb } });
+});
+
 test('media proxy: credentials, unknown ids, cache hits, type checks, size cap', async () => {
   let mode = 'jpeg';
   const thumb = (req, res) => {

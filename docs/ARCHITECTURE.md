@@ -40,7 +40,8 @@ display and the server guarantee. The HTTP endpoints and event formats are in [A
 | `data/` | Runtime data (git-ignored; `DATA_DIR` overrides the location) |
 
 Design constraints: no native modules and few runtime dependencies (it must install on a Raspberry Pi without build
-tools), no database (JSON files written atomically: temp file + rename), every outbound fetch has a 15 s timeout and a
+tools; the one exception is the optional `sharp`, prebuilt, for photos cut to size and their tone, and the server
+works without it), no database (JSON files written atomically: temp file + rename), every outbound fetch has a 15 s timeout and a
 failing source never breaks the others.
 
 ## Data directory
@@ -49,9 +50,9 @@ failing source never breaks the others.
 |---|---|
 | `config.json` | The whole configuration (schema v2 below). Bumped `revision` on every save. The admin sends the revision it loaded (`baseRevision`) and a stale one gets `409 conflict`, so only real saves may bump it: background work (calendar refresh, pairing, display links, commands) never writes `config.json`. |
 | `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token). Mode 600. Never sent to displays. |
-| `photos/` | Gallery images; `photos/.thumbs/` thumbnails (480 px); `photos/.meta.json` size + focal point per file |
-| `immich/` | Immich source (`server/immich.js`): `albums/<albumId>[-fav].json` (last good asset list per album, used for up to 24 h while Immich is down) and `cache/` (preview images, 500 MB LRU, `MARCO_IMMICH_CACHE_MB`). Not in backups |
-| `cache/` | Source and feed caches |
+| `photos/` | Gallery images; `photos/.thumbs/` thumbnails (480 px); `photos/.meta.json` size, focal point and tone (`stats`) per file |
+| `immich/` | Immich source (`server/immich.js`): `albums/<albumId>[-fav].json` (last good asset list per album, used for up to 24 h while Immich is down) and `cache/` (preview images, 500 MB LRU, `MARCO_IMMICH_CACHE_MB`), `stats.json` (the tone of each preview). Not in backups |
+| `cache/` | Source and feed caches; `cache/sized/` photos cut to a size for `?w=&h=` (`server/imageOps.js`, 300 MB LRU, `MARCO_SIZED_CACHE_MB`) |
 | `backups/` | Rotating config backups (20 newest) + `config-v1-premigration.json` |
 | `activity.jsonl` | Activity log (≈ 5000 newest entries) |
 | `announcements.json` | Active announcements + history (50) |

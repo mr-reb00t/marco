@@ -16,6 +16,7 @@ import { atLimit, limit } from '../caps';
 import { screenHref, useDisplayLinks } from '../displayLinks';
 import { t } from '../i18n';
 import { clone, moveItem, uid } from '../util';
+import { SupportNotice, useDisplays } from './Layout';
 import { ScheduleRulesEditor } from './Privacy';
 import type { SectionProps } from './common';
 
@@ -165,6 +166,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
   const origin = openMode ? location.origin : shareOrigin(links) || location.origin;
   const items = full.carousels?.items ?? [];
   const screens = full.screens;
+  const displays = useDisplays();
   const screenName = (id: string) => screens.find((s) => s.id === id)?.name ?? t('(pantalla borrada)');
   // cards fold to one line; with one carousel it starts open, with more they start folded (the choice is remembered)
   const [openIds, setOpenIds] = useState<Set<string>>(() => loadOpen() ?? new Set(items.length === 1 ? [items[0].id] : []));
@@ -301,6 +303,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
                   </div>
 
                   {!open && c.enabled && c.steps.length > 0 && <NowShowing full={full} c={c} />}
+                  <SupportNotice displays={displays} cfg={full} target={{ kind: 'carousel', id: c.id }} />
                   {open && (
                     <>
 

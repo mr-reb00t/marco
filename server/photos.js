@@ -7,12 +7,14 @@ import multer from 'multer';
 import { requestJson } from './lib/http.js';
 import { defaultScreen } from './core/screens.js';
 import { getConfig, paths, writeFileAtomic } from './store.js';
-import { immichItems, warm } from './immich.js';
+import { immichItems, immichStats, warm } from './immich.js';
 import { galleryFileAllowed, mediaScreens } from './displayAccess.js';
 import { screenPrivacy } from './privacy.js';
 import { IMMICH_ID_RE, placeOf } from './core/immichCore.js';
 import { pickedFiles } from './core/photoSource.js';
 import { DATE_HEADER_BYTES, fileNameDate, jpegDateTaken, photoTitle } from './core/photoDate.js';
+import { validStats } from './core/photoTone.js';
+import { badSize, loadSharp, parseSize, sendSized, toneStatsOf } from './imageOps.js';
 import {
   ALLOWED_EXT, ALLOWED_MIME, imageInfo as imageInfoOf, imageHeaderNeed, isJpeg, isGalleryFile, uploadName as coreUploadName,
   sniffImage as sniffImageOf, stripImageMetadata,
@@ -146,7 +148,11 @@ export function freeName(name) {
 
 // ---------------------------------------------------------------- metadata (data/photos/.meta.json)
 
-/** { [file]: { w, h, focusX?, focusY?, bytes, uploadedAt } }: w/h are display dimensions (EXIF orientation applied). */
+/**
+ * { [file]: { w, h, focusX?, focusY?, bytes, uploadedAt, takenAt, hidden?, stats? } }: w/h are display dimensions
+ * (EXIF orientation applied); stats = { tone, toneTop, rgb } of the file (core/photoTone.js), measured once in the
+ * background (queueStats) and dropped when the file changes.
+ */
 export function readMeta() {
   try {
     const j = JSON.parse(fs.readFileSync(photoPath(META_FILE), 'utf8'));
@@ -230,7 +236,70 @@ function describe(file, prev = {}, { resetFocus = false } = {}) {
   out.takenAt = !resetFocus && typeof prev.takenAt === 'string' ? prev.takenAt : dateTakenOf(photoPath(file)) || fileNameDate(file);
   if (!resetFocus && isUnit(prev.focusX) && isUnit(prev.focusY)) Object.assign(out, { focusX: prev.focusX, focusY: prev.focusY });
   if (prev.hidden === true) out.hidden = true; // excluded from the rotation (survives replace / re-describe)
+  if (!resetFocus && validStats(prev.stats)) out.stats = prev.stats;
   return out;
+}
+
+// The light and colour of gallery photos (GET /api/photos tone, toneTop, rgb): measured one at a time in the
+// background, for photos listed without them.
+const statsQueue = new Set();
+let statsRunning = false;
+/** Files sharp could not read (by name, size and time): not tried again until they change or the server restarts. */
+const statsFailed = new Set();
+
+/** Measure the photos of `files` that have no stats yet (fire and forget). */
+export function queueStats(files) {
+  for (const f of files) statsQueue.add(f);
+  if (statsRunning || !statsQueue.size) return;
+  statsRunning = true;
+  void (async () => {
+    try {
+      while (statsQueue.size) {
+        const file = statsQueue.values().next().value;
+        statsQueue.delete(file);
+        let st;
+        try { st = fs.statSync(photoPath(file)); } catch { continue; }
+        const stamp = `${file}|${st.size}|${st.mtimeMs}`;
+        if (statsFailed.has(stamp) || validStats(readMeta()[file]?.stats)) continue;
+        // sharp missing: nothing to measure at all
+        if (!(await loadSharp())) {
+          statsQueue.clear();
+          break;
+        }
+        const stats = await toneStatsOf(photoPath(file));
+        if (!stats) {
+          statsFailed.add(stamp);
+          continue;
+        }
+        try {
+          updateMeta((m) => {
+            // replaced meanwhile: the next listing measures the new file
+            const now = fs.statSync(photoPath(file));
+            if (m[file] && now.size === st.size && now.mtimeMs === st.mtimeMs) m[file].stats = stats;
+          });
+        } catch { /* deleted meanwhile */ }
+      }
+    } finally {
+      statsRunning = false;
+    }
+  })();
+}
+
+/**
+ * GET /media/photos/<file>?w=&h= (after galleryMedia, which decides who may read it): the photo cut to that size
+ * around its focal point (imageOps.js). Without ?w=&h= the file as it is (express.static, next).
+ */
+export function gallerySized(req, res, next) {
+  const size = parseSize(req.query);
+  if (!size) return next();
+  if (size === 'bad') return badSize(res);
+  let file;
+  try { file = decodeURIComponent(String(req.path || '').replace(/^\//, '')); } catch { file = ''; }
+  let st = null;
+  try { st = isGalleryFile(file) ? fs.statSync(photoPath(file)) : null; } catch { /* missing */ }
+  if (!st?.isFile()) return res.status(404).set('cache-control', 'private, no-store').type('text/plain').send('not found');
+  res.set('cache-control', res.locals.mediaNoStore ? 'private, no-store' : 'private, max-age=2592000');
+  sendSized(res, photoPath(file), `gallery|${file}|${st.size}|${Math.round(st.mtimeMs)}`, size, readMeta()[file] ?? null, next).catch(next);
 }
 
 function entry(file, st, m = {}) {
@@ -263,6 +332,7 @@ export function listGallery() {
   const meta = readMeta();
   let dirty = false;
   const out = [];
+  const unmeasured = [];
   for (const file of files.filter(isGalleryFile)) {
     let st;
     try { st = fs.statSync(photoPath(file)); } catch { continue; }
@@ -273,6 +343,7 @@ export function listGallery() {
       dirty = true;
     }
     out.push(entry(file, st, m));
+    if (!validStats(m.stats)) unmeasured.push(file);
   }
   const known = new Set(out.map((p) => p.file));
   for (const k of Object.keys(meta)) {
@@ -282,6 +353,7 @@ export function listGallery() {
     for (const t of fs.readdirSync(thumbsDir())) if (!known.has(t) && !t.startsWith('.')) removeThumb(t); // orphaned thumbnails
   } catch { /* no thumbs dir yet */ }
   if (dirty) { try { writeMeta(meta); } catch (err) { console.warn('[photos] meta write failed:', err.message); } }
+  if (unmeasured.length) queueStats(unmeasured);
   return out.sort((a, b) => b.mtime.localeCompare(a.mtime));
 }
 
@@ -383,6 +455,7 @@ function pickGallery(order, n, key, after, only = null) {
     // a file deleted meanwhile: continue with the next name after it
     resume: order === 'name' ? (full, ref) => full.findIndex((g) => collator.compare(g.file, ref) > 0) : null,
   });
+  const meta = picked.length ? readMeta() : {};
   return picked.map((g) => ({
     url: g.url,
     file: g.file,
@@ -390,6 +463,7 @@ function pickGallery(order, n, key, after, only = null) {
     source: 'gallery',
     ...(g.takenAt ? { takenAt: g.takenAt } : {}),
     ...(g.focusX !== undefined ? { focusX: g.focusX, focusY: g.focusY } : {}),
+    ...validStats(meta[g.file]?.stats),
   }));
 }
 
@@ -407,6 +481,7 @@ const immichPhoto = (it) => ({
   id: it.id,
   ...(it.t ? { takenAt: it.t.slice(0, 10) } : {}),
   ...(placeOf(it) ? { place: placeOf(it) } : {}),
+  ...immichStats(it.id, it.v),
 });
 
 async function pickImmich(bg, order, n, key, after, sel = bg.immich) {
