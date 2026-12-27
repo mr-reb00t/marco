@@ -313,6 +313,9 @@ export function validateGlobal(c: StoredConfig): Errors {
     else if (x.rule.type === 'days' && x.rule.every > 1 && !isValidDate(x.rule.from ?? '')) e[`bins.${x.id}.rule`] = 'Elige el día.';
   });
   if (c.bins?.remind?.on && !c.bins.remind.at) e['bins.remind.at'] = 'Obligatorio';
+  const leave = c.notices?.reminders?.leave;
+  if (leave?.enabled && !leave.origin?.trim()) e['notices.reminders.leave.origin'] = 'Obligatorio';
+  if (c.notices?.reminders?.minutes && !c.notices.reminders.minutes.length) e['notices.reminders.minutes'] = 'Elige al menos uno';
   const seenSlugs = new Map<string, string>();
   const carouselSlugs = new Set((c.carousels?.items ?? []).map((x) => x.slug));
   for (const s of c.screens) {
@@ -528,7 +531,8 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
     calendar: path.includes('iconRules') ? 'icons' : 'calendars',
     datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', localEvents: 'local', birthdays: 'birthdays',
     eventRules: 'filters', countdowns: 'countdowns', schedules: 'alerts', homeassistant: 'homeassistant', immich: 'immich', auth: 'security',
-    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras', family: path.startsWith('family.meals') ? 'meals' : 'family', bins: 'family',
+    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras',
+    notices: path.startsWith('notices.reminders') ? 'alerts' : path.startsWith('notices.watch') ? 'status' : 'weather', family: path.startsWith('family.meals') ? 'meals' : 'family', bins: 'family',
   };
   return { screenIndex: null, section: map[top] ?? 'home' };
 }
@@ -555,7 +559,8 @@ export function sectionForError(key: string): string {
   if (key.startsWith('calendar.') || key.startsWith('source.')) return 'calendars';
   if (key.startsWith('rule.')) return 'icons';
   if (key.startsWith('datetime.')) return 'datetime';
-  if (key.startsWith('weather.')) return 'weather';
+  if (key.startsWith('weather.') || key.startsWith('notices.warnings')) return 'weather';
+  if (key.startsWith('notices.reminders')) return 'alerts';
   if (key.startsWith('feed.') || key.startsWith('news.')) return 'news';
   if (key.startsWith('homeassistant.doorbell.')) return 'doorbell';
   if (key.startsWith('homeassistant.')) return 'homeassistant';

@@ -1,0 +1,66 @@
+[
+{
+"text": "",
+"awarenessTypeName": "Agitação Marítima",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Nevoeiro",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Tempo Quente",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Tempo Frio",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Precipitação",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Neve",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Trovoada",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+},
+{
+"text": "",
+"awarenessTypeName": "Vento",
+"idAreaAviso": "LSB",
+"startTime": "2026-12-27T07:53:00",
+"awarenessLevelID": "green",
+"endTime": "2026-12-30T07:00:00"
+}
+]

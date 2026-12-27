@@ -193,6 +193,7 @@ export function systemRouter({ version = getServerVersion() } = {}) {
         if (s.stocksKey !== undefined) { x.data = { ...(x.data || {}), stocksKey: s.stocksKey }; applied.push('data'); }
         if (s.wifi) { x.wifi = s.wifi; applied.push('wifi'); }
         if (s.commuteKey !== undefined) { x.commute = { ...(x.commute || {}), apiKey: s.commuteKey }; applied.push('commute'); }
+        if (s.watch) { x.watch = s.watch; applied.push('watch'); }
         if (s.googleAccounts) { x.google.accounts = s.googleAccounts; applied.push('google'); }
         if (s.microsoftAccounts) { x.microsoft = { accounts: s.microsoftAccounts }; applied.push('microsoft'); }
         if (s.caldavAccounts) { x.caldav = { accounts: s.caldavAccounts }; applied.push('caldav'); }

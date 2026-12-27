@@ -52,7 +52,7 @@ test('caps: old servers and self-hosted keep every feature on', () => {
   assert.equal(old.edition, 'self-hosted');
   assert.equal(old.features, null);
   // accountMenu, microsoftCalendar, updates, feedback, privacy and the doorbell only exist on servers that say so
-  for (const k of FEATURE_KEYS) assert.equal(hasFeature(old, k), !['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts', 'timetable'].includes(k), k);
+  for (const k of FEATURE_KEYS) assert.equal(hasFeature(old, k), !['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts', 'timetable', 'weatherWarnings', 'airQuality', 'reminders', 'watch'].includes(k), k);
   // carousels: on for this server, off for servers that do not say so (they would drop config.carousels)
   assert.equal(hasFeature(selfHosted(), 'carousels'), true);
   assert.equal(hasFeature(capsFrom({ ok: true, uptime: 1, version: '0.5.0', edition: 'self-hosted', features: { news: true } }), 'carousels'), false);
@@ -199,7 +199,10 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   // the household cards' pages in Familia: servers without GET /api/display/house
   const houseEntries = search.SETTINGS_INDEX.filter((e) => ['bins', 'shifts', 'timetable'].includes(e.feature)).length;
   assert.equal(houseEntries, 3);
-  assert.equal(nav.filterSettings(search.SETTINGS_INDEX, oldServer(), routes).length, search.SETTINGS_INDEX.length - accountEntries - updateEntries - doorbellEntries - carouselEntries - immichEntries - familyEntries - widgetEntries - twoFactorEntries - accessEntries - spotifyEntries - mealieEntries - videoEntries - cameraEntries - historyEntries - listEntries - caleditEntries - houseEntries);
+  // weather warnings, air quality, reminders and the watch: servers without /api/admin/notices
+  const noticeEntries = search.SETTINGS_INDEX.filter((e) => ['weatherWarnings', 'airQuality', 'reminders', 'watch'].includes(e.feature)).length;
+  assert.equal(noticeEntries, 4);
+  assert.equal(nav.filterSettings(search.SETTINGS_INDEX, oldServer(), routes).length, search.SETTINGS_INDEX.length - accountEntries - updateEntries - doorbellEntries - carouselEntries - immichEntries - familyEntries - widgetEntries - twoFactorEntries - accessEntries - spotifyEntries - mealieEntries - videoEntries - cameraEntries - historyEntries - listEntries - caleditEntries - houseEntries - noticeEntries);
   // without Google credentials a self-hosted admin still lists the Google entries (with the setup hint); the doorbell
   // has one entry with a live camera and another without, so one of them is out
   const snapshotEntries = search.SETTINGS_INDEX.filter((e) => e.unless === 'doorbellLive').length;

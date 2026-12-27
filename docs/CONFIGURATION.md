@@ -48,13 +48,15 @@ data/
 ├── config.json          # all settings (screens, calendars, rules, events, birthdays)
 ├── secrets.json         # password hash, session secret, Google & Home Assistant tokens, API token hashes,
 │                        #   private-link keys per screen, paired-device token hashes, weather API key, CalDAV
-│                        #   passwords, the key of the private iCal link (mode 600)
+│                        #   passwords, the key of the private iCal link,
+│                        #   webhook of the monitoring (mode 600)
 ├── photos/              # gallery (+ .thumbs/ and .meta.json with focal points, hidden flags)
 ├── avatars/             # profile photos of the family members
 ├── backups/             # automatic and manual configuration backups
 ├── cache/               # feed caches
 ├── activity.jsonl       # activity log
 ├── announcements.json   # active alerts + history
+├── notices.json         # weather warnings, reminders and problems already announced
 ├── displays.json        # known displays
 ├── showing.json         # screens set to show another one from Home Assistant
 ├── cards.json           # notes (their text and drawings) and the day of the last bin reminder

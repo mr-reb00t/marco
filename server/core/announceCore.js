@@ -57,7 +57,10 @@ export function sanitizeAnnounce(body, resolveScreens) {
 /**
  * The stored announcement for a sanitised request.
  * @param {object} value  sanitizeAnnounce(...).value
- * @param {{ via: 'admin'|'hook'|'family', by: string, now?: Date, id?: string }} meta
+ * @param {{ via: 'admin'|'hook'|'family'|'system', by: string, now?: Date, id?: string }} meta
+ *   'system': Marco itself (weather warnings, reminders, the watch). Those values may also carry `kind` ('weather' |
+ *   'reminder' | 'watch'), `look` 'quiet' (a small notice in a corner from the start, nothing darkened) and, for a
+ *   reminder, `event` (core/remindersCore.js reminderWords); no request can set them.
  */
 export function makeAnnouncement(value, { via, by, now = new Date(), id = randomId('a_', 6) }) {
   return {
@@ -98,6 +101,10 @@ export function activeFor(active, screenId, now = Date.now()) {
   return active.filter((a) => Date.parse(a.expiresAt) > now && (!a.screenIds.length || a.screenIds.includes(screenId)));
 }
 
+/** Kinds that name events, calendars or screens of the household: never on a screen that is private now. */
+const PERSONAL_KINDS = ['reminder', 'watch'];
+export const isPersonal = (a) => PERSONAL_KINDS.includes(a?.kind);
+
 /** False when the screen turned alerts off. Unknown screens get them (the screen list may be newer than `cfg`). */
 export function alertsEnabled(cfg, screenId) {
   const s = cfg?.screens?.find((x) => x.id === screenId);
@@ -107,10 +114,11 @@ export function alertsEnabled(cfg, screenId) {
 /**
  * Delivery filter for `announce`: clients of screens with alerts disabled never get it. A display on a carousel
  * (`memberIds`) gets it when one of the carousel's screens that the announcement targets (`screenIds`, [] = all)
- * has alerts on: the same rule as the replay on connect, so live and reconnect agree.
+ * has alerts on: the same rule as the replay on connect, so live and reconnect agree. `isPrivate(screenId)` is given
+ * for an announcement that names something of the household (isPersonal).
  */
-export const alertsFilter = (cfg, screenIds = []) => (client) => {
+export const alertsFilter = (cfg, screenIds = [], isPrivate = null) => (client) => {
   const members = Array.isArray(client.memberIds) && client.memberIds.length ? client.memberIds : [client.screenId];
   const all = !screenIds?.length || screenIds.includes(client.screenId);
-  return members.some((id) => (all || screenIds.includes(id)) && alertsEnabled(cfg, id));
+  return members.some((id) => (all || screenIds.includes(id)) && alertsEnabled(cfg, id) && !isPrivate?.(id));
 };

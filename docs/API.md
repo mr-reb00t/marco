@@ -84,7 +84,7 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/health` | `HealthResponse`: `{ ok, uptime, version, live, edition, tenancy, runtime, pairCodeLength, features, limits?, displayOrigin?, adminOrigin?, lanAddresses? }` (see below). `live` is `'sse'` unless `MARCO_LIVE=poll` is set. A server that answers `'poll'` gets no `/api/stream` connection: the display polls `GET /api/display/poll` instead (see below). A server that answers `404` there gets a config check every 90 s, which refetches events and countdowns when `revision` changes. A missing field means `'sse'` |
 | `GET /api/display/config?screen=&via=` | `DisplayConfig`: flat view of one screen; `calendar.sources` only as `{ id, name, color, emoji, kind }`; enabled `schedules` for this screen; `privacy: { active, until, lock, next }` (see [Privacy mode](#privacy-mode); while active with *hide photos*, `background.source` is `"stock"`); `target: { id, kind: "screen" \| "carousel", slug, name }` (what the display is bound to) and `carousel` (`null`, or `{ id, slug, name, enabled, transition, transitionSpeed, holdOnAlert, nightRotate, swipe, holdPause, dots, offScreenId, schedule[], steps: [{ screenId, slug, name, seconds }] }`). For a carousel (`?screen=<carousel slug>`, or a key or device bound to one) the answer is the screen the carousel shows now, or `?screen=<member id or slug>`; a screen outside the carousel is never served, except one its screens' *Ir a pantalla* cards lead to (see *Navigation* under [Carousels](#carousels)). A key or device bound to a plain screen gets that screen, or `?screen=` when one of its *Ir a pantalla* cards leads there. In open mode a display asks for a member with `?screen=<member>&via=<carousel slug>`. See [Carousels](#carousels). `calendar.weeks` is a number (1 to 8) or `"auto"` (the display picks 2 to 6 rows so each day fits `maxEventsPerDay` events); `calendar.eventStyle` is `"lines"` (default) or `"cards"`; `calendar.gridLines` is `"soft"` (default), `"clear"` or `"strong"` and `calendar.gridColor` is `null` (the theme's) or `#rrggbb` (the month and week grids' lines); `calendar.pastEvents` is `"dim"` (default), `"soft"` or `"full"` (how faded ended events are); `calendar.eventFill` is `"soft"` (default), `"strong"` or `"solid"` (how much the events' background covers what is behind them in the month and week grids); `calendar.agendaDays` is `"auto"` (default) or `7`, `14`, `30` (how far the agenda view looks ahead); `calendar.weekdays` is the list of weekdays (0 = Sunday, ascending, at least one; default all seven) the month and week grids show; `screen.nightMode` is `{ enabled, from, to, dim, action, view, weeks, wake }`: `action` `"dim"` (default, the dimmed screen), `"bedside"` (the bedside view while the night lasts: `view` `"clock"` (default), `"agenda"` or `"weeks"` with `weeks` 1 to 4, default 2) or `"black"` (`wake`, default `true`: a doorbell ring or an announcement still shows, at `dim`); a config saved before these has none and gets the defaults. `screen.touch` is `true` when the screen's *Touch screen* switch is on (taps on the calendar open events and days, and its arrows change the month; read-only, the display only asks `/api/events` for the range it moves to); absent when off, which is the default and how configs saved before it stay. `todo.items[]` are the typed tasks and then the open tasks of the Microsoft To Do, Google Tasks and Todoist lists (with `due`, `dueTime` `HH:MM` for a Todoist task with a time, `important`, `tick`, and `parent` for a Todoist or Google Tasks subtask: the opaque id of its parent, sent only when the parent is in the list too; each parent comes followed by its subtasks, in the provider's order, and the displays indent them under it), each with `list`: `"local"` for a typed one, else the id of its `todo.lists` entry (`tl_…`); `todo.listIds`, `title`, `icon` and `filter` are the screen's own to-do settings and `todo.listNames` (`{ "tl_…": name }`) has only the lists a heading needs (see *To-do settings* below) |
 | `GET /api/events?screen=&from=YYYY-MM-DD&to=YYYY-MM-DD` | `{ generatedAt, hash, events: CalEvent[], errors: [{ sourceId, message }] }`. While the screen is private, events are already filtered (busy blocks, hidden calendars) and `hash` starts with `p`. `description` (the event's notes, plain text up to 1000 characters; a calendar's are cleaned of HTML and of a meeting invitation's joining block, and left out when its `notes` is `false`) is only sent to a screen with `screen.touch` on that is not private now |
-| `GET /api/weather?screen=` | `{ updatedAt, locationName, current, today, daily[], hourly[], wind, indoor, source }` (localized descriptions). `wind` (the *Wind* card) = `{ from, kmh[], gust[], dir[], dirs }` or `null`: one entry an hour from the current hour, up to 72, while the source's hours follow one another (MET Norway: its first two or three days); km/h, `dir` the degrees the wind comes from, `dirs` the eight compass names (N, NE … NW) in the screen's language; `null` entries where the source has none (MET Norway gives gusts only in its Nordic area). `current.gustKmh`: the gusts now, or `null`. `source` = `{ provider, name, model, modelName, url, licence, licenceUrl, also? }`: where the data comes from, for the credit line. Values a source does not give are `null` (MET Norway: no chance of rain outside the Nordics; some Open-Meteo models: no UV). Cached per place for at least 10 minutes (15 for Pirate Weather, MET Norway's `Expires` when longer), the last answer is kept for 6 hours when the source fails. Since 0.17 the answer is for the screen's own place (`screens[].weather.place`, the household's when it is `null`), with `placeKey` (rounded coordinates, `"41.15,-8.61"`) and `places`: the other places the screen's Personalizado cards show (a weather card with its own `place`, every place of a `weather.cities` card), by `placeKey`, each a full answer of this shape; a place whose source fails is left out. A screen shows its own place and at most 8 others; the whole config at most 32. One forecast per place is fetched for every screen, card and language that shows it, and the forecasts of places no screen shows any more are dropped. Home Assistant's current conditions and indoor sensors only go with the household's place |
+| `GET /api/weather?screen=` | `{ updatedAt, locationName, current, today, daily[], hourly[], wind, indoor, source, warnings?, air? }` (localized descriptions). `warnings` and `air`: see [Weather warnings, reminders and monitoring](#weather-warnings-reminders-and-monitoring). `wind` (the *Wind* card) = `{ from, kmh[], gust[], dir[], dirs }` or `null`: one entry an hour from the current hour, up to 72, while the source's hours follow one another (MET Norway: its first two or three days); km/h, `dir` the degrees the wind comes from, `dirs` the eight compass names (N, NE … NW) in the screen's language; `null` entries where the source has none (MET Norway gives gusts only in its Nordic area). `current.gustKmh`: the gusts now, or `null`. `source` = `{ provider, name, model, modelName, url, licence, licenceUrl, also? }`: where the data comes from, for the credit line. Values a source does not give are `null` (MET Norway: no chance of rain outside the Nordics; some Open-Meteo models: no UV). Cached per place for at least 10 minutes (15 for Pirate Weather, MET Norway's `Expires` when longer), the last answer is kept for 6 hours when the source fails. Since 0.17 the answer is for the screen's own place (`screens[].weather.place`, the household's when it is `null`), with `placeKey` (rounded coordinates, `"41.15,-8.61"`) and `places`: the other places the screen's Personalizado cards show (a weather card with its own `place`, every place of a `weather.cities` card), by `placeKey`, each a full answer of this shape; a place whose source fails is left out. A screen shows its own place and at most 8 others; the whole config at most 32. One forecast per place is fetched for every screen, card and language that shows it, and the forecasts of places no screen shows any more are dropped. Home Assistant's current conditions and indoor sensors only go with the household's place |
 | `GET /api/news` | `{ updatedAt, items: [{ id, title, summary, source, date, image? }] }` (cache 15 min) |
 | `GET /api/photos?screen=&count=20&after=&for=` | `{ photos: [{ url, author?, title?, source: "stock"\|"gallery"\|"immich", file?, focusX?, focusY?, id?, takenAt?, place?, tone?, toneTop?, rgb? }], rule, intervalSec? }`. `tone`, `toneTop` and `rgb`: see [Photo sizes, light and colour](#photo-sizes-light-and-colour). Immich photos (`background.source: "immich"`) have `id` (asset id), `takenAt` (`YYYY-MM-DD`, local date taken) and `place` (`"City, Country"`) and their `url` is `/media/immich/<id>?v=`; `after` may be an Immich `id` too, and with no Immich photo to show (not set up, no albums, unreachable with nothing cached) the answer is stock photos. Gallery photos follow the screen's `background.order` (`random` \| `newest` \| `name`); hidden photos are never returned. `after` = gallery `file` the display showed last: sequential orders continue right after it (wrapping around), `random` avoids starting with it. Without `after`, the server remembers where the previous batch for that screen ended. Falls back to stock when no gallery photo is in rotation. `rule` = a signature of the special background rule (`background.rules`, see [ARCHITECTURE.md](ARCHITECTURE.md)) that holds on the screen now, `""` without one: the photos are then that rule's (its gallery files still in rotation, or its Immich album), or the screen's source as usual when it has none to show. `intervalSec` (#45, only while the rule's own photos are in the batch and the rule has a pace of its own): seconds between photos (10 to 86400) instead of the screen's, card's or sidebar's interval; absent = as configured. The rules themselves never reach a display. While private with *hide photos*: stock and `rule: ""`. `for` (#41): the photos of one *Personalizado* photo card (its id, a card inside a Rotativa too) or of the sidebar's photo (`sidebar`) on that screen, read from the card's saved `photoSource` (source, order, Immich albums, its own special backgrounds and `rule`); a card or sidebar on the screen's photos (`mode: "screen"`, or no block) gets the screen's list. The display never sends a source, a file or a URL. Cards with the same settings share the server's rotation memory (`after` works as above). `400 { error: "invalid_for" }` for an id that is not `sidebar` or 1 to 64 of `A-Za-z0-9_-`; `404 { error: "photo_card_not_found" }` when the screen shows no such photo card (another layout, hidden, not a photo card). Privacy with *hide photos* applies the same way. A server without the feature `photoSources` ignores `for` |
 | `GET /api/countdowns?screen=` | `{ generatedAt, today, hash, items: [{ id, title, emoji, color, date, days, origin, age? }] }`. An admin session is still accepted here in 0.5 for admin pages loaded before the update; the admin itself uses `GET /api/admin/countdowns` |
@@ -229,7 +229,9 @@ The admin and the display read these fields to decide which sections, actions an
   [Community designs](#community-designs)), `haIntegration` (what the Home
   Assistant integration uses: `GET /api/hooks/status`, `POST /api/hooks/show` and the token scopes `status` and `screen`)
   and `haApp` (this server runs as a Home Assistant app, see [ARCHITECTURE.md](ARCHITECTURE.md#home-assistant-app); off
-  anywhere else). A self-hosted server turns all of them on, except `haApp`,
+  anywhere else), `weatherWarnings`, `airQuality`, `reminders` and `watch` (each part of
+  [Weather warnings, reminders and monitoring](#weather-warnings-reminders-and-monitoring); the admin hides a part
+  without its key). A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -274,7 +276,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -414,6 +416,7 @@ calendar's.
 | `photos` | `{}` or `{ hidden: [file, …] }` | gallery changed (`hidden` lists photos just taken out of the rotation; a display showing one of them moves on right away), or another special background rule holds on the screen or on one of its photo cards or its sidebar photo with photos of their own (sent to that screen's displays only); the display asks `/api/photos` again (and `?for=` for those cards) and changes the photo at once when `rule` changed |
 | `reload` | `{}` | "Refresh displays", display command or webhook; also sent (then the stream is closed) when a config save leaves the stream's `?screen=` naming nothing |
 | `announce` | `Announcement` | announcement sent; replayed on connect while still active |
+| `weather` | `{}` | the weather warnings changed: the display asks for `GET /api/weather` again |
 | `announce-clear` | `{ id \| null }` | announcement removed early (`null` = all) |
 | `identify` | `{ name, slug, clientId, durationSec }` | show the screen name full-screen |
 | `night` | `{ mode: "on" \| "off" \| "auto" }` | night mode override |
@@ -454,7 +457,7 @@ Answer `{ revision, screenId, targetKind, now, serverVersion, cursor, reset, com
 
 - `commands`: in order and already filtered to this display. Each one is `{ type, ...payload }` with the SSE event
   names and payloads: `reload`, `night`, `sweep`, `identify` (filled in for this display), `announce`, `announce-clear`,
-  `photos`, `events`, `privacy`, `doorbell`, `doorbell-end`, `family`, `todo`, `cards` and `access-code`.
+  `photos`, `events`, `weather`, `privacy`, `doorbell`, `doorbell-end`, `family`, `todo`, `cards` and `access-code`.
 - `reset: true` on the first poll, after a server restart, or for a cursor the server no longer knows. `commands` then
   only holds the announcements still active on this screen, like the replay on `/api/stream`, and old commands are
   never replayed.
@@ -1174,6 +1177,57 @@ function as the widget's (`core/commuteCore.js sanitizeCommuteOptions`), with th
 - *Exportar esta pantalla* writes every route of the card with `origin` and `destination` emptied and marks the card
   with the pick `routes` ("Escribe las direcciones"); reading a screen file empties them again. Backups and the
   household export keep them, as they keep the widget's.
+
+### Weather warnings, reminders and monitoring
+
+`config.notices` (server/core/noticesCore.js), absent until something is turned on and stored with only what differs
+from the defaults: `{ quiet: { from: "22:00", to: "07:30" }, warnings, reminders, watch }`.
+
+- `warnings`: `{ enabled: false, minLevel: "yellow"|"orange"|"red", off: [type], areas: [id], announce: true, sound: true,
+  screenIds: [] }`. Types: `wind`, `rain`, `thunder`, `snow`, `fog`, `heat`, `cold`, `coastal`, `flood`, `fire`,
+  `avalanche`, `other`. `areas` `[]` = by the coordinates of the household; at most 4: `ipma:LSB`, `emma:ES188`,
+  `point:GB`, `nws:point`, `nws:ILZ104`.
+- `reminders`: `{ enabled: false, minutes: [15], sourceIds: null, screenIds: [], sound: false, leave: { enabled: false,
+  origin: "", mode: "driving"|"transit"|"bicycling"|"walking", marginMin: 5, perDay: 10|20|40|80 } }`. `minutes`: up to
+  four of 0, 5, 10, 15, 30, 60, 120 and 1440. `leave` needs the Google Maps key of [Commute times](#commute-times).
+- `watch`: `{ screens: { enabled: false, minutes: 15, screenIds: [], hours: "auto"|"always" }, calendars: { enabled: false,
+  minutes: 60 }, announce: true, announceScreenIds: [], webhook: false, ha: "off"|"notification"|"event" }`.
+
+Weather warnings come from IPMA (Portugal), MeteoAlarm (the rest of Europe) or the National Weather Service (United
+States), asked every 5 to 10 minutes only while they are on or a screen has the *Weather warnings* card. `GET
+/api/weather` then carries `warnings: { pill, here, source: { id, name }, okAt, items: [{ type, level, from, to, area,
+event, text, sent, sender }] }` (`pill`: they are on; `here`: this screen shows the weather of the household's place)
+and, on a screen that shows it, `air: { updatedAt, eu, us, mainEu, mainUs, days, pollen: [{ kind, days: [{ date, level }]
+}], pollenState: "ok"|"season"|"none" }` (Open-Meteo and CAMS; pollen level 1 low to 4 very high, `null` = not known;
+a kind without pollen in these days is left out).
+
+Announcements that Marco itself makes have `via: "system"`, `kind` (`weather`, `reminder` or `watch`), `look: "quiet"` for
+the small ones and, for a reminder, `event: { title, at, leaveAt?, tripMin?, traffic? }`, from which the display works out
+the words again every minute. A private screen never gets the `reminder` and `watch` kinds.
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/admin/notices/warnings?lang=` | `{ source, country, areas, used, okAt, error, items }`: where the warnings of the household come from and what is in force |
+| `GET /api/admin/notices/areas?country=ES` | `{ country, countries, auto, areas: [{ id, name }] }`, the areas to choose from. `400 invalid_country` |
+| `GET /api/admin/notices/status` | `{ leave: { keySet, asksToday }, watch: { screens: [{ id, name, online, lastSeen, hours, told }], webhook: { set, host }, haReady, waiting } }`. `hours`: the learned hours of a weekday, `null` while it learns |
+| `PUT /api/admin/notices/webhook` | `{ url }` (`http` or `https`, no user or password; `""` removes it) → `{ set, host, secret }`. The address and the secret are kept in `secrets.json` (`watch`); the secret is only in this answer, a new one for each address |
+| `POST /api/admin/notices/test` | `{ what: "warning"\|"reminder"\|"watch", screenIds?, sound?, announce?, webhook?, ha? }` → `{ delivered }`, or for `watch` `{ announce?, webhook?, ha? }`, each `"ok"` or an error code. At most 10 a minute |
+
+**The webhook of the watch.** A `POST` with JSON: `{ id, event, at, title, text, subjects: [{ id, name, since }] }`. `event`:
+`screen.offline`, `screen.online`, `calendar.failing`, `calendar.ok` or `test`. Headers: `X-Marco-Event`, `X-Marco-Delivery`
+(the `id`, the same when it is tried again) and `X-Marco-Signature: t=<seconds>,v1=<hex>`, where `v1` is the HMAC-SHA256 of
+`<t>.<body>` with the secret:
+
+```js
+const [, t, v1] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(req.headers['x-marco-signature']);
+const good = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest();
+if (!crypto.timingSafeEqual(good, Buffer.from(v1, 'hex')) || Math.abs(Date.now() / 1000 - t) > 300) return res.sendStatus(401);
+```
+
+Any `2xx` counts as delivered. After a failure it is tried again after 1, 5, 30 and 120 minutes, then given up (logged as
+`watch.failed`); a `4xx` other than `408`, `425` and `429` is not tried again. Redirects are not followed and addresses of
+the server itself (loopback, link-local, cloud metadata) are refused. To Home Assistant goes a persistent notification
+(`marco_screen` or `marco_calendar`) or the event `marco_watch` with the same fields.
 
 ### Electricity prices
 

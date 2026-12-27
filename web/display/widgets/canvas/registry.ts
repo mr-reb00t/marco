@@ -2,6 +2,7 @@
 // options, edition) lives in server/core/canvasCore.js. Kinds without an adapter here are drawn as a neutral
 // "comes in a later version" card.
 import type { DisplayCanvasItem } from '../../../shared/types';
+import { AIR_WARNING_ADAPTERS } from './airWarnings';
 import { CALENDAR_ADAPTERS } from './calendar';
 import { CAMERA_ADAPTERS } from './camera';
 import { CHART_ADAPTERS } from './chart';
@@ -26,6 +27,7 @@ const ADAPTERS: Record<string, (item: DisplayCanvasItem) => CanvasAdapter> = {
   ...CLOCK_ADAPTERS,
   ...CALENDAR_ADAPTERS,
   ...WEATHER_ADAPTERS,
+  ...AIR_WARNING_ADAPTERS,
   ...CONTENT_ADAPTERS,
   ...FAMILY_ADAPTERS,
   ...HA_ADAPTERS,

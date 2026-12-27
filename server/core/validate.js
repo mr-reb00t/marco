@@ -37,6 +37,7 @@ import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
 import { sanitizeAdminPrefs } from './homeCore.js';
 import { CALDAV_ACCOUNT_RE, caldavAddress } from './caldavCore.js';
+import { sanitizeNotices } from './noticesCore.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -494,6 +495,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     showPrecipChance: bool(ctx, `${p}.weather.showPrecipChance`, we.showPrecipChance, D.weather.showPrecipChance),
     // "Ubicación de esta pantalla": null = the household's place
     place: cleanPlace(ctx, `${p}.weather.place`, we.place),
+    // air quality and pollen in the weather's details, kept only when on
+    ...(bool(ctx, `${p}.weather.showAir`, we.showAir, false) ? { showAir: true } : {}),
   };
 
   const ne = obj(ctx, `${p}.news`, x.news);
@@ -1330,6 +1333,9 @@ export function validateConfig(input, opts = {}) {
   // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
   const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
   if (admin) value.admin = admin;
+  // weather warnings, reminders and the watch (core/noticesCore.js), kept only where they differ from the default (off)
+  const notices = sanitizeNotices(c.notices, (path, m) => ctx.err(path, m), { screenIds, sourceIds: knownSources });
+  if (notices) value.notices = notices;
   return { ok: ctx.errors.length === 0, errors: ctx.errors, warnings: ctx.warnings, value };
 }
 

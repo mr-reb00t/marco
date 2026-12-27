@@ -28,6 +28,7 @@ import { startMealie, stopMealie } from './mealie.js';
 import { startIngress } from './ingress.js';
 import { INGRESS_PORT, announceToHomeAssistant, prepareHaApp, refreshScreensOrigin, runsAsHaApp } from './haApp.js';
 import { flushHouse, startHouse, stopHouse } from './house.js';
+import { startNotices, stopNotices } from './notices.js';
 
 // TRUST_PROXY: a value Express cannot read stops here with a plain message (not a stack trace later on)
 const trust = checkTrustProxy(process.env.TRUST_PROXY);
@@ -108,6 +109,8 @@ const server = app.listen(PORT, process.env.HOST || '0.0.0.0', (err) => {
   startMealie();
   // The evening's bin reminder (server/house.js)
   startHouse();
+  // Weather warnings, reminders of events and the watch over screens and calendars (server/notices.js)
+  startNotices();
   // Privacy periods that end and schedule rules that start while the server runs (server/privacy.js)
   syncPrivacy();
   // Daily check for a newer release (MARCO_UPDATE_CHECK=0 or the admin switch turn it off); server/updates.js
@@ -132,6 +135,7 @@ function shutdown(sig) {
   stopHomeAssistantLive();
   stopMealie();
   stopHouse();
+  stopNotices();
   serverUpdater(pkg.version).stop();
   try { flushDisplays(); flushTokenUsage(); flushValues(); flushHouse(); } catch { /* ignore */ }
   closeAll();

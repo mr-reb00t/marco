@@ -254,12 +254,22 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
     PLACE,
     { k: 'feelsLike', type: 'bool', label: 'Sensación térmica' },
     { k: 'meta', type: 'bool', label: 'Viento y humedad' },
+    { k: 'air', type: 'bool', label: 'Aire y polen' },
   ],
   'weather.hourly': [PLACE, { k: 'hours', type: 'seg', label: 'Horas', opts: [{ v: 6, l: '6' }, { v: 12, l: '12' }, { v: 24, l: '24' }] }],
   'weather.forecast': [
     PLACE,
     { k: 'days', type: 'num', label: 'Días', min: 3, max: 7, unit: 'days' },
     { k: 'layout', type: 'seg', label: 'Orden', opts: [{ v: 'row', l: 'En fila' }, { v: 'column', l: 'En columna' }] },
+  ],
+  'weather.alerts': [
+    { k: 'whenNone', type: 'seg', label: 'Sin avisos', opts: [{ v: 'text', l: 'Decirlo' }, { v: 'hide', l: 'Ocultar la tarjeta' }] },
+    { type: 'note', text: 'La zona, los colores y los tipos de aviso se eligen en Tiempo.', go: { label: 'Ir a Tiempo', route: 'weather' } },
+  ],
+  'weather.air': [
+    PLACE,
+    { k: 'index', type: 'seg', label: 'Índice', opts: [{ v: 'auto', l: 'Automático' }, { v: 'eu', l: 'Europeo' }, { v: 'us', l: 'EE. UU.' }] },
+    { k: 'pollen', type: 'bool', label: 'Polen', hint: 'Solo hay datos en Europa y en temporada.' },
   ],
   'weather.wind': [
     PLACE,

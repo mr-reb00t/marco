@@ -44,6 +44,7 @@ import { feedHandler } from './calendarFeed.js';
 import { listsAdminRouter } from './routes/lists.js';
 import { designsAdminRouter } from './routes/designs.js';
 import { houseAdminRouter, houseDisplayRouter } from './routes/house.js';
+import { noticesAdminRouter } from './routes/notices.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -195,7 +196,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }), houseAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }), houseAdminRouter(), noticesAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));

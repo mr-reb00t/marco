@@ -2,8 +2,8 @@
 // has none) and the places of its Personalizado cards. The server answers /api/weather with the screen's own place and
 // `places` for the others (server/weather.js); in the admin preview, places not saved yet come from the admin
 // ('marco:preview-weather', posted with the answer of POST /api/admin/weather/preview).
-import type { DisplayConfig, WeatherPlace, WeatherResponse } from '../shared/types';
-import { homePlace, placeKey, weatherPlacesOf } from '../../server/core/weatherPlaces.js';
+import type { AirData, DisplayConfig, WeatherPlace, WeatherResponse } from '../shared/types';
+import { airPlaceKeys, homePlace, placeKey, weatherPlacesOf } from '../../server/core/weatherPlaces.js';
 import { isPreview } from './identity';
 import { set, state } from './store';
 
@@ -39,7 +39,7 @@ export function screenPlaceKey(cfg: DisplayConfig | null | undefined): string | 
  */
 export function weatherSig(cfg: DisplayConfig | null | undefined): string {
   if (!cfg) return '';
-  return `${cfg.screen?.language ?? ''}|${weatherPlacesOf(cfg.weather, cfg.canvas?.items ?? null).map((p) => p.key).join(';')}`;
+  return `${cfg.screen?.language ?? ''}|${weatherPlacesOf(cfg.weather, cfg.canvas?.items ?? null).map((p) => p.key).join(';')}|${[...airPlaceKeys(cfg.weather, cfg.canvas?.items ?? null)].join(';')}`;
 }
 
 /** The weather at a place key: the screen's answer, its other places, or (admin preview) a place not saved yet. */
@@ -56,6 +56,14 @@ function byKey(key: string): WeatherResponse | null {
 export function screenWeather(): WeatherResponse | null {
   const key = screenPlaceKey(state.config);
   return (key && byKey(key)) || state.weather;
+}
+
+/** The air of a card's place (null = the screen's): with its weather, or (admin preview) from the unsaved places. */
+export function placeAir(place: WeatherPlace | null | undefined): AirData | null {
+  const w = placeWeather(place);
+  if (w?.air) return w.air;
+  const key = place && typeof place === 'object' ? placeKey(place) : screenPlaceKey(state.config);
+  return (key && preview.get(key)?.air) || null;
 }
 
 /** The weather of a card: its own place (null = the screen's). */

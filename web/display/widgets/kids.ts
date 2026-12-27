@@ -17,6 +17,7 @@ import { calTouchJoin, changed as touchChanged, repaintPanel, showPanel } from '
 import { isPreview, mediaUrl, withScreen } from '../identity';
 import type { NEvent } from '../eventModel';
 import { weatherIcon } from '../icons';
+import { warningPill } from './warnings';
 import type { Tick } from '../time';
 
 /** Same ids as KIDS_PRESETS in server/core/familyCore.js (a test checks they match). */
@@ -898,7 +899,7 @@ export class Kids {
     if (!ctx.cfg.weather.enabled || !w?.current) return '';
     const c = w.current;
     const temp = Number.isFinite(c.temp) ? `${Math.round(c.temp)}°` : '–';
-    return `<div class="k-wx"><span class="k-wx-ic">${weatherIcon(c.code, c.isDay, { animated: false })}</span><span class="k-wx-t">${temp}</span></div>`;
+    return `<div class="k-wx"><span class="k-wx-ic">${weatherIcon(c.code, c.isDay, { animated: false })}</span><span class="k-wx-t">${temp}</span>${warningPill(w, ctx.cfg, { short: true })}</div>`;
   }
 
   private dateLine(key: string): string {

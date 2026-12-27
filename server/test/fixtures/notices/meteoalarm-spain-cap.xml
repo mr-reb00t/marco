@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.724.0.ES.261227094208.691703COCO280864528</identifier>
+  <sender>http://www.aemet.es</sender>
+  <sent>2026-12-27T09:42:08+00:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <references>http://www.aemet.es,2.49.0.0.724.0.ES.261226180209.691703COCO282308129,2026-12-26T18:02:09+00:00 http://www.aemet.es,2.49.0.0.724.0.ES.261226103208.691703COCO280881128,2026-12-26T10:32:08+00:00 http://www.aemet.es,2.49.0.0.724.0.ES.261226101608.691703COCO272380168,2026-12-26T10:16:08+00:00</references>
+  <info>
+    <language>es-ES</language>
+    <category>Met</category>
+    <event>Aviso de costeros de nivel naranja</event>
+    <responseType>Monitor</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <effective>2026-12-27T10:39:36+01:00</effective>
+    <onset>2026-12-27T10:00:00+01:00</onset>
+    <expires>2026-12-28T08:59:59+01:00</expires>
+    <senderName>AEMET. Agencia Estatal de Meteorología</senderName>
+    <headline>Aviso de costeros de nivel naranja. Costa - Ampurdán</headline>
+    <description>Viento del norte o noroeste de 60 a 80 km/h (fuerza 8 a 9) y olas de 4 a 5 m con ola máxima de 7 m.</description>
+    <instruction>Esté preparado. Tome precauciones y manténgase informado de la predicción meteorológica más actualizada. Se pueden producir daños graves a personas y bienes, especialmente a aquellos vulnerables o en zonas expuestas al fenómeno.</instruction>
+    <web>https://www.aemet.es/es/eltiempo/prediccion/avisos</web>
+    <contact>AEMET</contact>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>3; orange; Severe</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>7; coastalevent</value>
+    </parameter>
+    <area>
+      <areaDesc>Costa - Ampurdán</areaDesc>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>ES890</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Severe coastalevent warning</event>
+    <responseType>Monitor</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <effective>2026-12-27T10:39:36+01:00</effective>
+    <onset>2026-12-27T10:00:00+01:00</onset>
+    <expires>2026-12-28T08:59:59+01:00</expires>
+    <senderName>AEMET. State Meteorological Agency</senderName>
+    <headline>Severe coastalevent warning. Costa - Ampurdán</headline>
+    <description>Viento del norte o noroeste de 60 a 80 km/h (fuerza 8 a 9) y olas de 4 a 5 m con ola máxima de 7 m.</description>
+    <instruction>Be prepared. Take precautions and keep up to date with the latest weather forecast. Severe damages to people and properties may occur, especially to those vulnerable or in exposed areas.</instruction>
+    <web>https://www.aemet.es/en/eltiempo/prediccion/avisos</web>
+    <contact>AEMET</contact>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>3; orange; Severe</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>7; coastalevent</value>
+    </parameter>
+    <area>
+      <areaDesc>Costa - Ampurdán</areaDesc>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>ES890</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import { getConfig, paths, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
+import { screenPrivacy } from './privacy.js';
 import {
-  HISTORY_MAX, makeAnnouncement, retireFor, splitExpired, activeFor as activeIn, alertsFilter as alertsFilterFor,
+  HISTORY_MAX, isPersonal, makeAnnouncement, retireFor, splitExpired, activeFor as activeIn, alertsFilter as alertsFilterFor,
 } from './core/announceCore.js';
 
 export { ACTIVE_MAX, FAMILY_ACTIVE_MAX, HISTORY_MAX, sanitizeAnnounce } from './core/announceCore.js';
@@ -52,14 +53,26 @@ function scheduleExpiry() {
   timer.unref?.();
 }
 
-/** Clients of screens with alerts disabled never get `announce` (`screenIds` = the announcement's targets). */
-export const alertsFilter = (client, screenIds = []) => alertsFilterFor(getConfig(), screenIds)(client);
+/** Is the screen private now? (false for one that is not in the config any more) */
+const isPrivate = (cfg) => (id) => {
+  const s = cfg.screens.find((x) => x.id === id);
+  return Boolean(s && screenPrivacy(cfg, s).active);
+};
+
+/**
+ * Clients of screens with alerts disabled never get `announce` (`a.screenIds` = the announcement's targets), and
+ * private screens none of the personal ones (reminders, the watch).
+ */
+export const alertsFilter = (client, a) => {
+  const cfg = getConfig();
+  return alertsFilterFor(cfg, a.screenIds, isPersonal(a) ? isPrivate(cfg) : null)(client);
+};
 
 /**
  * Create + broadcast an announcement. `value` = sanitised request. Returns { announcement, delivered }, or
  * { error: 'announcements_full' } for a family message that would have to retire someone else's announcements.
  * @param {object} value
- * @param {{ via: 'admin'|'hook'|'family', by: string, now?: Date }} meta
+ * @param {{ via: 'admin'|'hook'|'family'|'system', by: string, now?: Date }} meta
  */
 export function createAnnouncement(value, { via, by, now = new Date() }) {
   load();
@@ -78,14 +91,15 @@ export function createAnnouncement(value, { via, by, now = new Date() }) {
   state.history = state.history.slice(0, HISTORY_MAX);
   save();
   scheduleExpiry();
-  const delivered = publish('announce', a, a.screenIds.length ? { screenIds: a.screenIds } : null, (c) => alertsFilter(c, a.screenIds));
+  const delivered = publish('announce', a, a.screenIds.length ? { screenIds: a.screenIds } : null, (c) => alertsFilter(c, a));
   return { announcement: a, delivered };
 }
 
 /** Active (not expired) announcements that target `screenId` (for SSE replay on connect). */
 export function activeFor(screenId) {
   load();
-  return activeIn(state.active, screenId);
+  const list = activeIn(state.active, screenId);
+  return list.some(isPersonal) && isPrivate(getConfig())(screenId) ? list.filter((a) => !isPersonal(a)) : list;
 }
 
 /** AnnouncementsResponse. */

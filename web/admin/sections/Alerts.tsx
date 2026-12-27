@@ -12,13 +12,15 @@ import { takeIntent } from '../intent';
 import { clone, TIME_RE, uid } from '../util';
 import { withPollNote } from '../liveNote';
 import type { SectionProps } from './common';
+import { RemindersCard } from './Notices';
 
 /* ---------------------------------------------------------------- schedule evaluation (docs/ARCHITECTURE.md) */
 
 
 /** Who sent an announcement: the admin's email, a webhook token or a person from their phone dashboard. */
 const announcementBy = (a: Announcement) =>
-  a.via === 'hook' ? `⚡ ${a.by.replace(/^token:/, '')}` : a.via === 'family' ? `📱 ${a.by.replace(/^family:/, '')}` : a.by;
+  a.via === 'hook' ? `⚡ ${a.by.replace(/^token:/, '')}` : a.via === 'family' ? `📱 ${a.by.replace(/^family:/, '')}` : a.via === 'system' ? t(SYSTEM_BY[a.by] ?? 'Vigilancia') : a.by;
+const SYSTEM_BY: Record<string, string> = { weather: 'Aviso del tiempo', reminder: 'Recordatorio', watch: 'Vigilancia' };
 
 function nowParts(tz: string) {
   const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -376,6 +378,8 @@ export function AlertsSection({ full, setFull, cfg, set, errors, saved }: Sectio
           )}
         </Card>
       )}
+
+      {has('reminders') && <RemindersCard full={full} setFull={setFull} saved={saved} errors={errors} canLeave={has('commute')} />}
 
       <Card title={t('Avisos en esta pantalla')} icon="volume" id="al-screen" scope="screen">
         <ToggleRow label={t('Mostrar avisos y mensajes programados')} hint={t('Si lo desactivas, esta pantalla no recibe ningún aviso.')} checked={al.enabled} onChange={(v) => set((d) => void (d.alerts.enabled = v))} />

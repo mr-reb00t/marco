@@ -15,6 +15,10 @@ export function weatherPlacesOf(
   weather: { locationName?: string; lat?: number; lon?: number; place?: WeatherPlace | null } | null | undefined,
   items?: { kind: string; props?: Record<string, unknown>; hidden?: boolean }[] | null,
 ): KeyedPlace[];
+export function airPlaceKeys(
+  weather: { locationName?: string; lat?: number; lon?: number; place?: WeatherPlace | null; showAir?: boolean } | null | undefined,
+  items?: { kind: string; props?: Record<string, unknown>; hidden?: boolean }[] | null,
+): Set<string>;
 export function screenWeatherPlaces(cfg: unknown, screen: unknown): KeyedPlace[];
 export function countScreenPlaces(cfg: unknown, screen: unknown): number;
 export function configWeatherPlaces(cfg: unknown): KeyedPlace[];

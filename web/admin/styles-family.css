@@ -947,3 +947,96 @@
     padding: 2px;
   }
 }
+
+/* ---------------------------------------------------------------- weather warnings, reminders, the watch (sections/Notices.tsx) */
+.nt-hours {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nt-hours .input {
+  width: 130px;
+}
+.nt-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+.nt-dot--orange {
+  background: #ff9a2e;
+}
+.nt-dot--red {
+  background: #e5383b;
+}
+.nt-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.nt-sub {
+  padding-left: 14px;
+  border-left: 2px solid var(--border);
+}
+.nt-sub > .stack {
+  margin-top: 14px;
+}
+.nt-areas {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.nt-areas__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+.nt-areas p,
+.nt-list p {
+  margin: 0;
+}
+.nt-now {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nt-h {
+  margin: 4px 0 0;
+}
+.nt-list,
+.nt-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nt-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.nt-list li > :first-child {
+  margin-top: 5px;
+}
+.nt-list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nt-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.nt-results {
+  gap: 4px;
+  font-size: 13px;
+}

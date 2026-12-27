@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
+  <link type="application/atom+xml" rel="self" href="https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-united-kingdom"/>
+  <link type="text/html" rel="alternate" href="https://meteoalarm.org"/>
+  <rights>Copyright © 2026 MeteoAlarm.Org. Licensed under terms equivalent to CC BY 4.0, with additional requirements for redistributing outlined in our Terms and Conditions.</rights>
+  <generator>MeteoAlarm Producer Server</generator>
+  <logo>https://feeds.meteoalarm.org/images/logo.svg</logo>
+  <author>
+    <name>meteoalarm.org</name>
+    <uri>https://meteoalarm.org</uri>
+    <email>meteoalarm@geosphere.at</email>
+  </author>
+  <id>tag:meteoalarm.org,2021-02-19:UK</id>
+  <title>MeteoAlarm - Alerting Europe for Extreme Weather</title>
+  <updated>2026-12-27T10:05:42.145716Z</updated>
+  <entry>
+    <cap:polygon>54.59844,-3.1536 54.59838,-3.15425 54.60037,-3.15544 54.60037,-3.15483 54.60041,-3.15401 54.60059,-3.1534 54.60096,-3.15307 54.60182,-3.15317 54.60191,-3.15241 54.60216,-3.14799 54.60106,-3.14648 54.60107,-3.14657 54.60079,-3.14885 54.60072,-3.14893 54.60013,-3.14879 54.60005,-3.14889 54.59977,-3.14916 54.59987,-3.14935 54.59993,-3.14965 54.59999,-3.14981 54.59993,-3.15027 54.5999,-3.15036 54.5996,-3.15068 54.59944,-3.15089 54.59901,-3.15162 54.59886,-3.15169 54.59878,-3.15177 54.59865,-3.15195 54.5986,-3.15249 54.59859,-3.15302 54.59855,-3.15328 54.59844,-3.1536</cap:polygon>
+    <link title="Keswick Campsite" href="https://meteoalarm.org?polygon=5bab82b4-85cc-4b3c-9802-9ee6b237619e,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Keswick Campsite</cap:areaDesc>
+    <cap:event>Flood Warning: Keswick Campsite</cap:event>
+    <cap:sent>2026-12-27T09:13:01+00:00</cap:sent>
+    <cap:expires>2027-01-06T09:13:01+00:00</cap:expires>
+    <cap:onset>2026-12-27T09:13:01+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.1.826.1.20261227091301.138245</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-united-kingdom/5bab82b4-85cc-4b3c-9802-9ee6b237619e"/>
+    <link title="United Kingdom" rel="related" href="https://meteoalarm.org?region=UK" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:13:01Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-united-kingdom/5bab82b4-85cc-4b3c-9802-9ee6b237619e?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Orange Flooding Warning issued for United Kingdom - Keswick Campsite</title>
+    <updated>2026-12-27T09:13:01Z</updated>
+  </entry>
+<entry>
+    <cap:polygon>51.98933,1.38843 51.98949,1.3885 51.98954,1.38883 51.98973,1.38957 51.99,1.38956 51.99019,1.38984 51.99004,1.39023 51.98985,1.39045 51.98961,1.39064 51.98951,1.39092 51.98942,1.39109 51.98935,1.39143 51.98757,1.39076 51.9877,1.3906 51.9879,1.39057 51.98815,1.39074 51.98833,1.39069 51.98859,1.39019 51.98892,1.38904 51.98904,1.38877 51.9891,1.38888 51.98933,1.38843</cap:polygon>
+    <link title="Bawdsey Quay and Felixstowe Ferry" href="https://meteoalarm.org?polygon=9ce7873e-68be-411d-b27d-a00a58146614,0,0,1" hreflang="en"/>
+    <cap:areaDesc>Bawdsey Quay and Felixstowe Ferry</cap:areaDesc>
+    <cap:event>Flood Warning: Bawdsey Quay and Felixstowe Ferry</cap:event>
+    <cap:sent>2026-12-27T08:18:31+00:00</cap:sent>
+    <cap:expires>2026-12-29T08:18:31+00:00</cap:expires>
+    <cap:onset>2026-12-27T08:18:31+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.1.826.1.20261227081831.138191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-united-kingdom/9ce7873e-68be-411d-b27d-a00a58146614"/>
+    <link title="United Kingdom" rel="related" href="https://meteoalarm.org?region=UK" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T08:18:31Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-united-kingdom/9ce7873e-68be-411d-b27d-a00a58146614?index_info=0&amp;index_area=0&amp;index_polygon=1</id>
+    <title>Orange Flooding Warning issued for United Kingdom - Bawdsey Quay and Felixstowe Ferry</title>
+    <updated>2026-12-27T08:18:31Z</updated>
+  </entry>
+</feed>
