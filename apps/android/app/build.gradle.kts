@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
 }
 
-// The release build is signed when these are set (.github/workflows/android.yml, from repository secrets).
+// The release build is signed when these are set (.github/workflows/android.yml, from the secrets of its environment).
 val keystore: String? = System.getenv("MARCO_ANDROID_KEYSTORE")
 
 android {

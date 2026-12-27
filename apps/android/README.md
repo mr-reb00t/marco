@@ -30,7 +30,8 @@ debugging*. Apps like *Downloader* or *Send files to TV* also work.
 ## Set up
 
 1. Open **Marco**. It lists the servers it finds on your network (port 3000). Choose one, type an address
-   (`192.168.1.20`, `marco.example.com`, or a screen's private link), or choose Marco Cloud.
+   (`192.168.1.20`, `marco.example.com`, or a screen's private link), or choose Marco Cloud. A name outside your home is
+   only tried over `https`; for a server without it, type `http://` in front.
 2. The screen shows a code. In the admin, open *Connected devices → Pair a screen*, type it and pick a screen or a
    carousel.
 
@@ -86,9 +87,18 @@ cd apps/android && ./gradlew assembleDebug
 
 The APK is `app/build/outputs/apk/debug/app-debug.apk`. `./gradlew testDebugUnitTest` runs the tests.
 
+Gradle compares everything it downloads with the checksums in `gradle/verification-metadata.xml` and stops when one is
+different or missing. After changing a version, write them again with an empty Gradle folder (a full one hides files a
+new machine downloads), look at what changed, and add the `osx` and `windows` files of a new `aapt2` by hand:
+
+```bash
+GRADLE_USER_HOME=$(mktemp -d) ./gradlew --no-configuration-cache --write-verification-metadata sha256 \
+  testDebugUnitTest assembleDebug assembleRelease lintDebug
+```
+
 The signed release is built by `.github/workflows/android.yml`: run it by hand, or push a tag `android-v1.0.0` that
 matches `versionName` in `app/build.gradle.kts` (raise `versionCode` too). The top of that file says how to make the key
-and which secrets it needs.
+and which secrets the `android-release` environment needs.
 
 ## Code
 
