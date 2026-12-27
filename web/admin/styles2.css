@@ -3023,6 +3023,13 @@ h1 .scope {
   .dt-pair .input--time {
     flex-basis: 108px;
   }
+  /* the time and the place in two lines rather than cut */
+  .lev__text .small {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
   .lev__date {
     width: 40px;
     height: 40px;
