@@ -76,6 +76,8 @@ describe('a Foto card goes through the whole gallery', { skip: !chrome && 'no Ch
     try {
       // the card's ten seconds made a fortieth from its second change on, and every photo it shows noted
       await p.eval(`(() => {
+        // the log of requests holds 250 and the modules of the page fill it
+        performance.setResourceTimingBufferSize(5000);
         const st = window.setTimeout.bind(window);
         window.setTimeout = (fn, ms, ...a) => st(fn, ms >= 9000 && ms <= 11000 ? ms / 40 : ms, ...a);
         window.__shown = new Set();
