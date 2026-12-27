@@ -24,6 +24,7 @@ import { startPhotoSweep } from './familyPhotos.js';
 import { cleanStoredPhotos } from './photos.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from './haService.js';
 import { startMealie, stopMealie } from './mealie.js';
+import { flushUndo } from './undo.js';
 
 // TRUST_PROXY: a value Express cannot read stops here with a plain message (not a stack trace later on)
 const trust = checkTrustProxy(process.env.TRUST_PROXY);
@@ -114,8 +115,10 @@ function shutdown(sig) {
   stopMealie();
   serverUpdater(pkg.version).stop();
   try { flushDisplays(); flushTokenUsage(); flushValues(); } catch { /* ignore */ }
+  // what a screen could still undo is made now, not lost
+  const held = flushUndo();
   closeAll();
-  server.close(() => process.exit(0));
+  server.close(() => void held.finally(() => process.exit(0)));
   setTimeout(() => process.exit(0), 3000).unref();
 }
 // Photo uploads can be up to 100 MB (fallback when the browser cannot optimize them): allow slow uplinks.

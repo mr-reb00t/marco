@@ -33,6 +33,7 @@ import {
 } from './pricesCore.js';
 import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
+import { sanitizePinFor, sanitizeTouchMore } from './touchCore.js';
 import { sanitizeAdminPrefs } from './homeCore.js';
 import { CALDAV_ACCOUNT_RE, caldavAddress } from './caldavCore.js';
 
@@ -376,6 +377,11 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   }
   // "Añadir y editar eventos en esta pantalla" (B1): only with touch on, stored only when on
   if (bool(ctx, `${p}.screen.touchEdit`, sc.touchEdit, false) && screen.touch) screen.touchEdit = true;
+  // what else people can do by touch (core/touchCore.js): only with touch on, only the parts that are on
+  const more = sanitizeTouchMore(sc.touchMore, (path, m) => ctx.err(path, m), `${p}.screen.touchMore`);
+  if (more && screen.touch) screen.touchMore = more;
+  // kitchen timers show and ring on this screen (server/timers.js); no touch needed, stored only when on
+  if (bool(ctx, `${p}.screen.timers`, sc.timers, false)) screen.timers = true;
   // "Cuidado de la pantalla" (core/careCore.js): only the parts that are on, and no key at all when none is
   const care = sanitizeCare(sc.care, (path, m) => ctx.err(path, m), `${p}.screen.care`);
   if (care) screen.care = care;
@@ -1222,6 +1228,9 @@ export function validateConfig(input, opts = {}) {
   const security = {
     displayAccess: oneOf(ctx, 'security.displayAccess', se.displayAccess, D.security.displayAccess, ['private', 'open']),
   };
+  // what asks for the PIN on touch screens (core/touchCore.js PIN_FOR; the PIN itself is in secrets.json)
+  const pinFor = sanitizePinFor(se.pinFor, (path, m) => ctx.err(path, m));
+  if (pinFor) security.pinFor = pinFor;
 
   // ---- Familia (familyCore.js): members may be linked to any calendar, built-in ones included
   const family = sanitizeFamily(c.family, (path, m) => ctx.err(path, m), [...RESERVED_SOURCE_IDS, ...calendar.sources.map((s) => s.id)]);
@@ -1263,6 +1272,13 @@ export function validateConfig(input, opts = {}) {
   // "Ir a pantalla" cards that point at a deleted screen: not chosen any more (the card says so in the editor)
   for (const s of screens) {
     for (const it of s.canvas?.items ?? []) if (it.kind === 'nav.button' && it.props.target && it.props.target !== 'home' && !screenIds.has(it.props.target)) it.props.target = '';
+  }
+  // so are the screens a quick menu leads to (itself is no place to go)
+  for (const s of screens) {
+    const more = s.screen.touchMore;
+    if (!more?.screens) continue;
+    more.screens = more.screens.filter((x) => screenIds.has(x) && x !== s.id);
+    if (!more.screens.length) delete more.screens;
   }
   for (const m of schedules.items) {
     const keep = m.screenIds.filter((x) => screenIds.has(x));
@@ -1308,7 +1324,11 @@ export function validateConfig(input, opts = {}) {
   };
   // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
   const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
-  if (admin) value.admin = admin;
+  if (admin?.noTouchAsk) {
+    admin.noTouchAsk = admin.noTouchAsk.filter((x) => screenIds.has(x));
+    if (!admin.noTouchAsk.length) delete admin.noTouchAsk;
+  }
+  if (admin && Object.keys(admin).length) value.admin = admin;
   return { ok: ctx.errors.length === 0, errors: ctx.errors, warnings: ctx.warnings, value };
 }
 

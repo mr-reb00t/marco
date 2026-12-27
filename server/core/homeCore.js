@@ -114,6 +114,17 @@ export function sanitizeFirstSteps(raw, err = () => {}, path = 'admin.firstSteps
   return out;
 }
 
+/** config.admin.noTouchAsk as stored: the screens the owner does not want asked about any more ("turn touch on?"). */
+function sanitizeNoAsk(raw, err) {
+  if (raw === undefined || raw === null) return undefined;
+  if (!Array.isArray(raw)) {
+    err('admin.noTouchAsk', 'expected array');
+    return undefined;
+  }
+  const ids = [...new Set(raw.filter((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0, 50);
+  return ids.length ? ids : undefined;
+}
+
 /** config.admin as stored: only the parts that differ from the default (undefined when none does). */
 export function sanitizeAdminPrefs(raw, err = () => {}) {
   if (raw === undefined || raw === null) return undefined;
@@ -123,7 +134,8 @@ export function sanitizeAdminPrefs(raw, err = () => {}) {
   }
   const home = sanitizeHome(raw.home, err);
   const firstSteps = sanitizeFirstSteps(raw.firstSteps, err);
-  return home || firstSteps ? { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}) } : undefined;
+  const noTouchAsk = sanitizeNoAsk(raw.noTouchAsk, err);
+  return home || firstSteps || noTouchAsk ? { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}), ...(noTouchAsk ? { noTouchAsk } : {}) } : undefined;
 }
 
 /**

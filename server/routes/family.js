@@ -29,7 +29,7 @@
 //     GET    /display/family   → FamilyDisplayState of the request's screen
 //     POST   /display/family/toggle { choreId, done, memberId? } → { ok, state }  (only screens with touch on, not private;
 //            memberId: who did a shared chore, one of the people the screen shows)
-//     POST   /display/redeem   { rewardId, memberId } → { ok, state }  (#53: only with family.allowRedeemOnScreen, touch
+//     POST   /display/redeem   { rewardId, memberId } → { ok, state, undo }  (#53: only with family.allowRedeemOnScreen, touch
 //            on, not private, a kid the screen shows)
 //   familyPhotoMedia: GET /media/avatars/<id> (app.js, before the /media guard), a member's profile photo for
 //     - the family page: X-Family-Key (the photo of a current member)
@@ -50,6 +50,9 @@ import fs from 'node:fs';
 import { screenPrivacy } from '../privacy.js';
 import { listRoutes } from './lists.js';
 import { familyListIds } from '../lists.js';
+import { timersPhone } from './touch.js';
+import { displayOwner, refusePin } from '../touchPin.js';
+import { revert } from '../undo.js';
 import {
   adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, choreAction, redeemReward, adjustPoints, undoFamilyEntry, setGoal, askReward, answerRequest,
   rotateFamilyLink, revokeFamilyLink, familyKeyAuth, allowFamilyAction, allowDisplayToggle, familyQrUrl, trustedDisplay,
@@ -159,6 +162,9 @@ export function familyPublicRouter() {
     },
     who: () => ({ key: 'family-link', by: 'family-link' }),
   });
+
+  // the kitchen timers of the house (routes/touch.js)
+  timersPhone(r, '/family/timers', () => ({ key: 'family-link', by: 'family-link' }));
 
   r.post('/family/toggle', (req, res) => {
     const b = body(req);
@@ -271,13 +277,15 @@ export function familyDisplayRouter() {
     if (!cfg.family.enabled || empty || cfg.family.allowRedeemOnScreen !== true || !cfg.family.showPoints
       || !(sf?.touch || screen.screen?.touch === true) || !trustedDisplay(req) || screenPrivacy(cfg, screen).active
       || (sf?.memberIds && !sf.memberIds.includes(memberId))) return res.status(403).json({ error: 'redeeming is off on this screen', code: 'redeem_off' });
+    if (refusePin(req, res, 'redeem')) return undefined;
     if (!allowDisplayToggle(screen.id)) {
       res.set('retry-after', '60');
       return res.status(429).json({ error: 'too many changes, wait a minute', code: 'rate_limited' });
     }
     const out = redeemReward({ rewardId: b.rewardId, memberId, by: 'display', screen, req });
     if (out.error) return fail(res, out.error);
-    res.json({ ok: true, state: displayState(cfg, req) });
+    // the screen may take it back for a few seconds (POST /display/undo)
+    res.json({ ok: true, state: displayState(cfg, req), undo: revert({ owner: displayOwner(req), back: out.back }) });
   });
   return r;
 }

@@ -136,6 +136,61 @@ export interface ScreenConfig {
   /** "Añadir y editar eventos en esta pantalla" (B1): with touch on, a day offers a new event and the events Marco may
    *  change offer Edit and Delete. Stored only when on. */
   touchEdit?: boolean;
+  /** What else people can do by touch (B9, server/core/touchCore.js): only the switches that are on, only with touch on. */
+  touchMore?: TouchMore;
+  /** "Temporizadores de cocina" (B9): the household's timers show on this screen and it rings. Stored only when on. */
+  timers?: boolean;
+}
+
+/** screen.touchMore: each switch is stored only when on. */
+export interface TouchMore {
+  /** the quick menu: swipe down from the top edge */
+  menu?: boolean;
+  /** the screens the quick menu leads to, besides those of the carousel */
+  screens?: string[];
+  /** a sideways swipe on the calendar changes the month, the week or the days (also in a carousel with swipes) */
+  swipeCalendar?: boolean;
+  /** a sideways swipe on the photos goes to the next or previous one */
+  swipePhotos?: boolean;
+  /** press and hold: a new event where the finger is, and moving events (needs touchEdit) */
+  hold?: boolean;
+  /** tapping a meal changes it */
+  meals?: boolean;
+  /** "Undo" for a few seconds after ticking or redeeming too (moving, deleting and meals always offer it) */
+  undo?: boolean;
+}
+export type TouchSwitch = Exclude<keyof TouchMore, 'screens'>;
+/** What the PIN of the touch screens may be asked for (config.security.pinFor). */
+export type PinFor = 'events' | 'redeem' | 'ha' | 'private' | 'menu';
+
+/** A kitchen timer: `endsAt` (epoch ms, the server's clock) while it runs, `left` (ms) while it is paused. */
+export interface KitchenTimer {
+  id: string;
+  /** '' = no name (or a private screen) */
+  name: string;
+  /** how long it was set for */
+  ms: number;
+  endsAt?: number;
+  left?: number;
+}
+/** GET /api/display/timers, /api/family/timers, /api/member/timers. `now`: the server's clock. */
+export interface TimersState {
+  rev: number;
+  now: number;
+  items: KitchenTimer[];
+}
+/** A change of the timers. `oid`: the same change sent twice counts once. `ago`: ms since it was made. */
+export type TimerOp = ({ op: 'start'; id: string; ms: number; name?: string } | { op: 'pause' | 'resume' | 'stop'; id: string } | { op: 'add'; id: string; ms: number }) & { oid?: string; ago?: number };
+export interface TimersAnswer {
+  ok: true;
+  results: ({ ok: true } | { error: string })[];
+  state: TimersState;
+}
+/** GET /api/admin/touch-pin: whether there is a PIN, never the PIN. */
+export interface TouchPinInfo {
+  set: boolean;
+  length: number | null;
+  setAt: string | null;
 }
 
 /** When the HTML overlay shows: always, or every year from one day to another (MM-DD, may run over New Year). */
@@ -1215,6 +1270,8 @@ export type DisplayAccessVia = 'key' | 'device' | 'session' | 'open';
 
 export interface SecurityConfig {
   displayAccess: DisplayAccessMode;
+  /** what asks for the PIN on touch screens (B9). Absent = nothing; the PIN itself is never in the config */
+  pinFor?: PinFor[];
 }
 
 /** GET /api/admin/display-links item: one private link per saved screen, then one per carousel. */
@@ -1434,6 +1491,8 @@ export type CanvasKind =
   | 'calendar.month' | 'calendar.week' | 'calendar.agenda' | 'calendar.today' | 'calendar.next' | 'calendar.people' | 'countdowns'
   | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind'
   | 'message' | 'todo' | 'news' | 'photo' | 'widget' | 'value' | 'spacer' | 'heading'
+  // the household's kitchen timers (B9)
+  | 'timers'
   // Rotativa: one slot that shows its cards one after another (RotatorProps)
   | 'rotator'
   // Navegación: touch screens go to another screen, pause the carousel or show where it is
@@ -1947,6 +2006,12 @@ export interface DisplayConfig {
   calendar: CalendarConfig<PublicCalendarSource>;
   /** events may be added and changed on this screen now (B1, screen.touchEdit): absent on every other screen */
   calendarEdit?: DisplayCalendarEdit;
+  /** the quick menu of this screen (B9): the screens it leads to. Absent: no quick menu */
+  touchMenu?: { screens: { id: string; name: string }[] };
+  /** kitchen timers show and ring on this screen (B9) */
+  timers?: boolean;
+  /** what asks for the PIN on this touch screen, and how many digits it has (B9). Absent: nothing does */
+  pin?: { for: PinFor[]; length: number };
   datetime: DateTimeConfig;
   weather: WeatherConfig;
   news: { enabled: boolean; rotateSec: number };
@@ -3677,6 +3742,8 @@ export interface AdminPrefs {
   home?: { cards: HomeCard[] };
   /** present once the list was started (the setup wizard does); done: settled elsewhere, skip: dismissed */
   firstSteps?: { done?: FirstStepId[]; skip?: FirstStepId[] };
+  /** the screens Marco does not ask about any more ("turn touch on?", B9) */
+  noTouchAsk?: string[];
 }
 
 /** PUT /api/admin/config body: the whole config plus the revision the admin loaded it at. A stale `baseRevision`
@@ -3800,7 +3867,11 @@ export interface DisplayHeartbeat {
    * "canvas:group"), at most 200. Only a hint for the admin.
    */
   supports?: string[];
+  /** how many fingers the screen says it takes, and whether somebody touched it since the page loaded */
+  touch?: DisplayTouchReport;
 }
+export interface DisplayTouchReport { points: number; used: boolean }
+
 
 export interface HeartbeatResponse {
   ok: true;
@@ -3844,6 +3915,8 @@ export interface DisplayInfo {
   client?: DisplayClient;
   /** what a native app said it can draw (DisplayHeartbeat.supports); null = it said nothing (older servers: absent) */
   supports?: string[] | null;
+  /** whether it has a touch screen, as far as it knows (older servers and builds: absent or null) */
+  touch?: DisplayTouchReport | null;
   /** how the display got in: private link, paired device, admin session or open mode (no key) */
   access?: DisplayAccessVia;
   deviceId?: string | null;
@@ -4064,7 +4137,7 @@ export interface ApiTokenInfo {
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'screen';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'timers' | 'screen';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {

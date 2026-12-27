@@ -42,6 +42,7 @@ import { STAT_PERIODS, STAT_TYPES } from '../core/canvasCore.js';
 import { findClientByToken, send } from '../sse.js';
 import { ringFor } from '../doorbell.js';
 import { liveRing } from './cameras.js';
+import { pinNeeded } from '../touchPin.js';
 
 const HISTORY_SHORT_TTL = 2 * 60_000;
 const HISTORY_LONG_TTL = 15 * 60_000;
@@ -149,7 +150,7 @@ async function callService(entity, call) {
 
 const ERROR_STATUS = {
   json_required: 415, cross_origin: 403, bad_request: 400, not_found: 404, untrusted: 403, private: 403, touch_off: 403,
-  not_allowed: 403, out_of_range: 400, rate: 429, confirm_needed: 409, ha_down: 503, ha_error: 502,
+  not_allowed: 403, out_of_range: 400, rate: 429, confirm_needed: 409, ha_down: 503, ha_error: 502, pin_required: 403,
 };
 
 /**
@@ -159,7 +160,8 @@ const ERROR_STATUS = {
  *     a kind with controls, and no condition hides that item now;
  *  2. a display key or a paired device: never open access (no credential at all) nor an admin session;
  *  3. the screen is not private right now;
- *  4. the screen allows touch, the item (and a room's row) is interactive;
+ *  4. the screen allows touch, the item (and a room's row) is interactive, and the PIN was typed if the owner asks
+ *     for it here (touchPin.js);
  *  5. the control is one the card offers for this entity now (CONTROL_TABLE, never a lock, an alarm, a garage door,
  *     a gate or a gas valve; an entity that looks like a door, or a water valve, only once the owner ticked it);
  *  6. the value is within range (clamped);
@@ -185,6 +187,7 @@ async function displayAction(req) {
   if (screenPrivacy(cfg, screen).active) return no('private');
   if (!screen.canvas?.touch) return no('touch_off');
   if (!a.interactive) return no('not_allowed');
+  if (pinNeeded(req, 'ha')) return no('pin_required');
   const domain = a.entity.split('.')[0];
   if (!CONTROL_TABLE[b.control] || isHighRisk(domain, {}, a.entity, a.name)) return no('not_allowed');
   if (!ha.haUsable()) return no('ha_down');

@@ -871,6 +871,12 @@ export const CANVAS_KINDS = {
       time: P.bool(c, `${p}.time`, x.time, true),
     }),
   },
+  // kitchen timers (server/timers.js): the ones running and, with the screen's touch on, buttons to start one
+  timers: {
+    cat: 'time', sizes: ['row', 's', 'w', 'm', 't', 'l'], def: 'm', cells: [2, 1, 12, 8], side: true, edition: 'all',
+    defaults: () => ({ presets: true }),
+    props: (c, p, x) => ({ presets: P.bool(c, `${p}.presets`, x.presets, true) }),
+  },
   // ---- Familia y hogar (the family data the display already gets: GET /api/display/family)
   'family.members': {
     cat: 'family', sizes: ['s', 'm', 'w', 'l'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
@@ -1744,6 +1750,8 @@ const FINE_MIN = {
   'birthdays': [4, 1],
   'highlights': [4, 1],
   'announcement': [6, 1],
+  // the name and the time left on one line; two rows make room for its buttons
+  'timers': null,
   'market': [4, 1],
   'sports': [4, 1],
   'stocks': [4, 1],

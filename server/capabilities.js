@@ -14,7 +14,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'touchActions', 'touchPin', 'timers',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -52,6 +52,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
+ *  `touchActions`: the quick menu, moving events with a finger, changing meals and Undo on touch screens
+ *  (routes/touch.js; screen.touchMore). `touchPin`: a PIN for what the owner chooses on touch screens (server/touchPin.js).
+ *  `timers`: kitchen timers on screens, phones and through the hooks (server/timers.js).
  *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one
  *  (GET /api/admin/history, history.js). */
 export function selfHostedFeatures() {

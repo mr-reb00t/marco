@@ -41,6 +41,7 @@ import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
 import { calendarsAdminRouter, calendarsDisplayRouter } from './routes/calendars.js';
 import { feedHandler } from './calendarFeed.js';
 import { listsAdminRouter } from './routes/lists.js';
+import { touchAdminRouter, touchDisplayRouter } from './routes/touch.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -143,7 +144,8 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.use(['/api/family', '/api/display/family', '/api/member'], express.json({ limit: '4kb' }));
   app.use('/api/display/todo', express.json({ limit: '2kb' }));
   app.use('/api/display/power', express.json({ limit: '1kb' }));
-  app.use('/api/display/calendar', express.json({ limit: '4kb' }));
+  app.use(['/api/display/calendar', '/api/display/timers'], express.json({ limit: '4kb' }));
+  app.use(['/api/display/pin', '/api/display/privacy', '/api/display/undo', '/api/display/meal'], express.json({ limit: '1kb' }));
   app.use(express.json({ limit: '1mb' }));
   app.use(['/api/admin', '/api/auth', '/api/setup'], csrfGuard({ multipartPaths: ['/photos', /^\/photos\/[^/]+\/thumb$/, '/videos', /^\/videos\/[^/]+\/poster$/] }));
   // The phone dashboards of family access (/my): same origin only, JSON only, the token in a header.
@@ -177,14 +179,14 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), touchAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));
   // Pairing (unauthenticated, rate-limited), the family page (its own key, rate-limited), the phone dashboards of
   // family access (their own tokens, rate-limited) and the public (display) routers.
   app.use('/api', pairPublicRouter(), familyPublicRouter(), familyAccessMemberRouter());
-  app.use('/api', displayPublicRouter(), eventsPublicRouter(), doorbellPublicRouter(), familyDisplayRouter(), haDisplayRouter(), valuesDisplayRouter(), dataDisplayRouter(), spotifyDisplayRouter(), videosDisplayRouter(), camerasDisplayRouter(), calendarsDisplayRouter());
+  app.use('/api', displayPublicRouter(), eventsPublicRouter(), doorbellPublicRouter(), familyDisplayRouter(), haDisplayRouter(), valuesDisplayRouter(), dataDisplayRouter(), spotifyDisplayRouter(), videosDisplayRouter(), camerasDisplayRouter(), calendarsDisplayRouter(), touchDisplayRouter());
   // "Salir del kiosko" and "Apagar": only from a browser on this computer (routes/power.js)
   app.use('/api', powerRouter(power));
   app.use('/api', publicRouter({ version }));

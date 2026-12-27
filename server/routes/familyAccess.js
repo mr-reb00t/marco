@@ -33,6 +33,7 @@ import { publicOrigin } from '../lib/net.js';
 import { jsonOnly } from './family.js';
 import { MAX_PEOPLE } from '../core/familyAccessCore.js';
 import { listRoutes } from './lists.js';
+import { timersPhone } from './touch.js';
 import {
   listPeople, createPerson, updatePerson, regenerateLink, deletePerson, revokePersonDevice, showCode,
   redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberMayList, memberEvent,
@@ -117,6 +118,9 @@ export function familyAccessMemberRouter() {
     access: (req) => (memberMayList(req.member) ? null : false),
     who: (req) => ({ key: `member:${req.member.person.id}`, by: `family:${req.member.person.name}` }),
   });
+
+  // the kitchen timers of the house (routes/touch.js)
+  timersPhone(r, '/member/timers', (req) => ({ key: `member:${req.member.person.id}`, by: `family:${req.member.person.name}` }));
 
   const action = (fn) => async (req, res) => {
     const out = await fn(req.member, body(req), { req });

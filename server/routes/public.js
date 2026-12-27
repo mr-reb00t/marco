@@ -37,6 +37,8 @@ import { listsDisplayRouter } from './lists.js';
 import { jsonOnly } from './family.js';
 import { calendarEditOf } from './calendars.js';
 import { editableEvents } from '../calendarWrite.js';
+import { displayTouch } from '../core/touchCore.js';
+import { pinBlock } from '../touchPin.js';
 
 /** How long the display's price request waits for a first fetch of grid tariffs (its own timeout is 15 s). */
 const GRID_WAIT_MS = 5_000;
@@ -58,6 +60,8 @@ function displayConfigFor(cfg, req) {
     }),
     // a screen that may add and change events: where to, and whose (B1)
     ...(calendarEdit ? { calendarEdit } : {}),
+    // the quick menu, the timers and what asks for the PIN (core/touchCore.js)
+    ...displayTouch(cfg, screen, { pin: pinBlock() }),
   };
 }
 
