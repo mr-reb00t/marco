@@ -119,7 +119,7 @@ export function shortUserAgent(ua) {
   const browsers = [
     ['Edge', /Edg(?:e|A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/],
     ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chromium', /Chromium\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/],
-    ['Safari', /Version\/(\d+)[\d.]* (?:Mobile\/\S+ )?Safari/], ['curl', /curl\/(\d+)/],
+    ['Safari', /Version\/(\d{1,4})[\d.]* (?:Mobile\/\S+ )?Safari/], ['curl', /curl\/(\d+)/],
   ];
   let browser = '';
   for (const [name, re] of browsers) {

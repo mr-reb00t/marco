@@ -257,7 +257,7 @@ const day = (v) => { const s = typeof v === 'string' ? v.trim().slice(0, 10) : '
 /** The JSON in an answer: as it is, in a ``` block, or between its first and last bracket. Undefined when there is none. */
 function jsonIn(text) {
   const t = String(text).trim();
-  const tries = [t, /```(?:json)?\s*([\s\S]*?)```/i.exec(t)?.[1], t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1), t.slice(t.indexOf('['), t.lastIndexOf(']') + 1)];
+  const tries = [t, /```(?:json)?([^]*?)```/i.exec(t)?.[1], t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1), t.slice(t.indexOf('['), t.lastIndexOf(']') + 1)];
   for (const s of tries) {
     if (!s) continue;
     try {

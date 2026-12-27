@@ -473,8 +473,10 @@ function stripGif(b) {
 
 /** POSIX basename (the part after the last "/", trailing slashes ignored), like node:path. */
 export function baseName(name) {
-  const s = String(name || '').replace(/\/+$/, '');
-  return s.slice(s.lastIndexOf('/') + 1);
+  const s = String(name || '');
+  let end = s.length;
+  while (end && s[end - 1] === '/') end--;
+  return s.slice(s.lastIndexOf('/', end - 1) + 1, end);
 }
 
 /** Extension of a base name with its dot ("" when none; ".x" and ".." have none), like node:path extname. */
@@ -491,7 +493,7 @@ export function sanitizeFilename(name) {
   let ext = rawExt.toLowerCase();
   if (ext === '.jpeg') ext = '.jpg';
   const stem = base.slice(0, base.length - rawExt.length).toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-').replace(/^[.-]+|[.-]+$/g, '').replace(/-{2,}/g, '-').slice(0, 80) || 'foto';
+    .replace(/[^a-z0-9._-]+/g, '-').replace(/^[.-]+|(?<![.-])[.-]+$/g, '').replace(/-{2,}/g, '-').slice(0, 80) || 'foto';
   return `${stem}${ext}`;
 }
 

@@ -9,9 +9,9 @@ export const MQTT_DEFAULTS = Object.freeze({
   discovery: false, discoveryPrefix: 'homeassistant',
 });
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const HOST = /^(?=.{1,253}$)(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,62})\.?)+$/;
+const HOST = /^(?:[A-Za-z0-9_][A-Za-z0-9_-]{0,62}(?:\.|$))+$/;
 const IPV6 = /^[0-9a-f:.]{2,45}$/i;
-export const isMqttHost = (h) => typeof h === 'string' && (HOST.test(h) || (h.includes(':') && IPV6.test(h)));
+export const isMqttHost = (h) => typeof h === 'string' && ((h.length <= 253 && HOST.test(h)) || (h.includes(':') && IPV6.test(h)));
 /** One or more levels of letters, digits, "_" and "-": "marco", "home/marco". */
 export const isBaseTopic = (v) => typeof v === 'string' && v.length <= 100 && /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+){0,5}$/.test(v);
 
