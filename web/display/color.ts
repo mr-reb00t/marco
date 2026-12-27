@@ -37,6 +37,12 @@ export function readableOn(bg: RGB): string {
   return contrastRatio(bg, dark) >= contrastRatio(bg, light) ? '#101014' : '#ffffff';
 }
 
+/** Black or white, whichever reads better on `hex`: at least 4.58:1 on any colour (readableOn's softer black: 4.3). */
+export function inkOn(hex: string): '#000' | '#fff' {
+  const l = luminance(parseColor(hex)) + 0.05;
+  return l / 0.05 >= 1.05 / l ? '#000' : '#fff';
+}
+
 export function mix(a: RGB, b: RGB, t: number): RGB {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }

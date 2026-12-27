@@ -4,7 +4,7 @@
 import { homeTonight } from '../../../../server/core/shiftsCore.js';
 import { addDays, diffDays, formatHM, startOfWeek, weekdayName } from '../../../shared/i18n';
 import type { FamilyMemberView, HouseResponse, ShiftType } from '../../../shared/types';
-import { chipColors } from '../../color';
+import { chipColors, inkOn } from '../../color';
 import { ctx } from '../../ctx';
 import { esc } from '../../dom';
 import { avatar, memberStyle } from '../kids';
@@ -21,10 +21,7 @@ export const clockText = (env: AdapterEnv, hhmm: string) => {
   const dt = env.cfg().datetime;
   return formatHM(Number(hhmm.slice(0, 2)), Number(hhmm.slice(3, 5)), dt.format24, dt.showAmPm);
 };
-export const typeStyle = (color: string) => {
-  const c = chipColors(color);
-  return `--c:${esc(color)};--on:${c.onSolid}`;
-};
+export const typeStyle = (color: string) => `--c:${esc(color)};--on:${inkOn(color)}`;
 const hoursOf = (env: AdapterEnv, t: ShiftType) => (t.from ? `${clockText(env, t.from)} - ${clockText(env, t.to)}` : '');
 const who = (m: FamilyMemberView, name = true) => `<span class="sh-who" style="${memberStyle(m.color)}">${avatar(m)}${name ? `<span class="sh-nm">${esc(m.name)}</span>` : ''}</span>`;
 const dayText = (key: string, today: string, style: 'long' | 'short') => {

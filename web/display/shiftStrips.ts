@@ -2,7 +2,7 @@
 // core/shiftsCore.js shiftStrips): a small coloured letter by each day's number, per person who works. They come with
 // the screen's events (EventsResponse.strips) and are never sent to a private screen.
 import type { EventsResponse } from '../shared/types';
-import { chipColors } from './color';
+import { inkOn } from './color';
 import { esc } from './dom';
 
 let now: EventsResponse['strips'] | undefined;
@@ -23,5 +23,5 @@ export function addStrips(strips: EventsResponse['strips'] | undefined): void {
 export function stripHtml(day: string): string {
   const list = now?.[day] ?? (now ? moved[day] : undefined);
   if (!list?.length) return '';
-  return `<span class="shm" aria-label="${esc(list.map((x) => x.n).join('; '))}">${list.slice(0, 4).map((x) => `<i style="--c:${esc(x.c)};--m:${esc(x.m)};--on:${chipColors(x.c).onSolid}">${esc(x.t)}</i>`).join('')}</span>`;
+  return `<span class="shm" aria-label="${esc(list.map((x) => x.n).join('; '))}">${list.slice(0, 4).map((x) => `<i style="--c:${esc(x.c)};--m:${esc(x.m)};--on:${inkOn(x.c)}">${esc(x.t)}</i>`).join('')}</span>`;
 }
