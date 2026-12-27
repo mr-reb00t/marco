@@ -155,8 +155,6 @@ and on a screen with *Allow ticking by touching this screen* on, a tap marks a t
    MICROSOFT_CLIENT_SECRET=<secret-value>
    ```
 
-   With Docker, take the `#` off the two Microsoft lines of `docker-compose.yml` as well: only what is listed there reaches the
-   container.
 
 Marco keeps each account's tokens in `data/secrets.json` (Microsoft hands out a new refresh token every hour and the
 newest one is kept). *Unlink* deletes them; Microsoft has no way to revoke them from here, so to remove the access
