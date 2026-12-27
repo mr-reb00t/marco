@@ -127,7 +127,7 @@ test('PUT /api/admin/config: 409 conflict on a stale baseRevision, 400 on a bad 
 
     const second = await call('PUT', '/api/admin/config', { cookie, body: { ...cfg, weather: { ...cfg.weather, locationName: 'second' }, baseRevision: r0 } });
     assert.equal(second.status, 409);
-    assert.deepEqual(second.json, { error: 'conflict', revision: r0 + 1 });
+    assert.deepEqual(second.json, { error: 'caldav_address', 'caldav_credentials', 'caldav_not_found', 'caldav_redirected', 'caldav_too_many', 'caldav_unavailable', 'conflict', revision: r0 + 1 });
     assert.equal((await call('GET', '/api/admin/config', { cookie })).json.weather.locationName, 'first');
 
     for (const baseRevision of ['1', -1, 1.5, true, {}]) {
