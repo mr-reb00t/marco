@@ -1154,7 +1154,7 @@ export interface PhotoFolderStatus {
   videos: number;
   live: number;
   /** its folders, each with the photos in it and below */
-  dirs: { path: string; count: number }[];
+  dirs: { path: string; count: number; videos?: number }[];
   /** left out: HEIC this server cannot open, over 80 MB, a format that needs the image library */
   skipped: { heic: number; large: number; format: number };
   /** some folder could not be read, or a limit was reached */

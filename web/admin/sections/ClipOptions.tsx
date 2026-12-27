@@ -16,7 +16,7 @@ export function ClipFields({ value, folder, onChange }: { value: PhotoClips | un
         label={t('Vídeos')}
         hint={c.videos === 'off' ? undefined : folder ? t('Los del iPhone (HEVC) no se ven en todos los navegadores: los que no se puedan ver se saltan.') : t('Se ven convertidos por Immich. El siguiente espera a que acaben.')}
       >
-        <Segmented full value={c.videos} options={[{ value: 'off', label: t('Solo fotos') }, { value: 'also', label: t('Fotos y vídeos') }, { value: 'only', label: t('Solo vídeos') }]} onChange={(videos) => put({ videos })} />
+        <Segmented full value={c.videos} options={[{ value: 'off', label: t('Solo fotos') }, { value: 'also', label: t('Ambos') }, { value: 'only', label: t('Solo vídeos') }]} onChange={(videos) => put({ videos })} />
       </Field>
       {c.videos !== 'off' && (
         <>

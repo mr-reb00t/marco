@@ -621,6 +621,11 @@ letters) and impossible to guess. Brute-force math, what is logged (nothing secr
   example every hour, counted from when the rule began or the screen loaded, not on the hour). The first rule that
   matches wins; with none, the normal background. The server checks the rules every minute in the server's time
   zone, so the screen changes at midnight or soon after an event is added or removed. Privacy mode with *hide photos* still shows stock photos.
+- **Live Photos and videos** (*Background*, a photo card, the sidebar's photo and each special background, with Immich or a
+  folder): off by default. Live Photos move once or while they are on screen, exactly over their still; videos take their
+  turn, up to the length you choose. See [Immich](INTEGRATIONS.md#immich-photo-albums). Nothing moves at night, with
+  `?lite=1`, with *Performance: Low* on a Custom screen, or while private mode hides the photos. On a touch screen, the photo
+  opened with a tap plays too, with a button to see it again.
 - **Photo order** (*Background*): *Random* (shuffled, without repeating the previous batch), *Newest first* or
   *By name*. The sequential orders continue where the screen left off and start over at the end.
 - **Choose which photos are shown**: every photo in the gallery has an eye toggle to take it out of the rotation (or

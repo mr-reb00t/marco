@@ -143,17 +143,22 @@ export function pairClips(entries) {
 
 /**
  * The subfolders of a list of paths with how many photos each has, those inside it included, by path:
- * [{ path, count }], at most `max`.
+ * [{ path, count, videos? }], at most `max`. `videos`: paths of videos, counted on their own.
  */
-export function folderTree(paths, max = 1000) {
+export function folderTree(paths, videos = [], max = 1000) {
   const n = new Map();
-  for (const p of paths) {
-    for (let i = p.lastIndexOf('/'); i > 0; i = p.lastIndexOf('/', i - 1)) {
-      const dir = p.slice(0, i);
-      n.set(dir, (n.get(dir) ?? 0) + 1);
+  const add = (list, k) => {
+    for (const p of list) {
+      for (let i = p.lastIndexOf('/'); i > 0; i = p.lastIndexOf('/', i - 1)) {
+        const dir = p.slice(0, i);
+        if (!n.has(dir)) n.set(dir, { path: dir, count: 0 });
+        n.get(dir)[k] = (n.get(dir)[k] ?? 0) + 1;
+      }
     }
-  }
-  return [...n].map(([path, count]) => ({ path, count })).sort((a, b) => a.path.localeCompare(b.path, 'en', { numeric: true })).slice(0, max);
+  };
+  add(paths, 'count');
+  add(videos, 'videos');
+  return [...n.values()].sort((a, b) => a.path.localeCompare(b.path, 'en', { numeric: true })).slice(0, max);
 }
 
 // ---------------------------------------------------------------- WebDAV

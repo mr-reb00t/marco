@@ -34,6 +34,8 @@ export function folderErrorText(code: string | null | undefined): string {
 
 const errorCode = (e: unknown): string => ((e as ApiError)?.body as { error?: string } | undefined)?.error || 'unreachable';
 const nPhotos = (n: number) => t('{n} fotos', { n });
+/** "8 fotos · vídeos: 2", only what there is */
+const counts = (photos: number, videos = 0) => [photos || !videos ? nPhotos(photos) : '', videos ? t('vídeos: {n}', { n: videos }) : ''].filter(Boolean).join(' · ');
 const placeOf = (f: PhotoFolder) => {
   if (f.type === 'local') return f.path;
   const url = f.url.replace(/^https?:\/\//, '');
@@ -133,7 +135,7 @@ export function PhotoFoldersCard({ cfg, set, saved }: SectionProps) {
                     <span class="muted small">{t('Guarda los cambios para leer la carpeta.')}</span>
                   ) : s ? (
                     <span class="small">
-                      {s.scanning ? t('Leyendo la carpeta…') : s.scannedAt ? `${[nPhotos(s.photos), s.videos ? t('vídeos: {n}', { n: s.videos }) : '', s.live ? `Live Photos: ${s.live}` : ''].filter(Boolean).join(' · ')} · ${t('leída {when}', { when: relTime(s.scannedAt) })}` : t('Sin leer todavía')}
+                      {s.scanning ? t('Leyendo la carpeta…') : s.scannedAt ? `${[counts(s.photos, s.videos), s.live ? `Live Photos: ${s.live}` : ''].filter(Boolean).join(' · ')} · ${t('leída {when}', { when: relTime(s.scannedAt) })}` : t('Sin leer todavía')}
                       {!s.inUse && !!s.photos && <span class="muted"> · {t('ninguna pantalla la usa')}</span>}
                     </span>
                   ) : null}
@@ -393,10 +395,10 @@ export function FolderPicker({ value, onChange, error, privacy }: { value: Folde
         const up = x.path.split('/').slice(0, -1);
         return up.every((_, i) => open.has(`${f.id}|${up.slice(0, i + 1).join('/')}`)) && open.has(`${f.id}|`);
       });
-      const top = { id: f.id, sub: '', count: f.photos, depth: 0, more: f.dirs.length > 0, label: f.name, error: f.error };
+      const top = { id: f.id, sub: '', count: f.photos, videos: f.videos, depth: 0, more: f.dirs.length > 0, label: f.name, error: f.error };
       return [
         ...(needle && !subs.length && !top.label.toLowerCase().includes(needle) ? [] : [top]),
-        ...subs.slice(0, 200).map((x) => ({ id: f.id, sub: x.path, count: x.count, depth: needle ? 1 : x.path.split('/').length, more: !needle && parents.has(x.path), label: needle ? x.path : leaf(x.path), error: null })),
+        ...subs.slice(0, 200).map((x) => ({ id: f.id, sub: x.path, count: x.count, videos: x.videos, depth: needle ? 1 : x.path.split('/').length, more: !needle && parents.has(x.path), label: needle ? x.path : leaf(x.path), error: null })),
       ];
     });
   }, [status, open, q]);
@@ -434,7 +436,7 @@ export function FolderPicker({ value, onChange, error, privacy }: { value: Folde
                 <button type="button" class="pf-pick__name" aria-pressed={on || implied} disabled={implied} onClick={() => toggle({ id: r.id, sub: r.sub })}>
                   <Icon name="folder" size={16} />
                   <span>{r.label}</span>
-                  <small class={r.error ? 'err-text' : 'muted'}>{r.error ? folderErrorText(r.error) : nPhotos(r.count)}</small>
+                  <small class={r.error ? 'err-text' : 'muted'}>{r.error ? folderErrorText(r.error) : counts(r.count, r.videos)}</small>
                   {(on || implied) && <Icon name="check" size={16} />}
                 </button>
               </li>
@@ -461,7 +463,7 @@ export function FolderSelect({ value, onChange, error }: { value: FolderPick; on
   const status = useFolders();
   const options = (status?.folders ?? []).flatMap((f) => {
     const group = f.name;
-    return [{ value: `${f.id}|`, label: `${t('Toda la carpeta')} (${f.photos})`, group }, ...f.dirs.slice(0, 300).map((x) => ({ value: `${f.id}|${x.path}`, label: `${x.path} (${x.count})`, group }))];
+    return [{ value: `${f.id}|`, label: `${t('Toda la carpeta')} (${f.photos + f.videos})`, group }, ...f.dirs.slice(0, 300).map((x) => ({ value: `${f.id}|${x.path}`, label: `${x.path} (${x.count + (x.videos ?? 0)})`, group }))];
   });
   const now = value.id ? keyOf(value) : '';
   return (

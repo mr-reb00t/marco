@@ -170,6 +170,7 @@ The stored config has **global** sections shared by every screen and a list of *
                   // portraitFit: auto | blur | crop, for photos whose orientation differs from the screen (auto = blurred fill for Immich and folder photos only)
                   // immich: albums played with source immich (UUIDs, at most 20, merged without duplicates; [] = stock photos)
                   // folders: [{ id, sub }] played with source folder (at most 20; sub '' = the whole folder), stored only when set
+                  // clips: Live Photos that move and videos in turn, see "Photos that move"; stored only when on
                   // rules: special backgrounds, see "Special backgrounds" below
   "calendar":   { "enabled": true, "view": "month", "weeks": 5, "weekStart": 1, "startOn": "week", "weekdays": [0, 1, 2, 3, 4, 5, 6],
                   "showLocation": false, "showEndTime": false, "showDayXofY": true, "showLegend": true, "hidePast": false, "pastEvents": "dim", "maxEventsPerDay": 4,
@@ -816,6 +817,18 @@ sidebar, *Photo frame* and special backgrounds.
   folder and path, its version one of size and date. A photo that cannot be opened is left out until it changes.
 - `GET /media/folders/<id>` checks that the asking screen plays that folder and subfolder, and privacy mode, as for Immich.
 - Displays get neither the picks nor names: `foldersSig` in the display config changes when the choice does.
+
+## Photos that move
+
+`clips` (`server/core/clipsCore.js`) of a photo setting adds the clip of Live Photos (`livePhotoVideoId` in Immich, a video of the same name in
+a folder) and videos to its list. `server/lib/videoProxy.js` passes a video of Immich or a WebDAV server on with the display's `Range`; nothing is
+stored or converted.
+
+On the display (`web/display/photoClip.ts`) the still is always drawn first, by the WebGL layer, the CSS crossfade or the photo card. A clip
+is one `<video>` over it, in the rectangle the whole picture has there (`photoFit.ts` `coverRect`, `percentRect`, `containRect`), shown when its
+first frame was painted (`requestVideoFrameCallback`) after the still's transition is over. A photo with a clip has no slow zoom, so both
+stay in place. Any failure leaves the still. When a clip ends, its last frame stays as a canvas and the video element goes, so there is never
+more than one playing. A video without a still gets its first frame as one; a browser that opens none of them asks for `?stills=1`.
 
 ## MQTT
 

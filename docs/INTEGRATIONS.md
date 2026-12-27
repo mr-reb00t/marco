@@ -544,6 +544,18 @@ certificate* if it uses one) and an *API key* created in Immich (*Account settin
 an album in a special background rule ([Photos](GUIDE.md#photos)). The photos go through this server: the key never
 reaches the screens.
 
+**Live Photos and videos.** Under the albums, in each place that shows them, choose whether they take part. Both are off
+until you ask for them:
+
+- *Moving photos (Live Photos)*: the photo shows as always and its short clip plays over it, without sound, once or for as
+  long as the photo is on screen.
+- *Videos*: *Only photos*, *Both* or *Only videos*. The next photo waits for the end of a video, or for the longest time
+  you set (20 seconds unless you change it; *Whole* for no limit). *Sound* is off by default, and a browser may want a touch
+  on the screen before a video may sound.
+
+Marco asks Immich for its converted copy. When Immich has none that the browser of the screen can play (HEVC from an iPhone,
+for example), the still picture stays: in Immich, *Administration → Settings → Video transcoding* decides what is converted.
+
 ## Photos from a folder or a NAS
 
 The photos of a folder, with all its subfolders, can be the background, a photo card, the *Photo frame* or a special
@@ -579,8 +591,14 @@ The list of files is read when you save and every 1, 6 or 24 hours, up to 50,000
 it is about to be shown: it is turned upright by its EXIF, made smaller (2560 px), stripped of its metadata and kept in
 `data/folders/cache/`, 500 MB at most (`MARCO_FOLDER_CACHE_MB`). JPG, PNG, WebP, AVIF, GIF and TIFF are shown. Files over 80 MB
 are left out, and so is **HEIC**, which the image library of this server cannot open: the card says how many there are. To
-show them, convert them to JPG or upload them to the gallery, where the browser converts them. While the NAS is off, the
+show them, convert them to JPG or upload them to the gallery, where the browser converts them. (An iPhone can take JPG
+photos: *Settings → Camera → Formats → Most compatible*, which also records videos any browser can play.) While the NAS is off, the
 copies already made keep being shown.
+
+*Moving photos* and *Videos* work as for [Immich](#immich-photo-albums), with MOV, MP4, M4V and WebM files. A Live Photo is a photo and a
+video with the same name in the same folder (`IMG_1234.JPG` and `IMG_1234.MOV`); that video never counts as one of its own. Marco does
+not convert videos: one the browser of the screen cannot play is skipped, and when it can play none of them, the photos
+of the folder show instead.
 
 Screens only get a code for each photo: no path, file name, address or password.
 

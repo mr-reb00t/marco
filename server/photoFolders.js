@@ -624,7 +624,7 @@ export async function folderStatus() {
       const s = secretsOf()[f.id];
       return {
         id: f.id, name: f.name, photos: e.items.length, videos: e.videos.length, live: e.items.filter((x) => x.c).length,
-        dirs: folderTree([...e.items, ...e.videos].map((x) => x.p)), skipped: e.skipped, partial: e.partial,
+        dirs: folderTree(e.items.map((x) => x.p), e.videos.map((x) => x.p)), skipped: e.skipped, partial: e.partial,
         samples: e.items.slice(-4).map((x) => `/media/folders/${x.id}?v=${x.v}`),
         scannedAt: e.at ? new Date(e.at).toISOString() : null, scanning: Boolean(e.running), error: e.error, inUse: used.has(f.id),
         password: { set: Boolean(s?.password), otherUrl: Boolean(s?.password) && !passwordFor(s, f) },

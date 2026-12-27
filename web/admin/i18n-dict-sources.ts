@@ -15,6 +15,7 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
   ['Mientras se ve la foto', 'While the photo shows', 'Enquanto se vê a foto', 'Zolang de foto te zien is', 'Mens billedet vises', 'Gdy zdjęcie jest widoczne', 'Solange das Foto zu sehen ist', 'Mentre es veu la foto'],
   ['Movimiento y vídeos', 'Movement and videos', 'Movimento e vídeos', 'Beweging en video\'s', 'Bevægelse og videoer', 'Ruch i filmy', 'Bewegung und Videos', 'Moviment i vídeos'],
   ['vídeos: {n}', 'videos: {n}', 'vídeos: {n}', 'video\'s: {n}', 'videoer: {n}', 'filmy: {n}', 'Videos: {n}', 'vídeos: {n}'],
+  ['Ambos', 'Both', 'Ambos', 'Allebei', 'Begge', 'Oba', 'Beides', 'Tots dos'],
   ['Carpetas de fotos', 'Photo folders', 'Pastas de fotos', 'Fotomappen', 'Fotomapper', 'Foldery ze zdjęciami', 'Fotoordner', 'Carpetes de fotos'],
   ['Carpetas', 'Folders', 'Pastas', 'Mappen', 'Mapper', 'Foldery', 'Ordner', 'Carpetes'],
   ['Carpeta', 'Folder', 'Pasta', 'Map', 'Mappe', 'Folder', 'Ordner', 'Carpeta'],
