@@ -528,7 +528,7 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
   if (m) {
     const sec = m[2] ?? '';
     const map: Record<string, string> = { screen: 'screen', layout: 'layout', background: 'background', message: 'message', calendar: 'calendars', datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', countdowns: 'countdowns', alerts: 'alerts', privacy: 'screen', family: 'family', widgets: 'layout', canvas: 'layout' };
-    return { screenIndex: Number(m[1]), section: map[sec] ?? 'screens' };
+    return { screenIndex: Number(m[1]), section: path.includes('.screen.eink') ? 'eink' : map[sec] ?? 'screens' };
   }
   if (path.startsWith('homeassistant.doorbell')) return { screenIndex: null, section: 'doorbell' };
   const top = path.split(/[.[]/)[0];
