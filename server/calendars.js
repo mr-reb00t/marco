@@ -110,12 +110,17 @@ const CALDAV_MARGIN = 30;
 
 /** Parses the objects of a CalDAV calendar that are new or were parsed in another time zone (each is one small file). */
 async function parseObjects(objects, tz) {
+  let { again } = icsBudget(); // (for all of them)
   for (const o of objects.values()) {
     if (o.vevents && o.epoch === parseEpoch) continue;
     const epoch = parseEpoch;
     try {
-      const budget = icsBudget();
-      o.vevents = await parseIcsText(o.text, budget);
+      const budget = { ...icsBudget(), again };
+      try {
+        o.vevents = await parseIcsText(o.text, budget);
+      } finally {
+        ({ again } = budget);
+      }
       o.limited = budget.limited;
       const info = /X-MARCO-MEMBER|ATTENDEE/i.test(o.text) ? objectInfo(o.text, tz) : null;
       o.memberId = info?.memberId ?? null;
