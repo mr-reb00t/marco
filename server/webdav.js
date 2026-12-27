@@ -4,8 +4,11 @@
 import { digestAuth, parseChallenge } from './cameras.js';
 import { requestBuffer } from './lib/http.js';
 import { PROPFIND_BODY, davHref, parseListing } from './core/folderCore.js';
+import { multistatusPieces } from './core/pieces.js';
 
+/** One directory: some 40,000 photos. It is read as it comes, so this is time and not memory. */
 const LIST_MAX_BYTES = 24 * 1024 * 1024;
+const ENTRY_MAX = 64 * 1024;
 const LIST_TIMEOUT = 30_000;
 const FILE_TIMEOUT = 60_000;
 
@@ -45,12 +48,12 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
     return Boolean(ch);
   };
 
-  async function call(method, href, { headers = {}, body, maxBytes, timeout }) {
+  async function call(method, href, { headers = {}, body, maxBytes, timeout, read }) {
     for (let attempt = 0; ; attempt++) {
       const auth = authorization(method, href);
       let res;
       try {
-        res = await requestBuffer(href, { method, headers: { 'user-agent': 'Marco', ...headers, ...(auth ? { authorization: auth } : {}) }, body, insecureTls, maxBytes, timeout });
+        res = await requestBuffer(href, { method, headers: { 'user-agent': 'Marco', ...headers, ...(auth ? { authorization: auth } : {}) }, body, insecureTls, maxBytes, timeout, read });
       } catch (err) {
         throw new FolderError(failureOf(err), err.message);
       }
@@ -71,15 +74,18 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
     received: () => received,
     /** The entries directly inside `rel` (core parseListing). */
     async list(rel = '') {
-      const res = await call('PROPFIND', davHref(url, rel, true), { headers: { depth: '1', 'content-type': 'application/xml; charset=utf-8', accept: 'application/xml, text/xml' }, body: PROPFIND_BODY, maxBytes: LIST_MAX_BYTES, timeout: LIST_TIMEOUT })
+      const out = [];
+      const pieces = multistatusPieces((xml) => { for (const e of parseListing(xml, url, rel)) out.push(e); }, ENTRY_MAX);
+      const res = await call('PROPFIND', davHref(url, rel, true), { headers: { depth: '1', 'content-type': 'application/xml; charset=utf-8', accept: 'application/xml, text/xml' }, body: PROPFIND_BODY, maxBytes: LIST_MAX_BYTES, timeout: LIST_TIMEOUT, read: pieces.push })
         .catch((err) => { if (err.code === 'too_large') received += LIST_MAX_BYTES; throw err; });
       if (res.status !== 207) throw new FolderError('not_webdav', `HTTP ${res.status}`);
-      received += res.buffer.length;
+      received += res.size;
       try {
-        return parseListing(res.buffer.toString('utf8'), url, rel);
+        parseListing(pieces.end(), url, rel);
       } catch (err) {
         throw new FolderError('not_webdav', err.message);
       }
+      return out;
     },
     /** Where a file is and how to sign in for it, for a video that is passed on (lib/videoProxy.js). */
     file(rel) {

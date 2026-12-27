@@ -81,11 +81,16 @@ const limited = gate(2);
 /** Photos waiting to be cut before the next one is told to come back, in all and of one screen's link. */
 const MAX_WAITING = 40;
 const MAX_WAITING_EACH = 12;
-/** Photos cut for one link in 10 minutes (those in the cache are free): nine cards with a new photo every 10 seconds. */
-const CUTS_EACH = 600;
-const CUTS_MS = 10 * 60_000;
-/** link → { from, cuts, waiting } */
+/**
+ * Photos cut for one link (those in the cache are free): so many at once, for a screen that is new or an album it has not
+ * shown, and then one every CUT_MS, which is more than a screen with several photo cards goes through.
+ */
+const CUTS_AT_ONCE = 300;
+const CUT_MS = 6000;
+/** link → { left, at, waiting }: the cuts it had left at that time */
 const askers = new Map();
+/** Links remembered before those with nothing to remember are dropped. */
+const MANY_LINKS = 500;
 
 /** Too many photos to cut: 503, and come back. */
 class Busy extends Error {}
@@ -93,13 +98,16 @@ class Busy extends Error {}
 /** Runs `cut` in its turn for `who` (a credential or an address), or refuses it. */
 async function inTurn(who, cut) {
   const now = Date.now();
+  const leftOf = (x) => Math.min(CUTS_AT_ONCE, x.left + (now - x.at) / CUT_MS);
   let a = askers.get(who);
-  if (!a || (now - a.from >= CUTS_MS && !a.waiting)) {
-    if (askers.size > 500) for (const [k, x] of askers) if (!x.waiting && now - x.from >= CUTS_MS) askers.delete(k);
-    askers.set(who, a = { from: now, cuts: 0, waiting: 0 });
-  } else if (now - a.from >= CUTS_MS) Object.assign(a, { from: now, cuts: 0 });
-  if (a.cuts >= CUTS_EACH || a.waiting >= MAX_WAITING_EACH || limited.waiting() >= MAX_WAITING) throw new Busy('too many photos to cut');
-  a.cuts++;
+  if (!a) {
+    if (askers.size > MANY_LINKS) for (const [k, x] of askers) if (!x.waiting && leftOf(x) >= CUTS_AT_ONCE) askers.delete(k);
+    askers.set(who, a = { left: CUTS_AT_ONCE, at: now, waiting: 0 });
+  }
+  a.left = leftOf(a);
+  a.at = now;
+  if (a.left < 1 || a.waiting >= MAX_WAITING_EACH || limited.waiting() >= MAX_WAITING) throw new Busy('too many photos to cut');
+  a.left--;
   a.waiting++;
   try {
     return await limited(cut);
@@ -108,18 +116,24 @@ async function inTurn(who, cut) {
   }
 }
 
-/** Sizes made to the pixel at the same time: every box of every screen of a home. Others get the next of STEPS. */
+/** Sizes made to the pixel for one link: every box of its screens. Others get the next of STEPS. */
 const SIZES_KEPT = 64;
 const SIZE_FORGET_MS = 24 * 3600_000;
 const STEPS = [64, 96, 128, 192, 256, 320, 400, 480, 640, 800, 960, 1080, 1280, 1440, 1600, 1920, 2160, 2560, 3200, 3840];
-const sizes = new Map(); // `${w}x${h}` → last asked
+const sizes = new Map(); // link → (`${w}x${h}` → last asked)
 
-/** The size to make for one that is asked: the same, or a little larger once too many different ones were asked. */
-export function sizeToMake(w, h, now = Date.now()) {
+/** The size to make for one that `who` asks: the same, or a little larger once it asked for too many different ones. */
+export function sizeToMake(w, h, who = '', now = Date.now()) {
+  const forget = (mine) => { for (const [x, at] of mine) if (now - at > SIZE_FORGET_MS) mine.delete(x); };
+  let mine = sizes.get(who);
+  if (!mine) {
+    if (sizes.size > MANY_LINKS) for (const [x, theirs] of sizes) { forget(theirs); if (!theirs.size) sizes.delete(x); }
+    sizes.set(who, mine = new Map());
+  }
   const k = `${w}x${h}`;
-  if (!sizes.has(k) && sizes.size >= SIZES_KEPT) for (const [x, at] of sizes) if (now - at > SIZE_FORGET_MS) sizes.delete(x);
-  if (sizes.has(k) || sizes.size < SIZES_KEPT) {
-    sizes.set(k, now);
+  if (!mine.has(k) && mine.size >= SIZES_KEPT) forget(mine);
+  if (mine.has(k) || mine.size < SIZES_KEPT) {
+    mine.set(k, now);
     return { w, h };
   }
   const up = (v) => STEPS.find((x) => x >= v);
@@ -234,9 +248,11 @@ export async function sendSized(res, src, id, size, focus, plain) {
   const unit = (v) => typeof v === 'number' && v >= 0 && v <= 1;
   const f = focus && unit(focus.focusX) && unit(focus.focusY) ? focus : { focusX: 0.5, focusY: 0.5 };
   let file = null;
-  const { w, h } = sizeToMake(size.w, size.h);
+  // the link, device or, in open mode, the address it comes from
+  const who = res.req?.displayAccess?.credHash?.toString('hex') || (res.req ? clientBucket(res.req) : '');
+  const { w, h } = sizeToMake(size.w, size.h, who);
   try {
-    file = await sizedImage(src, id, w, h, f.focusX, f.focusY, res.req?.displayAccess?.credHash?.toString('hex') || (res.req ? clientBucket(res.req) : ''));
+    file = await sizedImage(src, id, w, h, f.focusX, f.focusY, who);
   } catch (err) {
     if (err instanceof Busy) return void res.status(503).set({ 'cache-control': 'no-store', 'retry-after': '5' }).type('text/plain').send('too many photos to cut, try again');
     console.warn('[images] cut to size failed:', err.message);

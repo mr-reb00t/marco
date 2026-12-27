@@ -982,7 +982,7 @@ sidebar, *Photo frame* and special backgrounds.
 - **Where a local folder may be**: `photoRoots()`. The path is resolved (`realpath`) before the check, never the data folder,
   and links inside are not followed, neither in the list nor when a photo is opened later.
 - **What a WebDAV server says is not trusted**: an `href` counts only when it is on the same origin and directly inside the
-  folder asked for, once decoded. No redirects, answers of limited size (24 MB each, 1 GB in all), names of at most 255 characters, no XML entities. The password (Basic or Digest) goes only to the
+  folder asked for, once decoded. No redirects, answers of limited size (24 MB each, 1 GB in all) read a few entries at a time (`core/pieces.js`), names of at most 255 characters, no XML entities. The password (Basic or Digest) goes only to the
   origin and user it was saved for.
 - **The list** (path, size, date, ETag) is read in the background when the config changes and every `rescanHours`, at most 50,000 photos,
   10,000 folders and 16 levels. A failed read keeps the list there was.
