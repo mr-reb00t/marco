@@ -112,7 +112,7 @@ import type {
   UpdateSettings,
   FeedbackRequest,
   FeedbackResponse,
-  CoinSearchResult, CurrencyListResult, DataPreviewRequest, DataPreviewResponse, SportsLeaguesResult, SportsTeamsResult, StocksKeyStatus, SymbolSearchResult,
+  CoinSearchResult, CommunityDesignResponse, CommunityDesignsResponse, CurrencyListResult, DataPreviewRequest, DataPreviewResponse, SportsLeaguesResult, SportsTeamsResult, StocksKeyStatus, SymbolSearchResult,
 } from '../shared/types';
 import { getLang } from './i18n';
 import { apiErrorCode, apiErrorMessage, type ApiErrorCode } from './apiErrors';
@@ -439,6 +439,9 @@ export const api = {
   dataCurrencies: () => request<CurrencyListResult>('GET', '/api/admin/data/currency/currencies'),
   dataSymbols: (q: string) => request<SymbolSearchResult>('GET', `/api/admin/data/stocks/symbols?q=${encodeURIComponent(q)}`),
   dataPreview: (body: DataPreviewRequest) => request<DataPreviewResponse>('POST', '/api/admin/data/preview', body),
+  /** Screen designs of marcohome.app: the server asks for them, only when the owner opens that part of the picker. */
+  communityDesigns: () => request<CommunityDesignsResponse>('GET', '/api/admin/designs'),
+  communityDesign: (slug: string) => request<CommunityDesignResponse>('GET', `/api/admin/designs/${encodeURIComponent(slug)}`),
   stocksKey: () => request<StocksKeyStatus>('GET', '/api/admin/data/stocks/key'),
   putStocksKey: (key: string) => request<StocksKeyStatus>('PUT', '/api/admin/data/stocks/key', { key }),
   deleteHookValue: (key: string) => request<{ ok: true }>('DELETE', `/api/admin/values/${encodeURIComponent(key)}`),

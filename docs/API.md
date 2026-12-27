@@ -217,7 +217,9 @@ The admin and the display read these fields to decide which sections, actions an
   Cameras*, Marco cameras on the Cámara card and the doorbell, `/api/admin/cameras/*` and `/api/display/camera/*`, see
   [Cameras](#cameras)), `camerasLan` (MJPEG and go2rtc cameras and private addresses; without it only `snapshot`
   cameras on public `https`) and `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
-  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)). A self-hosted server turns all of them on, except
+  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)), `designGallery` (the screen designs of
+  marcohome.app in the editor's template picker, `GET /api/admin/designs`, see
+  [Community designs](#community-designs)). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -261,7 +263,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `ownLists`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `ownLists`, `designGallery`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -684,6 +686,20 @@ Rules for the mutating setup endpoints:
 | `POST /api/admin/import/apply` | `{ bundle, sections?, includeSecrets?, password? }` (with secrets: same rule as the export) → `{ ok, config, loggedOut? }`. `security.displayAccess` is never taken from the bundle (restores keep it too). Imported keys / devices close the streams of replaced keys and dropped devices |
 | `GET /api/admin/activity?type=&level=&q=&actor=&before=&limit=` | Newest first, paged with `before=<id>` |
 | `DELETE /api/admin/activity` | Clear the log |
+
+<a id="community-designs"></a>
+**Community designs** (`features.designGallery`; the *From the community* part of the template picker)
+
+| Method & path | Notes |
+|---|---|
+| `GET /api/admin/designs` | The screen designs published on marcohome.app: `{ designs: [{ slug, name, description, author: { name, url? }, orientation: 'landscape'\|'portrait'\|'both', needs: ('home-assistant'\|'touch'\|'keys')[], minVersion, newer, preview: { width, height } }] }`. `name` and `description` are `{ en, es, … }` (`en` is always there); `newer`: it asks for a later Marco than this one |
+| `GET /api/admin/designs/:slug` | `{ file }`: one of them as a screen file (*Export this screen*), checked and written again by the server, for the editor's import. `409 newer_version` when it was made for a later Marco |
+| `GET /api/admin/designs/:slug/preview` | Its picture (WebP, PNG or JPEG) |
+
+The server asks `https://marcohome.app/designs/` only when one of these is called, which the admin does when the owner
+opens that part: no cookies, nothing about this Marco, no redirects, 10 s, at most 512 KB per list or design and 400 KB per
+picture. The list and the designs are kept in memory for 10 minutes. `502 designs_offline`: no answer; `502 designs_invalid`:
+too big or not what it should be; `404 not_found`: not in the list.
 
 **Updates** (self-hosted, `features.updates`; see docs/ARCHITECTURE.md *Updates*)
 

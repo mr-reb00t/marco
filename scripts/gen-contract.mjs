@@ -35,6 +35,7 @@ const FEATURE_RULES = [
   [/^\/api\/admin\/photos/, 'gallery'],
   [/^\/api\/admin\/videos/, 'videos'],
   [/^\/api\/admin\/values/, 'valueHooks'],
+  [/^\/api\/admin\/designs(\/|$)/, 'designGallery'],
   [/^\/api\/admin\/tokens/, 'apiTokens'],
   [/^\/api\/admin\/backups/, 'backups'],
   [/^\/api\/admin\/(export|import\/)/, 'importExport'],

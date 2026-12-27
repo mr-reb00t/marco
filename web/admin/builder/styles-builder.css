@@ -305,6 +305,21 @@
 .bld-tpl:hover, .bld-tpl:focus-visible { border-color: var(--accent); outline: none; }
 .bld-tpl .cv-thumb { width: 100%; height: auto; max-height: 160px; }
 .bld-tpl__name { font-size: 13px; font-weight: 600; }
+.bld-tpls__parts { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+/* the designs of marcohome.app (CommunityDesigns.tsx): pictures of screens, larger than the drawn templates */
+.bld-com { display: grid; gap: 14px; justify-items: start; padding-top: 10px; }
+.bld-com p { margin: 0; }
+.bld-com__note { max-width: 72ch; }
+.bld-com__note svg { display: inline; vertical-align: -1px; }
+.bld-com__filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.bld-com__filter .toggle-row { gap: 10px; padding: 0; }
+.bld-com__list { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px 16px; }
+.bld-com__item { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.bld-com__item h5 { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+.bld-com__item .btn { margin-top: auto; }
+.bld-com__shot { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r); background: var(--surface-2); }
+.bld-com__shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bld-com__newer { font-weight: 600; }
 .bld-menu-wrap { position: fixed; inset: 0; z-index: 120; }
 .bld-menu {
   position: fixed; min-width: 210px; padding: 6px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow-pop);
@@ -362,6 +377,7 @@
   .bld-tpls-wrap { padding: 0; }
   .bld-tpls { border-radius: 0; height: 100%; }
   .bld-tpls__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bld-com__list { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* the inspector is narrow: long choices wrap instead of being cut */

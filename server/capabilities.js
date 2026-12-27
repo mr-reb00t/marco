@@ -14,7 +14,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'configHistory', 'ownLists',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'configHistory', 'ownLists', 'designGallery',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -50,7 +50,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  snapshot cameras on public https addresses (Marco Cloud).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config. `configHistory`: the list of saves with what each one
- *  changed, and the preview before going back to one (GET /api/admin/history, history.js). */
+ *  changed, and the preview before going back to one (GET /api/admin/history, history.js). `designGallery`: the screen designs of
+ *  marcohome.app in the editor's template picker (GET /api/admin/designs, server/designs.js), asked for only when the
+ *  owner opens that part. */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

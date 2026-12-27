@@ -407,7 +407,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     announce(t('Pantalla exportada'));
   };
-  const doImport = async (f: File) => {
+  const importFile = async (f: File) => {
     if (f.size > CANVAS_FILE_MAX) return toast(t('El archivo es demasiado grande'), 'error');
     let raw: unknown;
     try {
@@ -415,6 +415,10 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
     } catch {
       return toast(t('Ese archivo no es una pantalla de Marco'), 'error');
     }
+    return doImport(raw);
+  };
+  /** A parsed screen file, from a file of the owner's or a community design. */
+  const doImport = async (raw: unknown) => {
     const r = readCanvasFile(raw, refs, opts);
     if (!r.ok) {
       const why = r.error === 'not a Marco screen file' || r.error === 'no canvas in the file' ? t('Ese archivo no es una pantalla de Marco') : r.error === 'made by a newer version of Marco' ? t('Ese archivo es de una versión más nueva de Marco') : t('Hay un problema en el archivo: {msg}', { msg: r.error });
@@ -1004,6 +1008,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
               light={cfg.screen.theme === 'light'}
               ha={fieldEnv.ha}
               onPick={(c) => void pickTemplate(c)}
+              onImport={doImport}
               onClose={() => setTemplates(false)}
             />
           </div>
@@ -1046,7 +1051,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
           hidden
           onChange={(e) => {
             const f = e.currentTarget.files?.[0];
-            if (f) void doImport(f);
+            if (f) void importFile(f);
             e.currentTarget.value = '';
           }}
         />
