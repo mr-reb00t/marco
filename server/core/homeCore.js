@@ -125,6 +125,18 @@ function sanitizeNoAsk(raw, err) {
   return ids.length ? ids : undefined;
 }
 
+/** The screens whose display says it takes fingers (or somebody touched it) while their touch is off, and may be asked about. */
+export function touchFound(cfg, displays) {
+  const ids = new Set();
+  for (const d of displays) {
+    if (!d.touch || !(d.touch.used || d.touch.points > 0)) continue;
+    const car = cfg.carousels?.items.find((c) => c.id === d.screenId);
+    for (const id of car ? car.steps.map((x) => x.screenId) : [d.screenId]) ids.add(id);
+  }
+  const no = cfg.admin?.noTouchAsk ?? [];
+  return cfg.screens.filter((s) => ids.has(s.id) && !s.screen.touch && !no.includes(s.id)).map((s) => ({ id: s.id, name: s.name }));
+}
+
 /** config.admin as stored: only the parts that differ from the default (undefined when none does). */
 export function sanitizeAdminPrefs(raw, err = () => {}) {
   if (raw === undefined || raw === null) return undefined;

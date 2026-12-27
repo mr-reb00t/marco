@@ -223,7 +223,9 @@ The admin and the display read these fields to decide which sections, actions an
   `calendarWrite` (adding and changing events from touch screens and phones, `/api/display/calendar/*` and
   `GET /api/admin/calendar-write`; see [Changing events](#changing-events)), `calendarFeed` (the private iCal link,
   `/api/admin/calendar-feed` and `GET /ical/<key>.ics`), `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
-  preview before a restore) and `ownLists` (several own lists and shopping lists, see [Lists](#lists)). A self-hosted server turns all of them on, except
+  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)), `touchActions`
+  (`screen.touchMore`: the quick menu, moving events, meals and Undo, see [Touch screens](#touch-screens)), `touchPin`
+  (`/api/admin/touch-pin`) and `timers` (kitchen timers, `/api/hooks/timers`). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -267,7 +269,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `touchActions`, `touchPin`, `timers`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -732,8 +734,12 @@ shows are in it. Events the household can change carry `edit: "single" | "series
 - `GET /api/display/calendar/event?id=&start=`: `id` and `start` as `/api/events` gave them. `one` is that day alone,
   `all` the whole series (`null` when it does not repeat), both `EventDraft`; `v` is the version to send back.
 - `POST /api/display/calendar/create` `{ calendar, draft }` → `{ ok, id }`
-- `POST /api/display/calendar/update` `{ id, start, scope: "one" | "all", v, draft }` → `{ ok }`
-- `POST /api/display/calendar/delete` `{ id, start, scope, v }` → `{ ok }`
+- `POST /api/display/calendar/update` `{ id, start, scope: "one" | "all", v, draft, hold? }` → `{ ok, undo? }`
+- `POST /api/display/calendar/delete` `{ id, start, scope, v, hold? }` → `{ ok, undo? }`
+
+With `hold: true` the change shows on every screen now and is written 8 seconds later, so `undo` (an id for
+`POST /api/display/undo`) can take it back before it reaches the calendar. A server that stops writes what it holds
+first. Both answer `403 pin_required` when the PIN is asked for `events`.
 
 `EventDraft`: `{ title, allDay, date, endDate?, startTime?, endTime?, repeat?, memberId? }` in the household's time zone.
 `repeat` is `{ freq: "none" | "weekly" | "monthly" | "yearly", interval, until, weekdays }` (every day = every week on
@@ -748,6 +754,35 @@ a minute per screen), `events_full`, `calendar_off`.
 
 Never written: iCal links and Home Assistant calendars, birthdays, holidays and bookings, events someone else invited
 the household to, and events the calendar has locked.
+
+### Touch screens
+
+`screen.touchMore` (only with `screen.touch`, each part stored only when on): `{ menu, screens, swipeCalendar,
+swipePhotos, hold, meals, undo }`. `screens` are the ids the quick menu leads to; a display bound to the screen may read
+them. `screen.timers: true` shows and rings the kitchen timers, with or without touch; a `timers` card does too.
+`config.security.pinFor` lists what asks for the PIN: `events`, `redeem`, `ha`, `private`, `menu`.
+`DisplayConfig` carries `touchMenu: { screens: [{ id, name }] }`, `timers: true` and `pin: { for, length }` only where
+they apply. The heartbeat's `touch: { points, used }` (`navigator.maxTouchPoints`, and whether somebody touched the page)
+comes back in `/api/admin/displays`; `config.admin.noTouchAsk` keeps the screens the admin no longer asks about.
+
+Every `POST` is JSON of 1 KB at most (4 KB for the timers), from a display that may tap (a private link, a paired device
+or an admin session; in open mode, a request from the home network), on a screen with touch on: `403 touch_off` otherwise.
+
+| Endpoint | Notes |
+|---|---|
+| `POST /api/display/pin` | `{ pin }` → `{ ok, pass, seconds }`. `pass` goes in `X-Marco-Unlock` with the next requests: 5 minutes, only from the same link or device. `403 wrong_pin { left }`; after 5 wrong tries `429 pin_locked { seconds }` with `Retry-After`: a minute, doubled each time up to an hour, the right PIN refused meanwhile. More than 25 wrong tries in 15 minutes in the whole house lock every screen. `{ lock: true }` ends the pass |
+| `POST /api/display/privacy` | `{ mode: "on" \| "off", hours?: 1 \| 3 }`: this screen only, with its quick menu on. `private` asks for the PIN to turn it off, `menu` for both |
+| `POST /api/display/undo` | `{ id }` takes a change back: `404 not_found`, `409 too_late`. `{ id, commit: true }` makes a held change now and answers what the calendar said. Only the screen that made it knows the id and may use it |
+| `GET /api/display/timers` | `TimersState` `{ rev, now, items: [{ id, name, ms, endsAt? \| left? }] }`, times in the server's clock; `404 timers_off` on a screen that does not show them. Names are empty while the screen is private |
+| `POST /api/display/timers` | `{ ops: [{ op: "start" \| "pause" \| "resume" \| "add" \| "stop", id, ms?, name?, oid?, ago? }] }` → `{ ok, results, state }`. The screen makes the ids (`tm_…`); an `oid` counts once however often it is sent, and `ago` says how many ms ago it was done. 60 requests a minute |
+| `GET /api/display/meal?slot=` · `POST /api/display/meal` | Dishes to offer; `{ date, slot, text }` (`""` removes it) → `{ ok, undo? }`. From 7 days back to 13 ahead; `409 mealie` for one Mealie decides |
+
+`GET` and `POST /api/family/timers` and `/api/member/timers` are the same for the phone pages (`off: true` when no screen
+uses timers). The `timers` live event (`{ rev }`) says the list changed.
+
+The PIN: `GET /api/admin/touch-pin` → `{ set, length, setAt }`, `PUT { pin }` (4 to 6 digits, `400 bad_pin`), `DELETE`.
+Only its scrypt hash is kept, in `secrets.json`; it is in no export. Setting or removing it ends every pass. Activity:
+`pin.changed`, `pin.locked`, `timer`, `family.meal`.
 
 ### Private iCal link
 
@@ -814,6 +849,7 @@ before scopes existed has no `scopes` field and keeps working exactly as before 
 | `doorbell` | `POST /api/hooks/doorbell` |
 | `values` | `POST`, `GET` and `DELETE /api/hooks/values` |
 | `lists` | `GET /api/hooks/lists`, `POST /api/hooks/lists/add`, `/done` and `/clear` |
+| `timers` | `GET` and `POST /api/hooks/timers` |
 | `screen` | reserved for a later version |
 
 `GET /api/hooks/ping` needs no scope. A refused request is `403 { error: "scope", scope }` and is logged as
@@ -847,6 +883,43 @@ automation:
       - action: rest_command.marco_buy
         data:
           item: "sal de lavavajillas"
+```
+
+### Kitchen timers from Home Assistant or a script
+
+`features.timers`, token scope `timers`.
+
+- `GET /api/hooks/timers` → `{ count, ringing, next, timers }`, each `{ id, name, seconds, left, state: "running" |
+  "paused" | "ringing" }`; `next` is the first to end, or `null`.
+- `POST /api/hooks/timers` `{ minutes | seconds, name? }` starts one (5 seconds to 24 hours) → `{ ok, timer }`; `409`
+  with 12 already.
+- `POST /api/hooks/timers` `{ action: "pause" | "resume" | "add" | "stop", name? | id? | all? }` changes one (`add` also
+  takes `minutes` or `seconds`) → `{ ok, timers }`. With one timer running, neither name nor id is needed; `404` with
+  the list otherwise.
+
+```yaml
+rest_command:
+  marco_timer:
+    url: "http://marco.local:3000/api/hooks/timers"
+    method: POST
+    headers: { Authorization: "Bearer cs_..." }
+    content_type: application/json
+    payload: '{"minutes": {{ minutes }}, "name": "{{ name }}"}'
+  marco_timer_stop:
+    url: "http://marco.local:3000/api/hooks/timers"
+    method: POST
+    headers: { Authorization: "Bearer cs_..." }
+    content_type: application/json
+    payload: '{"action": "stop", "all": true}'
+
+rest:
+  - resource: "http://marco.local:3000/api/hooks/timers"
+    headers: { Authorization: "Bearer cs_..." }
+    scan_interval: 10
+    sensor:
+      - name: Kitchen timers
+        value_template: "{{ value_json.count }}"
+        json_attributes: [ringing, next, timers]
 ```
 
 ### Pushed values (Valor)

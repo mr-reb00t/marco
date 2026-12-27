@@ -689,7 +689,7 @@ function applyConfig(raw: DisplayConfig): void {
     if (more) cfg.screen.touchMore = Object.fromEntries((more === 'all' ? ['menu', 'swipeCalendar', 'swipePhotos', 'hold', 'meals', 'undo'] : more.split(',')).map((k) => [k, true]));
     if (cfg.screen.touchMore?.menu) cfg.touchMenu = { screens: [] };
   }
-  if (state.demo && params.get('timers') === '1') cfg.timers = true;
+  if (state.demo && (params.get('timers') === '1' || cfg.canvas?.items.some((it) => it.kind === 'timers'))) cfg.timers = true;
   // the volume somebody chose in the quick menu of this screen
   const vol = quickVolume();
   if (vol !== null && cfg.alerts) cfg.alerts = { ...cfg.alerts, volume: vol };

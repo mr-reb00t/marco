@@ -25,9 +25,16 @@ export interface SwipeArea {
 const areas = new WeakMap<Element, SwipeArea>();
 /** `root` takes sideways swipes (or no longer: null). */
 export function swipeArea(root: HTMLElement, area: SwipeArea | null): void {
-  root.classList.toggle('sw-area', !!area);
   if (area) areas.set(root, area);
   else areas.delete(root);
+}
+/** The swiped thing `el` is in (by the map: some views write their own class names on every draw). */
+function areaOf(el: Element): { el: Element; a: SwipeArea } | null {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const a = areas.get(n);
+    if (a) return { el: n, a };
+  }
+  return null;
 }
 
 /** What press and hold picks up (calDrag.ts). */
@@ -192,9 +199,8 @@ function offersAt(e: PointerEvent): typeof NOTHING {
   if (from.closest(OWN) || keyboardOpen() || sheetOpen() || document.documentElement.classList.contains('care-black')) return NOTHING;
   const menu = !!edge?.on() && e.pointerType !== 'mouse' && inTopEdge(e.clientY, innerHeight);
   const inRotator = !!from.closest('.cv-rot.is-swipe');
-  const el = inRotator ? null : from.closest('.sw-area');
-  const a = el ? areas.get(el) : undefined;
-  if (el && a && touchSwitch(a.setting)) area = { el, a };
+  const at = inRotator ? null : areaOf(from);
+  if (at && touchSwitch(at.a.setting)) area = at;
   return { menu, swipe: !!area, lift: touchSwitch('hold') && !!lifts?.offers(from) };
 }
 

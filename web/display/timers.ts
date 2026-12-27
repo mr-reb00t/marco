@@ -44,7 +44,8 @@ export function onTimers(fn: () => void): () => void {
 }
 
 export const timers = new TimersFeed({
-  mono: () => performance.now(),
+  // (a screenshot of the demo stands still)
+  mono: () => (state.demo && ctx.params.has('shot') ? 0 : performance.now()),
   wall: () => Date.now(),
   id: uid,
   read: async () => {
@@ -329,7 +330,8 @@ export function syncTimers(): void {
     screen = getActiveScreen();
     if (!on) {
       on = true;
-      timers.restore();
+      if (!state.demo) timers.restore();
+      else for (const [min, name] of [[8, 'Pasta'], [25, 'Pizza']] as const) timers.start(min * 60_000, name);
     }
     void timers.refresh();
   } else if (on && !getActiveScreen()) {

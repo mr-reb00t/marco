@@ -944,7 +944,7 @@ function App() {
             </section>
           )}
           <TimersCard call={call} base="/api/family/timers" lang={getLang()} wrap={(title, body) => (
-            <section class="f-card" aria-labelledby="timers">
+            <section class="f-card f-lists" aria-labelledby="timers">
               <h2 id="timers" class="f-h2">{title}</h2>
               {body}
             </section>

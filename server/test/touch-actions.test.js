@@ -9,6 +9,7 @@ import path from 'node:path';
 import * as store from '../store.js';
 import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { canvasDefaults, defaultCanvas, defaultItemStyle } from '../core/canvasCore.js';
+import { touchFound } from '../core/homeCore.js';
 import { validateConfig } from '../core/validate.js';
 import { addDays, localDate } from '../core/lib/tz.js';
 import { ensurePassword, hashPassword, _resetLoginLimits } from '../auth.js';
@@ -365,5 +366,27 @@ test('hooks: timers by name with the timers scope only', async () => {
     assert.equal((await hook('POST', { action: 'add', name: 'jamon', minutes: 1 })).json.timers.find((t) => t.name).seconds, 540);
     assert.equal((await hook('POST', { action: 'stop', all: true })).json.timers.length, 0);
     for (const body of [{}, { minutes: -1 }, { minutes: 'x' }, { minutes: 5000 }, { action: 'boom' }]) assert.equal((await hook('POST', body)).status, 400, JSON.stringify(body));
+  });
+});
+
+test('a screen that takes fingers with its touch off is asked about once, until the owner says no', async () => {
+  await house(async ({ admin, call }) => {
+    const beat = (screenId, clientId, touch) => call('POST', '/api/display/heartbeat', { body: { clientId, screen: screenId, touch }, headers: { 'x-marco-key': displayKeyFor(screenId) } });
+    const found = async () => touchFound(store.getConfig(), (await admin('GET', '/displays')).json.displays).map((x) => x.id);
+    await beat('s_tv', 'kiosk-tv-1', { points: 0, used: false });
+    assert.deepEqual(await found(), [], 'a TV');
+    // (a panel whose browser says it takes none, touched all the same)
+    await beat('s_tv', 'kiosk-tv-1', { points: 0, used: true });
+    assert.deepEqual(await found(), ['s_tv']);
+    await beat('s_tv', 'kiosk-tv-1', { points: 0, used: false });
+    assert.deepEqual(await found(), ['s_tv'], 'a reload does not forget it');
+    await beat('s_hall', 'kiosk-hall-1', { points: 10, used: true });
+    assert.deepEqual(await found(), ['s_tv'], 'its touch is on already');
+    await beat('s_tv', 'kiosk-tv-1', 'nonsense');
+    assert.deepEqual(await found(), [], 'an old display says nothing');
+    await beat('s_tv', 'kiosk-tv-1', { points: 5, used: false });
+    store.updateConfig((c) => { c.admin = { noTouchAsk: ['s_tv'] }; });
+    assert.deepEqual(validateConfig(store.getConfig()).value.admin, { noTouchAsk: ['s_tv'] });
+    assert.deepEqual(await found(), []);
   });
 });

@@ -50,6 +50,7 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
     Object.assign(c.family.meals, { enabled: true, slots: ['lunch', 'dinner'], useTemplate: true, template: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { lunch: ['Lentejas', 'Paella', 'Pollo asado', 'Macarrones', 'Merluza', 'Tortilla', 'Cocido'][d], dinner: 'Crema de calabaza' }])) });
     c.birthdays.items = [{ id: 'b_abuela1', name: 'Abuela', month: +addDays(today, 2).slice(5, 7), day: +addDays(today, 2).slice(8), year: null }];
     c.localEvents.items = [item('l_dentista', 'Dentista', today), item('l_piano0001', 'Piano', addDays(today, 1), { repeat: { freq: 'weekly', interval: 1, until: null, weekdays: [] } })];
+    c.family.chores = [{ id: 'r_dientes', title: 'Dientes', emoji: '🪥', memberId: 'm_lucia', days: [0, 1, 2, 3, 4, 5, 6], slot: 'any', points: 2 }];
     const base = (id, slug, name, mut = () => {}) => {
       const s = defaultScreenProfile({ id, slug, name });
       Object.assign(s.screen, { touch: true, touchEdit: true, touchMore: { ...MORE }, timers: true, language: 'es' });
@@ -66,6 +67,12 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       base('s_week', 'semana', 'Semana', (s) => { s.calendar.view = 'week'; }),
       base('s_plain', 'normal', 'Normal', (s) => { delete s.screen.touchMore.swipeCalendar; }),
       base('s_meals', 'comidas', 'Comidas', (s) => { s.layout.preset = 'kidsMeals'; s.screen.style = 'modern'; }),
+      base('s_kids', 'rutinas', 'Rutinas', (s) => { s.layout.preset = 'kidsRoutines'; s.screen.style = 'modern'; s.family.touch = true; }),
+      base('s_rot', 'rotativa', 'Rotativa', (s) => {
+        s.layout.preset = 'canvas';
+        const inside = (id, kind) => ({ id, kind, props: canvasDefaults(kind), style: defaultItemStyle() });
+        s.canvas = { ...defaultCanvas(), touch: true, items: [{ ...card('cv_rot0001', 'rotator', 0, 0, 24, 16), props: { ...canvasDefaults('rotator'), everySec: 600, cards: [inside('cv_rmon001', 'calendar.month'), inside('cv_rclk001', 'clock.digital')] } }] };
+      }),
       base('s_free', 'libre', 'Libre', (s) => {
         s.layout.preset = 'canvas';
         s.screen.style = 'modern';
@@ -146,9 +153,11 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
   const move = (p, a) => p.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(a)] });
   const up = async (p) => { await p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(80); };
   /** From `a` to `b`, held first for `hold` ms; `mid` runs before the finger lifts. */
-  const drag = async (p, a, b, { hold = 0, steps = 8, mid = null } = {}) => {
+  const drag = async (p, a, b, { hold = 0, lifts = true, steps = 8, mid = null } = {}) => {
     await down(p, a);
     if (hold) await wait(hold);
+    // (a busy machine picks it up later; moving before that would be a scroll)
+    if (hold && lifts) assert.ok(await until(p, `document.documentElement.classList.contains('is-dragging')`), 'picked up');
     for (let i = 1; i <= steps; i++) {
       await move(p, { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps });
       await wait(16);
@@ -196,6 +205,13 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
     try {
       const where = `[...document.querySelectorAll('#car-dots i')].findIndex((e) => e.classList.contains('is-on'))`;
       assert.equal(await until(q, `document.querySelectorAll('#car-dots i').length`), 2);
+      // the wall clock picks the step a carousel opens on: go to the first one, beside the calendar
+      if (await q.eval(where) === 1) {
+        const c = await at(q, '#clock');
+        await drag(q, { x: c.x + 100, y: c.y }, { x: c.x - 100, y: c.y });
+        await until(q, `${where} === 0`);
+        await wait(900);
+      }
       assert.equal(await q.eval(where), 0);
       const a = await at(q, '#calendar .cal-weeks');
       await drag(q, a, { x: a.x - 300, y: a.y });
@@ -295,7 +311,7 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       assert.ok(await settle(() => items().some((x) => x.title === 'Piano' && x.date === addDays(today, 4) && x.repeat.freq === 'none')), JSON.stringify(items()));
       assert.deepEqual(items().find((x) => x.id === 'l_piano0001').exceptions, [day]);
       const cake = await at(p, '#calendar .ev[data-eid]', 'Abuela');
-      await drag(p, cake, { x: cake.x + 120, y: cake.y }, { hold: 600 });
+      await drag(p, cake, { x: cake.x + 120, y: cake.y }, { hold: 600, lifts: false });
       assert.match(await p.eval(TOAST), /cumpleaños no se mueven/);
       assert.equal(await p.eval(`!!document.querySelector('.dg-ghost')`), false);
       assert.equal(await p.eval(SHEET), '', 'and it does not open either');
@@ -461,6 +477,59 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       assert.ok(await settle(() => { const v = timersNow(); const t = v.items.find((x) => x.name === 'Huevos'); return t && t.endsAt - v.now > 50_000; }));
       clean(b);
     } finally { await a.close(); await b.close(); }
+  });
+
+  test('a Rotativa keeps its strokes, the calendar inside it lifts its events', async () => {
+    const p = await open('rotativa', '', SIZES.wide, '.cv-rot-slide.is-on .cal-weeks');
+    const on = `document.querySelector('.cv-rot-slide.is-on .cal-weeks') ? 'calendar' : 'clock'`;
+    try {
+      const title = `document.querySelector('.cv-rot .cal-title').textContent`;
+      const was = await p.eval(title);
+      const a = await at(p, '.cv-rot-slide.is-on .cal-weeks');
+      const cell = await at(p, `.cv-rot-slide.is-on .cell[data-tday="${addDays(today, 6)}"]`);
+      await drag(p, { x: cell.x, y: cell.y + cell.h * 0.3 }, { x: cell.x - 150, y: cell.y + cell.h * 0.3 }, { hold: 600, mid: async () => assert.equal(await p.eval(`!!document.querySelector('.dg-ghost')`), true) });
+      assert.equal(await p.eval(on), 'calendar', 'what was held is not the Rotativa\'s');
+      await until(p, `!!document.querySelector('.ee .kb b')`);
+      await tap(p, '.ee-foot [data-ee="cancel"]');
+      await drag(p, a, { x: a.x - 300, y: a.y });
+      assert.ok(await until(p, `(${on}) === 'clock'`), 'sideways is the Rotativa\'s');
+      assert.equal(await p.eval(title), was, 'the calendar did not move');
+      clean(p);
+    } finally { await p.close(); }
+  });
+
+  test('photos: the next and the one before, on Photo frame', async () => {
+    const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=photoFrame&touch=1&touchMore=swipePhotos`, SIZES.wide);
+    try {
+      await p.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      const SHOWN = `[...document.querySelectorAll('.photo-area .ph')].at(-1)?.style.backgroundImage ?? ''`;
+      const first = await until(p, SHOWN);
+      assert.ok(first);
+      await wait(800);
+      const mid = { x: 640, y: 300 };
+      await drag(p, mid, { x: 300, y: 300 });
+      assert.ok(await until(p, `${SHOWN} !== ${JSON.stringify(first)}`), 'the next one');
+      await wait(1500);
+      await drag(p, { x: 400, y: 300 }, { x: 800, y: 300 });
+      assert.ok(await until(p, `${SHOWN} === ${JSON.stringify(first)}`), 'and back');
+      assert.equal(await p.eval(SHEET), '', 'a swipe does not open the photo');
+    } finally { await p.close(); }
+  });
+
+  test('a routine ticked and undone at once ends as it was, whatever answers first', async () => {
+    const p = await open('rutinas', '&undoMs=4000', SIZES.wide, '[data-chore]');
+    const done = async () => (await (await realFetch(`http://127.0.0.1:${server.address().port}/api/display/family?screen=rutinas`)).json()).chores[0].done;
+    try {
+      await tap(p, '[data-chore]');
+      await tap(p, '#undo-pill button');
+      await wait(1200);
+      assert.equal(await done(), false);
+      await tap(p, '[data-chore]');
+      assert.ok(await settle(done), 'and it can be ticked again');
+      assert.match(await p.eval(UNDO), /Dientes: hecho/);
+      await shot(p, 'undo-tick');
+      clean(p);
+    } finally { await p.close(); }
   });
 
   test('a meal: tapped in the week, changed with a dish of before, and taken back', async () => {

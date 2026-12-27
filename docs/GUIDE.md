@@ -159,8 +159,9 @@ always get *Light*.
 
 ### Touch screens
 
-On a tablet or a touch screen, turn on *Touch screen* in the screen's settings (*Screen settings* > *General*). It is
-off by default, so a TV with no touch never changes. With it on, routines, chores and to-dos (Marco's own, Microsoft
+On a tablet or a touch screen, turn on *Touch screen* in the screen's settings (*Screen settings* > *Touch screen*). It is
+off by default, so a TV with no touch never changes; when a screen that takes fingers has it off, Marco asks on *Home*
+whether to turn it on. Everything below that could surprise has its own switch in the same card. With *Touch screen* on, routines, chores and to-dos (Marco's own, Microsoft
 To Do, Google Tasks and Todoist) can be ticked on the screen. Turning it on also turns on the buttons and Home Assistant
 controls of a Custom screen, which can then be turned off in the screen's Custom settings. The month, two weeks and week calendars (also the calendar cards of a Custom screen), the agenda and
 the other lists of events work like this:
@@ -223,7 +224,72 @@ see [Letting Marco write](INTEGRATIONS.md#letting-marco-write-to-a-calendar). Th
 the calendar does not take it, it is undone and the screen says why, with *Try again*. A private screen offers none of
 this, nor does a screen opened without a private link from outside your home. Every change is in *Activity*.
 
-A swipe still moves a carousel and never opens an event. A swipe on a Custom *Rotating card* changes its card
+**Press, hold and drag** (its own switch, under *Add and change events*):
+
+- **A new event where you touch:** keep a finger still on an empty day of the month, or on an hour of *Today* or of the
+  week view. Slide to choose another one and let go: the form opens with that day and hour.
+- **Move an event:** keep a finger on it until it lifts, and take it to another day (month, two weeks, week) or another
+  hour (*Today*; in the week view, up and down moves the time in steps of 15 minutes). Let go outside the calendar to
+  leave it as it was. One that repeats asks *Only this day* or *All of them*.
+- **What does not move:** birthdays, holidays, stays and calendars Marco can only read. The screen says why.
+
+#### Swipe the calendar and the photos
+
+*Swipe the calendar*: a finger moving sideways on the month, two weeks, week or *Agenda* layout goes to the next or
+previous ones, like the arrows. *Swipe the photos*: on *Photo frame* and the Custom *Photos* card, the next or previous
+photo.
+
+With a carousel that is swiped too, who gets the stroke is always the same: a stroke that starts on the calendar (or the
+photo) is for the calendar when its switch is on, and for the carousel when it is off. A stroke that starts anywhere
+else is for the carousel. Inside a *Rotating card*, the *Rotating card* always gets it.
+
+#### Quick menu
+
+With *Quick menu* on, swipe down from the top edge, or tap the small handle that shows at the top for three seconds after
+a touch. Everything in it changes this screen only:
+
+- **Brightness**, until the morning (6:00) or until you change it. It darkens the picture, never below 20 %.
+- **Volume** of alerts, timers and videos on this screen.
+- **Night mode**: automatic, on or off.
+- **Private mode** for 1 hour, 3 hours or until it is turned off. Turning it off here needs no permission unless you ask
+  for the PIN.
+- **Black screen** until somebody touches it, **Timers**, and **Reload**.
+- **Screens**: the ones of its carousel and those you pick for it. The screen comes back by itself after 5 minutes
+  without a touch, or with *Home* in the same menu.
+
+#### Kitchen timers
+
+Turn on *Kitchen timers* in the screen's settings, or add the *Timers* card to a Custom screen. Several can run at once.
+
+- **Set one** from the quick menu, the card, the family page or a person's page on the phone: 1 to 30 minutes with one
+  tap or any time up to 24 hours, with a name if you like.
+- **While they run**, they show in a corner that keeps off the clock. A tap opens them: +1 minute, pause and stop.
+- **At the end**, every screen that shows timers rings, with *+1 min* and *Stop* on touch screens. A screen without touch
+  shows it for a minute. The sound follows the volume of the screen's alerts and stays quiet when they are muted.
+- They are the household's: one set in the kitchen can be stopped in the living room or on a phone. They go on after a
+  restart, and a screen that loses the server goes on counting and rings by itself.
+- From Home Assistant or a script: [`/api/hooks/timers`](API.md#kitchen-timers-from-home-assistant-or-a-script).
+
+#### Change the week's meals
+
+With *Change the week's meals* on, tap a meal in the *Week menu* and *Family* layouts or the meals cards. Type another
+dish or pick one of those you have had. Meals that come from Mealie are changed in Mealie.
+
+#### Undo
+
+After moving or deleting an event or changing a meal, *Undo* shows at the bottom for 6 seconds. *Undo after ticking and
+redeeming* adds it to routines, to-dos and rewards. A moved or deleted event only reaches its calendar when the 6 seconds
+are over, so undoing leaves no trace there. A repeating Todoist task that moved on to its next date cannot be undone.
+
+#### A PIN for what not everyone should touch
+
+*PIN for touch screens*, in the screen's settings, is one PIN for the whole house, 4 to 6 digits. Choose what asks for it:
+changing or deleting events, redeeming rewards, Home Assistant controls, leaving private mode and the quick menu. The
+screen shows a number pad, and once it is typed that screen stays open for 5 minutes (*Lock* in the quick menu closes it
+sooner). After 5 wrong tries the screen waits a minute, then longer each time. The server checks it, so it cannot be
+skipped from the screen's browser. Setting a new PIN locks every screen.
+
+A swipe never opens an event, and moves a carousel unless the calendar or the photos take it. A swipe on a Custom *Rotating card* changes its card
 instead (see [Custom screens](#custom-screens)). The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not
 there to open. Without *Touch screen*, the switches of the *Family* section, the to-do list and a Custom screen

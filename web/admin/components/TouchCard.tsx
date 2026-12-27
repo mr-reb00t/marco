@@ -3,6 +3,7 @@
 // off (the display's heartbeat says so: DisplayInfo.touch). What each switch does is in server/core/touchCore.js.
 import { useEffect, useState } from 'preact/hooks';
 import type { AppConfig, DisplayInfo, PinFor, StoredConfig, TouchMore, TouchPinInfo, TouchSwitch } from '../../shared/types';
+import { touchFound } from '../../../server/core/homeCore.js';
 import { api, ApiError } from '../api';
 import { has } from '../caps';
 import { t } from '../i18n';
@@ -193,18 +194,6 @@ export function PinCard({ cfg, set, full }: Pick<SectionProps, 'cfg' | 'set' | '
 }
 
 // ------------------------------------------------------------------------------------------ "turn touch on?"
-
-/** The screens whose display says it has a touch panel (or was touched) while their touch is off, not dismissed. */
-export function touchFound(cfg: StoredConfig, displays: DisplayInfo[]): { id: string; name: string }[] {
-  const ids = new Set<string>();
-  for (const d of displays) {
-    if (!d.touch || !(d.touch.used || d.touch.points > 0)) continue;
-    const car = cfg.carousels?.items.find((c) => c.id === d.screenId);
-    for (const id of car ? car.steps.map((x) => x.screenId) : [d.screenId]) ids.add(id);
-  }
-  const no = cfg.admin?.noTouchAsk ?? [];
-  return cfg.screens.filter((s) => ids.has(s.id) && !s.screen.touch && !no.includes(s.id)).map((s) => ({ id: s.id, name: s.name }));
-}
 
 function useTouchFound(saved: StoredConfig): { id: string; name: string }[] {
   const [list, setList] = useState<DisplayInfo[]>([]);

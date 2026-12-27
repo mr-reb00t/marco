@@ -33,7 +33,17 @@ function card(): CanvasAdapter {
     root.classList.remove('is-tight', 'no-btns');
     // the type follows the box, never under what is read at arm's length
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
-    root.style.setProperty('--tf', `${Math.max(16, Math.min(root.clientWidth * 0.05, root.clientHeight * 0.075, rem * 4)).toFixed(1)}px`);
+    // (the card's text size is a zoom of its body: the room is counted as it is on the screen)
+    const k = Number(env.item().style?.scale) || 1;
+    // with no buttons to make room for, the times are what the card is for
+    const [w, h, most] = touch() ? [0.05, 0.075, 4] : [0.085, 0.17, 7];
+    let tf = Math.max(16, Math.min(root.clientWidth * k * w, root.clientHeight * k * h, rem * most));
+    const set = () => root.style.setProperty('--tf', `${tf.toFixed(1)}px`);
+    set();
+    while (over() && tf > 16) {
+      tf = Math.max(16, tf * 0.9);
+      set();
+    }
     if (!root.clientHeight || !over()) return;
     root.classList.add('is-tight');
     const presets = root.querySelector<HTMLElement>('.tm-presets');

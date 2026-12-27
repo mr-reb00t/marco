@@ -520,3 +520,4 @@
 .touch-ask > span { flex: 1 1 260px; }
 #scr-pin .btn-row { align-items: center; }
 #scr-pin .btn-row > :first-child { flex: 1 1 200px; }
+#scr-pin .btn-row > span { display: flex; align-items: center; gap: 6px; }

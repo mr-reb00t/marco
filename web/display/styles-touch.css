@@ -1,6 +1,8 @@
 /* What people do by touch (B9): the quick menu, the PIN pad, Undo, moving events, the kitchen timers and the meals.
    Colours as the touch sheet's (#cal-sheet, styles.css). Controls are at least 11 mm on a 10 inch tablet (64 px).
    Only transform and opacity move. */
+/* (a sideways stroke is never the browser's "back") */
+html, body { overscroll-behavior: none; }
 :root { --tt: max(60px, min(64px, 11vh), 6.6rem); }
 :is(#qm, #pin-pad, #undo-pill, #tm-pills, #q-grip, .dg-ghost, .dg-rail) {
   --cs-bg: #1c1c21; --cs-fg: #f6f6f8; --cs-fg-2: rgb(246 246 248 / 0.7); --cs-fill: rgb(255 255 255 / 0.1); --cs-line: rgb(255 255 255 / 0.16);
@@ -119,7 +121,7 @@ body:has(#undo-pill.show) :is(#nav-toast, #ee-resume) { bottom: calc(3vmin + var
 html.is-dragging #app { cursor: grabbing; }
 html:has(.dg-area) body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* a calendar swiped with the finger: the days stay inside it */
-.sw-area.is-swiping { overflow: hidden; overflow: clip; }
+.is-swiping { overflow: hidden; overflow: clip; }
 
 /* ---- kitchen timers: pills in a corner, off the clock ---- */
 #tm-pills { position: fixed; z-index: 45; display: flex; gap: max(6px, 0.8rem); max-width: 96vw; pointer-events: none; }
