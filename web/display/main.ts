@@ -1,6 +1,8 @@
 // Wall display entry point: wires config, data polling, SSE, the ticker, widgets and WebGL layers.
 // first: the path Marco is served under in the admin of Home Assistant's sidebar (shared/base.ts)
 import { ownPath } from '../shared/base';
+// then: nothing else runs inside another page, but in the admin's preview
+import '../shared/frame';
 // Self-hosted fonts (bundled by Vite): the display must render with no Internet.
 import '@fontsource-variable/inter';
 import '@fontsource-variable/outfit';
