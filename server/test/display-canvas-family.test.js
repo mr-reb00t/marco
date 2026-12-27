@@ -148,8 +148,8 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     assert.ok(one.text.startsWith('Mateo'), one.text);
     assert.equal(/Lucía|Sofía/.test(one.text), false, 'one person only');
     assert.match(card(cards, 'family.points').text, /^1 Lucía 13 2 Mateo 9 3 Sofía 5$/);
-    assert.match(card(cards, 'family.rewards').text, /Helado/);
-    assert.match(card(cards, 'meals.today').text, /Yogur con fruta/);
+    assert.match(card(cards, 'family.rewards').text, /Ice cream/);
+    assert.match(card(cards, 'meals.today').text, /Yoghurt and berries/);
     assert.ok(card(cards, 'family.chores').text.length > 0);
   });
 
@@ -157,13 +157,13 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     const { value: cards, errors } = await open('preset=canvas&shot=grabs&chores=1', CARDS);
     assert.deepEqual(errors, []);
     const all = card(cards, 'family.grabs');
-    assert.match(all.text, /Regar las plantas/);
-    assert.match(all.text, /Sacar al perro Done by Lucía/);
+    assert.match(all.text, /Water the plants/);
+    assert.match(all.text, /Walk the dog Done by Lucía/);
     // Mateo's, without the done ones
     const one = card(cards, 'family.grabs', 1);
-    assert.match(one.text, /Regar las plantas/);
-    assert.equal(/Sacar al perro/.test(one.text), false, one.text);
-    assert.equal(/Regar las plantas|Sacar al perro/.test(card(cards, 'family.chores').text), false, 'the grabs card takes them');
+    assert.match(one.text, /Water the plants/);
+    assert.equal(/Walk the dog/.test(one.text), false, one.text);
+    assert.equal(/Water the plants|Walk the dog/.test(card(cards, 'family.chores').text), false, 'the grabs card takes them');
     for (const c of cards) assert.equal(c.cramped, false, c.kind);
     // a tap asks who did it
     const tap = await open('preset=canvas&shot=grabs&chores=1', `(async () => {
@@ -200,7 +200,7 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     const hide = await open('preset=canvas&shot=family&private=1&famPrivacy=hide', CARDS);
     for (const k of ['family.routines', 'family.members', 'family.chores']) assert.match(card(hide.value, k).text, /Private mode/, k);
     assert.equal(/Lucía|Mateo|Sofía|\bL\b/.test(hide.value.map((c) => c.text).join(' ')), false);
-    assert.match(card(hide.value, 'meals.today').text, /Yogur con fruta/, 'meals stay, as on the kids layouts');
+    assert.match(card(hide.value, 'meals.today').text, /Yoghurt and berries/, 'meals stay, as on the kids layouts');
   });
 
   test('a tap on a routine ticks it in every card that shows it; never in the admin preview', async () => {

@@ -10,7 +10,7 @@ import type {
 } from '../shared/types';
 import { DEFAULT_ICON_RULES, resolveEventStyle } from '../shared/emoji';
 import { addDays, dateKeyInTz, keyToUTC, normLang, pad2, startOfWeek, zonedParts } from '../shared/i18n';
-import { DEMO_CA, DEMO_CA_HOLIDAYS, DEMO_CA_NAMES, DEMO_DE, DEMO_DE_HOLIDAYS, DEMO_DE_NAMES, DEMO_FAMILY_EN, DEMO_MORE, DEMO_NEWS, DEMO_FR, DEMO_FR_HOLIDAYS, DEMO_FR_NAMES, DEMO_IT, DEMO_IT_HOLIDAYS, DEMO_IT_NAMES } from './mock-text';
+import { DEMO_CA, DEMO_CA_HOLIDAYS, DEMO_CA_NAMES, DEMO_DE, DEMO_DE_HOLIDAYS, DEMO_DE_NAMES, DEMO_FAMILY_EN, DEMO_FAMILY_PT, DEMO_MORE, DEMO_NEWS, DEMO_FR, DEMO_FR_HOLIDAYS, DEMO_FR_NAMES, DEMO_IT, DEMO_IT_HOLIDAYS, DEMO_IT_NAMES } from './mock-text';
 import { DEFAULT_CONFIG, deepMerge } from './defaults';
 import { now } from './time';
 import { DEMO_WIDGET, mockCanvas } from './mockCanvas';
@@ -30,8 +30,6 @@ const TZ = (() => {
 
 // Demo text follows ?lang=en|es|pt|nl|da|pl|de|ca|fr|it (English by default).
 const DEMO_LANG = normLang(new URLSearchParams(location.search).get('lang'));
-/** A showcase screen in English (&shot=show.* or the showcase carousel, web/display/showcase/): the family demo in English too. */
-const SHOW_EN = DEMO_LANG === 'en' && SHOW_ACTIVE;
 /** Column of DEMO_MORE for Dutch, Danish and Polish, else null. */
 const MORE_COL: 0 | 1 | 2 | null = DEMO_LANG === 'nl' ? 0 : DEMO_LANG === 'da' ? 1 : DEMO_LANG === 'pl' ? 2 : null;
 /** The demos with a family of their own (mock-text.ts), with first names and holidays of their country: Hamburg, Barcelona, Nantes, Bologna. */
@@ -56,8 +54,9 @@ const PRIVATE = new URLSearchParams(location.search).get('private') === '1';
  * German, Catalan, French and Italian come from mock-text.ts, keyed by the English. */
 const L = (en: string, es: string, pt: string) =>
   DEMO_LANG === 'es' ? es : DEMO_LANG === 'pt' ? pt : MORE_COL !== null ? DEMO_MORE[en]?.[MORE_COL] ?? en : OWN ? OWN.text[en] ?? en : en;
-/** The family demo is written in Spanish (Portuguese shows it as is, and English outside the showcase). */
-const F = (es: string) => (MORE_COL !== null ? DEMO_MORE[es]?.[MORE_COL] ?? es : OWN ? OWN.text[es] ?? es : SHOW_EN ? DEMO_FAMILY_EN[es] ?? es : es);
+/** The family demo is written in Spanish; the other nine languages come from mock-text.ts, keyed by the Spanish. */
+const F = (es: string) =>
+  DEMO_LANG === 'es' ? es : MORE_COL !== null ? DEMO_MORE[es]?.[MORE_COL] ?? es : (OWN?.text ?? (DEMO_LANG === 'pt' ? DEMO_FAMILY_PT : DEMO_FAMILY_EN))[es] ?? es;
 /** A demo first name: the ones of OWN in those demos, the Spanish ones everywhere else. */
 const N = (name: string) => (OWN ? OWN.names[name] ?? name : name);
 
@@ -340,7 +339,7 @@ export function mockConfig(show?: string): DisplayConfig {
  */
 // ---------------------------------------------------------------------------------------------
 // Familia demo (kids layouts): three kids and two parents, routines about half done (what is over is done, a bit of
-// what is on now), a week of meals and three rewards. Demo data, written in Spanish (Dutch and Danish through F()). ?members=6 adds a grandmother and
+// what is on now), a week of meals and three rewards. Demo data, written in Spanish (the other languages through F()). ?members=6 adds a grandmother and
 // gives the parents routines too (the compact two-row Rutinas layout).
 // ---------------------------------------------------------------------------------------------
 const MOCK_MEMBERS: [string, string, string, string, boolean, number, string | null][] = [

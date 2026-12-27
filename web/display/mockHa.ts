@@ -7,6 +7,7 @@ import { attrsFromSlim } from '../shared/haGuess';
 import { DEMO_SAVED } from './mockCanvas';
 import { mockDoorbellFrame } from './mockDoorbell';
 import { SHOW_ACTIVE, showArt, showCamera, showcaseOf } from './showcase';
+import { showName } from './showcase/names';
 import { now as clockNow } from './time';
 
 /** ?cam=fail: the demo cameras send nothing ("Sin señal"); ?cam=off: their motion sensor is off (cards hidden). */
@@ -223,7 +224,7 @@ export function demoHaStates(cfg: DisplayConfig | null): Record<string, HaState>
       let slim: HaSlim = showcase && base.d === 'media' && base.state === 'playing' && !mine ? { ...base, title: 'Harbour Lights', artist: 'The Low Tides', art: true } : base;
       if (showcase && slim.d === 'media' && slim.state === 'playing' && slim.dur === undefined) slim = { ...slim, pos: 132, dur: 247 };
       if (slim.d === 'media' && typeof slim.pos === 'number' && slim.posAt === undefined) slim = { ...slim, posAt: clockNow().getTime() };
-      if (showcase && r.d === 'camera') slim = { ...slim, n: 'Driveway' };
+      if (showcase && r.d === 'camera') slim = { ...slim, n: showName('Driveway') };
       // an Entidad card: its controls and its rows as the server would work them out
       const tile = it.kind === 'ha.tile' && i === 0;
       // an Entidad or Luz card: the controls the server would work out from the light's colour modes
