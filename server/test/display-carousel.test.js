@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWebModules } from './webModules.js';
 
-const [{ CarouselController, PREFETCH_LEAD }] = await loadWebModules('/web/display/carousel.ts');
+const [{ CarouselController, PREFETCH_LEAD, REST_WAIT_MS }] = await loadWebModules('/web/display/carousel.ts');
 
 /** A virtual clock with timers. */
 function fakeClock(start) {
@@ -238,12 +238,13 @@ test('tryNext (the admin "Probar"): next step at once, then the clock no longer 
 /** A carousel at A whose answers for B the test gives itself. */
 function answered({ now = 0 } = {}) {
   const shown = [];
+  const timers = [];
   const asks = [];
   const c = new CarouselController(BLOCK, 'Europe/Lisbon', 'a', {
     now: () => now, night: () => false, alertOn: () => false,
     fetch: (id, parts) => new Promise((resolve) => asks.push({ id, parts, resolve })),
     show: (id, b) => shown.push([id, b.dirty, b.events?.hash ?? null]),
-    setTimer: () => 0, clearTimer: () => {},
+    setTimer: (fn, ms) => timers.push([ms, fn]), clearTimer: () => {},
   });
   const fill = (id, hash, extra) => {
     c.put(id, 'config', cfgOf(id, { todo: { items: ['secret'] }, ...extra }), now);
@@ -253,7 +254,7 @@ function answered({ now = 0 } = {}) {
   };
   fill('a', 'a1');
   fill('b', 'b1');
-  return { c, shown, asks, fill };
+  return { c, shown, asks, fill, timers };
 }
 const bare = (c) => ({ revision: c.revision, screenId: c.screenId, bare: true });
 const turn = () => new Promise((r) => setImmediate(r));
@@ -275,8 +276,10 @@ test('a changed screen is shown as changed when its config, or the events for it
     const { c, shown, asks } = answered();
     c.invalidate('b');
     c.visitScreen('b');
-    assert.ok(asks[0].parts.includes('config') && asks[0].parts.includes('events'));
+    assert.deepEqual(asks[0].parts, ['config'], 'the settings first');
     asks[0].resolve(got);
+    await turn();
+    asks[1]?.resolve({});
     await turn();
     assert.deepEqual(shown.map((x) => x[1]), [true], 'main.ts shows only the time');
     c.stop();
@@ -305,6 +308,8 @@ test('after a save every other screen is asked for before its turn; without an a
     assert.deepEqual([shown.length, asks[0].parts.includes('config')], [0, true]);
     asks[0].resolve(got);
     await turn();
+    asks[1]?.resolve({});
+    await turn();
     assert.deepEqual(shown, [['b', false, 'b1']]);
     c.stop();
   }
@@ -328,5 +333,39 @@ test('a screen whose privacy schedule began is asked for before its turn', async
   fill('b', 'b1', { privacy: { active: false, next: at(now - 1000), ahead: [[at(now - 1000), at(now + 3600_000)]] } });
   c.visitScreen('b');
   assert.deepEqual([shown.length, asks.length], [0, 1]);
+  c.stop();
+});
+
+test('after a cut, a screen that is not private shows its last events when the new ones fail or are slow', async () => {
+  for (const slow of [false, true]) {
+    const { c, shown, asks, timers } = answered();
+    c.invalidate();
+    c.visitScreen('b');
+    asks[0].resolve({ config: cfgOf('b', { privacy: { active: false } }) });
+    await turn();
+    assert.deepEqual([shown, asks[1].parts.includes('events')], [[], true], 'the new events have a moment');
+    if (slow) timers.find(([ms]) => ms === REST_WAIT_MS)[1]();
+    else asks[1].resolve({});
+    await turn();
+    assert.deepEqual(shown, [['b', false, 'b1']], slow ? 'slow' : 'failed');
+    // its next turn does not wait for them again
+    c.visitScreen('a');
+    asks.find((x) => x.id === 'a').resolve({ config: cfgOf('a') });
+    await turn();
+    timers.filter(([ms]) => ms === REST_WAIT_MS).at(-1)[1]();
+    await turn();
+    c.visitScreen('b');
+    assert.deepEqual(shown.map((x) => x[0]), ['b', 'a', 'b']);
+    c.stop();
+  }
+});
+
+test('events that private mode took away are not back without an answer, also once it ended', async () => {
+  const { c, shown, asks } = answered();
+  c.hide('b', bare);
+  c.visitScreen('b');
+  asks[0].resolve({ config: cfgOf('b', { privacy: { active: false } }) });
+  await turn();
+  assert.deepEqual(shown, [['b', true, null]]);
   c.stop();
 });

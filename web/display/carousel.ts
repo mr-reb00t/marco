@@ -67,6 +67,8 @@ export const COUNTDOWNS_MAX_AGE = 30 * 60_000;
 export const PHOTOS_MAX_AGE = 60 * 60_000;
 /** How long before a switch the next screen is refreshed (at most half the step). */
 export const PREFETCH_LEAD = 8_000;
+/** How long a screen that may show waits for its new events before it shows the last ones. */
+export const REST_WAIT_MS = 3_000;
 /** While nothing changes by time (night hold, paused), check again this often. */
 export const IDLE_CHECK_MS = 30_000;
 /** While an alert holds the step, check again this often. */
@@ -456,33 +458,57 @@ export class CarouselController {
     const running = this.loading.get(screenId);
     if (running) return running;
     if (!this.stale(screenId).length) return Promise.resolve(this.bundle(screenId));
-    const p = (async () => {
-      try {
-        for (;;) {
-          const parts = this.stale(screenId);
-          const { config, asks } = this.bundle(screenId);
-          const got = await this.d.fetch(screenId, parts, config);
-          const b = this.bundles.get(screenId);
-          // (the server does not let this display open it any more)
-          if (!b) return null;
-          // private mode began while this was on its way: it may be from before that, so it is asked again
-          if (b.asks !== asks && !this.stopped) continue;
-          const at = this.d.now();
-          for (const k of parts) if (got[k]) this.put(screenId, k, got[k], at);
-          // the new config with the old events is no answer: they may be what it hides now
-          if (parts.includes('config') && got.config) b.dirty = !got.events && (b.dirty || !!got.config.privacy?.active);
-          if (got.config && got.events) b.check = false;
-          if (screenId === this.active && !this.stopped) this.d.refreshed?.(screenId, b, parts.filter((k) => got[k]));
-          return b.config ? b : null;
-        }
-      } catch {
-        return this.bundles.get(screenId)?.config ? this.bundle(screenId) : null;
-      } finally {
+    const p = new Promise<Bundle | null>((resolve) => {
+      let timer: unknown = null;
+      // its settings came and it is not private: what is here of it may show, however long the rest takes
+      const usable = () => { timer ??= this.setTimer(() => resolve(this.bundle(screenId)), REST_WAIT_MS); };
+      void this.load(screenId, usable).then((b) => {
+        if (timer !== null) this.clearTimer(timer);
         this.loading.delete(screenId);
-      }
-    })();
+        resolve(b);
+      });
+    });
     this.loading.set(screenId, p);
     return p;
+  }
+
+  private async load(screenId: string, usable: () => void): Promise<Bundle | null> {
+    try {
+      for (;;) {
+        const { config, events, asks } = this.bundle(screenId);
+        let parts = this.stale(screenId);
+        // with events here, the settings alone first: they say whether those may still show
+        const first = events && parts.includes('config');
+        const got = await this.d.fetch(screenId, first ? ['config'] : parts, config);
+        const b = this.bundles.get(screenId);
+        // (the server does not let this display open it any more)
+        if (!b) return null;
+        // private mode began while this was on its way: it may be from before that, so it is asked again
+        if (b.asks !== asks && !this.stopped) continue;
+        if (first) {
+          if (!got.config) return b;
+          this.put(screenId, 'config', got.config);
+          b.check = false;
+          b.dirty = !!got.config.privacy?.active;
+          // (all of it is old now, whether or not the rest comes)
+          b.eventsAt = b.countdownsAt = b.photosAt = 0;
+          if (!b.dirty) usable();
+          parts = parts.filter((k) => k !== 'config');
+          Object.assign(got, await this.d.fetch(screenId, parts, got.config));
+          if (this.bundles.get(screenId) !== b) return null;
+          if (b.asks !== asks && !this.stopped) continue;
+        } else if (got.config) this.put(screenId, 'config', got.config);
+        const at = this.d.now();
+        for (const k of parts) if (k !== 'config' && got[k]) this.put(screenId, k, got[k], at);
+        if (got.config && got.events) b.dirty = b.check = false;
+        // the settings of a private screen without its events are no answer
+        else if (got.config?.privacy?.active) b.dirty = true;
+        if (screenId === this.active && !this.stopped) this.d.refreshed?.(screenId, b, (['config', ...parts] as BundlePart[]).filter((k, i, l) => got[k] && l.indexOf(k) === i));
+        return b.config ? b : null;
+      }
+    } catch {
+      return this.bundles.get(screenId)?.config ? this.bundle(screenId) : null;
+    }
   }
 
   private switchTo(screenId: string): Promise<void> | void {

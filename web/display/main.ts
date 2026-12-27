@@ -2378,7 +2378,7 @@ async function fetchBundle(id: string, parts: BundlePart[], known: DisplayConfig
   if (countdowns) out.countdowns = countdowns;
   if (ph) out.photos = ph;
   const sig = weatherSig(cfg);
-  if (sig !== weatherSig(state.config) && !(Date.now() - (weatherByLang.get(sig)?.at ?? 0) < 10 * 60_000)) {
+  if (parts.some((k) => k !== 'config') && sig !== weatherSig(state.config) && !(Date.now() - (weatherByLang.get(sig)?.at ?? 0) < 10 * 60_000)) {
     const w = await one(() => api.weather(id));
     if (w) weatherByLang.set(sig, { w, at: Date.now() });
   }
@@ -3120,15 +3120,22 @@ async function refreshForPrivacy(): Promise<void> {
   const id = onDisplay();
   const gen = privacyGen;
   const config = await fetchConfig();
+  const open = (): boolean => config && !state.config?.privacy?.active;
+  // private mode ended already: what is on stays, however long the events take
+  if (open() && !covered && id === onDisplay() && gen === privacyGen) uncover();
   const [events, countdowns, family] = config ? await Promise.all([fetchEvents(), fetchCountdowns(), fetchFamily()]) : [];
   if (config) timersNews();
   if (accessDenied || id !== onDisplay()) return;
   // private mode began again meanwhile: the config may be from before
   if (gen !== privacyGen) return refreshForPrivacy();
-  if (config && events) carousel?.settle(id);
+  if (config && (events || open())) carousel?.settle(id);
   if (!covered && !coverTimer) return;
-  if (!config || !events) return cover();
-  if (!countdowns) set('countdowns', null);
+  // (not private any more, and only its events do not come: the rest of the screen shows)
+  if (!config || (!events && !open())) return cover();
+  // (a carousel still has those of a screen that did not go private)
+  const last = events ? null : carousel?.bundles.get(id);
+  if (last?.events) set('events', last.events);
+  if (!countdowns) set('countdowns', last?.countdowns ?? null);
   if (!family) set('family', null);
   uncover();
 }
