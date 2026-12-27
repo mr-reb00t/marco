@@ -28,4 +28,5 @@
     <string name="no_webview">Al momento questo dispositivo non ha un motore web. Riprovo…</string>
     <string name="starting">Avvio…</string>
     <string name="bye">Marco chiuso</string>
+    <string name="no_https">Nessun server Marco risponde in modo sicuro (https) su %1$s. Se il tuo non ha https, scrivi l’indirizzo con http:// davanti.</string>
 </resources>

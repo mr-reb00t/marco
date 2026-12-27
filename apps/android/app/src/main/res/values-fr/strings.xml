@@ -28,4 +28,5 @@
     <string name="no_webview">Cet appareil n’a pas de moteur web pour le moment. Nouvel essai…</string>
     <string name="starting">Démarrage…</string>
     <string name="bye">Marco fermé</string>
+    <string name="no_https">Aucun serveur Marco ne répond de façon sécurisée (https) à %1$s. Si le vôtre n’a pas de https, tapez l’adresse avec http:// devant.</string>
 </resources>
