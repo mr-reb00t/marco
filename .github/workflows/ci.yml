@@ -19,7 +19,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22]
+        # Node 20 has no WebSocket, so it skips the tests in a browser; with Node 22 they are shared out between four runners
+        include:
+          - { node: 20, shard: 1/1 }
+          - { node: 22, shard: 1/4 }
+          - { node: 22, shard: 2/4 }
+          - { node: 22, shard: 3/4 }
+          - { node: 22, shard: 4/4 }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -29,7 +35,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: node --test --test-force-exit --test-timeout=1800000 --test-shard=${{ matrix.shard }} server/test/*.test.js
       - run: npx tsc --noEmit -p .
       - run: node scripts/gen-contract.mjs --check
       - run: npm run build

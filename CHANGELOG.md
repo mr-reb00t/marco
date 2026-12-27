@@ -128,6 +128,13 @@ Outlook and CalDAV calendars, the e-ink image, photos from a NAS and MQTT. If so
   screen is on the same computer, with Docker Desktop or with rootless Docker: Marco cannot tell whether those screens are at
   home. *Alerts* > *Doorbell and motion* and *Connected devices* name them, with the switch next to them that brings the
   pictures back (*Cameras on the home network only*).
+- **Installs in `/opt/marco`** (made as root, Proxmox): the program and `.env` belong to root now, and Marco's own user has only
+  `data/`. To edit the settings: `sudo nano /opt/marco/.env`. One that comes from 0.70 is put right by itself a few minutes
+  after the update, with one more restart; with the update checks turned off, run `sudo marco update` once. The previous
+  version is not kept that one time. Installs in a home folder (`~/marco`) stay as they are.
+- Pairing a screen asks whether the address shown is the one of the screen in front of you.
+- `sudo marco disable-2fa` turns off two-step sign-in when the phone and the recovery codes are lost, instead of
+  `npm run disable-2fa` with `sudo`. In Docker it stays as it was.
 - The data folder can be read only by the user Marco runs as. If another user of that computer copies it, for a backup for
   example, run that copy as Marco's user or as root.
 - A calendar on the internet that redirects to an address in your home is refused: type the home address instead.
@@ -164,6 +171,9 @@ The whole version was reviewed before it was published. Updating is a good idea 
 - The admin and the phone pages only run Marco's own files, and a page in a web widget cannot open Marco inside itself.
 - Importing a configuration with its secrets keeps what each API token may do. Before, a limited token came back able to do
   everything.
+- **Updates:** root no longer works inside a folder that Marco's own user can change. The private link of a Raspberry Pi kiosk is
+  no longer in its list of processes or in a log. Two updates at once no longer spoil each other.
+- Releases are built by a job that can only read the repository, with every action named by commit and the base image by digest.
 - The Immich API key is only sent to the address it was saved for.
 - *Export this screen* leaves out photos, albums, videos and places of your home. *Export* without the private data says that
   the file has the addresses of your calendars.
