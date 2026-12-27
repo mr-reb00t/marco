@@ -6,6 +6,7 @@ import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { defaultConfig, DEFAULT_ICON_RULES } from './core/defaults.js';
 import { validateConfig, mergeDefaults, migrateConfig, isV1 } from './core/validate.js';
+import { originOf } from './core/lib/url.js';
 import { backupBeforeSave, writeBackup } from './backups.js';
 import { isLegacyCanvas, startCanvasGlassOnSave } from './core/canvasCore.js';
 
@@ -44,6 +45,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
   config = loadConfig();
   secrets = loadSecrets();
+  bindImmichKey();
   return { config, secrets };
 }
 
@@ -184,7 +186,7 @@ function loadSecrets() {
   s.microsoft.accounts ??= {}; // Microsoft calendar accounts (server/microsoft.js)
   s.homeassistant ??= {};
   s.weather ??= {}; // { apiKey } of a weather source that needs one (server/weather.js)
-  s.immich ??= {}; // { apiKey } of the Immich server (server/immich.js)
+  s.immich ??= {}; // { apiKey, origin } of the Immich server and the address the key is for (server/immich.js)
   s.prices ??= {}; // { entsoeToken } for the electricity price widget (server/prices.js)
   s.data ??= {}; // { stocksKey } (Finnhub) for the stocks card (server/dataFeeds.js)
   if (!Array.isArray(s.apiTokens)) s.apiTokens = []; // webhook tokens (hashed), see docs/ARCHITECTURE.md
@@ -194,6 +196,15 @@ function loadSecrets() {
   if (!/^[A-Za-z0-9_-]{43}$/.test(String(s.kioskToken || ''))) s.kioskToken = crypto.randomBytes(32).toString('base64url');
   writeFileAtomic(paths.secrets, JSON.stringify(s, null, 2), 0o600);
   return s;
+}
+
+/**
+ * An Immich key saved before keys were tied to an address (0.70 and older) is for the address saved now, so nobody has
+ * to type it again (immich.js immichSettings).
+ */
+function bindImmichKey() {
+  const { apiKey, origin } = secrets.immich;
+  if (apiKey && typeof origin !== 'string') updateSecrets((s) => { s.immich.origin = originOf(config.immich?.url); });
 }
 
 export const getConfig = () => config;

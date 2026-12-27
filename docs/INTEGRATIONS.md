@@ -764,7 +764,8 @@ Immich*, enter the *Immich server URL* (a local address, e.g. `http://immich.loc
 certificate* if it uses one) and an *API key* created in Immich (*Account settings > API keys*) with `album.read`,
 `asset.read` and `asset.view`. Then choose which albums each screen shows in *Background > Background photos*, or use
 an album in a special background rule ([Photos](GUIDE.md#photos)). The photos go through this server: the key never
-reaches the screens.
+reaches the screens, and it is only sent to the address it was saved with. After changing the URL, or importing a file
+with another one, enter the key again.
 
 **Live Photos and videos.** Under the albums, in each place that shows them, choose whether they take part. Both are off
 until you ask for them:

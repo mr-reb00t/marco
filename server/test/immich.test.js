@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import http from 'node:http';
 import path from 'node:path';
 import * as store from '../store.js';
 import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
@@ -89,7 +90,8 @@ test('validator: album ids, cap, dedupe, URL normalised, immichAvailable false r
 });
 
 test('backups: the Immich key is exported only when set and imported only when well formed', () => {
-  assert.deepEqual(exportSecrets({ immich: { apiKey: KEY } }).immich, { apiKey: KEY });
+  assert.deepEqual(exportSecrets({ immich: { apiKey: KEY, origin: 'http://nas.lan:2283' } }).immich, { apiKey: KEY, origin: 'http://nas.lan:2283' });
+  assert.equal(sanitizeImportedSecrets({ immich: { apiKey: KEY, origin: 'http://nas.lan:2283/x' } }).immichOrigin, 'http://nas.lan:2283');
   assert.equal(exportSecrets({ immich: {} }).immich, undefined);
   assert.equal(sanitizeImportedSecrets({ immich: { apiKey: KEY } }).immichKey, KEY);
   assert.equal(sanitizeImportedSecrets({ immich: { apiKey: 'bad key with spaces' } }).immichKey, undefined);
@@ -457,11 +459,66 @@ test('a fetched image is not written into a cache emptied meanwhile', async () =
   }, { fake: { thumbDelayMs: 40 } });
 });
 
+test('the key goes only to the address it was saved for: an upgrade, another address, an import', async () => {
+  const other = await fakeImmich({ albums: [], key: 'other-key-0123456789' });
+  const seen = [];
+  const listen = http.createServer((req, res) => { seen.push(req.headers['x-api-key'] ?? null); res.writeHead(404).end('{}'); });
+  await new Promise((r) => { listen.listen(0, '127.0.0.1', r); });
+  const evil = `http://127.0.0.1:${listen.address().port}`;
+  try {
+    await withApp(async ({ call, login, fake, photos }) => {
+      // the file of 0.70 had the key alone: tied to the saved address at the start
+      assert.deepEqual(JSON.parse(fs.readFileSync(store.paths.secrets, 'utf8')).immich, { apiKey: KEY, origin: fake.url });
+      assert.ok((await photos()).every((p) => p.source === 'immich'));
+      const cookie = await login();
+      // the test button with another address
+      assert.equal((await call('POST', '/api/admin/test/immich', { body: { url: evil }, cookie })).json.ok, false);
+      assert.deepEqual((await call('POST', '/api/admin/test/immich', { body: { url: other.url }, cookie })).json.error, 'key_other_url');
+      // a file with another address, without its private data
+      const bundle = (await call('POST', '/api/admin/export', { body: { includeSecrets: false }, cookie })).json;
+      bundle.config.immich.url = evil;
+      assert.equal((await call('POST', '/api/admin/import/apply', { body: { bundle, includeSecrets: false }, cookie })).status, 200);
+      assert.deepEqual((await call('GET', '/api/admin/immich/key', { cookie })).json, { set: true, hint: KEY.slice(-4), otherUrl: true });
+      assert.equal((await call('GET', '/api/admin/immich/status', { cookie })).json.usable, false);
+      assert.ok((await photos()).every((p) => p.source === 'stock'));
+      await call('POST', '/api/admin/immich/refresh', { cookie });
+      assert.equal((await call('GET', '/api/admin/immich/albums', { cookie })).status, 409);
+      assert.deepEqual(seen.filter(Boolean), [], 'the key never left');
+
+      // entered again, for the address typed next to it before that is saved
+      assert.equal((await call('PUT', '/api/admin/immich/key', { body: { key: 'other-key-0123456789', url: 'nope' }, cookie })).json.error, 'invalid_url');
+      assert.equal((await call('PUT', '/api/admin/immich/key', { body: { key: KEY, url: other.url }, cookie })).json.error, 'invalid_key');
+      assert.deepEqual((await call('PUT', '/api/admin/immich/key', { body: { key: 'other-key-0123456789', url: other.url }, cookie })).json, { set: true, hint: '6789', otherUrl: true, checked: true });
+      const cfg = structuredClone(store.getConfig());
+      cfg.immich.url = `${other.url}/api/`;
+      assert.equal((await call('PUT', '/api/admin/config', { body: cfg, cookie })).status, 200);
+      assert.equal((await call('GET', '/api/admin/immich/status', { cookie })).json.usable, true);
+
+      // with its private data the key comes with its address; a file of 0.70 has it in its settings
+      const full = (await call('POST', '/api/admin/export', { body: { includeSecrets: true, password: 'secret-pass-123' }, cookie })).json;
+      assert.deepEqual(full.secrets.immich, { apiKey: 'other-key-0123456789', origin: other.url });
+      full.config.immich.url = evil;
+      full.secrets = { immich: full.secrets.immich };
+      await call('POST', '/api/admin/import/apply', { body: { bundle: full, includeSecrets: true, password: 'secret-pass-123' }, cookie });
+      assert.equal(immich.keyStatus().otherUrl, true);
+      full.config.immich.url = fake.url;
+      full.secrets = { immich: { apiKey: KEY } };
+      await call('POST', '/api/admin/import/apply', { body: { bundle: full, includeSecrets: true, password: 'secret-pass-123' }, cookie });
+      assert.deepEqual(store.getSecrets().immich, { apiKey: KEY, origin: fake.url });
+      assert.ok((await photos()).every((p) => p.source === 'immich'));
+      assert.deepEqual(seen.filter(Boolean), []);
+    });
+  } finally {
+    await other.stop();
+    await new Promise((r) => { listen.close(r); });
+  }
+});
+
 test('admin: key is write-only, checked before it is stored; refresh and cache clear', async () => {
   await withApp(async ({ call, login, fake, photos, k }) => {
     const cookie = await login();
     const st = await call('GET', '/api/admin/immich/key', { cookie });
-    assert.deepEqual(st.json, { set: true, hint: KEY.slice(-4) });
+    assert.deepEqual(st.json, { set: true, hint: KEY.slice(-4), otherUrl: false });
     assert.ok(!st.text.includes(KEY));
     assert.equal((await call('PUT', '/api/admin/immich/key', { body: { key: 'has spaces in it' }, cookie })).status, 400);
     const wrong = await call('PUT', '/api/admin/immich/key', { body: { key: 'wrong-key-0123456789' }, cookie });
@@ -469,7 +526,7 @@ test('admin: key is write-only, checked before it is stored; refresh and cache c
     assert.equal(store.getSecrets().immich.apiKey, KEY, 'a refused key is not stored');
     fake.state.key = 'new-key-abcdefghij';
     const ok = await call('PUT', '/api/admin/immich/key', { body: { key: 'new-key-abcdefghij' }, cookie });
-    assert.deepEqual(ok.json, { set: true, hint: 'ghij', checked: true });
+    assert.deepEqual(ok.json, { set: true, hint: 'ghij', otherUrl: false, checked: true });
     assert.equal(JSON.parse(fs.readFileSync(store.paths.secrets, 'utf8')).immich.apiKey, 'new-key-abcdefghij');
     assert.equal(immich.immichStatus().albums[0].count, null, 'lists read with the old key are forgotten');
     // the config never carries the key
@@ -486,7 +543,7 @@ test('admin: key is write-only, checked before it is stored; refresh and cache c
     assert.ok(cleared.json.freed > 0);
     assert.equal((await call('GET', '/api/admin/immich/status', { cookie })).json.cache.files, 0);
     // removing the key: the source falls back to stock
-    assert.deepEqual((await call('PUT', '/api/admin/immich/key', { body: { key: '' }, cookie })).json, { set: false, hint: '', checked: false });
+    assert.deepEqual((await call('PUT', '/api/admin/immich/key', { body: { key: '' }, cookie })).json, { set: false, hint: '', otherUrl: false, checked: false });
     immich._reset();
     assert.ok((await photos()).every((x) => x.source === 'stock'));
   });

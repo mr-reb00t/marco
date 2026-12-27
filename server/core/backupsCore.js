@@ -40,8 +40,8 @@ export function exportSecrets(sec) {
     homeassistant: { ...(sec.homeassistant?.token ? { token: sec.homeassistant.token } : {}) },
     // A weather source's own API key (Pirate Weather), only when one is stored.
     ...(sec.weather?.apiKey ? { weather: { apiKey: sec.weather.apiKey } } : {}),
-    // The Immich API key, only when one is stored.
-    ...(sec.immich?.apiKey ? { immich: { apiKey: sec.immich.apiKey } } : {}),
+    // The Immich API key and the address it is for, only when one is stored.
+    ...(sec.immich?.apiKey ? { immich: { apiKey: sec.immich.apiKey, origin: sec.immich.origin || '' } } : {}),
     // The Mealie API token and the address it is for, only when one is stored.
     ...(sec.mealie?.token ? { mealie: { token: sec.mealie.token, url: sec.mealie.url || '' } } : {}),
     // The key of the provider that reads photos and PDFs, and the address it is for, only when one is stored.
@@ -152,6 +152,7 @@ export function sanitizeImportedSecrets(s) {
   }
   if (isObj(s.immich) && typeof s.immich.apiKey === 'string' && (s.immich.apiKey === '' || IMMICH_KEY_RE.test(s.immich.apiKey))) {
     out.immichKey = s.immich.apiKey;
+    if (typeof s.immich.origin === 'string') out.immichOrigin = originOf(s.immich.origin);
   }
   if (isObj(s.mealie) && typeof s.mealie.token === 'string' && MEALIE_TOKEN_RE.test(s.mealie.token)) {
     const url = normalizeMealieUrl(typeof s.mealie.url === 'string' ? s.mealie.url.slice(0, 512) : '');

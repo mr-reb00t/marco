@@ -66,7 +66,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
     try {
       await withApp(async (app) => {
         immich._reset();
-        store.updateSecrets((s) => { s.immich = { apiKey: 'test-key-0123456789' }; });
+        store.updateSecrets((s) => { s.immich = { apiKey: 'test-key-0123456789', origin: store.getConfig().immich.url }; });
         if (folder) {
           fs.mkdirSync(path.join(app.dir, 'nas'));
           for (const [name, body] of Object.entries(folder)) fs.writeFileSync(path.join(app.dir, 'nas', name), body);

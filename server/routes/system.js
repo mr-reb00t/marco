@@ -27,7 +27,9 @@ import { getEvents, sourceStatus } from '../calendars.js';
 import { cachedWeather } from '../weather.js';
 import { localDate, addDays } from '../core/lib/tz.js';
 import { commuteKeyChanged } from '../commute.js';
+import { keyChanged as immichKeyChanged } from '../immich.js';
 import { mealieTokenChanged } from '../mealie.js';
+import { originOf } from '../core/lib/url.js';
 import { refreshTodo } from '../microsoftTodo.js';
 import { cameraChanged } from '../cameras.js';
 import { mqttPasswordChanged } from '../mqtt.js';
@@ -186,7 +188,11 @@ export function systemRouter({ version = getServerVersion() } = {}) {
           applied.push('homeassistant');
         }
         if (s.weatherKey !== undefined) { x.weather = { ...(x.weather || {}), apiKey: s.weatherKey }; applied.push('weather'); }
-        if (s.immichKey !== undefined) { x.immich = { ...(x.immich || {}), apiKey: s.immichKey }; applied.push('immich'); }
+        if (s.immichKey !== undefined) {
+          // with the address it was saved for; a file of an older version does not say it: the address in that file
+          x.immich = s.immichKey ? { apiKey: s.immichKey, origin: s.immichOrigin ?? originOf(parsed.value.immich?.url) } : {};
+          applied.push('immich');
+        }
         if (s.mealie) { x.mealie = s.mealie; applied.push('mealie'); }
         if (s.ai) { x.ai = s.ai; applied.push('ai'); }
         if (s.todoist) { x.todoist = s.todoist; applied.push('todoist'); }
@@ -234,6 +240,8 @@ export function systemRouter({ version = getServerVersion() } = {}) {
     if (applied.includes('commute')) commuteKeyChanged();
     // a restored Mealie token: the meal plan is read again with it
     if (applied.includes('mealie')) mealieTokenChanged();
+    // a restored Immich key: the albums are read again with it
+    if (applied.includes('immich')) immichKeyChanged();
     // a restored Todoist token: its projects are read again with it
     if (applied.includes('todoist')) refreshTodo().catch(() => {});
     // restored camera passwords: pictures fetched with the old ones go

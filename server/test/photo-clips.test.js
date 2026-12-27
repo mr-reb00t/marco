@@ -27,7 +27,7 @@ async function withAlbum(assets, clips, fn, mut = () => {}) {
   try {
     await withApp(async (app) => {
       immich._reset();
-      store.updateSecrets((s) => { s.immich = { apiKey: KEY }; });
+      store.updateSecrets((s) => { s.immich = { apiKey: KEY, origin: im.url }; });
       const key = displayKeyFor(store.getConfig().screens[0].id);
       const media = async (url, headers = {}) => {
         const r = await fetch(`${app.base}${url}${url.includes('?') ? '&' : '?'}k=${key}`, { headers });

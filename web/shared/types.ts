@@ -1382,6 +1382,8 @@ export interface ImmichStatus {
 export interface ImmichKeyStatus {
   set: boolean;
   hint: string;
+  /** the stored key was saved for another address than the saved one: it is not used until it is entered again */
+  otherUrl: boolean;
   /** PUT only: Immich accepted the key on a test call */
   checked?: boolean;
 }
@@ -4889,7 +4891,7 @@ export interface ExportSecrets {
   homeassistant?: { token?: string };
   /** API key of a weather source that needs one (Pirate Weather) */
   weather?: { apiKey?: string };
-  immich?: { apiKey?: string };
+  immich?: { apiKey?: string; origin?: string };
   google?: { accounts: Record<string, unknown> };
   apiTokens?: unknown[];
 }

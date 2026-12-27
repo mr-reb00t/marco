@@ -7,14 +7,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { requestBuffer } from './lib/http.js';
-import { events, getConfig, getSecrets, paths, writeFileAtomic } from './store.js';
+import { originOf } from './core/lib/url.js';
+import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { mediaScreens } from './displayAccess.js';
 import { screenPhotoBlocks, screenVideoBlocks } from './core/screens.js';
 import { wantsLive, wantsStills, wantsVideos } from './core/clipsCore.js';
 import { proxyVideo } from './lib/videoProxy.js';
 import {
-  IMMICH_ID_RE, IMMICH_IMAGE_TYPES, MAX_IMMICH_ALBUMS, compactAsset, compactVideo, errorCodeFor, mapAlbum, mergeItems, missingScopes,
+  IMMICH_ID_RE, IMMICH_IMAGE_TYPES, MAX_IMMICH_ALBUMS, compactAsset, compactVideo, errorCodeFor, immichKeyStatus, mapAlbum, mergeItems, missingScopes,
   normalizeImmichUrl, parseVersion, showableAsset, sniffImageType, usesSearch, versionText,
 } from './core/immichCore.js';
 import { validStats } from './core/photoTone.js';
@@ -40,15 +41,35 @@ export class ImmichError extends Error {
   }
 }
 
-/** Saved settings, optionally overridden by unsaved values from the admin (test button). */
+/**
+ * Saved settings, optionally overridden by unsaved values from the admin (test button). The stored key goes only to the
+ * server it was saved for (secrets.immich.origin): an address changed in the admin or brought in by an imported file gets
+ * no key until it is entered again for it.
+ */
 export function immichSettings(override = {}) {
   const cfg = getConfig()?.immich || {};
+  const url = normalizeImmichUrl(override.url ?? cfg.url ?? '');
+  const sec = getSecrets()?.immich || {};
   return {
     enabled: cfg.enabled === true,
-    url: normalizeImmichUrl(override.url ?? cfg.url ?? ''),
-    key: override.key || getSecrets()?.immich?.apiKey || '',
+    url,
+    key: override.key || (sec.apiKey && sec.origin === originOf(url) ? sec.apiKey : ''),
     insecureTls: typeof override.insecureTls === 'boolean' ? override.insecureTls : cfg.insecureTls === true,
   };
+}
+
+/** GET /api/admin/immich/key: { set, hint, otherUrl }; `otherUrl`: the stored key is for another address than the saved one. */
+export function keyStatus() {
+  const { apiKey } = getSecrets()?.immich || {};
+  const s = immichSettings();
+  return { ...immichKeyStatus(apiKey), otherUrl: Boolean(apiKey && s.url && !s.key) };
+}
+
+/** Stores a key for the server at `url` ('' removes it). */
+export function saveKey(key, url) {
+  const before = immichSettings().key;
+  updateSecrets((s) => { s.immich = key ? { apiKey: key, origin: originOf(normalizeImmichUrl(url)) } : {}; });
+  if (immichSettings().key !== before) keyChanged();
 }
 
 /** Enabled, with a URL and a key. */
@@ -117,7 +138,7 @@ export async function testConnection(override = {}) {
   let version = '';
   try {
     version = versionText(await serverVersion(s, { fresh: true }));
-    if (!s.key) return { ok: false, version, error: 'key_missing' };
+    if (!s.key) return { ok: false, version, error: getSecrets()?.immich?.apiKey ? 'key_other_url' : 'key_missing' };
     let missing = [];
     try {
       const me = await callJson(s, '/api/api-keys/me');

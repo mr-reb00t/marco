@@ -7,7 +7,7 @@ import * as microsoft from '../microsoft.js';
 import * as ha from '../homeassistant.js';
 import { homeAssistantTokenChanged } from '../haService.js';
 import * as immich from '../immich.js';
-import { IMMICH_KEY_RE, immichKeyStatus } from '../core/immichCore.js';
+import { IMMICH_KEY_RE } from '../core/immichCore.js';
 import * as mealie from '../mealie.js';
 import { MEALIE_TOKEN_RE, mealieUrlOk, normalizeMealieUrl } from '../core/mealieCore.js';
 import { testIcs, sourceStatus, refreshNow, manualRefreshCooldowns } from '../calendars.js';
@@ -293,23 +293,24 @@ export function adminRouter({ onConfigSaved } = {}) {
       insecureTls: typeof insecureTls === 'boolean' ? insecureTls : undefined,
     }));
   }));
-  r.get('/immich/key', (req, res) => res.json(immichKeyStatus(immich.immichSettings().key)));
+  r.get('/immich/key', (req, res) => res.json(immich.keyStatus()));
   r.put('/immich/key', wrap(async (req, res) => {
     const key = req.body?.key;
     if (typeof key !== 'string' || key.length > 200) return res.status(400).json({ error: 'key must be a string' });
     const k = key.trim();
     if (k && !IMMICH_KEY_RE.test(k)) return res.status(400).json({ error: 'invalid_key' });
-    // With a server URL saved, a new key is tried first: a key Immich refuses is not stored.
+    // The key is for the address typed next to it (saved a moment later), or the saved one.
+    const url = req.body.url || immich.immichSettings().url;
+    if (k && (typeof url !== 'string' || !isHttpUrl(url))) return res.status(400).json({ error: 'invalid_url' });
+    // A new key is tried first: a key Immich refuses is not stored.
     let checked = false;
-    if (k && immich.immichSettings().url) {
-      const t = await immich.testConnection({ key: k });
+    if (k) {
+      const t = await immich.testConnection({ key: k, url });
       if (t.error === 'invalid_key') return res.status(400).json({ error: 'invalid_key' });
       checked = t.ok === true;
     }
-    const changed = immich.immichSettings().key !== k;
-    updateSecrets((s) => { s.immich = { ...(s.immich || {}), apiKey: k }; });
-    if (changed) immich.keyChanged();
-    res.json({ ...immichKeyStatus(k), checked });
+    immich.saveKey(k, url);
+    res.json({ ...immich.keyStatus(), checked });
   }));
   r.get('/immich/albums', wrap(async (req, res) => {
     try {
