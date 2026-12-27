@@ -152,7 +152,7 @@ async function withServer(fn, { mut = () => {} } = {}) {
   }
 }
 
-const ALL = { message: true, privacy: true, night: true, todo: true, events: true };
+const ALL = { message: true, privacy: true, night: true, todo: true, lists: true, events: true };
 
 test('core: permissions, requests and what the phone sees', () => {
   const cfg = defaultConfig();
@@ -161,10 +161,10 @@ test('core: permissions, requests and what the phone sees', () => {
   const main = cfg.screens[0].id;
   // anything but true is off; unknown screens are dropped
   const r = sanitizePersonInput({ name: '  Ana\n  ', memberId: 'm_a', perms: { message: 'yes', privacy: true, messageScreens: ['s_k', 's_gone', 's_k'] } }, cfg);
-  assert.deepEqual(r.value, { name: 'Ana', memberId: 'm_a', perms: { message: false, messageScreens: ['s_k'], privacy: true, night: false, nightScreens: [], todo: false, events: false } });
+  assert.deepEqual(r.value, { name: 'Ana', memberId: 'm_a', perms: { message: false, messageScreens: ['s_k'], privacy: true, night: false, nightScreens: [], todo: false, lists: false, events: false } });
   assert.equal(sanitizePersonInput({ name: '' }, cfg).error, 'name_required');
   assert.equal(sanitizePersonInput({ name: 'x', memberId: 'm_nobody' }, cfg).error, 'unknown_member');
-  assert.deepEqual(sanitizePersonInput({ perms: { night: true } }, cfg, { partial: true }).value, { perms: { message: false, messageScreens: [], privacy: false, night: true, nightScreens: [], todo: false, events: false } });
+  assert.deepEqual(sanitizePersonInput({ perms: { night: true } }, cfg, { partial: true }).value, { perms: { message: false, messageScreens: [], privacy: false, night: true, nightScreens: [], todo: false, lists: false, events: false } });
   // messages limited to screens that were all deleted are off, never every screen
   const p = { name: 'Ana', memberId: 'm_a', perms: { message: true, messageScreens: ['s_gone'] } };
   assert.equal(effectivePerms(p, cfg).message, false);
@@ -192,7 +192,7 @@ test('core: permissions, requests and what the phone sees', () => {
   // the phone sees its own name and what it may do, nothing else
   const st = memberState(cfg, { name: 'Ana', memberId: 'm_a', perms: { message: true, messageScreens: ['s_k'], todo: true } }, { lang: 'es', privacy: { on: 1, total: 2 } });
   assert.deepEqual(st, {
-    name: 'Ana', lang: 'es', avatar: '🦊', color: '#ff8fab', can: { message: true, privacy: false, night: false, todo: true, events: false },
+    name: 'Ana', lang: 'es', avatar: '🦊', color: '#ff8fab', can: { message: true, privacy: false, night: false, todo: true, lists: false, events: false },
     screens: [{ id: 's_k', name: 'K' }], nightScreens: [], privacy: null, calendarOn: true, durations: [60, 600, 3600],
   });
   // night mode on every screen (a person saved before nightScreens existed has none), or on the chosen ones
@@ -233,7 +233,7 @@ test('admin: a session is needed; people are listed without any token; secrets k
     const { person, link } = await addPerson({ name: 'Ana', memberId: 'm_ana', perms: { todo: true } });
     assert.match(link, LINK_TOKEN_RE);
     assert.equal(person.link.exists, true);
-    assert.deepEqual(person.perms, { message: false, messageScreens: [], privacy: false, night: false, nightScreens: [], todo: true, events: false });
+    assert.deepEqual(person.perms, { message: false, messageScreens: [], privacy: false, night: false, nightScreens: [], todo: true, lists: false, events: false });
     const list = await call('GET', '/api/admin/family-access', { cookie });
     assert.equal(list.headers.get('cache-control'), 'private, no-store');
     assert.equal(list.json.people.length, 1);
@@ -303,7 +303,7 @@ test('every action is checked against the permissions of now', async () => {
     const patch = await call('PATCH', `/api/admin/family-access/${person.id}`, { cookie, body: { perms: { ...ALL, messageScreens: ['s_kitchen'] } } });
     assert.equal(patch.status, 200, patch.text);
     const state = (await call('GET', '/api/member/state', { headers: h })).json;
-    assert.deepEqual(state.can, { message: true, privacy: true, night: true, todo: true, events: true });
+    assert.deepEqual(state.can, ALL);
     assert.deepEqual(state.screens, [{ id: 's_kitchen', name: 'Kitchen' }]);
     assert.deepEqual(state.privacy, { on: 0, total: 2 });
 

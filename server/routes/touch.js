@@ -89,7 +89,8 @@ export function touchDisplayRouter() {
     const b = body(req);
     if (b.mode !== 'on' && b.mode !== 'off') return no(res, 400, 'bad_mode');
     if (b.hours !== undefined && b.hours !== null && !PRIVATE_HOURS.includes(b.hours)) return no(res, 400, 'bad_hours');
-    if (refusePin(req, res, 'menu', ...(b.mode === 'off' ? ['private'] : []))) return;
+    // while it is private, turning it on again would also set when it ends
+    if (refusePin(req, res, 'menu', ...(b.mode === 'off' || at.isPrivate ? ['private'] : []))) return;
     if (!allowDisplayToggle(at.screen.id)) return tooMany(res);
     const end = b.mode === 'on' && b.hours ? new Date(Date.now() + b.hours * 3600_000).toISOString() : null;
     applyPrivacy({ mode: b.mode, end, screenIds: [at.screen.id], by: 'display' });
@@ -163,7 +164,10 @@ export function touchAdminRouter() {
   return r;
 }
 
-/** GET and POST `base` for a phone page. `who(req)`: { key, by } (already let in). */
+/**
+ * GET and POST `base` for a phone page. `who(req)`: { key, by, names } (already let in). `names` false: its timers start
+ * without a name, which every screen would show.
+ */
 export function timersPhone(r, base, who) {
   // only where they can be seen and heard: with no screen that shows them the page says nothing of them
   const used = () => getConfig().screens.some(showsTimers) || timersNow().items.length > 0;
@@ -174,7 +178,7 @@ export function timersPhone(r, base, who) {
     if (!used()) return no(res, 404, 'timers_off');
     const w = who(req);
     if (!allowTimers(w.key)) return tooMany(res);
-    const { results, view } = changeTimers(ops, { by: w.by, req });
+    const { results, view } = changeTimers(w.names === false ? ops.map((op) => (op?.name === undefined ? op : { ...op, name: '' })) : ops, { by: w.by, req });
     res.json({ ok: true, results, state: view });
   });
 }

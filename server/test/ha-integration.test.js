@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createToken } from '../tokens.js';
+import { INTEGRATION_SCOPES } from '../core/valuesCore.js';
 import { displayKeyFor, createDevice } from '../displayAccess.js';
 import { pruneShowing, shownInstead } from '../showing.js';
 import * as store from '../store.js';
@@ -28,18 +29,24 @@ const config = (c) => {
   c.security.displayAccess = 'private';
 };
 
-test('each endpoint needs its scope; "all" does not include changing what a screen shows', async () => {
+test('each endpoint needs its scope; "all" includes neither the state nor changing what a screen shows; the integration has its own', async () => {
   await withHaServer(async ({ call }) => {
     const show = (headers) => call('POST', '/api/hooks/show', { headers, body: { target: 'kitchen', screen: 'photos' } });
     assert.equal((await call('GET', '/api/hooks/status')).status, 401);
     const all = bearer(['*']);
-    assert.equal((await call('GET', '/api/hooks/status', { headers: all })).status, 200);
+    assert.deepEqual((await call('GET', '/api/hooks/status', { headers: all })).json, { error: 'scope', scope: 'status' });
     assert.deepEqual((await show(all)).json, { error: 'scope', scope: 'screen' });
     const announce = bearer(['announce']);
     assert.deepEqual((await call('GET', '/api/hooks/status', { headers: announce })).json, { error: 'scope', scope: 'status' });
     assert.deepEqual((await call('POST', '/api/hooks/identify', { headers: announce, body: {} })).json, { error: 'scope', scope: 'commands' });
     assert.equal((await show(bearer(['screen']))).status, 200);
     assert.equal((await call('POST', '/api/hooks/identify', { headers: bearer(['commands']), body: { screens: ['kitchen'] } })).status, 200);
+    // what the admin ticks for the integration, and the app gives it, is all that it calls
+    const ha = bearer(INTEGRATION_SCOPES);
+    assert.equal((await call('GET', '/api/hooks/status', { headers: ha })).status, 200);
+    for (const [path, body] of [['show', { target: 'kitchen', screen: null }], ['announce', { title: 'x' }], ['reload', {}], ['identify', {}], ['night', { mode: 'auto' }], ['privacy', { mode: 'off' }]]) {
+      assert.equal((await call('POST', `/api/hooks/${path}`, { headers: ha, body })).status, 200, path);
+    }
   }, { mut: config });
 });
 

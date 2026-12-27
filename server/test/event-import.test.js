@@ -3,6 +3,7 @@
 import { describe, test, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import * as store from '../store.js';
@@ -12,10 +13,10 @@ import { defaultConfig } from '../core/defaults.js';
 import { displayConfig } from '../core/screens.js';
 import { validateConfig } from '../core/validate.js';
 import { addressAllowed, AI_PROVIDER_IDS, aiSettings, aiUrlError, failureOf, IMPORT_LIMITS, markDuplicates, readAnswer, readImportBody } from '../core/eventImportCore.js';
-import { HOURLY, readDocument, testImport, _resetEventImport, _setTransport } from '../eventImport.js';
+import { HOURLY, readDocument, takeSlot, testImport, _resetEventImport, _setTransport } from '../eventImport.js';
 import { ensurePassword } from '../auth.js';
 import { createPerson, updatePerson, _resetFamilyAccess } from '../familyAccess.js';
-import { _resetPrivacy } from '../privacy.js';
+import { applyPrivacy, _resetPrivacy } from '../privacy.js';
 import { listActivity } from '../activity.js';
 import { closeAll } from '../sse.js';
 import { event, EVENTS, fakeAi } from './fakeAi.js';
@@ -235,12 +236,11 @@ describe('with a provider', () => {
     assert.equal(await code(readDocument(doc(), { who: 'a' })), 'unreachable');
   });
 
-  test('an answer that never comes: the page that closed stops it, and one at a time per person', async () => {
+  test('an answer that never comes: the page that closed stops it', async () => {
     setup({ ai: { provider: 'lmstudio', url: `${ai.url}/v1`, model: 'local' } });
     ai.answer({ hang: true });
     const gone = new AbortController();
     const first = code(readDocument(doc(), { who: 'a', signal: gone.signal }));
-    assert.equal(await code(readDocument(doc(), { who: 'a' })), 'busy');
     gone.abort();
     assert.equal(await first, 'timeout');
     // the time limit itself
@@ -318,6 +318,17 @@ describe('with a provider', () => {
     assert.ok(!/Zanzibar|sk-secret/.test(lines.join('\n')));
   });
 
+  test('places: one per person and three in all, each given back once', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(takeSlot);
+    assert.deepEqual([takeSlot('a'), takeSlot('d')], [null, null]);
+    b();
+    const d = takeSlot('d');
+    b();
+    assert.equal(takeSlot('d'), null, 'a place given back twice frees nobody else\'s');
+    for (const give of [a, c, d]) give();
+    assert.ok(takeSlot('a'));
+  });
+
   test('an hour has a limit per person', async () => {
     setup();
     for (let i = 0; i < HOURLY; i++) await readDocument(doc({ local: true }), { who: 'a' });
@@ -369,6 +380,71 @@ describe('with a provider', () => {
       assert.deepEqual(save.json.results, [{ ok: true }, { error: 'title_required' }]);
       assert.equal(store.getConfig().localEvents.items.length, n + 1);
       assert.equal((await admin('POST', '/api/admin/event-import/save', { calendar: 'work', events: [r.json.events[0]] })).json.results[0].error, 'not_allowed');
+    });
+
+    test('a phone is not told what is in the calendars it cannot write to, nor in the ones private mode covers', async () => {
+      store.updateConfig((c) => { c.birthdays.items = [{ id: 'b_1', name: 'Grandma', emoji: '', day: Number(day(9).slice(8)), month: Number(day(9).slice(5, 7)), year: null }]; });
+      ai.answer({ text: EVENTS([event({ date: day(8), end_date: day(8) }), event({ title: 'Grandma', date: day(9), end_date: day(9), start_time: '', end_time: '' })]) });
+      const dups = async (who, url) => (await who('POST', url, { text: 'x' })).json.events.map((e) => [e.title, Boolean(e.dup)]);
+      const [mine, hers] = [() => dups(member, '/api/member/import/read'), () => dups(admin, '/api/admin/event-import/read')];
+      assert.deepEqual(await hers(), [['Parents meeting', true], ['Grandma', true]]);
+      assert.deepEqual(await mine(), [['Parents meeting', true], ['Grandma', false]]);
+      // one private screen is enough
+      applyPrivacy({ mode: 'on', screenIds: [store.getConfig().screens[0].id] });
+      assert.deepEqual(await mine(), [['Parents meeting', false], ['Grandma', false]]);
+      assert.deepEqual(await hers(), [['Parents meeting', true], ['Grandma', true]], 'the admin sees its calendars');
+      store.updateConfig((c) => { c.localEvents.privacy = 'keep'; });
+      assert.deepEqual(await mine(), [['Parents meeting', true], ['Grandma', false]]);
+    });
+
+    test('the place is taken before the document is received, and given back however the request ends', async () => {
+      const url = '/api/member/import/read';
+      /** An upload that says it is large and sends a little of it. */
+      const slow = (token = phone) => {
+        const req = http.request(base + url, { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': 5_000_000, 'x-member-token': token } });
+        req.on('error', () => {});
+        req.write('{"text":"');
+        return { req, answer: new Promise((resolve) => { req.on('response', (res) => { res.resume(); resolve(res.statusCode); }); }) };
+      };
+      const within = (p) => Promise.race([p, new Promise((r) => { setTimeout(r, 2000, 'nothing'); })]);
+      /** Until this person's place is taken (or free). */
+      const place = async (taken) => {
+        for (let i = 0; i < 200; i++) {
+          const give = takeSlot(`person:${person.id}`);
+          give?.();
+          if (!give === taken) return;
+          await new Promise((r) => { setTimeout(r, 10); });
+        }
+        assert.fail(`the place is never ${taken ? 'taken' : 'free'}`);
+      };
+      const free = async () => {
+        await place(false);
+        return (await member('POST', url, { text: 'x' })).status;
+      };
+      const first = slow();
+      await place(true);
+      const second = slow();
+      assert.equal(await within(second.answer), 409, 'said without waiting for the document');
+      second.req.destroy();
+      first.req.destroy();
+      assert.equal(await free(), 200, 'cut short');
+      assert.equal((await member('POST', url, '{')).json.code, 'empty');
+      assert.equal(await free(), 200, 'not JSON');
+      assert.equal((await member('POST', url, { text: 'x'.repeat(IMPORT_LIMITS.bodyBytes) })).json.code, 'too_large');
+      assert.equal(await free(), 200, 'too large');
+      assert.equal((await member('POST', url, { images: [5] })).status, 413);
+      ai.answer({ status: 500, body: {} });
+      assert.equal((await member('POST', url, { text: 'x' })).json.code, 'provider_error');
+      assert.equal(await free(), 502, 'the provider failed');
+      ai.answer({ hang: true });
+      const gone = new AbortController();
+      const waiting = fetch(base + url, { method: 'POST', signal: gone.signal, headers: { 'content-type': 'application/json', 'x-member-token': phone }, body: '{"text":"x"}' }).catch(() => 'closed');
+      await place(true);
+      assert.equal((await member('POST', url, { text: 'x' })).json.code, 'busy');
+      gone.abort();
+      assert.equal(await waiting, 'closed');
+      ai.answer({ text: EVENTS([]) });
+      assert.equal(await free(), 200, 'the page was closed');
     });
 
     test('a phone: only with the permission to add events, and never what the calendar has', async () => {

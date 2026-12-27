@@ -7,7 +7,7 @@ import type {
   PhotosResponse, PollResponse, TimerOp, TimersAnswer, TimersState, WeatherResponse,
 } from '../shared/types';
 import type { EventChange } from './eventEdit';
-import { authHeaders, kioskKey, withScreen, withTarget } from './identity';
+import { authHeaders, isPreview, kioskKey, withScreen, withTarget } from './identity';
 import { early, takeSeed } from './boot';
 import { keepAnswer, oldAnswer } from './offline/answers';
 
@@ -79,7 +79,7 @@ export function prefetchJSON(path: string, timeoutMs = 15000): void {
  * the screen on display.
  */
 export const paths = {
-  config: (screen?: string) => withScreen('/api/display/config', screen),
+  config: (screen?: string) => withScreen(`/api/display/config${isPreview ? '?preview=1' : ''}`, screen),
   events: (from: string, to: string, screen?: string) =>
     withScreen(`/api/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, screen),
   weather: (screen?: string) => withScreen('/api/weather', screen),

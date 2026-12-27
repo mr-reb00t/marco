@@ -34,6 +34,7 @@ import { enabledTodoistLists } from './core/todoist.js';
 import { haUsable } from './homeassistant.js';
 import * as haLists from './haLists.js';
 import { enabledHaLists } from './core/haLists.js';
+import { screenTodoLists } from './core/screens.js';
 import { todoAncestors, todoDescendants } from './core/todoCore.js';
 import { listName, setDone } from './lists.js';
 import { boardOf, LOCAL_LIST } from './core/listsCore.js';
@@ -201,29 +202,32 @@ export function refreshTodo() {
 }
 
 /**
- * A tap on a task on a touch screen (the route checked the screen). `id`: the opaque id the display got. Marks the
- * task done (or not done again) at Microsoft, Google or Todoist, then in the cache, and tells every display.
+ * A tap on a task on a touch screen (the route checked that `screen` may tick). `id`: the opaque id the display got, of a
+ * task in a list that screen shows. Marks the task done (or not done again) at Microsoft, Google or Todoist, then in the
+ * cache, and tells every display.
  * `provider`: the list's kind ('microsoft' | 'google' | 'todoist'), for the route's error code.
  * `moved`: a recurring Todoist task went on to its next date (its list was read again), it is not struck through.
  * @returns {Promise<{ ok: true, moved?: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
  */
-export async function toggleTask(cfg, id, done, { screen = null, req = null } = {}) {
+export async function toggleTask(cfg, id, done, { screen, req = null }) {
+  const lists = screenTodoLists(cfg, screen);
   // one of Marco's own to-dos (#51), on any of the own lists (lists.js)
   const own = typeof id === 'string' ? cfg.todo.items.find((i) => i.id === id) : null;
   if (own) {
+    if (!lists.has(boardOf(own))) return { error: 'not_found' };
     try {
-      setDone(id, done, { req, by: `display:${screen?.slug || ''}`, log: false });
+      setDone(id, done, { req, by: `display:${screen.slug}`, log: false });
     } catch (err) {
       console.warn('[todo] own task not saved:', err.message);
       return { error: 'unavailable', provider: 'local' };
     }
     logActivity('todo.task', {
-      req, actor: `display:${screen?.slug || ''}`,
-      data: { task: own.text, list: boardOf(own) === LOCAL_LIST ? '' : listName(boardOf(own)), done, ...(screen ? { screen: screen.slug } : {}) },
+      req, actor: `display:${screen.slug}`,
+      data: { task: own.text, list: boardOf(own) === LOCAL_LIST ? '' : listName(boardOf(own)), done, screen: screen.slug },
     });
     return { ok: true };
   }
-  const found = typeof id === 'string' ? shownTasks(cfg).find(({ it }) => it.id === id) : null;
+  const found = typeof id === 'string' ? shownTasks(cfg).find(({ it, list }) => it.id === id && lists.has(list.id)) : null;
   if (!found) return { error: 'not_found' };
   const { it, list } = found;
   const p = providerOf(list);
@@ -265,10 +269,7 @@ export async function toggleTask(cfg, id, done, { screen = null, req = null } = 
     }
   }
   // the same rule as routines ticked on a TV: the task's title and the list's name, never the account
-  logActivity('todo.task', {
-    req, actor: `display:${screen?.slug || ''}`,
-    data: { task: it.text, list: list.name || '', done, ...(screen ? { screen: screen.slug } : {}) },
-  });
+  logActivity('todo.task', { req, actor: `display:${screen.slug}`, data: { task: it.text, list: list.name || '', done, screen: screen.slug } });
   announce(cfg);
   return moves ? { ok: true, moved: true } : { ok: true };
 }

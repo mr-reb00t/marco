@@ -10,6 +10,7 @@ import { MQTT_TIMING, mqttStatus, startMqtt, stopMqtt } from '../mqtt.js';
 import { listValues } from '../values.js';
 import { listAnnouncements } from '../announce.js';
 import { listActivity } from '../activity.js';
+import { applyPrivacy } from '../privacy.js';
 import { fakeBroker, until, wait, withApp } from './sourcesServer.js';
 
 let clients = [];
@@ -198,6 +199,26 @@ test('Marco on a broker: its state, orders through the same functions and limits
       await save((c) => { c.mqtt.enabled = false; });
       await until(() => ![...b.retained.keys()].some((t) => t.startsWith('casa/')));
       assert.equal(mqttStatus().state, 'off');
+    }, { mut: twoScreens });
+  } finally { await stopMqtt(); await b.close(); }
+});
+
+test('private mode that starts or ends is on the broker at once, not at the next round', async () => {
+  const b = await fakeBroker();
+  MQTT_TIMING.stateMs = 60_000;
+  try {
+    await withApp(async ({ save }) => {
+      startMqtt();
+      await save((c) => { c.mqtt = { enabled: true, host: '127.0.0.1', port: b.port, nextEvent: true }; });
+      const next = (slug) => JSON.parse(b.retained.get(`marco/${slug}/next_event`) ?? '{}').title;
+      await until(() => next('kitchen') === 'Secret dinner' && next('hall') === 'Secret dinner');
+      // for a second and a half, after which it ends by itself (a schedule is told the same way)
+      applyPrivacy({ mode: 'on', end: new Date(Date.now() + 1500).toISOString(), screenIds: ['s_kitchen'] });
+      await until(() => next('kitchen') !== 'Secret dinner' && state(b, 'kitchen').private === true, 'the start', 1000);
+      assert.equal(next('hall'), 'Secret dinner');
+      const said = b.messages.length;
+      await until(() => next('kitchen') === 'Secret dinner' && state(b, 'kitchen').private === false, 'the end', 4000);
+      assert.equal(b.messages.slice(0, said).filter((m) => m.topic === 'marco/kitchen/next_event').at(-1).payload.includes('Secret'), false);
     }, { mut: twoScreens });
   } finally { await stopMqtt(); await b.close(); }
 });

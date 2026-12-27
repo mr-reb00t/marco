@@ -28,8 +28,8 @@ function clock(ms: number): string {
 }
 const span = (ms: number) => { const m = Math.round(ms / 60_000); return m ? `${m} min` : `${Math.round(ms / 1000)} s`; };
 
-/** `wrap` puts it in the page's own card, with its title. */
-export function TimersCard({ call, base, lang, wrap }: { call: Call; base: string; lang: Lang; wrap: (title: string, body: preact.ComponentChildren) => preact.JSX.Element }) {
+/** `wrap` puts it in the page's own card, with its title. `names` false: this phone may not name its timers. */
+export function TimersCard({ call, base, lang, names = true, wrap }: { call: Call; base: string; lang: Lang; names?: boolean; wrap: (title: string, body: preact.ComponentChildren) => preact.JSX.Element }) {
   const tx = TEXTS[lang] ?? TEXTS.en;
   const [st, setSt] = useState<(TimersState & { at: number }) | null>(null);
   const [, tick] = useState(0);
@@ -98,7 +98,7 @@ export function TimersCard({ call, base, lang, wrap }: { call: Call; base: strin
       {other && (
         <form class="tmr-other" onSubmit={(e) => { e.preventDefault(); if (minutes > 0) start(minutes); }}>
           <input inputMode="decimal" value={min} placeholder={tx.minutes} aria-label={tx.minutes} onInput={(e) => setMin(e.currentTarget.value)} />
-          <input value={name} maxLength={40} placeholder={tx.name} aria-label={tx.name} onInput={(e) => setName(e.currentTarget.value)} />
+          {names && <input value={name} maxLength={40} placeholder={tx.name} aria-label={tx.name} onInput={(e) => setName(e.currentTarget.value)} />}
           <button type="submit" disabled={!(minutes >= 0.1 && minutes <= 1440)}>{tx.start}</button>
         </form>
       )}

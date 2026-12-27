@@ -3518,8 +3518,9 @@ if (isPreview) {
     previewFocus(typeof e.data.focus === 'string' ? e.data.focus : null);
     const draft = e.data.config as DisplayConfig | null;
     if (!draft || typeof draft !== 'object') return setConfigOverlay(null);
-    // the tasks of the Microsoft To Do lists only come from the server: they stay after the draft's typed items
-    const tasks = (c: DisplayConfig) => (c.todo?.items ?? []).filter((i) => isListTask(i.id));
+    // the tasks of the lists of other apps only come from the server, those of every list since the draft may pick another
+    // one: they stay after the draft's own items (a server without previewTasks: those the saved screen shows)
+    const tasks = (c: DisplayConfig) => c.previewTasks ?? (c.todo?.items ?? []).filter((i) => isListTask(i.id));
     setConfigOverlay((c) =>
       c.screenId !== draft.screenId
         ? c

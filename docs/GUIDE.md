@@ -155,8 +155,9 @@ always get *Light*.
 
 - **On a screen:** choose the list in a *To-do list* card of a Custom screen, or under *On this screen* on the To-do page.
   A card with only shopping lists is drawn by aisle, in the largest type that fits, in columns when it is wide.
-- **On the phone:** a person with the to-do permission sees every list on their own page (`/my`). The family page shows
-  the lists with *On the family page* on. In a shop without signal the page keeps working and sends the changes later.
+- **On the phone:** a person with *See and change the lists* on (*Family → Access → Family access*) has every list on their
+  own page (`/my`). The family page shows the lists with *On the family page* on. In a shop without signal the page keeps
+  working and sends the changes later.
 - **On a touch screen:** a tap ticks, and "+" offers what you often buy and a keyboard.
 - **An item in the wrong aisle:** the three dots next to it, then the right aisle. It is remembered for that item.
 - **From the menu:** *Menus* > *Add ingredients to the shopping*, also on the phone. Choose the days, untick what you have
@@ -269,7 +270,8 @@ a touch. Everything in it changes this screen only:
 Turn on *Kitchen timers* in the screen's settings, or add the *Timers* card to a Custom screen. Several can run at once.
 
 - **Set one** from the quick menu, the card, the family page or a person's page on the phone: 1 to 30 minutes with one
-  tap or any time up to 24 hours, with a name if you like.
+  tap or any time up to 24 hours, with a name if you like. From a person's page the name needs the permission to send
+  messages, since every screen shows it.
 - **While they run**, they show in a corner that keeps off the clock. A tap opens them: +1 minute, pause and stop.
 - **At the end**, every screen that shows timers rings, with *+1 min* and *Stop* on touch screens. A screen without touch
   shows it for a minute. The sound follows the volume of the screen's alerts and stays quiet when they are muted.
@@ -291,7 +293,7 @@ are over, so undoing leaves no trace there. A repeating Todoist task that moved 
 #### A PIN for what not everyone should touch
 
 *PIN for touch screens*, in the screen's settings, is one PIN for the whole house, 4 to 6 digits. Choose what asks for it:
-changing or deleting events, redeeming rewards, Home Assistant controls, leaving private mode and the quick menu. The
+changing or deleting events, redeeming rewards, Home Assistant controls, leaving private mode (or changing when it ends) and the quick menu. The
 screen shows a number pad, and once it is typed that screen stays open for 5 minutes (*Lock* in the quick menu closes it
 sooner). After 5 wrong tries the screen waits a minute, then longer each time. The server checks it, so it cannot be
 skipped from the screen's browser. Setting a new PIN locks every screen.
@@ -524,7 +526,9 @@ may do:
   name for 1 minute, 10 minutes or an hour
 - turn private mode on or off, on every screen at once
 - switch night, day or auto mode on every screen
-- add to-dos to the list typed in Marco
+- add to-dos to the list typed in Marco, without seeing what is on it
+- see and change the lists: every one, the shopping list too, to add, tick, edit and delete. It is off until you turn it on,
+  also for the people who could already add to-dos
 - add events to the local calendar (a day, all day or at a time)
 
 Two ways in: the private link the admin shows once when the person is added (copy it or scan its QR code; *Create a

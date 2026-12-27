@@ -58,10 +58,13 @@ export function displayConfig(cfg, screenKey) {
 function displayConfigFor(cfg, req) {
   const { screen, carousel } = requestScreen(cfg, req);
   const calendarEdit = calendarEditOf(req, cfg, screen);
+  const tasks = todoTasks(cfg);
   const out = {
     ...projectDisplayConfig(cfg, screen, {
-      privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg), listsRev: listsRev(),
+      privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: tasks, listsRev: listsRev(),
     }),
+    // the admin's preview of settings not saved yet: a list picked there is not one this screen shows so far
+    ...(req.displayAccess?.via === 'session' && req.query.preview === '1' ? { previewTasks: tasks } : {}),
     // a screen that may add and change events: where to, and whose (B1)
     ...(calendarEdit ? { calendarEdit } : {}),
     // the quick menu, the timers and what asks for the PIN (core/touchCore.js)

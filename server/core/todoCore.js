@@ -76,7 +76,7 @@ export const todoListOf = (item) => (typeof item?.list === 'string' && item.list
  * YYYY-MM-DD in the screen's time zone. Typed tasks have no star and no due day, so they only show with 'all'.
  */
 export function todoShown(items, view, today) {
-  const ids = Array.isArray(view?.listIds) && view.listIds.length ? new Set(view.listIds) : null;
+  const ids = pickedLists(view);
   const f = view?.filter;
   return (Array.isArray(items) ? items : []).filter((i) => {
     if (!i || (ids ? !ids.has(todoListOf(i)) : typeof i.aisle === 'string')) return false;
@@ -101,13 +101,6 @@ export function todoTitle(view, names, fallback) {
   return fallback;
 }
 
-/** The surfaces of a screen: its own to-do settings, and those of its to-do cards on a Personalizado screen. */
-export function todoViews(screen, cards = []) {
-  const out = [screen?.todo ?? {}];
-  for (const it of cards) if (it?.kind === 'todo') out.push(it.props ?? {});
-  return out;
-}
-
 /**
  * The names a screen needs for its headings: only lists that are the one list of one of its surfaces (`views`), on
  * in todo.lists. The other names stay on the server.
@@ -121,6 +114,9 @@ export function todoListNames(cfg, views) {
   }
   return out;
 }
+
+/** The lists a surface picked, as a Set; null when it shows every list. */
+export const pickedLists = (view) => (Array.isArray(view?.listIds) && view.listIds.length ? new Set(view.listIds) : null);
 
 /** The to-do surfaces a screen really draws: the to-do cards of a Personalizado screen, else its own to-do part when on. */
 export function shownTodoViews(screen, cards = []) {
@@ -137,7 +133,7 @@ export function ownListsOf(views, lists) {
   const show = new Set();
   const add = new Set();
   for (const v of views) {
-    const ids = Array.isArray(v?.listIds) && v.listIds.length ? new Set(v.listIds) : null;
+    const ids = pickedLists(v);
     for (const b of lists) {
       if (ids ? !ids.has(b.id) : b.kind === 'shopping') continue;
       show.add(b.id);

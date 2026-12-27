@@ -72,7 +72,7 @@ describe('own lists in a browser', { skip: !chrome && 'no Chrome' }, () => {
   const type = (p, text) => p.eval(`(() => { const i = document.querySelector('.l-add .l-input'); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 
   test('a phone keeps working without a connection and sends everything once; others see it at once', async () => {
-    const { link } = await call('POST', '/api/admin/family-access', { name: 'Ana', perms: { todo: true } });
+    const { link } = await call('POST', '/api/admin/family-access', { name: 'Ana', perms: { lists: true } });
     // the phone already traded its link for a token
     const { token } = await call('POST', '/api/member/redeem', { link: link.path.slice('/my/'.length).replace(/\?.*$/, '') });
     const p = await browser.page(`${web.url}/member/index.html?lang=es`, { width: 390, height: 844 });

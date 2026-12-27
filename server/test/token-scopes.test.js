@@ -59,7 +59,7 @@ const ROUTES = [
   ['values', 'GET', '/values'],
 ];
 
-test('scope rules: missing means *, * covers all but screen, parse refuses typos and empty lists', () => {
+test('scope rules: missing means *, * covers what tokens did before scopes, parse refuses typos and empty lists', () => {
   assert.deepEqual(tokenScopes(undefined), ['*']);
   assert.deepEqual(tokenScopes(null), ['*']);
   assert.deepEqual(tokenScopes('values'), ['values']);
@@ -73,7 +73,9 @@ test('scope rules: missing means *, * covers all but screen, parse refuses typos
     assert.equal(hasScope(['lights'], s), false, s);
   }
   assert.deepEqual(tokenScopes(['values', 'nope', 'announce']), ['announce', 'values']);
-  for (const s of TOKEN_SCOPES) assert.equal(hasScope(undefined, s), !EXPLICIT_SCOPES.includes(s), s);
+  assert.deepEqual(EXPLICIT_SCOPES, ['lists', 'status', 'screen', 'mcp:read', 'mcp:write']);
+  for (const s of TOKEN_SCOPES) for (const old of [undefined, ['*']]) assert.equal(hasScope(old, s), !EXPLICIT_SCOPES.includes(s), s);
+  assert.deepEqual([hasScope(['*', 'lists'], 'lists'), hasScope(['*', 'lists'], 'status')], [true, false]);
   assert.equal(hasScope(['*', 'screen'], 'screen'), true);
   assert.equal(hasScope(['values'], 'announce'), false);
   assert.equal(hasScope(['values'], 'values'), true);

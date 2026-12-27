@@ -241,6 +241,7 @@ test('meals: Mealie dishes, a recipe as shopping items, and what a meal typed by
   });
   assert.deepEqual(items, [{ text: 'lentejas', qty: 500, unit: 'g' }, { text: 'cebolla', qty: 2 }, { text: 'aceite virgen' }, { text: 'zanahorias', qty: 2 }, { text: 'caldo', qty: 1, unit: 'l' }]);
   assert.deepEqual(recipeItems(null), []);
+  assert.deepEqual(recipeItems({ recipeIngredient: [{ quantity: 2, unit: { name: 'constructor' }, food: { name: 'arroz' } }] }), [{ text: 'arroz' }], 'a unit nobody knows');
   const said = (t, l) => textItems(t, l).map((i) => i.text);
   assert.deepEqual(said('Pollo al horno con patatas y ensalada', 'es'), ['Pollo', 'Patatas', 'Ensalada']);
   assert.deepEqual(said('Nudeln mit Tomatensoße', 'de'), ['Nudeln', 'Tomatensoße']);
