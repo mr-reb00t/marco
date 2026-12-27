@@ -1,12 +1,13 @@
-# syntax=docker/dockerfile:1
 # Marco: multi-stage image (build the web UI, then a slim runtime with production deps only). Releases publish it as
 # ghcr.io/mr-reb00t/marco for amd64, arm64 and arm/v7 (.github/workflows/release.yml). Everything that runs, runs in the
 # build stages on the machine that builds, and the runtime stage only copies: no emulation is needed for the other
 # platforms. The production deps are plain JavaScript but one, the optional sharp (server/imageOps.js), which npm
 # downloads ready made for the platform it is told.
+# The base image is named by its digest (the index, so it is the same one for every platform): what is built today is what
+# was tested. Dependabot proposes the new ones (.github/dependabot.yml); all three lines change together.
 
 # ---- build ---------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -18,7 +19,7 @@ COPY server ./server
 RUN npm run build
 
 # ---- production dependencies --------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS deps
 ARG TARGETARCH
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -29,7 +30,7 @@ RUN case "$TARGETARCH" in amd64) cpu=x64 ;; *) cpu="$TARGETARCH" ;; esac; \
 RUN ! find node_modules -name '*.node' -not -path 'node_modules/@img/*' | grep .
 
 # ---- runtime -------------------------------------------------------------------------------
-FROM node:22-alpine
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 # SETUP_REQUIRE_TOKEN: inside a container the client address is not reliable (docker-proxy, Docker Desktop,
 # rootless networking and same-host reverse proxies all show up as a private gateway address), so the setup
 # wizard always asks for the one-time token printed in the log (docker compose logs | grep setup).

@@ -9,6 +9,8 @@ on:
 permissions:
   contents: read
 
+# Actions are named by commit (a tag can be moved); Dependabot says when there is a newer one.
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,8 +21,10 @@ jobs:
       matrix:
         node: [20, 22]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -31,10 +35,27 @@ jobs:
       - run: npm run build
       - run: shellcheck install.sh deploy/*.sh deploy/marco scripts/*.sh
 
+  # install.sh for real, in containers with systemd: fresh installs, updates from 0.70 on, a version that does not start,
+  # uninstalling, and a server that tries to use the update to reach the files of root
+  installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: git fetch --depth 1 origin tag v0.70.0
+      - run: node scripts/test-installer.mjs
+
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: docker build -t marco:ci .
 
   # Releases (v* tags) must not ship a repository URL placeholder (README clone URLs, admin links…).
@@ -42,8 +63,10 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - run: npm run check:release
