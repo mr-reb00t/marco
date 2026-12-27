@@ -204,6 +204,8 @@ async function press(b, dir, user, body = { target: latest, by: 'admin' }) {
 // a browser that does nothing, for the installs with a screen
 const CHROMIUM = 'printf "#!/bin/sh\\nexit 0\\n" > /usr/local/bin/chromium && chmod 755 /usr/local/bin/chromium';
 
+const LINK = 'http://localhost:3000/d/3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37';
+
 const once = (make) => {
   let p;
   return () => (p ??= make());
@@ -232,9 +234,11 @@ const freshHome = once(async () => {
   release('1.0.0');
   const b = await Box.start();
   b.ok(CHROMIUM);
-  const r = b.install(newInstaller, '--mode all --yes', { user: 'pi' });
+  const r = b.install(newInstaller, `--mode all --yes --url ${LINK}`, { user: 'pi' });
   assert.equal(r.code, 0, r.out);
   await running(b, '/home/pi/marco', '1.0.0');
+  assert.ok(Number(b.ok('journalctl -t sudo | grep -c COMMAND=')) > 5, 'sudo writes what it runs in the log');
+  assert.equal(b.ok('journalctl | grep -c 3f6c0a52; true'), '0', 'and the private link is not there');
   return b.snapshot('home');
 });
 
@@ -265,10 +269,19 @@ it('root: fresh install, the button, a version that does not start, uninstall', 
   rootOwns(b, '/opt/marco', 'marco');
   assert.equal(b.ok('ls -A /opt/marco/releases'), '1.0.0\n1.0.1');
 
-  // a script of the server that root runs leaves the data with its owner
+  // two-step sign-in off, for who lost the phone: as the service user, never as root
+  const twoFactor = () => b.ok("grep -c '\"twoFactor\"' /opt/marco/data/secrets.json; true");
   b.ok('systemctl stop marco');
   b.ok(`cd /opt/marco && runuser -u marco -- node -e 'const f = "data/secrets.json", fs = require("fs"); fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f)), twoFactor: {} }))'`);
-  assert.match(b.ok('cd /opt/marco/current && npm run disable-2fa'), /Two-step sign-in is off/);
+  b.ok('systemctl start marco');
+  const asRoot = b.run('cd /opt/marco/current && npm run disable-2fa');
+  assert.notEqual(asRoot.code, 0);
+  assert.match(asRoot.out, /Not as root[\s\S]*marco disable-2fa/);
+  assert.equal(b.run('ls /opt/marco/current/node_modules/.bin').code, 2, 'nothing there for npm run to take instead of node');
+  assert.equal(twoFactor(), '1');
+  assert.match(b.ok('marco disable-2fa'), /Two-step sign-in is off/);
+  assert.equal(twoFactor(), '0');
+  await running(b, '/opt/marco', '1.0.1');
   rootOwns(b, '/opt/marco', 'marco');
 
   b.ok('marco uninstall --yes');
@@ -277,6 +290,25 @@ it('root: fresh install, the button, a version that does not start, uninstall', 
   const r = b.install(newInstaller, '--uninstall --purge --yes --dir /opt/marco');
   assert.equal(r.code, 0, r.out);
   assert.equal(b.ok('ls -d /opt/marco; id marco; true').replace(/^.*(No such file|no such user).*$/gm, '').trim(), '');
+});
+
+it('root: two updates at once', async () => {
+  const b = await Box.start(await freshRoot());
+  await running(b, '/opt/marco', '1.0.0');
+  release('1.0.1');
+  b.start('marco update', 'root');
+  assert.ok(await b.until('[ -e /run/marco-update.lock ] && ! flock -n /run/marco-update.lock true', 20), 'the first one has the lock');
+  const second = b.run('marco update --force');
+  assert.equal(second.code, 1);
+  assert.match(second.out, /Another install or update of Marco is running/);
+  assert.notEqual(b.run('runuser -u marco -- flock -n /run/marco-update.lock true').code, 0, 'the server cannot take it');
+  // the one asked for in the admin comes after it
+  const s = await press(b, '/opt/marco', 'marco');
+  assert.ok(['done', 'current'].includes(s.state), JSON.stringify(s));
+  await running(b, '/opt/marco', '1.0.1');
+  rootOwns(b, '/opt/marco', 'marco');
+  assert.equal(b.ok('ls -A /opt/marco/releases'), '1.0.0\n1.0.1');
+  b.ok('flock -n /run/marco-update.lock true');
 });
 
 it('sudo: the server runs as the user who ran sudo, the program is root\'s', async () => {
@@ -308,6 +340,7 @@ it('0.70: the update with its own installer, and the new server has the folders 
   assert.equal(b.ok('stat -c %U /opt/marco/current/.'), 'marco', 'the installer of 0.70 did it its way');
   // the server asks 1 to 3 minutes after it starts
   assert.ok(await b.until('grep -q ^MARCO_OWNER=root /etc/marco.conf', 260), b.run('journalctl -u marco -u marco-update -n 60 --no-pager').out);
+  assert.ok(await b.until('systemctl show -p ActiveState --value marco-update.service | grep -qx inactive', 60), 'and ends well');
   await running(b, '/opt/marco', '1.0.0');
   rootOwns(b, '/opt/marco', 'marco');
   assert.equal(b.ok('ls -A /opt/marco/releases | wc -l'), '1', 'what belonged to the service user is gone');
@@ -382,6 +415,7 @@ it('home: a desktop user installs, updates with the button, goes back, uninstall
   await running(b, dir, '1.0.0');
   userOwns(b, dir, 'pi');
   assert.equal(b.ok(`stat -c '%U %a' /home/pi/.local/share/applications/marco-kiosk.desktop`), 'pi 644');
+  assert.equal(b.ok(`stat -c '%U %a' /home/pi/.config/marco/kiosk.env; cat /home/pi/.config/marco/kiosk.env`), `pi 600\nKIOSK_URL="${LINK}"`);
   release('1.0.1');
   let s = await press(b, dir, 'pi');
   assert.deepEqual([s.state, s.to], ['done', '1.0.1'], b.run('journalctl -u marco-update -n 60 --no-pager').out);

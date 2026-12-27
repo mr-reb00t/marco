@@ -626,8 +626,9 @@ or off ends no session.
 | `POST /api/admin/2fa/disable` | `{ password }` (password sessions) or `{ code }` (a code or a recovery code, from a session that signed in within 10 minutes; else `403 reauth_required`). `auth.2fa_disabled` |
 | `POST /api/admin/2fa/recovery-codes` | same proof as disabling → `{ ok, recoveryCodes }`; the old codes stop working. `auth.2fa_codes_renewed` |
 
-Locked out (no phone, no recovery codes): stop the server and run `npm run disable-2fa` (`node server/disable-2fa.js
-[--data-dir <dir>]`). It removes the two-step settings from `secrets.json` and logs `auth.2fa_disabled`.
+In Home Assistant's sidebar neither proof is asked for (`{}`). Locked out (no phone, no recovery codes): `marco disable-2fa`, or
+stop the server and run `node server/disable-2fa.js [--data-dir <dir>]` as the user it runs as (root is refused, unless
+`secrets.json` is root's). It removes the two-step settings from `secrets.json` and logs `auth.2fa_disabled`.
 
 ## Setup (first run)
 

@@ -130,6 +130,7 @@ In `/opt/marco` all of it belongs to root except `data/`, which is the service u
 | `marco url` | Admin address and the private link of every screen, with QR codes |
 | `marco version` | Installed version and the latest release |
 | `marco power on\|off\|status` | Whether the *Shut down* card on a screen of this device may power it off (see [Exit kiosk and Shut down](#exit-kiosk-and-shut-down)) |
+| `marco disable-2fa` | Turn off the two-step sign-in of the admin, when the phone and the recovery codes are lost. Restarts the server |
 | `marco kiosk [start\|stop]` | Open the kiosk again in the desktop session, after *Exit kiosk* or when it was closed; `stop` closes it. Works from a terminal on the Pi or over SSH while the desktop is logged in |
 | `marco uninstall [--purge]` | Remove Marco; your data is kept unless you add `--purge`. It asks first (the default answer is no); without a terminal it needs `--yes` |
 
@@ -184,8 +185,10 @@ restore them from *System → Backups* once you update again.
    calendars, Live Photos, MQTT.
 
 In `/opt/marco`, Marco restarts once more a few minutes after this update: it installs the same version again, so that the
-program belongs to root from now on (the installer of 0.70 left it to the service user). `sudo marco update` does it at once,
-also with the update checks turned off.
+program belongs to root from now on (the installer of 0.70 left it to the service user). It does not do this by itself when the
+update checks are off, when there is already a newer version, or after three days without an answer: then run
+`sudo marco update` once, which always puts it right. The settings and the data stay as they are, and the version before is not
+kept, so to go back use the steps above.
 
 A Raspberry Pi kiosk picks up the new version by itself. If you change the address of Immich later, Marco asks for its key again.
 
@@ -573,7 +576,8 @@ curl -fsSL https://marcohome.app/install | bash -s -- --mode kiosk --url http://
 sudo reboot
 ```
 
-The link decides which screen this Pi shows. Pairing is not an option here: the kiosk browser runs in incognito mode
+Without `--url` the installer asks for the link, so that it stays out of the command history. The link decides which screen
+this Pi shows. Pairing is not an option here: the kiosk browser runs in incognito mode
 and would forget it at the next restart. This installs only Chromium and the kiosk autostart (no Node.js, no
 server), puts the kiosk scripts in `~/.local/bin/`, saves the link in `~/.config/marco/kiosk.env` (mode 600), turns
 off screen blanking and hides the cursor. The link is never printed in full: the installer and the kiosk log show
@@ -685,8 +689,11 @@ Most problems have an answer somewhere above; this is the short list.
 
 - **Where is the setup URL?** `marco logs | grep setup`, `journalctl -u marco | grep setup` or
   `docker compose logs marco | grep setup`. See [Who can run it](#first-steps-the-setup-wizard).
-- **Lost the phone for two-step sign-in, and the recovery codes?** Stop Marco (`sudo systemctl stop marco`) and run
-  `npm run disable-2fa` in its folder (`~/marco/current`, or `/opt/marco/current` with `sudo`; Docker: `docker compose run --rm marco npm run disable-2fa`), then start it again.
+- **Lost the phone for two-step sign-in, and the recovery codes?** With the one-line installer, `sudo marco disable-2fa` turns
+  it off and restarts Marco. Docker: `docker compose stop && docker compose run --rm marco npm run disable-2fa`, then
+  `docker compose up -d`. In the Home Assistant app, open Marco in the sidebar and turn it off in *System → Security*: it asks for no
+  code there. Any other install: stop Marco and run `npm run disable-2fa` in its folder as the user it runs as, never with
+  `sudo`.
 - **A host name gets `421`:** add it with `PUBLIC_URL` or `ALLOWED_HOSTS` ([CONFIGURATION.md](CONFIGURATION.md)).
 - **Everyone behind the proxy is treated as remote:** set `TRUST_PROXY` and make sure the proxy sends
   `X-Forwarded-For` ([Remote access](#remote-access-with-https)).

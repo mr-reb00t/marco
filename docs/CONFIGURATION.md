@@ -133,8 +133,8 @@ update check a day, see [INSTALL.md](INSTALL.md#how-the-update-button-works)).
 - **Two-step sign-in** (optional, off by default): *System → Security → Two-step verification* adds a 6-digit code from an
   authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…) after the password, and after
   Google when Google sign-in is on. Turning it on keeps the sessions already open; you get 10 one-time recovery codes.
-  Lost the phone and the codes? Stop Marco and run `npm run disable-2fa` in its folder (Docker:
-  `docker compose run --rm marco npm run disable-2fa`), then start it again.
+  Lost the phone and the codes? `sudo marco disable-2fa` turns it off (Docker, the Home Assistant app and other installs:
+  [Troubleshooting](INSTALL.md#troubleshooting)).
 - A fresh install has **no default password**; the [setup wizard](INSTALL.md#first-steps-the-setup-wizard) creates it. Set
   `SETUP_TOKEN` if the server is reachable from outside your LAN before you finish setup.
 - Unknown host names are refused (DNS-rebinding protection); add your domain with `PUBLIC_URL` / `ALLOWED_HOSTS`.

@@ -31,7 +31,8 @@ You should get an answer within a week.
   service's group to read). The service user has `data/` and nothing else, so a server that somebody else controls can
   neither change the code it runs nor put a link where root is about to write. npm runs as the service user in a folder
   of its own, and what it leaves is copied from there into root's; while that lasts, a server already in other hands could
-  still change those libraries, which run as that same user and never as root.
+  still change those libraries, which run as that same user and never as root (`marco disable-2fa` runs as that user too, and
+  the script refuses root).
 - In a home folder (`~/marco`, installs made by a desktop user with `sudo`) everything is that user's, who could move the
   folder anyway. Root takes no step in it: when an update runs as root, it works there as that user. Two things are
   weaker than in `/opt/marco`: the server can change its own code, and systemd reads `.env` as root, so that user could

@@ -35,7 +35,7 @@
 #   it belongs to that user)
 #   <dir>/.env           settings (port, secrets), see .env.example
 #   /etc/marco.conf      what was installed and where (read by the `marco` command)
-#   /usr/local/bin/marco command line: marco status | logs | restart | update | url | version | power | kiosk | uninstall
+#   /usr/local/bin/marco command line: marco status | logs | restart | update | url | version | power | disable-2fa | kiosk | uninstall
 #   /etc/systemd/system/marco-update.{path,service}   updates started from the admin (release installs)
 #   /etc/systemd/system/marco-power.{path,service}    only with --power-button: the "Shut down" card powers off the device
 set -euo pipefail
@@ -658,6 +658,8 @@ adopt() {
   odd="$(run find "$in" -mindepth 1 \( ! -type l -perm /7022 -o ! -type d ! -type f ! -type l \) -print -quit)"
   if [ -z "$odd" ] && [ -z "$(run find "$in/$2" -maxdepth 0 -type d)" ]; then odd="$in/$2"; fi
   [ -z "$odd" ] || die "Something that does not belong there came up while installing (${odd#"$in/"}). Nothing was changed."
+  # (programs of the libraries, which Marco does not use: npm run would take them before the system's own)
+  run rm -rf "$in/$2/.bin"
   run mv "$in/$2" "$STAGE/app/$2"
   run rm -rf "$in"
 }
@@ -1047,20 +1049,23 @@ add_line_once() { # file line
   ok "Autostart added to $file"
 }
 
+# The private link given with --url goes to the kiosk's settings.
+save_link() {
+  local kenv="$RUN_HOME/.config/marco/kiosk.env"
+  [ -n "$KIOSK_URL" ] || return 0
+  if [ "$DRY" = 1 ]; then plan "set KIOSK_URL in $kenv"; return 0; fi
+  # The file is rewritten (other settings kept), not edited with sed: links contain & and other characters
+  # that mean something to sed. check_link() has already refused anything that is special inside "...".
+  { if [ -f "$kenv" ]; then as_user cat "$kenv" | grep -v '^KIOSK_URL=' || true; fi
+    printf 'KIOSK_URL="%s"\n' "$KIOSK_URL"; } | put_file "$kenv" 600 "$RUN_USER"
+  ok "Private link saved in $kenv"
+}
+
 setup_kiosk() {
   local kiosk_cmd="$1"
   info "Setting up the kiosk (Chromium full screen at login)..."
   local kenv="$RUN_HOME/.config/marco/kiosk.env"
-  if [ -n "$KIOSK_URL" ]; then
-    if [ "$DRY" = 1 ]; then plan "set KIOSK_URL in $kenv"
-    else
-      # The file is rewritten (other settings kept), not edited with sed: links contain & and other characters
-      # that mean something to sed. check_link() has already refused anything that is special inside "...".
-      { if [ -f "$kenv" ]; then as_user cat "$kenv" | grep -v '^KIOSK_URL=' || true; fi
-        printf 'KIOSK_URL="%s"\n' "$KIOSK_URL"; } | put_file "$kenv" 600 "$RUN_USER"
-      ok "Private link saved in $kenv"
-    fi
-  fi
+  save_link
   # All in one, no --url, but kiosk.env still holds a link to another server (from an earlier screen-only install)
   if [ "$MODE" = all ] && [ -z "$KIOSK_URL" ] && [ -r "$kenv" ]; then
     local saved
@@ -1132,7 +1137,8 @@ setup_kiosk_current() {
   local kiosk_cmd="$1"
   if [ "$DRY" = 0 ] && grep -q '^ *--kiosk-setup)' "$LIBDIR/install.sh" 2>/dev/null; then
     local args=(--kiosk-setup "$kiosk_cmd" --dir "$DIR" --user "$RUN_USER" --mode "$MODE" --yes)
-    if [ -n "$KIOSK_URL" ]; then args+=(--url "$KIOSK_URL"); fi
+    # (saved here: as an argument it would be in the list of processes and in sudo's log)
+    save_link
     if [ -n "$PORT" ]; then args+=(--port "$PORT"); fi
     run bash "$LIBDIR/install.sh" "${args[@]}" && return 0
     warn "The kiosk setup of the new version failed; setting it up with this installer."
@@ -1382,6 +1388,16 @@ do_uninstall() {
   ok "Marco has been uninstalled."
 }
 
+# Two updates at once would remove each other's work. A process of root's holds the lock for as long as this script lives;
+# the file is root's alone, so nobody else can keep updates from running.
+one_at_a_time() {
+  [ "$DRY" = 0 ] || return 0
+  local held=""
+  coproc LOCK { run sh -c 'umask 077; exec flock -n /run/marco-update.lock sh -c "echo held; cat >/dev/null"' 2>/dev/null; }
+  if [ -n "${LOCK[0]:-}" ]; then read -r -u "${LOCK[0]}" held 2>/dev/null || true; fi
+  [ "$held" = held ] || die "Another install or update of Marco is running here. Try again when it has ended (journalctl -fu $UPDATE_UNIT shows one started from the admin)."
+}
+
 # ---- Main ------------------------------------------------------------------------------------------------
 parse_args() {
   while [ $# -gt 0 ]; do
@@ -1575,6 +1591,7 @@ main() {
   if [ "$DRY" = 0 ] && [ -n "$SUDO" ]; then
     sudo -n true 2>/dev/null || sudo -v || die "sudo failed (with no terminal, sudo must work without a password)"
   fi
+  one_at_a_time
   install_packages
   if [ "$MODE" != kiosk ]; then ensure_node; fi
   if [ "$LAYOUT" = checkout ] || [ "$REL_SOURCE" = checkout ]; then

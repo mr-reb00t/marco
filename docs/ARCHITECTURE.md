@@ -1300,6 +1300,8 @@ address it connects to), except the host the owner typed.
   to date, and drops the old release. The update to 1.0 itself is done by the installer stored before, so the new server
   asks for this once: a request with `"by":"layout"` (`server/updates.js` `layoutDue`), 1 to 3 minutes after it starts, while
   its version is the latest, a day apart and three times at most, not with the checks off.
+- **One at a time** (`one_at_a_time`): a process of root holds `/run/marco-update.lock` (mode 600) while the installer lives. A
+  second one started by hand stops with a message; one asked for in the admin waits for its turn (`marco`, `wait_turn`).
 - `node scripts/test-installer.mjs` runs all of this for real in containers with systemd, also with a server that swaps
   files for links while root works (CI: the job *installer*).
 - **Updates** (`marco update`, or the installer again) download the newest `marco-<version>.tar.gz`, check it against

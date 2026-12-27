@@ -44,6 +44,9 @@ screens that were already set up need the new link.
 - On the app's port: screens with their private link, and the admin with Marco's password. Until you set one (Marco >
   Security) the admin does not open there at all.
 
+If you turned on two-step sign-in for the app's port and lost the phone, turn it off in the sidebar: Marco > **System** >
+**Security**. It asks for no code there.
+
 Marco uses the Supervisor's connection to Home Assistant, which allows everything an administrator can do. It reads the
 entities, calendars and lists you pick, calls the services of the controls you put on a screen, and checks who is an
 administrator. It keeps no Home Assistant token.
