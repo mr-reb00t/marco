@@ -743,6 +743,21 @@ input[type='number']::-webkit-inner-spin-button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* a phone: the names of the choices in two lines rather than cut */
+@media (max-width: 560px) {
+  .seg button {
+    padding-inline: 5px;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .seg button span {
+    overflow: visible;
+    hyphens: auto;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+}
 .seg button:hover {
   color: var(--text);
 }
@@ -1350,6 +1365,15 @@ input[type='number']::-webkit-inner-spin-button {
 .pop__panel--fixed {
   position: fixed;
   z-index: 120;
+}
+/* placed by its size (ui.tsx AnchoredPanel): it fades in, with no scale that would change what is measured */
+.pop__panel--anchored {
+  animation: pop-fade 0.14s ease-out;
+}
+@keyframes pop-fade {
+  from {
+    opacity: 0;
+  }
 }
 .pop__panel.is-up {
   transform-origin: bottom left;
@@ -3038,8 +3062,12 @@ select.rule__n--pick:hover { border-color: var(--accent); }
     overflow: hidden;
   }
   .savebar__status > span:nth-child(2) {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  /* (the errors say it on their own) */
+  .savebar__status:has(.savebar__errs) > span:nth-child(2) {
+    display: none;
   }
 }
 @media (max-width: 680px) {
