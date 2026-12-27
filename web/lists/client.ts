@@ -26,6 +26,8 @@ interface Options {
   call: ListsCall;
   /** where this browser keeps the lists and the queue; '' = nowhere (the admin) */
   storage?: string;
+  /** the credential of the person or page they are for: what another one left in this browser is neither shown nor sent */
+  owner?: string;
   /** the server refuses this page (no permission any more, a wrong link): the page decides what to show */
   denied?: (e: unknown) => void;
   /** a new state of the server */
@@ -43,8 +45,25 @@ const codeOf = (e: unknown) => String((e as { code?: string } | null)?.code ?? '
 /** An id for an item made here: t_ and 16 random hex digits (no crypto API needed on plain http pages). */
 export const newItemId = () => `t_${Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
 
+/** A mark for `owner` in this browser, which has the credential itself in its own place. */
+function markOf(owner: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < owner.length; i++) h = Math.imul(h ^ owner.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/** Forget the lists and the queue this browser keeps under `storage`. */
+export function forgetLists(storage: string): void {
+  try {
+    for (const k of ['state', 'queue', 'owner']) localStorage.removeItem(`${storage}.${k}`);
+  } catch {
+    /* storage off: nothing kept */
+  }
+}
+
 export class ListsClient {
   private o: Options;
+  private mark: string;
   private state: ListsState | null = null;
   private held: ListsState | null = null;
   private queue: ListOp[] = [];
@@ -61,8 +80,13 @@ export class ListsClient {
 
   constructor(o: Options) {
     this.o = o;
+    this.mark = markOf(o.owner ?? '');
     if (!o.storage) return;
     try {
+      if (localStorage.getItem(`${o.storage}.owner`) !== this.mark) {
+        forgetLists(o.storage);
+        localStorage.setItem(`${o.storage}.owner`, this.mark);
+      }
       const s = JSON.parse(localStorage.getItem(`${o.storage}.state`) || 'null');
       if (s && Array.isArray(s.lists)) this.state = { ...s, rev: '' };
       const q = JSON.parse(localStorage.getItem(`${o.storage}.queue`) || '[]');
@@ -101,12 +125,7 @@ export class ListsClient {
     this.queue = [];
     this.state = null;
     this.changed();
-    try {
-      localStorage.removeItem(`${this.o.storage}.state`);
-      localStorage.removeItem(`${this.o.storage}.queue`);
-    } catch {
-      /* ignore */
-    }
+    if (this.o.storage) forgetLists(this.o.storage);
   }
 
   view(): ListsView {
@@ -156,7 +175,8 @@ export class ListsClient {
   private keep(what: 'state' | 'queue', v: unknown): void {
     if (!this.o.storage || this.gone) return;
     try {
-      localStorage.setItem(`${this.o.storage}.${what}`, JSON.stringify(v));
+      // (another tab of this browser may be somebody else's by now)
+      if (localStorage.getItem(`${this.o.storage}.owner`) === this.mark) localStorage.setItem(`${this.o.storage}.${what}`, JSON.stringify(v));
     } catch {
       /* a private window or no room: it lives as long as the page */
     }
