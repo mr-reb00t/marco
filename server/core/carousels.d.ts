@@ -65,5 +65,6 @@ export declare function targetInfo(cfg: CfgLike, id: string): { id: string; kind
 export declare function targetMembers(cfg: CfgLike, id: string): string[];
 export declare function reachableScreens(cfg: CfgLike, ids: string[], isPrivate?: ((screen: CfgLike['screens'][number]) => boolean) | null): string[];
 export declare function readableScreens(cfg: CfgLike, boundId: string, isPrivate?: ((screen: CfgLike['screens'][number]) => boolean) | null): string[];
+export declare function targetsShowing(cfg: CfgLike, screenId: string): string[];
 export declare function menuOpens(cfg: CfgLike, screen: CfgLike['screens'][number], carousel: Carousel | null, isPrivate: (screen: CfgLike['screens'][number]) => boolean): Set<string> | null;
 export declare function pruneCarousels(items: Carousel[], screenIds: string[]): Carousel[];

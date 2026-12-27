@@ -250,6 +250,9 @@ export function reachableScreens(cfg, ids, isPrivate = null) {
 /** Screen ids a display bound to `boundId` (a screen or a carousel) may read: reachableScreens of it. */
 export const readableScreens = (cfg, boundId, isPrivate = null) => reachableScreens(cfg, targetMembers(cfg, boundId), isPrivate);
 
+/** The screens and carousels whose displays may be showing `screenId`: its own, and those that lead to it by touch. */
+export const targetsShowing = (cfg, screenId) => [...(cfg?.screens || []), ...carouselList(cfg)].map((x) => x.id).filter((id) => readableScreens(cfg, id).includes(screenId));
+
 /**
  * The screens the quick menu of `screen` may offer now (core/touchCore.js displayTouch `only`): null for all of them;
  * while it is private, the private ones and those of the carousel the display runs.

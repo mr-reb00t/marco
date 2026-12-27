@@ -24,7 +24,7 @@ import { mealsForDate, newId } from './core/familyCore.js';
 import { householdLang } from './core/familyAccessCore.js';
 import { MEAL_DAYS, MEAL_KEY_RE, textItems } from './core/mealListCore.js';
 import {
-  applyListOp, boardOf, cleanText, itemKey, kindOf, LIST_KINDS, LIST_NAME_MAX, listsOf, listView, LOCAL_LIST, MAX_LISTS,
+  aislesOf, applyListOp, boardOf, cleanText, itemKey, kindOf, LIST_KINDS, LIST_NAME_MAX, listsOf, listView, LOCAL_LIST, MAX_LISTS,
   parseItem, suggestItems,
 } from './core/listsCore.js';
 
@@ -133,17 +133,11 @@ export function listsState(ids = null) {
   const lists = listBoards().filter((b) => !ids || ids.has(b.id)).map((b) => ({
     ...b, items: listItems(b.id), ...(b.kind === 'shopping' ? { suggest: suggestionsOf(b.id) } : {}),
   }));
-  let aisles = cfg.todo.aisles ?? {};
-  if (ids) {
-    // the corrections are of the whole house and each one names an item: only those of what these lists have or offer
-    const known = new Set(lists.flatMap((l) => [...l.items.map((i) => i.text), ...(l.suggest ?? [])]).map(itemKey));
-    aisles = Object.fromEntries(Object.entries(aisles).filter(([k]) => known.has(k)));
-  }
   return {
     rev: listsRev(),
     lang: langNow(),
     lists,
-    aisles,
+    aisles: ids ? aislesOf(cfg.todo.aisles, lists) : cfg.todo.aisles ?? {},
     applied: Object.fromEntries(Object.entries(load().alias).slice(-APPLIED_SENT)),
     // the week's meals can go on a list
     meals: Boolean(cfg.family?.enabled && cfg.family.meals?.enabled),

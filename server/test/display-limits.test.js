@@ -197,6 +197,20 @@ test('reachableScreens: without the private rule it is what it was', () => {
   assert.deepEqual(reachableScreens(cfg, ['a', 'b'], only('a')), ['a', 'b', 'd'], 'what the one that is not private leads to');
 });
 
+test('a screen that turns private or stops being it: the displays that may be showing it by touch are told', async () => {
+  await house(async ({ at, stream, priv }) => {
+    const living = await stream('/api/stream?client=tv-living', at('s_living').headers);
+    const study = await stream('/api/stream?client=tv-study', at('s_study').headers);
+    await living.until(/event: hello/);
+    await study.until(/event: hello/);
+    priv('s_kitchen');
+    await living.until(/event: privacy\ndata: \{"active":true,"screenId":"s_kitchen"\}/);
+    assert.doesNotMatch(study.text(), /event: privacy/, 'nothing on the study leads there');
+    living.close();
+    study.close();
+  });
+});
+
 test('the PIN for private mode: any private screen of the carousel asks for it, whichever is on show', async () => {
   await house(async ({ at, priv }) => {
     const loop = at('v_loop000001');
