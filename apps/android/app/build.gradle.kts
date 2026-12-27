@@ -52,4 +52,6 @@ android {
 dependencies {
     // nothing in the app itself: Android's own WebView and HTTP client are enough
     testImplementation("junit:junit:4.13.2")
+    // (the org.json of Android is only a stub on this side)
+    testImplementation("org.json:json:20240303")
 }

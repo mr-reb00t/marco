@@ -1483,6 +1483,8 @@ function denyAccess(status: number): void {
   // A dead private link (kiosk URL) but this browser was paired since: use the device token instead.
   // Marco Cloud continues at /pair, where "/" is not the display (pairing.ts afterPairUrl).
   if (status === 403 && credentialKind === 'key' && storedDeviceToken()) {
+    clearCaches();
+    void leaveNothing();
     void pairHealth().then((h) => location.replace(afterPairUrl(h)));
     return;
   }

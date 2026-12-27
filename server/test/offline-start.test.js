@@ -73,7 +73,6 @@ test('a display with its own key may keep things; one let in by an admin session
   const key = { 'x-marco-key': displayKeyFor(store.getConfig().screens[0].id) };
   assert.equal('offline' in (await config(key)), false);
   assert.equal((await config({ cookie })).offline, false);
-  // the page of a private link carries the same answer
   process.env.MARCO_OFFLINE = '0';
   assert.equal((await config(key)).offline, false);
   delete process.env.MARCO_OFFLINE;

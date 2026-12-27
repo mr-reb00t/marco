@@ -1118,17 +1118,17 @@ body {
 /* how old the data is while the server is away (web/display/offline/note.ts), left of the dot */
 #offline-note {
   position: fixed;
-  right: 2.1rem;
-  bottom: 0.45rem;
+  right: 2.2rem;
+  bottom: 0.3rem;
   z-index: 60;
   max-width: calc(100vw - 6rem);
-  padding: 0.28rem 0.7rem;
+  padding: 0.3rem 0.95rem;
   border-radius: 999px;
   font-family: var(--font-ui);
-  font-size: calc(0.82rem * var(--fs, 1));
+  font-size: calc(1.3rem * var(--fs, 1));
   line-height: 1.3;
   color: rgb(255 255 255 / 0.88);
-  background: rgb(0 0 0 / 0.5);
+  background: rgb(0 0 0 / 0.6);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
