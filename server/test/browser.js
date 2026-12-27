@@ -150,6 +150,9 @@ export async function launchChrome(bin = findChrome(), { gl = false, online = fa
     if (!online) await send('Fetch.enable', { patterns: [{ urlPattern: 'http*://*' }] });
     await send('Page.enable');
     await send('Runtime.enable');
+    // the browser keeps 250 requests per page by default, fewer than the modules of the dev server: tests that look for
+    // one with getEntriesByType('resource') would miss it
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(5000)' });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     // a slow device (or a busy CI runner): MARCO_TEST_CPU_THROTTLE=6 runs every page 6 times slower
     const throttle = Number(process.env.MARCO_TEST_CPU_THROTTLE);

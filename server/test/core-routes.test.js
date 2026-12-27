@@ -104,7 +104,7 @@ test('admin routes: auth required, config save → backup + config.saved activit
     assert.equal((await call('GET', '/api/admin/activity?level=warn')).json.items[0].type, 'auth.login_failed');
 
     // displays + commands (no display connected)
-    assert.deepEqual((await call('GET', '/api/admin/displays')).json, { displays: [], serverVersion: '0.2.0' });
+    assert.deepEqual((await call('GET', '/api/admin/displays')).json, { displays: [], serverVersion: '0.2.0', showing: [] });
     assert.equal((await call('POST', '/api/display/heartbeat', { clientId: 'kiosk-1', screen: 'cocina', version: '0.1.0' })).status, 200);
     const d = (await call('GET', '/api/admin/displays')).json.displays[0];
     assert.equal(d.screenSlug, 'cocina');
