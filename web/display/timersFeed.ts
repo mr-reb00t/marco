@@ -77,6 +77,14 @@ export class TimersFeed {
     this.d.changed();
   }
 
+  /** Forget the names (what waits in the queue still goes to the server as it was written). */
+  unname(): void {
+    this.store = { ...this.store, items: this.store.items.map((t) => ({ ...t, name: '' })) };
+    this.keep();
+    this.d.changed();
+    void this.refresh();
+  }
+
   private take(s: TimersState): void {
     this.online = true;
     this.at = { srv: s.now, mono: this.d.mono() };

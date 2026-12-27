@@ -125,6 +125,13 @@ export class CommuteFeed implements CommuteSource {
     if (gone) this.changed();
   }
 
+  /** Private mode began on `screenId`: its times go (config() asks for them again). */
+  forget(screenId: string): void {
+    if (screenId !== this.screenId) return;
+    for (const e of this.items.values()) if (e.timer) clearTimeout(e.timer);
+    this.items.clear();
+  }
+
   /** Ask again now (the poll channel came back, the page became visible). */
   refresh(): void {
     const now = Date.now();

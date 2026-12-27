@@ -83,11 +83,15 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
   `Referrer-Policy: no-referrer`; the display and admin pages are sent with `Cache-Control: no-store`. Admin changes
   also refuse a `Sec-Fetch-Site` other than `same-origin`.
 - The display page also gets `script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none';
-  form-action 'none'` (no inline or outside script). While a screen has a custom HTML card, `frame-src` limits its
+  form-action 'none'` (no inline or outside script). The admin (`/admin`), the family page (`/f`) and each person's page
+  (`/my`) get the same without `form-action`. While a screen has a custom HTML card, `frame-src` limits its
   frames to the server itself and the saved web widgets. Custom HTML cards (self-hosted only) never run code: the
   HTML goes through an allowlist (elements, attributes, where `{{placeholders}}` may stand) and is drawn in an
   `<iframe sandbox="">` with its own `default-src 'none'` policy and `pointer-events: none`, so it cannot run a
   script, load anything from the network or navigate.
+- The display does not start inside another page. Over https and on localhost the server refuses the request; over plain
+  http browsers do not say that a page is for a frame, so the page checks it itself: it runs only in the previews of
+  `/admin`, in Home Assistant's sidebar and, with made-up data, as the demo.
 - Webhooks (`/api/hooks/*`) only accept `Authorization: Bearer <token>`; tokens are stored as SHA-256 hashes and
   rate-limited (30 requests/minute per token). A token made with *Todo*, or before tokens had scopes, neither reads nor
   changes the lists, nor reads the state of the screens: each of those is ticked on its own.
@@ -226,9 +230,20 @@ data in `localStorage`, and over https or on localhost the display's own files a
 written by a service worker that only answers for display pages, talks only to this server (`default-src 'none';
 connect-src 'self'`) and never sees the admin or `/api`. Neither holds the link's key: the files are the public ones, and
 photos are stored without it. Anyone who can use that browser can see what its screen showed last, as they could on the
-screen itself. All of it is deleted when the display next reaches the server and its link or device is no longer valid,
-the hidden part when private mode begins. An admin session in a browser never keeps anything. `MARCO_OFFLINE=0` turns
-the files and photos off, and workers already installed remove themselves.
+screen itself. All of it is deleted when the display next reaches the server and its link or device is no longer valid.
+When private mode begins, what its screen had is deleted from the browser and from the page's memory before the filtered
+data comes, on every screen of a carousel; when the server does not answer then, that screen shows only the time and the date.
+A screen opened with the admin session and no key (`/?screen=…`) keeps none of this, and deletes what it finds. *View
+screen* in private mode opens the screen's private link: that is a screen like any other and keeps its data, until somebody
+signs out of the admin in that browser, which deletes what every screen opened there kept. `MARCO_OFFLINE=0` turns all of it
+off, data, files and photos: a screen deletes what it had the next time it loads, and its worker removes itself. The browser
+always keeps what is not the household's data: its paired-device token, a random id, the brightness and volume chosen on it
+and similar settings.
+
+**What a phone keeps**: `/my` and `/f` keep the lists and the changes not sent yet in `localStorage`, for a shop without
+signal. They are deleted when somebody signs out there, and the next time the page opens once its access, or its permission
+to see the lists, is gone. They belong to the link or phone access they came with: another person who signs in on that phone
+neither sees them nor sends them.
 
 Device tokens live in the display browser's `localStorage`, readable by scripts on the same origin (custom CSS is the
 only user-supplied content the display injects, and it is CSS only). Anybody standing in front of the screen sees

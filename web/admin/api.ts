@@ -146,6 +146,7 @@ import type {
   CoinSearchResult, CommunityDesignResponse, CommunityDesignsResponse, CurrencyListResult, DataPreviewRequest, DataPreviewResponse, SportsLeaguesResult, SportsTeamsResult, StocksKeyStatus, SymbolSearchResult,
 } from '../shared/types';
 import { getLang } from './i18n';
+import { forgetData, forgetFiles } from '../shared/kept';
 import { apiErrorCode, apiErrorMessage, type ApiErrorCode } from './apiErrors';
 
 export class ApiError extends Error {
@@ -208,12 +209,18 @@ const q = (params: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : '';
 };
 
+/** Signing out also takes what the screens opened in this browser kept. */
+function forgetScreens(): Promise<void> {
+  forgetData();
+  return forgetFiles();
+}
+
 export const api = {
   health: () => request<HealthResponse>('GET', '/api/health', undefined, { silent401: true }),
   me: () => request<AuthMeResponse>('GET', '/api/auth/me', undefined, { silent401: true }),
   login: (password: string) => request<unknown>('POST', '/api/auth/login', { password }, { silent401: true }),
-  logout: () => request<unknown>('POST', '/api/auth/logout', {}, { silent401: true }),
-  logoutAll: () => request<unknown>('POST', '/api/auth/logout-all', {}, { silent401: true }),
+  logout: () => forgetScreens().then(() => request<unknown>('POST', '/api/auth/logout', {}, { silent401: true })),
+  logoutAll: () => forgetScreens().then(() => request<unknown>('POST', '/api/auth/logout-all', {}, { silent401: true })),
   // Two-step sign-in (features.twoFactor). The sign-in step answers 401 for a wrong code, not for an expired session.
   login2fa: (code: string) => request<TwoFactorLoginResponse>('POST', '/api/auth/2fa', { code }, { silent401: true }),
   twoFactorStatus: () => request<TwoFactorStatus>('GET', '/api/admin/2fa'),

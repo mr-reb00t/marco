@@ -41,7 +41,8 @@ export async function startWeb({ api = '' } = {}) {
     configFile: false,
     root: path.join(root, 'web'),
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false, ws: false, watch: null, proxy },
+    // (fs: the fonts, also when node_modules is a link to another folder)
+    server: { fs: { strict: false }, host: '127.0.0.1', port: 0, strictPort: false, hmr: false, ws: false, watch: null, proxy },
     optimizeDeps: { noDiscovery: true, include: [] },
     define: { __APP_VERSION__: '"test"', __APP_BUILD__: '"test"', __APP_NOTES__: '""' },
   });

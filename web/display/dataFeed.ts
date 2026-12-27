@@ -46,6 +46,8 @@ export class DataFeed implements DataSource {
   private wanted = false;
   private timer: ReturnType<typeof setInterval> | null = null;
   private busy = false;
+  /** counts forget(): an answer asked for before it is dropped */
+  private asks = 0;
   private lastAsk = 0;
   private answered = false;
   /** the demo's numbers (?demo=1): no server */
@@ -90,8 +92,9 @@ export class DataFeed implements DataSource {
     this.busy = true;
     this.lastAsk = Date.now();
     const id = this.screenId;
+    const n = this.asks;
     const done = (items: Record<string, unknown>) => {
-      if (id !== this.screenId) return;
+      if (id !== this.screenId || n !== this.asks) return;
       const now = Date.now();
       this.items.clear();
       for (const [k, v] of Object.entries(items)) this.items.set(k, { d: clean(v), at: now });
@@ -104,7 +107,18 @@ export class DataFeed implements DataSource {
         // private or not allowed: nothing to show; anything else keeps what is on screen
         if (e instanceof ApiError && (e.status === 403 || e.status === 404) && id === this.screenId) done({});
       });
-    void p.catch(() => undefined).finally(() => (this.busy = false));
+    void p.catch(() => undefined).finally(() => {
+      if (n === this.asks) this.busy = false;
+    });
+  }
+
+  /** Private mode began on `screenId`: its numbers go. */
+  forget(screenId: string): void {
+    if (screenId !== this.screenId) return;
+    this.asks++;
+    this.busy = false;
+    this.items.clear();
+    this.answered = false;
   }
 
   private syncTimer(): void {

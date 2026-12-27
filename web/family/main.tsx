@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ChoreSlot, FamilyChoreView, FamilyGoalView, FamilyMemberView, FamilyPhoneState, MealSlot } from '../shared/types';
 import { chipColors } from '../display/color';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
-import { ListsClient } from '../lists/client';
+import { forgetLists, ListsClient } from '../lists/client';
 import { listTexts } from '../lists/i18n';
 import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
 import { TimersCard } from '../timers/TimersCard';
@@ -83,7 +83,8 @@ const api = {
 
 /** The own lists the parents put on this page (web/lists): started once the family state says there are some. */
 const LISTS = '/api/family/lists';
-const lists = new ListsClient({ base: LISTS, call, storage: 'marco.family.lists' });
+const LISTS_KEPT = 'marco.family.lists';
+const newLists = () => new ListsClient({ base: LISTS, call, storage: LISTS_KEPT, owner: KEY.key ?? '' });
 
 // ---- view helpers ----
 
@@ -885,14 +886,26 @@ function App() {
     }
   };
 
-  const hasLists = status !== 'invalid' && status !== 'off' && !!data?.lists;
+  const out = status === 'invalid' || status === 'off' || status === 'nokey';
+  const hasLists = !out && !!data?.lists;
+  const [lists, setLists] = useState<ListsClient | null>(null);
   const [listId, openList] = useListRoute();
-  const listsView = useLists(hasLists ? lists : null);
+  const listsView = useLists(lists);
   useEffect(() => {
     if (!hasLists) return;
-    lists.start();
-    return () => lists.stop();
+    const c = newLists();
+    setLists(c);
+    c.start();
+    return () => {
+      c.forget();
+      setLists(null);
+    };
   }, [hasLists]);
+  // a link that no longer works, or a page without lists: what this phone kept of them goes, also from an earlier visit
+  const noLists = out || (status === 'ok' && !hasLists);
+  useEffect(() => {
+    if (noLists) forgetLists(LISTS_KEPT);
+  }, [noLists]);
 
   if (status === 'nokey') return <Notice page emoji="🔗" title={t('Falta el enlace familiar')} text={t('Abre el enlace familiar que tienes en el panel, o escanea el código QR de la pantalla.')} />;
   if (status === 'invalid') return <Notice page emoji="🔒" title={t('Este enlace ya no funciona')} text={t('Pide el enlace nuevo a quien lleva el panel, o escanea otra vez el código QR de la pantalla.')} />;
@@ -907,7 +920,7 @@ function App() {
   }
 
   const tl = listTexts(getLang());
-  if (listsView && listId) return <ListPage client={lists} view={listsView} call={call} base={LISTS} id={listId} tr={tl} lang={getLang()} onBack={() => openList('')} onOpen={openList} />;
+  if (lists && listsView && listId) return <ListPage client={lists} view={listsView} call={call} base={LISTS} id={listId} tr={tl} lang={getLang()} onBack={() => openList('')} onOpen={openList} />;
 
   const member = route.page === 'member' ? view.members.find((m) => m.id === route.id) : undefined;
   const reward = confirm ? view.rewards.find((r) => r.id === confirm.rewardId) : undefined;

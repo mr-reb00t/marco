@@ -54,6 +54,8 @@ export class ValuesFeed implements ValueSource {
   private pollMode = false;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private busy = false;
+  /** counts forget(): an answer asked for before it is dropped */
+  private asks = 0;
   private preview: Record<string, DisplayValue> = {};
   /** the demo's values (?demo=1): no server */
   demo: (() => Record<string, DisplayValue>) | null = null;
@@ -121,10 +123,20 @@ export class ValuesFeed implements ValueSource {
     }
     if (this.busy) return;
     this.busy = true;
+    const n = this.asks;
     getJSON<ValuesSnapshot>(withScreen('/api/display/values'), 8000)
-      .then((s) => this.apply({ ...s, full: true }))
+      .then((s) => (n === this.asks ? this.apply({ ...s, full: true }) : undefined))
       .catch(() => undefined)
-      .finally(() => (this.busy = false));
+      .finally(() => {
+        if (n === this.asks) this.busy = false;
+      });
+  }
+
+  /** Private mode began on `screenId`: its values go. */
+  forget(screenId: string): void {
+    this.asks++;
+    this.busy = false;
+    this.stores.delete(screenId);
   }
 
   private syncPoll(): void {

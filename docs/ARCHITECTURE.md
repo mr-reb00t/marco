@@ -479,6 +479,10 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   the next change of any screen (period ended, schedule rule started or ended) and publishes the event then. The store's
   `privacy` event tells the rest of the server at the same moment (`server/mqtt.js` takes back what it said of a screen that
   is private now).
+  When a screen goes private, `forgetHidden` (`main.ts`) empties what is here of it: its copies in the browser, its carousel
+  bundle, the feeds, the photo lists, the timers' names. `privacyGen` counts those moments, and an answer asked for before
+  the last one is asked for again. The screen on display goes straight to its filtered data; when that does not all come
+  (0.7 s, or an error) `cover` leaves only the time and the date (`bootShell.ts`, a `bareConfig`) and asks every 10 s.
 - Night mode (`screen.nightMode`, per screen; `main.ts` updateNight): on in its from / to window, or by the `night`
   command (on / off / auto, which hands back to the window when it next changes by itself). What it does is
   `action`: `dim` puts the `#night` layer over everything at `1 - dim` (the original behaviour, and what a config
@@ -528,7 +532,9 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   widgets. Web pages get a sandboxed frame (`allow-scripts allow-same-origin`, no top navigation, popups, forms or
   permissions) and are never framed from the display's own origin; the server answers any framed request other than
   the admin preview with a sandboxed `403` (`server/app.js frameGuard`), so a page that sends its frame back to the
-  server gets nothing. Night dimming, alerts and the doorbell cover widgets; nothing shows while private.
+  server gets nothing. Browsers send no `Sec-Fetch-Dest` over plain http, so the display's entry file also looks where it
+  is before anything else runs (`web/shared/frame.ts`): only the preview framed by `/admin`, Home Assistant's own page and
+  the demo. Night dimming, alerts and the doorbell cover widgets; nothing shows while private.
 - Custom HTML cards (Personalizado kind `html`, self-hosted only; `web/display/widgets/canvas/html.ts`): the owner's
   HTML and CSS with `{{placeholders}}` filled from the values the card binds (Home Assistant states by alias, the
   time, the date, the weather, the next event). `server/core/cardTemplate.js` (the same file in the admin's editor,
@@ -562,7 +568,8 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   `Content-Security-Policy: script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none';
   form-action 'none'; frame-ancestors 'self'` (`server/app.js displayCsp`). While some screen has a custom HTML card
   it adds `frame-src 'self'` plus the origins of the saved web widgets (worked out once per saved config), so no
-  frame of the page can be sent anywhere else. Without one, frames stay open and web widgets behave as before.
+  frame of the page can be sent anywhere else. Without one, frames stay open and web widgets behave as before. `/admin`,
+  `/f` and `/my` get the same script rules (`PAGE_CSP`): no page may have an inline script.
 - Identity: `clientId` from `?client=`, else `localStorage`, else generated. `deploy/kiosk.sh` appends
   `client=<hostname>` because the kiosk runs incognito. If the server version changes, the display reloads once.
 - Access (`web/display/identity.ts`): the credential is the key in the path (`/d/<key>`), else a paired-device token
@@ -666,14 +673,16 @@ Rules both keepers follow:
   never one sent with `no-store` (the server does that while a screen is private).
 - Lost access leaves nothing: on a 401, a 403 or a screen that no longer exists, the page wipes its data, the files, the
   photos and the worker (`leaveNothing`); the worker also deletes the photos by itself on a 401 or 403.
-- Private mode: when a screen goes private, its kept events, countdowns, family data, other answers and all photos are
-  forgotten before the filtered ones are kept (`notePrivacy`), also when it happened while the display was off. A
+- Private mode: when a screen goes private, its kept events, countdowns, family data, other answers, all photos and all of
+  its config but how it writes the time are forgotten before the filtered ones are kept (`notePrivacy`), also when it happened while the display was off. A
   display that starts with the server there forgets what it kept of a carousel's other screens and gets them again. For a
   schedule that begins while the server is away, the config carries the coming private periods (`privacy.ahead`, two
   weeks): inside one, a display without its server shows only the clock and the date.
 - A way out: `MARCO_OFFLINE=0` answers 404 for `/sw.js` and `/offline.json` and puts `offline: false` in the display
-  config, as it is for a display let in by an admin session. The page then removes the worker, and a worker that finds
-  its script gone (that setting, or an older Marco) deletes what it kept and unregisters itself.
+  config, as it is for a display let in by an admin session. The page then keeps no data (`identity.ts setKeeps`), deletes
+  what it had and removes the worker, and a worker that finds
+  its script gone (that setting, or an older Marco) deletes what it kept and unregisters itself. Signing out of the admin
+  deletes what every screen of that browser kept (`web/shared/kept.ts`).
 
 On screen: the offline dot as before, and next to it a small note with how old the data is ("Offline · last updated 3
 hours ago", `note.ts`), at once on a screen that started without the server and after 15 minutes on one that was
@@ -712,7 +721,9 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
   seconds before a switch (at most half the step) it refreshes what is old in the next one (events after a minute, a
   new config revision, a privacy boundary, a live event that marked it). A switch applies the bundle without a
   request, animated (see Switch animations below); the photo list only changes when the next screen's photo settings
-  differ. Missing data keeps the current screen until the next step.
+  differ. Missing data keeps the current screen until the next step. Before the turn of a screen that may have changed it is
+  asked for. When nobody answers, one that went private, or may have (after a cut of the live channel), is still `dirty` and
+  shows only the time and the date; after a save of the settings (`check`) it shows what there is.
   A doorbell ring or a big announcement holds the step while `holdOnAlert` is on; then it jumps to the step the clock
   says.
 - **Touch** (`web/display/nav.ts`, the *Navegación* cards of Personalizado screens and the swipe): a jump to a step

@@ -4,6 +4,7 @@
 // persisted in localStorage, else generated).
 
 import { ownPath } from '../shared/base';
+import { forgetData } from '../shared/kept';
 
 const params = new URLSearchParams(location.search);
 
@@ -65,13 +66,16 @@ export const screenNs = linkKey ? `k_${linkKey.slice(0, 6).replace(/[^A-Za-z0-9]
 
 /** Forget every cached data set (a revoked link or device must not keep showing family data). */
 export function clearCaches(): void {
-  if (isPreview) return;
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('cs.cache.')) localStorage.removeItem(k);
-    }
-  } catch { /* ignore */ }
+  if (!isPreview) forgetData();
+}
+
+let keeps = !isPreview;
+/** This browser may keep what the screen shows (never the admin's preview; else as the server says, setKeeps). */
+export const keepsData = (): boolean => keeps;
+/** `offline: false` in the display config (an admin session, MARCO_OFFLINE=0): keep nothing, and what there was goes. */
+export function setKeeps(on: boolean): void {
+  if (keeps && !on) clearCaches();
+  keeps = on && !isPreview;
 }
 
 const KIOSK_SS = 'marco.kioskKey';

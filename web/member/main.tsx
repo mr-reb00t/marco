@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EventDraftRepeat, EventImportResult, EventImportSaved, MemberAuthResponse, MemberState } from '../shared/types';
 import { chipColors } from '../display/color';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
-import { ListsClient } from '../lists/client';
+import { forgetLists, ListsClient } from '../lists/client';
 import { listTexts } from '../lists/i18n';
 import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
 import { ImportFlow, type ImportCalls } from '../import/Import';
@@ -101,7 +101,8 @@ const api = {
 
 /** The household's own lists (web/lists), for a person with their permission. */
 const LISTS = '/api/member/lists';
-const newLists = () => new ListsClient({ base: LISTS, call, storage: 'marco.member.lists' });
+const LISTS_KEPT = 'marco.member.lists';
+const newLists = () => new ListsClient({ base: LISTS, call, storage: LISTS_KEPT, owner: token ?? '' });
 
 /** The text of an error, in the person's language. */
 function errorText(e: unknown): string {
@@ -759,6 +760,11 @@ function App() {
       setLists(null);
     };
   }, [mayList]);
+  // also when it was out before this page opened (not while the server just does not answer: the token is still there)
+  const noLists = phase === 'ready' ? !mayList : phase === 'code' && !token;
+  useEffect(() => {
+    if (noLists) forgetLists(LISTS_KEPT);
+  }, [noLists]);
 
   const forget = async () => {
     if (!confirm(t('¿Salir en este móvil? Para volver a entrar necesitarás tu enlace o un código nuevo.'))) return;

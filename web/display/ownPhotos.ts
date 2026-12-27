@@ -25,6 +25,8 @@ interface Entry {
   /** the photo a card showed last (the next batch goes on after it) */
   last: string;
   inflight: boolean;
+  /** counts forget(): an answer asked for before it is dropped */
+  asks: number;
   /** the server does not know the card (an older server, a card not saved yet) or did not answer: the screen's photos */
   fallback: boolean;
   /** failed requests in a row, and the timer that asks again */
@@ -80,7 +82,7 @@ export class OwnPhotos {
   private entry(key: string, forId: string, special: boolean, topic: string): Entry {
     let e = this.entries.get(key);
     if (!e) {
-      e = { key, forId, screen: this.deps.screen(), special, topic, users: new Set(), resp: null, at: 0, moreAt: 0, last: '', inflight: false, fallback: false, fails: 0, retry: null, used: Date.now() };
+      e = { key, forId, screen: this.deps.screen(), special, topic, users: new Set(), resp: null, at: 0, moreAt: 0, last: '', inflight: false, asks: 0, fallback: false, fails: 0, retry: null, used: Date.now() };
       this.entries.set(key, e);
       this.prune();
     }
@@ -170,6 +172,15 @@ export class OwnPhotos {
     for (const e of this.entries.values()) if (e.users.size) this.load(e, e.last);
   }
 
+  /** Private mode began on `screenId`: its lists go, and are asked for again (refresh). */
+  forget(screenId: string): void {
+    for (const e of this.entries.values()) {
+      if (e.screen !== screenId) continue;
+      if (e.retry) clearTimeout(e.retry);
+      Object.assign(e, { asks: e.asks + 1, resp: null, at: 0, last: '', inflight: false, fallback: false, fails: 0, retry: null });
+    }
+  }
+
   /** Some card in use has special backgrounds of its own (checked again as the screen's are, main.ts checkBgRule). */
   anySpecial(): boolean {
     for (const e of this.entries.values()) if (e.users.size && e.special) return true;
@@ -207,11 +218,13 @@ export class OwnPhotos {
     e.retry = null;
     e.inflight = true;
     const screen = e.screen;
+    const n = e.asks;
     // the card that asks: one that still uses the list
     if (e.forId && !e.users.has(e.forId) && e.users.size) e.forId = e.users.values().next().value!;
     api
       .photos(20, after, undefined, e.forId || undefined)
       .then((r) => {
+        if (n !== e.asks) return;
         e.inflight = false;
         if (screen !== this.deps.screen()) return;
         e.resp = r;
@@ -221,6 +234,7 @@ export class OwnPhotos {
         this.deps.changed();
       })
       .catch((err) => {
+        if (n !== e.asks) return;
         e.inflight = false;
         if (screen !== this.deps.screen()) return;
         console.warn('[photos]', (err as Error).message);
