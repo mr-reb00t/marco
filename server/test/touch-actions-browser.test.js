@@ -25,10 +25,12 @@ import { _resetFamily } from '../family.js';
 import { _resetTimers, timersNow } from '../timers.js';
 import { _resetPin, setPin } from '../touchPin.js';
 import { flushUndo } from '../undo.js';
+import { _resetTouchRates } from '../routes/touch.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = findChrome();
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAF0lEQVR42mOMymtiIAUwMZAIRjXQRAMARxYBXP/o5IYAAAAASUVORK5CYII=', 'base64');
 const MORE = { menu: true, swipeCalendar: true, swipePhotos: true, hold: true, meals: true, undo: true };
 const SIZES = { tablet: { width: 1024, height: 600 }, wide: { width: 1280, height: 800 }, tall: { width: 1080, height: 1920 }, full: { width: 1920, height: 1080 }, tab8: { width: 800, height: 1280 } };
 
@@ -81,11 +83,22 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
         ] };
       }),
     ];
+    // (at the end: the tests name the first ones by their place)
+    c.screens.push(
+      base('s_tv', 'tele', 'Tele', (s) => { s.screen.touch = false; delete s.screen.touchMore; delete s.screen.touchEdit; }),
+      base('s_photo', 'fotos', 'Fotos', (s) => {
+        s.layout.preset = 'canvas';
+        s.background.source = 'gallery';
+        s.canvas = { ...defaultCanvas(), touch: true, items: [card('cv_photo009', 'photo', 0, 0, 20, 14)] };
+      }),
+    );
     c.defaultScreen = 's_main';
-    c.carousels.items = [{ id: 'car_1', name: 'Vuelta', slug: 'vuelta', enabled: true, steps: [{ screenId: 's_plain', seconds: 600 }, { screenId: 's_main', seconds: 600 }], transition: 'none', swipe: true, holdPause: true, dots: 'always' }];
+    c.carousels.items = [{ id: 'v_mixta00001', name: 'Mixta', slug: 'mixta', enabled: true, steps: [{ screenId: 's_meals', seconds: 600 }, { screenId: 's_tv', seconds: 600 }], transition: 'none', swipe: true, dots: 'always' }, { id: 'car_1', name: 'Vuelta', slug: 'vuelta', enabled: true, steps: [{ screenId: 's_plain', seconds: 600 }, { screenId: 's_main', seconds: 600 }], transition: 'none', swipe: true, holdPause: true, dots: 'always' }];
     const v = validateConfig(c);
     assert.deepEqual(v.errors, []);
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(v.value));
+    fs.mkdirSync(path.join(dir, 'photos'));
+    for (const n of 'abcdefghijkl') fs.writeFileSync(path.join(dir, 'photos', `${n}.png`), PNG);
     fs.writeFileSync(path.join(dir, 'secrets.json'), JSON.stringify({ passwordHash: await hashPassword('secret-pass-123'), passwordIsDefault: false }));
     store.initStore(dir);
     for (const reset of [_resetDisplays, _resetPoll, _resetDisplayAccess, _resetPrivacy, _resetFamily, _resetTimers, _resetPin]) reset();
@@ -379,6 +392,103 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       assert.ok(await until(p, `!document.querySelector('#app.preset-today')`));
       clean(p);
       assert.ok(listDisplays().displays?.some((d) => d.touch?.used) ?? listDisplays().some((d) => d.touch?.used), 'the admin hears that somebody touched it');
+    } finally { await p.close(); }
+  });
+
+  /** On step `n` of the carousel on `p`, by swiping beside the calendar when the wall clock opened it on another. */
+  const STEP = `[...document.querySelectorAll('#car-dots i')].findIndex((e) => e.classList.contains('is-on'))`;
+  const goStep = async (p, n, y) => {
+    await until(p, `${STEP} >= 0`);
+    if (await p.eval(STEP) !== n) await drag(p, { x: 700, y }, { x: 500, y });
+    assert.ok(await until(p, `${STEP} === ${n}`), `step ${n}`);
+    await wait(900);
+  };
+
+  test('the quick menu on a carousel: it stays on its screen while the menu is open, and private mode covers all of it', async () => {
+    const p = await open('vuelta');
+    const PAUSED = `document.getElementById('car-dots').classList.contains('is-paused')`;
+    const swipeDown = () => drag(p, { x: 300, y: 4 }, { x: 300, y: 260 });
+    try {
+      await until(p, `${STEP} >= 0`);
+      assert.equal(await p.eval(PAUSED), false);
+      await swipeDown();
+      assert.ok(await until(p, MENU));
+      assert.equal(await p.eval(PAUSED), true, 'held');
+      await tap(p, '#qm .qm-grip');
+      assert.ok(await until(p, `!(${MENU})`));
+      assert.equal(await p.eval(PAUSED), false, 'and it goes on');
+      await swipeDown();
+      await until(p, MENU);
+      _resetTouchRates();
+      await tap(p, '[data-q="priv:1"]');
+      const on = () => store.getConfig().screens.filter((s) => screenPrivacy(store.getConfig(), s).active).map((s) => s.id);
+      assert.ok(await settle(() => on().length), 'private');
+      assert.deepEqual(on(), ['s_main', 's_plain']);
+      assert.ok(await until(p, `document.documentElement.classList.contains('is-private')`));
+      await swipeDown();
+      await until(p, MENU);
+      await tap(p, '[data-q="priv:off"]');
+      assert.ok(await settle(() => !on().length));
+      clean(p);
+    } finally { await p.close(); }
+  });
+
+  test('the quick menu at night: the first tap on a screen goes there', async () => {
+    const p = await open('cocina');
+    try {
+      await drag(p, { x: 300, y: 4 }, { x: 300, y: 260 });
+      await until(p, MENU);
+      await tap(p, '[data-q="night:on"]');
+      assert.ok(await until(p, `document.documentElement.classList.contains('night')`));
+      await tap(p, '[data-q="go:s_today"]');
+      assert.ok(await until(p, `!!document.querySelector('#app.preset-today')`, 5000));
+      assert.equal(await p.eval(`document.documentElement.classList.contains('night')`), false, 'awake to be read');
+      clean(p);
+    } finally {
+      // (the next tests open the same screen in this browser)
+      await p.eval('localStorage.clear()');
+      await p.close();
+    }
+  });
+
+  test('Undo after the carousel went on to a screen without touch', async () => {
+    const p = await open('mixta', '&undoMs=7000');
+    const lunch = () => mealsForDate(store.getConfig().family.meals, today).lunch;
+    const was = lunch();
+    try {
+      await goStep(p, 0, 760);
+      await until(p, `!!document.querySelector('.km-cell[data-meal]')`);
+      await tap(p, `[data-meal="${today}|lunch"]`);
+      assert.ok(await until(p, `document.querySelectorAll('.me-ideas button').length > 2`));
+      const other = await p.eval(`[...document.querySelectorAll('.me-ideas button')].map((b) => b.textContent).find((t) => t !== ${JSON.stringify(was)})`);
+      await tap(p, '.me-ideas button', other);
+      assert.ok(await settle(() => lunch() === other));
+      await until(p, UNDO);
+      await drag(p, { x: 1000, y: 60 }, { x: 700, y: 60 });
+      assert.ok(await until(p, `${STEP} === 1`, 3000), 'the screen without touch');
+      await tap(p, '#undo-pill button');
+      assert.ok(await settle(() => lunch() === was, 5000), `${lunch()}, was ${was}`);
+      assert.equal(await p.eval(TOAST), '');
+      clean(p);
+    } finally { await p.close(); }
+  });
+
+  test('a photo card: back from the second photo of the list is the first', async () => {
+    const p = await open('fotos', '', SIZES.wide, '.cv-photo .cv-ph');
+    try {
+      const SHOWN = `[...document.querySelectorAll('.cv-photo .cv-ph')].pop()?.style.backgroundImage ?? ''`;
+      const y = 300;
+      const step = async (dir) => {
+        const now = await p.eval(SHOWN);
+        await drag(p, { x: 500 + dir * 150, y }, { x: 500 - dir * 150, y });
+        assert.ok(await until(p, `${SHOWN} !== ${JSON.stringify(now)}`, 5000), 'another photo');
+        return p.eval(SHOWN);
+      };
+      // (its id makes this card begin with the last of the twelve)
+      const seen = [await p.eval(SHOWN), await step(1), await step(1)];
+      assert.equal(await step(-1), seen[1], 'the first');
+      assert.equal(await step(-1), seen[0], 'and round to the last');
+      clean(p);
     } finally { await p.close(); }
   });
 

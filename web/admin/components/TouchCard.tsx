@@ -72,7 +72,7 @@ export function TouchCard({ cfg, set, full, saved, screenId, go, commit }: Pick<
               {has('calendarWrite') && row('hold', t('Mantener pulsado y arrastrar'), t('Mantén pulsado un evento para llevarlo a otro día u otra hora, o un hueco vacío para añadir uno ahí. Necesita «Añadir y cambiar eventos».'), s.touchEdit !== true)}
               {row('swipeCalendar', t('Pasar el calendario con el dedo'), t('De lado se pasa al mes, la semana o los días siguientes. En un carrusel que también se pasa con el dedo, el calendario se queda el gesto que empieza encima de él; fuera de él, cambia de pantalla.'))}
               {row('swipePhotos', t('Pasar las fotos con el dedo'), t('En Marco de fotos y en la tarjeta Fotos: la siguiente y la anterior.'))}
-              {row('menu', t('Menú rápido'), t('Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla.'))}
+              {row('menu', t('Menú rápido'), t('Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla; el modo privado, todas las de su carrusel.'))}
               {more.menu && others.length > 0 && (
                 <Field label={t('Pantallas del menú rápido')} hint={t('Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran.')}>
                   <div class="home-pick">
