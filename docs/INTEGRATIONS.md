@@ -440,8 +440,12 @@ curl -X POST http://marco.local:3000/api/hooks/doorbell \
   -d '{"action":"ring","seconds":60,"screens":["hall"],"camera":"Front door"}'
 ```
 
+By default the pictures only reach screens connected straight to your home network, like those of the *Camera* cards. A
+screen that comes from outside or through a reverse proxy shows the notice alone; *Home Assistant → Cameras → Cameras on
+the home network only* turns that off.
+
 A Home Assistant camera, or an MJPEG or go2rtc one of Marco's, plays live on the screens that ring, with still pictures
-until the video starts and if it cannot play (for example from outside the home network). With Home Assistant 2024.11
+until the video starts and if it cannot play. With Home Assistant 2024.11
 or later most cameras play smoothly over WebRTC, as on a *Camera* card set to *Live*: the screen has to reach Home
 Assistant itself (port 8555, TCP and UDP). When it cannot, Marco sends the live picture through Home Assistant's own
 proxy, about 2 pictures a second for most cameras. A *Photo* camera shows still pictures, refreshed every few seconds.

@@ -10,7 +10,7 @@
 import { requestBuffer } from './lib/http.js';
 import { events, getConfig, getSecrets } from './store.js';
 import { publish } from './pollHub.js';
-import { mediaScreens } from './displayAccess.js';
+import { mediaCache, mediaScreens } from './displayAccess.js';
 import { addDays, zonedParts } from './core/lib/tz.js';
 import {
   MEALIE_ID_RE, MEALPLAN_PATH, mealieOverlay, mealieTokenStatus, mealieUrlOk, normalizeMealieUrl, overlayMealCount,
@@ -327,7 +327,7 @@ export async function mealieMedia(req, res) {
   if (screens && !screens.length) return fail(404, 'not found');
   try {
     const img = await recipeImage(id, v);
-    res.set('cache-control', 'private, max-age=86400');
+    res.set('cache-control', mediaCache(req, 86400));
     res.type(img.type);
     res.send(img.buf);
   } catch (err) {

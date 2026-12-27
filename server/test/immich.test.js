@@ -20,7 +20,7 @@ import { hashPassword, ensurePassword } from '../auth.js';
 import { createApp } from '../app.js';
 import { closeAll } from '../sse.js';
 import { _resetDisplays, setServerVersion } from '../displays.js';
-import { _resetPrivacy } from '../privacy.js';
+import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { syncDisplayKeys, displayKeyFor } from '../displayAccess.js';
 import { _setPicsumList, resetPhotoHistory } from '../photos.js';
 import { fakeImmich, asset, assetId, albumId, JPEG } from './fakeImmich.js';
@@ -325,6 +325,13 @@ test('media proxy: credentials, unknown ids, cache hits, type checks, size cap',
     assert.match(ok.headers.get('cache-control'), /private, max-age=2592000/);
     assert.equal(ok.headers.get('x-content-type-options'), 'nosniff');
     assert.deepEqual(ok.buf, JPEG);
+    // while the screen is private the browser keeps nothing, whole or cut to a size
+    applyPrivacy({ mode: 'on', screenIds: [store.getConfig().screens[0].id] });
+    for (const size of ['', '&w=64&h=64']) {
+      const r = await call('GET', `${p.url}${size}&k=${k}`);
+      assert.deepEqual([r.status, r.headers.get('cache-control')], [200, 'private, no-store']);
+    }
+    applyPrivacy({ mode: 'off' });
     const n = fake.stats.thumbs;
     assert.equal((await call('GET', `${p.url}&k=${k}`)).status, 200);
     assert.equal(fake.stats.thumbs, n, 'served from the disk cache');

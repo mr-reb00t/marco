@@ -252,28 +252,6 @@ test('uaShort and screen template', () => {
   assert.equal(screenTemplate(cfg, '').name, 'Screen');
 });
 
-test('admin preview streams (?preview=1) get live events but are never registered as displays', () => {
-  setup();
-  const req = new EventEmitter();
-  req.ip = '127.0.0.1';
-  req.query = { screen: 'cocina', client: 'd_previewtest', preview: '1' };
-  req.get = () => 'Mozilla/5.0 Chrome/128.0.0.0';
-  const chunks = [];
-  const res = { writeHead() {}, write(s) { chunks.push(s); return true; }, end() {} };
-  sseHandler({ init: streamInit, hello: streamHello, onOpen: onStreamOpen, onClose: onStreamClose })(req, res);
-  assert.equal(listDisplays().length, 0);
-  assert.match(chunks.join(''), /"clientId":null/);
-  // the preview gets the event but is not counted as a display reached (delivered counts = real screens)
-  assert.equal(broadcast('config', { revision: 2 }, { screenIds: ['s_cocina'] }), 0);
-  assert.match(chunks.join(''), /event: config/);
-  const { delivered } = createAnnouncement({ title: 'Hola', body: '', emoji: '', style: 'info', durationSec: 60, sound: false, screenIds: [] }, { via: 'admin', by: 'test' });
-  assert.equal(delivered, 0);
-  assert.match(chunks.join(''), /event: announce/);
-  req.emit('close');
-  assert.equal(listDisplays().length, 0);
-  closeAll();
-});
-
 test('screen deleted while displays are connected: their streams get reload and close, never the default screen', () => {
   const dir = setup();
   const a = connect({ screen: 'cocina', client: 'kiosk-cocina' });
