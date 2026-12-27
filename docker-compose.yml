@@ -49,9 +49,9 @@ services:
       # Optional: Google OAuth client (see docs/INTEGRATIONS.md → Connecting Google Calendar).
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      # Optional: Microsoft Entra app, for Outlook and Microsoft 365 calendars (see docs/INTEGRATIONS.md). Take the # off both.
-      # MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
-      # MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      # Optional: Microsoft Entra app, for Outlook and Microsoft 365 calendars (see docs/INTEGRATIONS.md).
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       # Optional: Google Maps / Routes API key for the commute time widget (can also be saved in the admin: Connections → Google Maps).
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       # Optional: the folders photos may be shown from, as the container sees them (":" between several). See the volume below.
