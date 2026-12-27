@@ -6,6 +6,7 @@
 import { listActivity } from './activity.js';
 import { backupFiles, readBackup, parseImport, repairConfig } from './backups.js';
 import { describeChanges } from './core/historyCore.js';
+import { keepNewsSeen } from './core/homeCore.js';
 import { getConfig, keepLists, paths } from './store.js';
 
 const MAX_CACHED = 64;
@@ -117,7 +118,7 @@ export function restoredConfig(raw, cur = getConfig(), { lists = true } = {}) {
   if (!parsed.value) return { ok: false, errors: parsed.errors };
   const r = parsed.ok ? { ok: true, value: parsed.value, fixed: [] } : repairConfig(parsed.value);
   if (!r.ok) return { ok: false, errors: r.errors };
-  const value = { ...r.value, security: keepSecurity(cur, r.value) };
+  const value = keepNewsSeen({ ...r.value, security: keepSecurity(cur, r.value) }, cur);
   return { ok: true, value: lists ? value : keepLists(value, cur), fixed: r.fixed, warnings: parsed.errors.length };
 }
 

@@ -6,12 +6,12 @@ import { calTouchOn, calTouchWakes, sheetOpen } from './calTouch';
 import { ctx } from './ctx';
 import { reducedMotion } from './dom';
 import { inTopEdge, type StrokeMove, StrokeArbiter, swipeGoes } from './gestures';
-import { isPreview } from './identity';
+import { lookOnly } from './identity';
 import { keyboardOpen } from './keyboard';
 import { strokeOwner } from './nav';
 
 /** A switch of the screen's touch settings (screen.touchMore), with touch on. Never in the admin's preview. */
-export const touchSwitch = (key: TouchSwitch): boolean => calTouchOn() && !isPreview && ctx.cfg.screen.touchMore?.[key] === true;
+export const touchSwitch = (key: TouchSwitch): boolean => calTouchOn() && !lookOnly && ctx.cfg.screen.touchMore?.[key] === true;
 
 /** A calendar or a photo that a sideways swipe moves. */
 export interface SwipeArea {
@@ -195,7 +195,7 @@ export const strokeOwns = (id: number): boolean => strokes.owns(id);
 function offersAt(e: PointerEvent): typeof NOTHING {
   from = e.target as Element | null;
   area = null;
-  if (!from || !calTouchOn() || isPreview || (e.pointerType === 'mouse' && e.button !== 0)) return NOTHING;
+  if (!from || !calTouchOn() || lookOnly || (e.pointerType === 'mouse' && e.button !== 0)) return NOTHING;
   if (from.closest(OWN) || keyboardOpen() || sheetOpen() || document.documentElement.classList.contains('care-black')) return NOTHING;
   const menu = !!edge?.on() && e.pointerType !== 'mouse' && inTopEdge(e.clientY, innerHeight);
   const inRotator = !!from.closest('.cv-rot.is-swipe');

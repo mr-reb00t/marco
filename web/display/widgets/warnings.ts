@@ -7,17 +7,18 @@ import { calTouchOn, calTouchWakes, showPanel } from '../calTouch';
 import { ctx } from '../ctx';
 import { esc } from '../dom';
 import { isTap } from '../taps';
+import { now } from '../time';
 
 const TRI = '<svg class="ico wrn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22 20.4H2Z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9.4v4.8" stroke="var(--wrn-on)" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.35" fill="var(--wrn-on)"/></svg>';
 
 const LEVELS: WarningLevel[] = ['yellow', 'orange', 'red'];
 export const levelClass = (l: WarningLevel) => `wrn-${LEVELS.includes(l) ? l : 'yellow'}`;
 
-const words = (cfg: DisplayConfig) => ({ now: Date.now(), tz: ctx.tz, lang: ctx.lang, format24: cfg.datetime.format24 !== false });
+const words = (cfg: DisplayConfig) => ({ now: now().getTime(), tz: ctx.tz, lang: ctx.lang, format24: cfg.datetime.format24 !== false });
 export const titleOf = (w: WeatherWarning, all: WeatherWarnings) => warningTitle(w, ctx.lang, { source: all.source.id });
 
 /** The warnings that are not over (the answer may be a few minutes old). */
-export const liveWarnings = (all: WeatherWarnings | null | undefined): WeatherWarning[] => (all?.items ?? []).filter((w) => Date.parse(w.to) > Date.now());
+export const liveWarnings = (all: WeatherWarnings | null | undefined): WeatherWarning[] => (all?.items ?? []).filter((w) => Date.parse(w.to) > now().getTime());
 
 /**
  * The pill by the weather: the most serious warning and until when, and how many more. '' without one, while the owner

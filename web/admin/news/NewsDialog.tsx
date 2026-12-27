@@ -1,0 +1,201 @@
+// "What's new" as it is seen: a picture and a few words per slide. Arrows, a swipe or the buttons go through it; the
+// cross, Escape, the last button and a button that takes to a page all mean "seen", "See it later" does not.
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { caps } from '../caps';
+import { BrandMark } from '../components/BrandMark';
+import { Icon } from '../components/icons';
+import { Button } from '../components/ui';
+import { GITHUB_ISSUES_URL } from '../feedbackForm';
+import { useFocusTrap } from '../focusTrap';
+import { getLang, t } from '../i18n';
+import { pageHref, type NavGroupView } from '../navFilter';
+import { REPO_URL } from '../../shared/project';
+import { SLIDES, slidesFor, type News, type NewsSlide, type NewsText } from './index';
+import { NewsScreen } from './NewsScreen';
+import './news.css';
+
+const TEXTS = import.meta.glob<{ default: NewsText }>('./*/*.json');
+const textOf = (version: string, lang: string): Promise<NewsText> => (TEXTS[`./${version}/${lang}.json`] ?? TEXTS[`./${version}/en.json`])().then((m) => m.default);
+
+export interface NewsDialogProps {
+  news: News;
+  /** it was not seen yet: "See it later" makes sense */
+  unseen: boolean;
+  groups: readonly NavGroupView[];
+  slug: string;
+  go: (route: string) => void;
+  onLater: () => void;
+  onDone: () => void;
+  /** another version, from the list of the last slide */
+  onOpen: (version: string) => void;
+}
+
+interface Loaded {
+  version: string;
+  slides: NewsSlide[];
+  text: NewsText;
+  earlier: { version: string; title: string }[];
+}
+
+export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, onOpen }: NewsDialogProps) {
+  const lang = getLang();
+  const [got, setGot] = useState<Loaded | null>(null);
+  const [at, setAt] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useFocusTrap(box);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([SLIDES[`./${news.version}/slides.tsx`](), textOf(news.version, lang), Promise.all(news.earlier.map(async (version) => ({ version, title: (await textOf(version, lang)).title })))]).then(
+      ([{ slides }, text, earlier]) => {
+        if (!alive) return;
+        setAt(0);
+        setGot({ version: news.version, ...slidesFor(caps(), slides, text), earlier });
+      },
+      (e) => {
+        // the server changed version under this page: the next time it opens
+        console.warn('[news]', e);
+        if (alive) onLater();
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [news.version, lang]);
+
+  const last = (got?.slides.length ?? 1) - 1;
+  const to = (n: number) => setAt(Math.max(0, Math.min(last, n)));
+  const live = useRef({ at, to, onDone });
+  live.current = { at, to, onDone };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const c = live.current;
+      if (e.key === 'Escape') c.onDone();
+      else if (e.key === 'ArrowRight') c.to(c.at + 1);
+      else if (e.key === 'ArrowLeft') c.to(c.at - 1);
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  // a finger to the side (up and down is for reading, on a small phone)
+  const down = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipe = {
+    onPointerDown: (e: PointerEvent) => void (down.current = e.pointerType === 'mouse' || !e.isPrimary ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }),
+    onPointerCancel: () => void (down.current = null),
+    onPointerUp: (e: PointerEvent) => {
+      const d = down.current;
+      down.current = null;
+      if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.x;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.4) to(at + (dx < 0 ? 1 : -1));
+    },
+  };
+
+  const slide = got?.slides[at];
+  const words = slide && got.text.slides[slide.id];
+  const page = slide?.to && groups.flatMap((g) => g.pages).find((p) => p.id === slide.to!.page);
+  const end = at === last;
+  return (
+    <div class="modal-backdrop news-backdrop">
+      <div class="modal news" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={box} {...swipe}>
+        <button type="button" class="icon-btn news__x" onClick={onDone} aria-label={t('Cerrar')} title={t('Cerrar')}>
+          <Icon name="x" size={17} />
+        </button>
+        {slide && words ? (
+          <>
+            <div class="news__pic" key={`p${got.version}${slide.id}`}>
+              {'screen' in slide ? <NewsScreen query={slide.screen} live={slide.now} /> : slide.picture({ groups, caps: caps() })}
+            </div>
+            <div class="news__side">
+              <div class="news__scroll" aria-live="polite">
+                <div class="news__text" key={`t${got.version}${slide.id}`}>
+                  <h2 id={titleId}>{words.title}</h2>
+                  <p>{words.text}</p>
+                  {!!words.points?.length && (
+                    <ul>
+                      {words.points.map((x) => (
+                        <li key={x}>{x}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {page && words.button && (
+                    <a
+                      class="btn btn--default news__go"
+                      href={pageHref(page, slug, slide.to!.anchor)}
+                      onClick={(e) => {
+                        onDone();
+                        // the address is this one already: to the card again
+                        if (e.currentTarget.getAttribute('href')?.endsWith(location.hash)) go(location.hash.slice(2));
+                      }}
+                    >
+                      {words.button} <Icon name="right" size={15} />
+                    </a>
+                  )}
+                  {end && (
+                    <>
+                      <div class="news__links">
+                        <a href={`${REPO_URL}/releases/tag/v${got.version}`} target="_blank" rel="noopener noreferrer">
+                          <Icon name="list" size={17} /> <span>{t('Todos los cambios')}</span> <Icon name="external" size={14} />
+                        </a>
+                        <a href={`${REPO_URL}/blob/main/docs/GUIDE.md`} target="_blank" rel="noopener noreferrer">
+                          <Icon name="help" size={17} /> <span>{t('La guía')}</span> <Icon name="external" size={14} />
+                        </a>
+                        <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+                          <Icon name="message" size={17} /> <span>{t('Cuéntanos algo')}</span> <Icon name="external" size={14} />
+                        </a>
+                      </div>
+                      {got.earlier.length > 0 && (
+                        <div class="news__earlier">
+                          <h3>{t('De versiones anteriores')}</h3>
+                          {got.earlier.map((v) => (
+                            <button type="button" class="link-btn" key={v.version} onClick={() => onOpen(v.version)}>
+                              {v.title}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+              <div class="news__foot">
+                <div class="news__dots">
+                  {got.slides.map((s, n) => (
+                    <button type="button" key={s.id} class={n === at ? 'is-on' : ''} aria-current={n === at ? 'step' : undefined} aria-label={`${n + 1}/${last + 1}: ${got.text.slides[s.id].title}`} onClick={() => to(n)} />
+                  ))}
+                </div>
+                <div class="news__nav">
+                  {unseen && !end && (
+                    <Button variant="ghost" class="news__later" onClick={onLater}>
+                      {t('Ver luego')}
+                    </Button>
+                  )}
+                  <span class="spacer" />
+                  <button type="button" class="btn btn--default btn--icon" onClick={() => to(at - 1)} disabled={at === 0} aria-label={t('Atrás')} title={t('Atrás')}>
+                    <Icon name="left" size={18} />
+                  </button>
+                  <Button variant="primary" class="news__next" onClick={() => (end ? onDone() : to(at + 1))}>
+                    {end ? t('Entendido') : t('Siguiente')}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div class="news__wait" id={titleId} aria-label={t('Novedades')}>
+            <BrandMark size={64} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

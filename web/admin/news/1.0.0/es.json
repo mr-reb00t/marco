@@ -1,0 +1,118 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco empezó con una sola idea y no ha parado de crecer. Con tantas cosas, este panel se había vuelto un poco un caos, así que lo hemos puesto en orden.",
+      "points": [
+        "Las páginas van por grupos, y cada grupo tiene sus pestañas.",
+        "«Conexiones» reúne todos los servicios en un sitio y te dice si alguno falla.",
+        "Tus pantallas siguen igual: lo nuevo para ellas viene apagado hasta que tú lo enciendas."
+      ]
+    },
+    "menu": {
+      "title": "Tu menú, a tu manera",
+      "text": "Si te gusta ajustarlo todo, el menú también es tuyo. Y si te va bien como está, no toques nada.",
+      "points": [
+        "Ordénalo arrastrando y oculta lo que no uses.",
+        "Fija una página con el alfiler que hay junto a su título.",
+        "Añade una acción, como enviar un aviso, o un enlace tuyo."
+      ],
+      "button": "Personalizar el menú"
+    },
+    "touch": {
+      "title": "Una pantalla que se toca",
+      "text": "En una tableta o un panel táctil puedes hacer más cosas con el dedo. Se encienden en los ajustes de cada pantalla.",
+      "points": [
+        "Desliza desde arriba para abrir el menú rápido: brillo, volumen, modo noche y más.",
+        "Pasa el mes con el dedo y arrastra un evento a otro día. Si te equivocas, «Deshacer».",
+        "Pon un PIN a lo que no deba tocar cualquiera."
+      ],
+      "button": "Ir a Pantalla táctil"
+    },
+    "events": {
+      "title": "Eventos desde la pantalla y el móvil",
+      "text": "Añádelos y cámbialos donde estés, también en tus calendarios de Google, Outlook, iCloud y CalDAV.",
+      "points": [
+        "Antes, enciende «Marco puede escribir en este calendario» en cada uno que quieras.",
+        "Google y Outlook piden un permiso más, que también se añade en tu app de Google o Microsoft: está en la guía. iCloud y CalDAV, una contraseña de aplicación.",
+        "¿Una circular del cole? Marco saca los eventos de una foto, un PDF o un texto y tú los revisas. Para las fotos hay que elegir quién las lee."
+      ],
+      "button": "Ir a Calendarios"
+    },
+    "lists": {
+      "title": "La compra y otras listas",
+      "text": "La lista de la compra se ordena sola por pasillos. Se ve en la pantalla y en el móvil de quien tú quieras.",
+      "points": [
+        "Escribe «2 leches» y la cantidad se suma a lo que ya había.",
+        "Si en la tienda no hay cobertura, sigue con la página abierta: los cambios se envían al volver.",
+        "Lo que compras a menudo se añade con un toque."
+      ],
+      "button": "Ir a las listas"
+    },
+    "home": {
+      "title": "El día a día de la casa",
+      "text": "Tarjetas nuevas para saber qué toca hoy y quién está en casa.",
+      "points": [
+        "El horario del cole, con lo que hay que llevar mañana, y los turnos de trabajo.",
+        "Qué contenedor toca sacar esta noche, con un aviso si quieres.",
+        "Temporizadores de cocina, y el menú de la semana, que ahora se puede cambiar tocando."
+      ],
+      "button": "Ir a Familia"
+    },
+    "photos": {
+      "title": "Fotos que se mueven",
+      "text": "Live Photos y vídeos, entre tus fotos: la Live Photo se mueve sobre su foto fija y el vídeo sale cuando le toca. Sin sonido, si no lo pides.",
+      "points": [
+        "De tus álbumes de Immich.",
+        "De carpetas del servidor o de un NAS. Marco solo lee: ahí no cambia ni borra nada.",
+        "Las fotos HEIC del iPhone se ven desde Immich. Desde una carpeta, todavía no."
+      ],
+      "button": "Ir a Fondo"
+    },
+    "tells": {
+      "title": "Te avisa",
+      "text": "Lo que conviene saber a tiempo, en la pantalla.",
+      "points": [
+        "Los avisos meteorológicos oficiales de tu zona, en Europa y Estados Unidos, y el aire y el polen.",
+        "«En 15 minutos: Dentista». Y, con tu clave de Google Maps, a qué hora salir según el tráfico.",
+        "Un mensaje si una pantalla se desconecta o un calendario deja de actualizarse."
+      ],
+      "button": "Ir a Avisos"
+    },
+    "everybody": {
+      "title": "Para todos en casa",
+      "text": "«Día sencillo» dice en letra muy grande qué día es, qué hora es y qué viene después. Está pensado para personas mayores o con pérdida de memoria.",
+      "points": [
+        "Alto contraste, lectura fácil y menos movimiento, en cualquier diseño.",
+        "Si quieres, con una foto y una nota de la familia.",
+        "Marco también habla francés e italiano. Ya son diez idiomas."
+      ],
+      "button": "Ir a Diseño"
+    },
+    "ha": {
+      "title": "Con Home Assistant",
+      "text": "Marco se puede instalar como app de Home Assistant, y hay una integración para el que ya tienes.",
+      "points": [
+        "Los calendarios y las listas de Home Assistant se ven en tus pantallas.",
+        "Con la integración, cada pantalla es un dispositivo: su modo noche, qué enseña y los mensajes que le mandas.",
+        "También por MQTT, y con asistentes como Claude o ChatGPT, que leen la agenda y las listas."
+      ],
+      "button": "Ver Conexiones"
+    },
+    "places": {
+      "title": "Marco en más sitios",
+      "text": "Cada rincón de la casa pide una pantalla distinta, y ahora hay más donde elegir.",
+      "points": [
+        "Un panel de tinta electrónica: el día, los eventos, el tiempo y las tareas, dibujados para papel. En «Esta pantalla > Tinta electrónica» está su dirección, para ESPHome, TRMNL, Inkplate, Waveshare o un Kindle.",
+        "La app de Android, para tabletas y teles. Es nueva y se ha probado poco en aparatos de verdad: si la usas, cuéntanos qué tal.",
+        "Si el servidor está apagado, una pantalla arranca con sus últimos datos. En un navegador hace falta https; en la app, no."
+      ],
+      "button": "Ir a Tinta electrónica"
+    },
+    "ready": {
+      "title": "Todo listo",
+      "text": "Enciende solo lo que te sirva. Puedes volver a ver esto cuando quieras, en «Novedades», en el menú de tu cuenta."
+    }
+  }
+}

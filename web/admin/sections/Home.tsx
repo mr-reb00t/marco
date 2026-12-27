@@ -11,7 +11,8 @@ import { TouchAskHome } from '../components/TouchCard';
 import { PrivacyActions, PrivacyMenu, privacyUntilText, usePrivacy } from '../components/Privacy';
 import { Button, Callout, Card, Empty, StatusDot } from '../components/ui';
 import { daysBetween, eventDay, eventTimeLabel, fmtDay, relDays, todayIn } from '../dates';
-import { has, runtime } from '../caps';
+import { caps, has, runtime } from '../caps';
+import { newsNow, openNews } from '../news';
 import { screenHref, useDisplayLinks } from '../displayLinks';
 import { formatDuration, kmh, locale, nScreens, relTime, t } from '../i18n';
 import { withPollNote } from '../liveNote';
@@ -458,6 +459,7 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit, syn
   );
   const rows = homeRows(cards, available);
   const rowsIndex = new Map(rows.flatMap((r) => (r.kind === 'pair' ? r.all.map((c, i) => [c.id, i] as const) : [])));
+  const news = newsNow(caps());
 
   return (
     <>
@@ -469,7 +471,13 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit, syn
             {d && (
               <>
                 {' · '}
-                {t('servidor v{v}', { v: d.version })}
+                {news ? (
+                  <button type="button" class="link-btn hero__version" title={t('Ver las novedades de la versión {v}', { v: news.version })} onClick={openNews}>
+                    {t('servidor v{v}', { v: d.version })}
+                  </button>
+                ) : (
+                  t('servidor v{v}', { v: d.version })
+                )}
                 {d.uptime != null && runtime() !== 'workers' && <> · {t('activo {d}', { d: formatDuration(d.uptime) })}</>}
               </>
             )}

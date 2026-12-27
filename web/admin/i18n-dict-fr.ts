@@ -4,9 +4,10 @@
 // Imperatives with "vous", and no pronoun where the sentence works without it. A no-break space (U+00A0) goes before
 // : ; ! ? » and % and after «, and the apostrophe is ’.
 import { FR_MENU } from './i18n-dict-menu';
+import { FR_NEWS } from './i18n-dict-news';
 
 export const FR: Record<string, string> = {
-  ...FR_MENU,
+  ...FR_MENU, ...FR_NEWS,
   // The menu
   'Ajustes': 'Réglages',
   'Calendarios': 'Calendriers',

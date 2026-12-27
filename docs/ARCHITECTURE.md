@@ -126,6 +126,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   // missing ones go last, hidden. Half cards fill two columns in turn (homeRows); a full one breaks them.
                   // firstSteps: { "done": [...], "skip": [...] } of calendar, screen, layout, family: the "First steps" list
                   // was started (an empty object counts); done = settled in the wizard, skip = dismissed.
+                  // newsSeen: the version whose "What's new" was seen. A new install starts with its own; an import, a
+                  // restore and the change history leave it as it is here.
                   // menu: { "items": [...], "bar": ["home", "alerts", "family"] } (core/menuCore.js), each only when it is not
                   // the usual one. items, in order: { kind: "group", id, hidden? } (every group once; one added by a later
                   // version goes last, in sight), { kind: "heading", id, name } (at most 5; id "house" is Marco's own) and at
@@ -1183,6 +1185,12 @@ starts normally once the screen exists. A credential's own screen always wins ov
   gate, where it is set up, how to read its state). The page, its search words and the "needs attention" list come from it.
 - First steps on Home (`web/admin/firstSteps.ts`): `config.admin.firstSteps`, written by the setup wizard, starts the
   list; `skip` holds the dismissed steps. An install without it shows the list only without a calendar or a screen.
+- What's new (`web/admin/news/`): a folder per version with its slides and a text file per language, in chunks of their
+  own that load when it opens. `NewsHost.tsx` opens it by itself once after an update (`config.admin.newsSeen` older than
+  the newest presentation of the installed version, or absent), never over a dialog, a menu, unsaved changes or on the way
+  back from a sign-in. The picture of a screen is the display itself, `/?demo=1&preview=1` in a frame of this origin: made-up
+  data, drawn photos (`photo=drawn`), no storage, no sound; `play=` moves a finger over it (`web/display/demoPlay.ts`). Marco
+  Cloud shows its CHANGELOG section instead.
 - Command palette (Ctrl/Cmd+K or `/`): pages, individual settings, screens and actions.
 - Photo pipeline in the browser (`web/admin/photoTools.ts`): EXIF rotation, resize to ≤ 2560 px JPEG, 480 px
   thumbnail, HEIC decoding through a lazily loaded chunk, automatic focal point (spectral saliency + skin tones,
