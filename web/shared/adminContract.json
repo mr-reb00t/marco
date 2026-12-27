@@ -1993,6 +1993,7 @@
       "responseKeys": [
         "set",
         "hint",
+        "otherUrl",
         "checked?"
       ]
     },
@@ -2004,12 +2005,13 @@
       "callers": [
         "setImmichKey"
       ],
-      "request": "{key}",
+      "request": "{key, (url ? { url }}",
       "response": "ImmichKeyStatus",
       "responseArray": false,
       "responseKeys": [
         "set",
         "hint",
+        "otherUrl",
         "checked?"
       ]
     },

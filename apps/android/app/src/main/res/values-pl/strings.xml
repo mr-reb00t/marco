@@ -13,6 +13,7 @@
     <string name="cloud">Używam Marco Cloud</string>
     <string name="connecting">Łączenie z %1$s…</string>
     <string name="no_answer">Pod adresem %1$s nie odpowiada żadne Marco. Sprawdź, czy jest włączone i czy to urządzenie jest w tej samej sieci.</string>
+    <string name="no_https">Pod adresem %1$s żadne Marco nie odpowiada bezpiecznie (https). Jeśli twoje nie ma https, wpisz adres z http:// na początku.</string>
     <string name="bad_address">To nie jest adres. Przykład: 192.168.1.20</string>
     <string name="boot">Otwieraj po włączeniu urządzenia</string>
     <string name="boot_help">Android wymaga uprawnienia „Wyświetlanie nad innymi aplikacjami”, aby ekran otwierał się sam. Jeśli telewizor nie ma takiej strony, uruchom to na komputerze:

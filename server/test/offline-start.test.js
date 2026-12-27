@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import * as store from '../store.js';
 import { createApp } from '../app.js';
 import { ensurePassword, hashPassword } from '../auth.js';
@@ -76,6 +77,25 @@ test('a display with its own key may keep things; one let in by an admin session
   process.env.MARCO_OFFLINE = '0';
   assert.equal((await config(key)).offline, false);
   delete process.env.MARCO_OFFLINE;
+});
+
+test('the worker answers the display\'s own pages, never a frame inside another page', async () => {
+  const on = {};
+  const self = { location: new URL('https://marco.example/sw.js'), addEventListener: (k, fn) => { on[k] = fn; }, registration: {} };
+  const kept = new Response('kept page');
+  const caches = { match: async () => kept, keys: async () => [] };
+  const down = async () => { throw new TypeError('down'); };
+  vm.runInNewContext(fs.readFileSync(new URL('../../web/display/offline/worker.js', import.meta.url), 'utf8'), { self, caches, clients: {}, fetch: down, Response, Request, URL, URLSearchParams, setTimeout, console });
+  const ask = (url, destination, mode = 'navigate') => {
+    let answer = null;
+    on.fetch({ request: { method: 'GET', url, mode, destination, headers: new Headers() }, respondWith: (p) => { answer = p; }, waitUntil: () => {} });
+    return answer;
+  };
+  for (const p of ['/', '/pair', '/d/x']) {
+    assert.equal(await ask(`https://marco.example${p}`, 'document'), kept, p);
+    // the browser asks the server itself, whose answer to a frame is 403 (app.js frameGuard)
+    for (const frame of ['iframe', 'frame', 'embed', 'object', 'fencedframe']) assert.equal(ask(`https://marco.example${p}`, frame), null, `${p} ${frame}`);
+  }
 });
 
 const TZ = 'Europe/Lisbon';

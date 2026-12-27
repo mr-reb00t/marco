@@ -440,6 +440,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
     setSelected(null);
     const notes = [t('Pantalla importada')];
     if (next.size) notes.push(t('Elige de nuevo lo que falta en las tarjetas marcadas.'));
+    if (r.picks.sidebar) notes.push(t('Elige de nuevo las fotos de la barra lateral.'));
     if (r.dropped) notes.push(t('{n} widgets no están disponibles aquí y se han dejado fuera.', { n: r.dropped }));
     if (r.conditions) notes.push(t('Las condiciones de Home Assistant se han quitado.'));
     toast([`${notes[0]}.`, ...notes.slice(1)].join(' '), r.dropped ? 'info' : 'ok');

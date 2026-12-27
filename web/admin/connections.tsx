@@ -259,6 +259,7 @@ export const CONNECTIONS: readonly Connection[] = [
     state: ({ cfg }, [key, st]) => {
       if (!cfg.immich?.enabled) return OFF;
       if (!cfg.immich.url || !key.set) return attention(immichErrorText(cfg.immich.url ? 'key_missing' : 'not_configured'));
+      if (key.otherUrl) return attention(immichErrorText('key_other_url'));
       const bad = st.albums.find((a) => a.error);
       if (bad) return attention(immichErrorText(bad.error!));
       return st.albums.some((a) => a.missing) ? attention(t('Un álbum elegido ya no existe en Immich.')) : connected([cfg.immich.url]);

@@ -18,9 +18,22 @@ class HomeTest {
 
     @Test fun `a domain tries https first, a scheme is kept`() {
         assertEquals("https://marco.example.com/pair", urls("marco.example.com").first())
+        assertEquals("http://marco.example.com/pair", urls("http://marco.example.com").first())
         assertEquals(listOf("https://marco.example.com/pair"), urls("https://marco.example.com/admin/"))
         assertEquals(listOf("http://10.0.0.5/pair", "http://10.0.0.5:3000/pair"), urls("http://10.0.0.5"))
         assertEquals(listOf("http://10.0.0.5:3000/pair"), urls("http://10.0.0.5:3000/pair"))
+    }
+
+    @Test fun `an address outside the home is never tried over plain http by itself`() {
+        assertEquals(listOf("https://marco.example.com/pair"), urls("marco.example.com"))
+        assertEquals(listOf("https://marco.example.com:8443/pair"), urls("marco.example.com:8443"))
+        assertEquals(listOf("https://marco.example.com/d/x"), urls("marco.example.com/d/x"))
+        for (s in listOf("203.0.113.7", "172.32.0.1", "100.128.0.1", "[2001:db8::7]", "local.example.com", "marco.lan.example.com")) {
+            assertEquals(s, listOf("https://$s/pair"), urls(s))
+        }
+        for (s in listOf("10.1.2.3", "172.16.0.9", "172.31.0.9", "100.64.0.1", "100.127.9.9", "192.168.0.2", "[fd00::2]", "[fe80::2]", "marco.lan", "marco.home.arpa", "nas")) {
+            assertEquals(s, "http://$s:3000/pair", urls(s).first())
+        }
     }
 
     @Test fun `a private link opens that screen`() {

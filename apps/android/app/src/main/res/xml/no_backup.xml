@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the pairing belongs to this device: it is never copied to another one -->
+<!-- the pairing and a screen's private link belong to this device: they are never copied to another one. Each kind of
+     storage is a domain of its own ("root" alone leaves the shared preferences, where the link is). -->
 <data-extraction-rules>
-    <cloud-backup><exclude domain="root" /></cloud-backup>
-    <device-transfer><exclude domain="root" /></device-transfer>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
 </data-extraction-rules>

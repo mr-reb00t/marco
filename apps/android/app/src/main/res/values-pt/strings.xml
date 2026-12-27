@@ -13,6 +13,7 @@
     <string name="cloud">Uso o Marco Cloud</string>
     <string name="connecting">A ligar a %1$s…</string>
     <string name="no_answer">Nenhum Marco responde em %1$s. Confirma que está ligado e que este aparelho está na mesma rede.</string>
+    <string name="no_https">Nenhum Marco responde de forma segura (https) em %1$s. Se o teu não tem https, escreve o endereço com http:// à frente.</string>
     <string name="bad_address">Isso não é um endereço. Exemplo: 192.168.1.20</string>
     <string name="boot">Abrir quando este aparelho liga</string>
     <string name="boot_help">O Android pede a permissão «Sobrepor a outras apps» para abrir o ecrã sozinho. Se a tua TV não tiver essa página, corre isto num computador:

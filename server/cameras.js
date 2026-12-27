@@ -15,6 +15,7 @@
 //   MultipartReader) and framed again with Marco's own boundary. It closes when the last viewer leaves, stalls or
 //   breaks. go2rtc's live picture never goes through this server: the screen plays it from go2rtc itself.
 import { createHash, randomBytes } from 'node:crypto';
+import { headerText } from './lib/http.js';
 import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { MultipartReader, livePart } from './haCamera.js';
 import { CAMERA_FRAME_MAX, cameraCredentials, cameraFetchUrl, cameraOrigin, cameraUrlError, findCamera, go2rtcFrameUrl, pruneCameraSecrets } from './core/cameraCore.js';
@@ -76,7 +77,7 @@ function pickChallenge(res) {
 
 const q = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
-/** An Authorization header answering a Digest challenge (RFC 7616, qop auth or none). */
+/** An Authorization header answering a Digest challenge (RFC 7616, qop auth or none; the user name in UTF-8, as curl does). */
 export function digestAuth({ username, password }, ch, method, uri, nc, cnonce = randomBytes(8).toString('hex')) {
   const alg = String(ch.algorithm || 'MD5').toUpperCase();
   const H = (s) => createHash(alg.startsWith('SHA-256') ? 'sha256' : 'md5').update(s).digest('hex');
@@ -86,7 +87,7 @@ export function digestAuth({ username, password }, ch, method, uri, nc, cnonce =
   const qop = ch.qop ? (String(ch.qop).split(',').map((x) => x.trim()).includes('auth') ? 'auth' : null) : null;
   const ncs = nc.toString(16).padStart(8, '0');
   const response = qop ? H(`${ha1}:${ch.nonce}:${ncs}:${cnonce}:${qop}:${ha2}`) : H(`${ha1}:${ch.nonce}:${ha2}`);
-  let out = `Digest username="${q(username)}", realm="${q(ch.realm ?? '')}", nonce="${q(ch.nonce)}", uri="${q(uri)}", response="${response}"`;
+  let out = `Digest username="${q(headerText(username))}", realm="${q(ch.realm ?? '')}", nonce="${q(ch.nonce)}", uri="${q(uri)}", response="${response}"`;
   if (ch.algorithm) out += `, algorithm=${ch.algorithm}`;
   if (ch.opaque !== undefined) out += `, opaque="${q(ch.opaque)}"`;
   if (qop) out += `, qop=${qop}, nc=${ncs}, cnonce="${cnonce}"`;

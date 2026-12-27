@@ -104,6 +104,16 @@ describe('CalDAV calendars', () => {
     assert.equal((await caldav.connect({ url: d.url, user: 'ana', password: 'app-pass' })).calendars.length, 1);
     await assert.rejects(caldav.connect({ url: d.url, user: 'ana', password: 'no' }), { code: 'auth_failed' });
     await d.close();
+    const l = await startCaldav({ user: 'łukasz', digest: true });
+    assert.equal((await caldav.connect({ url: l.url, user: 'łukasz', password: 'app-pass' })).calendars.length, 1, 'a name outside ASCII');
+    await l.close();
+  });
+
+  test('a redirect or an address that is not one: said as a CalDAV error', async () => {
+    dav.state.home = 'http://[';
+    await assert.rejects(caldav.connect({ url: dav.url, user: 'ana', password: 'app-pass' }), { code: 'not_caldav' });
+    dav.state.wellKnown = 'http://[';
+    await assert.rejects(caldav.connect({ url: `${dav.url}/.well-known/caldav`, user: 'ana', password: 'app-pass' }), { code: 'not_caldav' });
   });
 
   test('the same events as from an iCal link: rules, days left out, changed days, zones, all day', async () => {
@@ -280,6 +290,28 @@ describe('CalDAV calendars', () => {
     assert.equal(dav.objects.get('nat.ics'), phone2);
     assert.ok(!(await shown(t)).some((s) => s.includes('Mía')));
     assert.equal(listActivity({ type: 'calendar' }).items[0].data.error, 'conflict');
+  });
+
+  test('versions a header cannot carry as they are: the change is made, and one made elsewhere is not written over', async () => {
+    const { t } = await series();
+    for (const [k, etag] of [['uno', (s) => `"versión-ł-${s.length}"`], ['dos', (s) => `"a\nb-${s.length}"`]]) {
+      dav.state.etag = etag;
+      dav.put('nat.ics', `${dav.objects.get('nat.ics')}\r\n`);
+      for (const s of store.getConfig().calendar.sources) if (s.type === 'caldav') await refreshSource(s, { force: true });
+      const ref = await refOf(plus(t, 7));
+      const now = await readEvent(ref);
+      const out = await updateEvent({ ...ref, scope: 'all', v: now.v }, { ...now.all, title: `Piscina ${k}` }, { by: 'test' });
+      assert.equal(out.ok, true, out.code);
+      await settled();
+      assert.ok(dav.objects.get('nat.ics').includes(`SUMMARY:Piscina ${k}`));
+      const again = await readEvent(await refOf(plus(t, 7)));
+      dav.put('nat.ics', dav.objects.get('nat.ics').replaceAll(`Piscina ${k}`, 'Desde el móvil'));
+      assert.equal((await updateEvent({ ...ref, scope: 'all', v: again.v }, { ...again.all, title: 'Mía' }, { by: 'test' })).code, 'conflict');
+    }
+    const ref = await refOf(plus(t, 7));
+    assert.equal((await deleteEvent({ ...ref, scope: 'all' }, { by: 'test' })).ok, true);
+    await settled();
+    assert.equal(dav.objects.size, 0);
   });
 
   test('read only, or no answer: the event goes from the screens again and the reason is said', async () => {

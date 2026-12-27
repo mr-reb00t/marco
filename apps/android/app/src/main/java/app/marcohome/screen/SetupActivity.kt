@@ -148,7 +148,8 @@ class SetupActivity : Activity() {
                 if (isDestroyed) return@runOnUiThread
                 busy(false)
                 if (f != null) return@runOnUiThread save(f)
-                say(getString(R.string.no_answer, name))
+                val onlyHttps = "://" !in name && homes.all { it.origin.startsWith("https:") && it.origin != Home.CLOUD }
+                say(getString(if (onlyHttps) R.string.no_https else R.string.no_answer, name))
                 at?.requestFocus()
             }
         }

@@ -705,9 +705,9 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/homeassistant/entities?domain=sensor\|weather\|camera` | `[{ entity_id, name, state, unit }]` |
 | `POST /api/admin/doorbell` | Same body and answer as `POST /api/hooks/doorbell` (the *Test* button of *Alerts → Doorbell and motion*, with the values on screen). Logged with `via: "admin"` |
 | `PUT /api/admin/homeassistant/token` | `{ token }` |
-| `POST /api/admin/test/immich` | `{ url?, key?, insecureTls? }` (unsaved values; missing ones come from the saved settings) → `{ ok, version?, missingScopes?, error? }`. `missingScopes` lists what the key lacks of `album.read`, `asset.read`, `asset.view`. `error`: `not_configured`, `key_missing`, `invalid_url`, `invalid_key`, `missing_scope`, `not_found`, `unreachable`, `bad_response`, `http` (`features.immich`) |
-| `GET /api/admin/immich/key` | `{ set, hint }`: whether an Immich API key is stored and its last 4 characters. The key itself is never sent back |
-| `PUT /api/admin/immich/key` | `{ key }` (letters, digits, `-` and `_`, 10 to 128; `""` removes it). With a server URL saved, the key is tried first: `400 { error: "invalid_key" }` when Immich refuses it (nothing is stored); `{ set, hint, checked }` otherwise. A changed key forgets the album lists and sends a live `photos` event |
+| `POST /api/admin/test/immich` | `{ url?, key?, insecureTls? }` (unsaved values; missing ones come from the saved settings) → `{ ok, version?, missingScopes?, error? }`. `missingScopes` lists what the key lacks of `album.read`, `asset.read`, `asset.view`. The saved key is only tried on the address it was saved for. `error`: `not_configured`, `key_missing`, `key_other_url`, `invalid_url`, `invalid_key`, `missing_scope`, `not_found`, `unreachable`, `bad_response`, `http` (`features.immich`) |
+| `GET /api/admin/immich/key` | `{ set, hint, otherUrl }`: whether an Immich API key is stored, its last 4 characters, and whether it was saved for another address than the saved URL (it is not used then). The key itself is never sent back |
+| `PUT /api/admin/immich/key` | `{ key, url? }` (letters, digits, `-` and `_`, 10 to 128; `""` removes it). The key is kept for the scheme, host and port of `url` (the saved URL without it; `400 { error: "invalid_url" }` with neither) and tried there first: `400 { error: "invalid_key" }` when Immich refuses it (nothing is stored); `{ set, hint, otherUrl, checked }` otherwise. A changed key forgets the album lists and sends a live `photos` event |
 | `GET /api/admin/immich/albums` | `ImmichAlbum[]`: `{ id, name, count, cover, shared, start, end }`, by name. `409 { error: "not_configured" }`, `502 { error }` when Immich fails |
 | `GET /api/admin/immich/status` | `ImmichStatus`: `{ usable, albums: [{ id, favoritesOnly, count, updatedAt, error, missing }], cache: { files, bytes } }` (albums some screen plays) |
 | `POST /api/admin/immich/refresh` | Fetch the albums in use again now, then tell the displays (live `photos` event) → `ImmichStatus` |
@@ -2079,9 +2079,10 @@ read the screens the *Ir a pantalla* cards of its own screens lead to, and the s
 
 **One screen as a file.** The editor's *Exportar esta pantalla* writes `{ format: "marco-screen", version: 1, canvas,
 picks, theme?, glass? }` with no calendar ids, family member ids, Home Assistant entity ids, saved widget ids or screen
-ids of *Ir a pantalla*, and no address of a *Trayectos* card's routes (they are emptied and `picks` lists, per item id,
-what each card lost: `calendars`, `people`, `entities`, `widget`, `screen`, `routes`). Valor
-keys, coins, teams and symbols stay. Importing it (`canvasCore.readCanvasFile`, in the editor) empties those
+ids of *Ir a pantalla*, no address of a *Trayectos* card's routes, no chosen photos, folders, albums, special
+backgrounds or videos and no place of a weather card (they are emptied and `picks` lists, per item id or `sidebar`,
+what was lost: `calendars`, `people`, `entities`, `widget`, `screen`, `routes`, `wifi`, `note`, `photos`, `videos`,
+`place`). Valor keys, coins, teams and symbols stay. Importing it (`canvasCore.readCanvasFile`, in the editor) empties those
 references again, gives every item a new id, leaves out the kinds this server does not offer (and, on Marco Cloud,
 Home Assistant conditions), and validates the result like a save; nothing is stored until the editor is saved.
 

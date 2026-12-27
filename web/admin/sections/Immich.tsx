@@ -18,6 +18,8 @@ export function immichErrorText(code: string | undefined): string {
       return t('Immich no está configurado');
     case 'key_missing':
       return t('Falta la clave de API');
+    case 'key_other_url':
+      return t('La clave guardada es de otra dirección. Escríbela otra vez para esta.');
     case 'invalid_url':
       return t('URL no válida');
     case 'invalid_key':
@@ -68,11 +70,9 @@ export function ImmichSection({ cfg, set, errors, saved }: SectionProps) {
       setAlbumsError(errorCode(e) || 'unreachable');
     });
   };
+  // both depend on the saved settings: ask again after each save that changes them
   useEffect(() => {
     api.immichKey().then(setKeyStatus).catch(() => setKeyStatus(null));
-  }, []);
-  // the status depends on the saved settings: ask again after each save that changes them
-  useEffect(() => {
     api.immichStatus().then(setStatus).catch(() => setStatus(null));
   }, [liveSig]);
   // the server reads the saved settings: list the albums once Immich is saved as usable
@@ -83,14 +83,15 @@ export function ImmichSection({ cfg, set, errors, saved }: SectionProps) {
   const saveKey = async (value: string) => {
     setSavingKey(true);
     try {
-      const st = await api.setImmichKey(value);
+      const st = await api.setImmichKey(value, value ? im.url.trim() : '');
       setKeyStatus(st);
       setKey('');
       setEditKey(false);
       toast(value ? t('Clave guardada') : t('Clave quitada'));
       api.immichStatus().then(setStatus).catch(() => {});
     } catch (e) {
-      toast(errorCode(e) === 'invalid_key' ? t('Clave no válida') : t('No se pudo guardar la clave.'), 'error');
+      const code = errorCode(e);
+      toast(code === 'invalid_key' || code === 'invalid_url' ? immichErrorText(code) : t('No se pudo guardar la clave.'), 'error');
     } finally {
       setSavingKey(false);
     }
@@ -184,6 +185,8 @@ export function ImmichSection({ cfg, set, errors, saved }: SectionProps) {
               </form>
             )}
           </Field>
+          {/* (with an address typed and not saved yet, the key may already be for that one) */}
+          {keyStatus?.otherUrl && im.url.trim() === live.url && <Callout kind="warn">{immichErrorText('key_other_url')}</Callout>}
           <div class="row-actions">
             <Button icon="play" loading={test.loading} onClick={runTest} disabled={!im.url.trim()}>
               {t('Probar conexión')}
@@ -217,7 +220,7 @@ export function ImmichSection({ cfg, set, errors, saved }: SectionProps) {
         }
       >
         {!status?.usable ? (
-          <Callout>{t('Immich no está configurado')}</Callout>
+          <Callout>{immichErrorText(keyStatus?.otherUrl ? 'key_other_url' : 'not_configured')}</Callout>
         ) : albumsError ? (
           <Callout kind="error">{immichErrorText(albumsError)}</Callout>
         ) : albums === null ? (

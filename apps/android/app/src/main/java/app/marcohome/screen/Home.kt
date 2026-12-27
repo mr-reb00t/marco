@@ -17,8 +17,13 @@ data class Home(val origin: String, val path: String = PAIR) {
 
         private val LINK = Regex("^/d/[A-Za-z0-9-]{1,64}/?$")
         private val HOST = Regex("^(?:[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)(?:\\.[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)*\\.?$")
-        private val IPV4 = Regex("^\\d{1,3}(?:\\.\\d{1,3}){3}$")
-        private val LOCAL = Regex("(?:^[^.]+|\\.(?:local|lan|home|internal|home\\.arpa))$", RegexOption.IGNORE_CASE)
+        private val LOCAL = Regex("(?:^[^.:]+|\\.(?:local|lan|home|internal|home\\.arpa))\\.?$", RegexOption.IGNORE_CASE)
+        /** Private, link-local, shared (Tailscale) and own addresses. */
+        private val LOCAL_IPV4 = Regex("^(?:10|127|169\\.254|192\\.168|172\\.(?:1[6-9]|2\\d|3[01])|100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7]))(?:\\.\\d{1,3}){2,3}$")
+        private val LOCAL_IPV6 = Regex("^\\[(?:::1|f[cd][0-9a-f]{2}:.*|fe[89ab][0-9a-f]:.*)]$", RegexOption.IGNORE_CASE)
+
+        /** A machine at home, where plain http is usual. */
+        private fun atHome(host: String) = LOCAL.containsMatchIn(host) || LOCAL_IPV4.matches(host) || LOCAL_IPV6.matches(host)
 
         /** Scheme, host and port of an address ("https://marco.example.com", default ports left out), or null. */
         fun originOf(url: String?): String? {
@@ -40,7 +45,9 @@ data class Home(val origin: String, val path: String = PAIR) {
 
         /**
          * What an address typed by a person may mean, most likely first: "192.168.1.20", "marco.local:3100",
-         * "marco.example.com", or a whole link copied from the admin. Empty when it is no address.
+         * "marco.example.com", or a whole link copied from the admin. Empty when it is no address. An address outside
+         * the home is only tried over https unless http:// was typed: whoever is on the way could otherwise block https
+         * and be taken for the server, and get this device's key.
          */
         fun candidates(typed: String): List<Home> {
             val s = typed.trim().trimEnd('/')
@@ -62,9 +69,9 @@ data class Home(val origin: String, val path: String = PAIR) {
                 scheme != null && port.isNotEmpty() -> listOf("$scheme://$host:$port")
                 // the port left out of a home address is more often forgotten than 80
                 scheme != null -> listOf("$scheme://$host") + (if (scheme == "http") listOf("http://$host:$PORT") else emptyList())
+                !atHome(host) -> listOf(if (port.isEmpty()) "https://$host" else "https://$host:$port")
                 port.isNotEmpty() -> listOf("http://$host:$port", "https://$host:$port")
-                v6 || IPV4.matches(host) || LOCAL.containsMatchIn(host) -> listOf("http://$host:$PORT", "http://$host", "https://$host")
-                else -> listOf("https://$host", "http://$host:$PORT", "http://$host")
+                else -> listOf("http://$host:$PORT", "http://$host", "https://$host")
             }
             return bases.mapNotNull { originOf(it) }.distinct().map { Home(it, page) }
         }

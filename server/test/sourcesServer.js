@@ -109,7 +109,7 @@ export async function fakeDav(files, opts = {}) {
     const a = req.headers.authorization ?? '';
     if (!o.digest) return a === `Basic ${Buffer.from(`${o.user}:${o.password}`).toString('base64')}`;
     const f = Object.fromEntries([...a.matchAll(/(\w+)="?([^",]+)"?/g)].map((m) => [m[1], m[2]]));
-    return a.startsWith('Digest') && f.response === md5(`${md5(`${o.user}:nas:${o.password}`)}:${nonce}:${f.nc}:${f.cnonce}:auth:${md5(`${req.method}:${f.uri}`)}`);
+    return a.startsWith('Digest') && Buffer.from(f.username ?? '', 'latin1').toString('utf8') === o.user && f.response === md5(`${md5(`${o.user}:nas:${o.password}`)}:${nonce}:${f.nc}:${f.cnonce}:auth:${md5(`${req.method}:${f.uri}`)}`);
   };
   const server = http.createServer((req, res) => {
     const at = decodeURIComponent(new URL(req.url, 'http://x').pathname);

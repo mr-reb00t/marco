@@ -94,6 +94,38 @@ test('protected, not a PDF, broken, and a hostile one end with a reason', async 
   assert.deepEqual([r.pages, r.read, r.unread], [13, 3, 3]);
 });
 
+test('a small file that unpacks without end is given up: many object streams, one content or form over and over, pictures', async () => {
+  let total = 0;
+  const go = async (buf) => {
+    total = 0;
+    try {
+      return await readPdf(new Uint8Array(buf), { inflate: async (b, max) => { const r = await inflate(b, max); total += r.length; return r; } });
+    } catch (e) { return e.code; }
+  };
+  const MB = 1024 * 1024;
+  const blank = (n, dict = '') => deflated(Buffer.alloc(n * MB, ' '), dict);
+  const heavy = blank(7);
+  const files = {
+    objects: pdf({ ...TREE, 5: HELV, ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => [100 + i, { ...heavy, dict: `/Type /ObjStm /N 0 /First 0 ${heavy.dict}` }])) }),
+    contents: pdf({ ...TREE, 3: `<< /Type /Page /Parent 2 0 R /Contents [${'4 0 R '.repeat(40)}] >>`, 4: heavy, 5: HELV }),
+    forms: pdf({ ...TREE, 4: deflated('/Im Do '.repeat(40)), 5: HELV, 6: { ...heavy, dict: `/Subtype /Form ${heavy.dict}` } }),
+  };
+  for (const [name, f] of Object.entries(files)) {
+    assert.ok(f.length < MB, name);
+    assert.equal(await go(f), 'broken', name);
+    assert.ok(total <= 72 * MB, `${name}: ${total}`);
+  }
+  // pages of the same big picture: the first ones are read, the rest are counted as not read
+  const kids = Array.from({ length: 8 }, (_, i) => 20 + i);
+  const r = await go(pdf({
+    ...TREE, 2: TREE[2].replace('[3 0 R]', `[${kids.map((k) => `${k} 0 R`).join(' ')}]`), 4: deflated('q 600 0 0 800 0 0 cm /Im Do Q'), 5: HELV,
+    6: deflated(Buffer.alloc(39 * MB), `/Subtype /Image /Width ${3 * 1024} /Height ${13 * 1024 / 3 | 0} /ColorSpace /DeviceRGB /BitsPerComponent 8`),
+    ...Object.fromEntries(kids.map((k) => [k, '<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>'])),
+  }));
+  assert.deepEqual([r.images.length, r.unread], [6, 2]);
+  assert.ok(total <= 288 * MB);
+});
+
 test('names of letters', () => {
   assert.deepEqual(['a', 'ntilde', 'Aring', 'ccedilla', 'lslash', 'uni0105', 'u1F600', 'fi', 'zcaron.alt', 'nothing'].map(glyphText), ['a', 'ñ', 'Å', 'ç', 'ł', 'ą', '😀', 'fi', 'ž', '']);
 });

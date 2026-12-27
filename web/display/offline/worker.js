@@ -165,7 +165,9 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate') {
-    if (isDisplay(u)) e.respondWith(page(e));
+    // not a frame of another page (a web widget's): the server says which frames may show Marco (app.js frameGuard),
+    // and it has to see that the request is for one
+    if (e.request.destination === 'document' && isDisplay(u)) e.respondWith(page(e));
   } else if (files.has(u.pathname)) e.respondWith(file(e, u.pathname));
   else if (PHOTO_PATH.test(u.pathname)) e.respondWith(photo(e, u));
 });

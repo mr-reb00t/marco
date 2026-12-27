@@ -13,6 +13,12 @@ export const PDF_MAX_BYTES = 15 * 1024 * 1024;
 export const PDF_MAX_PAGES = 8;
 const STREAM_MAX = 8 * 1024 * 1024;
 const IMAGE_MAX = 40 * 1024 * 1024;
+/**
+ * All that one PDF may unpack, however often it names the same stream: a small file can hold a lot. Text (content,
+ * fonts, objects) past it ends with 'broken'; no more pictures are opened past theirs (8 colour scans of 300 dpi fit).
+ */
+const TEXT_TOTAL = 64 * 1024 * 1024;
+const PICTURES_TOTAL = 288 * 1024 * 1024;
 const OPS_MAX = 400_000;
 /** A page with fewer letters than this is a picture of a page. */
 const SCAN_LETTERS = 25;
@@ -141,6 +147,13 @@ class Doc {
     this.at = new Map(); // object number → where its value starts
     this.packed = new Map(); // object number → { text, at } inside an object stream
     this.cache = new Map();
+    this.left = { text: TEXT_TOTAL, pictures: PICTURES_TOTAL };
+  }
+
+  /** `n` bytes more were unpacked. */
+  spend(n, of) {
+    this.left[of] -= n;
+    if (this.left[of] < 0) throw new PdfError('broken');
   }
 
   async open() {
@@ -150,7 +163,7 @@ class Doc {
     for (const [n, at] of [...this.at]) {
       if (!this.s.slice(at, at + 600).includes('/ObjStm')) continue;
       const o = this.get(new Ref(n));
-      const text = o?.stream && latin1(await this.data(o, STREAM_MAX) ?? new Uint8Array());
+      const text = o?.stream && await this.text(o);
       if (!text) continue;
       const lx = new Lexer(text);
       const count = Math.min(5000, Number(this.get(o.dict.N)) || 0);
@@ -202,23 +215,32 @@ class Doc {
     return list.map((x, i) => ({ name: x?.n ?? '', parms: this.get(Array.isArray(p) ? p[i] : p) ?? {} }));
   }
 
+  /** A stream of text with its filters undone, '' for one this file does not know. */
+  async text(o) {
+    const b = await this.data(o, STREAM_MAX, 'text');
+    return b ? latin1(b) : '';
+  }
+
   /** The bytes of a stream with its filters undone, null for one this file does not know. `upTo`: stop before that filter. */
-  async data(o, max, upTo = '') {
+  async data(o, max, of, upTo = '') {
     let b = this.bytes.subarray(o.stream[0], o.stream[1]);
+    this.spend(b.length, of);
     for (const { name, parms } of this.filters(o.dict)) {
       if (upTo && name === upTo) return b;
       if (name === 'FlateDecode' || name === 'Fl') b = unpredict(await this.inflate(b, max), parms, max);
       else if (name === 'ASCIIHexDecode' || name === 'AHx') b = toBytes(new Lexer(`<${latin1(b).split('>')[0]}>`).next());
-      else if (name === 'ASCII85Decode' || name === 'A85') b = ascii85(latin1(b));
+      else if (name === 'ASCII85Decode' || name === 'A85') b = ascii85(latin1(b), max);
       else return null;
       if (!b) return null;
+      this.spend(b.length, of);
     }
     return b;
   }
 }
 
-function ascii85(s) {
+function ascii85(s, max) {
   const t = s.replace(/^\s*<~/, '').split('~>')[0].replace(/\s/g, '').replace(/z/g, '!!!!!');
+  if (t.length * 0.8 > max) return null;
   const out = [];
   for (let i = 0; i < t.length; i += 5) {
     const g = t.slice(i, i + 5);
@@ -330,7 +352,7 @@ async function readFont(doc, f) {
   const font = isDict(f) ? f : {};
   const type0 = font.Subtype?.n === 'Type0';
   const tu = doc.get(font.ToUnicode);
-  const uni = tu?.stream ? toUnicode(latin1(await doc.data(tu, STREAM_MAX) ?? new Uint8Array())) : null;
+  const uni = tu?.stream ? toUnicode(await doc.text(tu)) : null;
   const widths = new Map();
   let wide = false;
   let missing = 500;
@@ -463,8 +485,8 @@ async function run(doc, content, resources, ctm, page, depth = 0) {
         if (!o?.stream) break;
         if (o.dict.Subtype?.n === 'Image') page.images.push({ o, area: Math.abs(st.ctm[0] * st.ctm[3] - st.ctm[1] * st.ctm[2]) });
         else if (o.dict.Subtype?.n === 'Form' && depth < 5) {
-          const d = await doc.data(o, STREAM_MAX);
-          if (d) await run(doc, latin1(d), o.dict.Resources ?? resources, mul(matrix(doc.get(o.dict.Matrix)), st.ctm), page, depth + 1);
+          const d = await doc.text(o);
+          if (d) await run(doc, d, o.dict.Resources ?? resources, mul(matrix(doc.get(o.dict.Matrix)), st.ctm), page, depth + 1);
         }
         break;
       }
@@ -508,12 +530,13 @@ function layout(runs) {
 /** The biggest picture of a scanned page, as the browser can use it, or null. */
 async function pictureOf(doc, images) {
   for (const { o } of [...images].sort((a, b) => b.area - a.area).slice(0, 3)) {
+    if (doc.left.pictures < IMAGE_MAX * 2) return null;
     const width = Number(doc.get(o.dict.Width));
     const height = Number(doc.get(o.dict.Height));
     if (!(width >= 200 && height >= 200) || width * height > 60_000_000) continue;
     const last = doc.filters(o.dict).at(-1)?.name;
     if (last === 'DCTDecode' || last === 'DCT') {
-      const bytes = await doc.data(o, IMAGE_MAX, last);
+      const bytes = await doc.data(o, IMAGE_MAX, 'pictures', last);
       if (bytes) return { kind: 'jpeg', bytes: bytes.slice() };
       continue;
     }
@@ -522,11 +545,12 @@ async function pictureOf(doc, images) {
     const channels = cs?.n === 'DeviceRGB' || icc === 3 || (Array.isArray(cs) && cs[0]?.n === 'CalRGB') ? 3 : cs?.n === 'DeviceGray' || icc === 1 || (Array.isArray(cs) && cs[0]?.n === 'CalGray') || doc.get(o.dict.ImageMask) === true ? 1 : 0;
     const bits = doc.get(o.dict.ImageMask) === true ? 1 : Number(doc.get(o.dict.BitsPerComponent));
     if (!channels || !(bits === 8 || (bits === 1 && channels === 1))) continue;
-    const b = await doc.data(o, IMAGE_MAX);
+    const b = await doc.data(o, IMAGE_MAX, 'pictures');
     const row = Math.ceil((width * channels * bits) / 8);
     if (!b || b.length < row * height) continue;
     if (bits === 8) return { kind: 'raw', width, height, channels, bytes: b.slice(0, row * height) };
     const flip = doc.get(doc.get(o.dict.Decode)?.[0]) === 1;
+    doc.spend(width * height, 'pictures');
     const out = new Uint8Array(width * height);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) out[y * width + x] = ((b[y * row + (x >> 3)] >> (7 - (x & 7))) & 1) !== Number(flip) ? 255 : 0;
     return { kind: 'raw', width, height, channels: 1, bytes: out };
@@ -569,8 +593,8 @@ export async function readPdf(bytes, { inflate, maxPages = PDF_MAX_PAGES }) {
     const c = doc.get(page.Contents);
     let content = '';
     for (const part of c?.stream ? [c] : Array.isArray(c) ? c.map((x) => doc.get(x)) : []) {
-      const d = part?.stream ? await doc.data(part, STREAM_MAX) : null;
-      if (d) content += `${latin1(d)}\n`;
+      const d = part?.stream ? await doc.text(part) : '';
+      if (d) content += `${d}\n`;
     }
     const out = { runs: [], images: [], fonts, ops: 0 };
     await run(doc, content, resources, [1, 0, 0, 1, 0, 0], out);

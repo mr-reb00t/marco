@@ -386,8 +386,8 @@ export const api = {
   // Immich (self-hosted, features.immich): the key is write-only
   testImmich: (body: { url?: string; key?: string; insecureTls?: boolean }) => request<TestImmichResponse>('POST', '/api/admin/test/immich', body),
   immichKey: () => request<ImmichKeyStatus>('GET', '/api/admin/immich/key'),
-  /** '' removes the key; a key Immich refuses answers 400 invalid_key */
-  setImmichKey: (key: string) => request<ImmichKeyStatus>('PUT', '/api/admin/immich/key', { key }),
+  /** '' removes the key; a key Immich refuses answers 400 invalid_key. `url`: the address it is for (the saved one without it) */
+  setImmichKey: (key: string, url?: string) => request<ImmichKeyStatus>('PUT', '/api/admin/immich/key', { key, ...(url ? { url } : {}) }),
   immichAlbums: () => request<ImmichAlbum[]>('GET', '/api/admin/immich/albums'),
   immichStatus: () => request<ImmichStatus>('GET', '/api/admin/immich/status'),
   refreshImmich: () => request<ImmichStatus>('POST', '/api/admin/immich/refresh'),

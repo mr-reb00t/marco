@@ -187,6 +187,7 @@ test('screen file: import validates like a save, gives new ids and marks what to
   assert.deepEqual(r.picks[byKind.widget.id], ['widget']);
   assert.equal(byKind.widget.props.widgetId, '');
   assert.equal(r.picks[byKind['clock.digital'].id], undefined);
+  assert.equal(r.picks.sidebar, undefined);
   // a hand-written file cannot point into this household either
   const forged = structuredClone(file);
   forged.canvas.items[1].props.entity = 'lock.front_door';
@@ -200,6 +201,43 @@ test('screen file: import validates like a save, gives new ids and marks what to
   assert.equal(readCanvasFile({ canvas: {} }).ok, false);
   assert.equal(readCanvasFile({ ...file, version: 99 }).ok, false);
   assert.equal(readCanvasFile(null).ok, false);
+});
+
+test('screen file: no photo, folder, album, special background, video or place leaves, nor comes in', () => {
+  const U = (n) => `0a1b2c3d-0000-4000-8000-00000000000${n}`;
+  const home = { name: 'Calle Mayor 5', lat: 40.4168, lon: -3.7038 };
+  const own = (o) => ({ mode: 'own', order: 'name', weatherFx: 'simple', ...o });
+  const rules = [{ when: { type: 'event', text: 'Lucia cumple' }, photos: { source: 'immich', albumId: U(1) } }];
+  const cfg = config([
+    item('photo', M(0, 0, 'm'), { photoSource: own({ source: 'folder', folders: [{ id: 'pf_nas01', sub: 'Familia Perez/Boda' }] }) }),
+    item('photo', M(12, 0, 'm'), { photoSource: own({ source: 'gallery', files: ['1760000000000-abcdef.jpg'], rules }) }),
+    item('video', M(0, 8, 'm'), { source: 'immich', immichAlbumIds: [U(2)] }),
+    item('rotator', M(12, 8, 'm'), { cards: [{ id: 'cv_inner001', kind: 'weather.now', props: { ...canvasDefaults('weather.now'), place: home } }, { id: 'cv_inner002', kind: 'weather.cities', props: { ...canvasDefaults('weather.cities'), places: [home, { ...home, name: 'Casa abuela', lat: 41 }] } }] }),
+  ], (c) => {
+    c.photoFolders = [{ id: 'pf_nas01', name: 'NAS', type: 'local', path: '/nas/Fotos' }];
+    Object.assign(c.screens[0].canvas, { background: 'ambient', sidebar: { side: 'left', size: 'normal', fill: 'photo', photoSource: own({ source: 'immich', immich: { albumIds: [U(3)], favoritesOnly: false } }) } });
+  });
+  const cv = cfg.screens[0].canvas;
+  assert.equal(cv.sidebar.photoSource.source, 'immich', 'the screen had them');
+  const file = JSON.parse(JSON.stringify(exportCanvasFile(cv)));
+  const secrets = ['Perez', 'pf_nas01', '1760000000000', 'Lucia', '0a1b2c3d', 'Mayor', 'abuela', '40.4168'];
+  for (const s of secrets) assert.equal(JSON.stringify(file).includes(s), false, s);
+  const ids = cv.items.map((x) => x.id);
+  assert.deepEqual(file.picks, { [ids[0]]: ['photos'], [ids[1]]: ['photos'], [ids[2]]: ['videos'], [ids[3]]: ['place'], sidebar: ['photos'] });
+  // what names nothing stays: photos of its own, in this order, with this effect
+  assert.deepEqual(file.canvas.items[1].props.photoSource, { mode: 'own', source: 'gallery', stockTopic: 'nature', order: 'name', weatherFx: 'simple' });
+
+  const r = readCanvasFile(file);
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.canvas.items.map((x) => r.picks[x.id]), [['photos'], ['photos'], ['videos'], ['place']]);
+  assert.deepEqual(r.picks.sidebar, ['photos'], 'the editor asks again');
+  // a file with them (written by hand, or by an older Marco) brings none in, also where there is no home network
+  for (const opts of [{}, { immichAvailable: false }]) {
+    const f = readCanvasFile({ ...file, picks: {}, canvas: structuredClone(cv) }, {}, opts);
+    assert.equal(f.ok, true, f.error);
+    for (const s of secrets) assert.equal(JSON.stringify(f).includes(s), false, s);
+    assert.deepEqual(f.picks.sidebar, ['photos']);
+  }
 });
 
 test('screen file: on Marco Cloud, Home Assistant cards and conditions are left out and counted', () => {

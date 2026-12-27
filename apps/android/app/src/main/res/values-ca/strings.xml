@@ -13,6 +13,7 @@
     <string name="cloud">Faig servir Marco Cloud</string>
     <string name="connecting">Connectant amb %1$s…</string>
     <string name="no_answer">Cap Marco respon a %1$s. Comprova que està engegat i que aquest aparell és a la mateixa xarxa.</string>
+    <string name="no_https">Cap Marco respon de manera segura (https) a %1$s. Si el teu no té https, escriu l’adreça amb http:// al davant.</string>
     <string name="bad_address">Això no és una adreça. Exemple: 192.168.1.20</string>
     <string name="boot">Obre en engegar aquest aparell</string>
     <string name="boot_help">Android demana el permís «Mostra sobre altres aplicacions» per obrir la pantalla tot sol. Si la teva tele no té aquesta pàgina, executa això des d’un ordinador:

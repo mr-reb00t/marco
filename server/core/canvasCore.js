@@ -8,7 +8,7 @@ import { COIN_ID_RE, CURRENCY_RANGES, DATA_LIMITS, FX_CODE_RE, FX_CURRENCIES, MA
 import { AIR_INDEXES } from './airCore.js';
 import { cleanPlace, CITIES_MAX } from './weatherPlaces.js';
 import { defaultTodoView, sanitizeTodoView } from './todoCore.js';
-import { displayPhotoSource, sanitizePhotoSource } from './photoSource.js';
+import { displayPhotoSource, isOwnPhotoSource, sanitizePhotoSource } from './photoSource.js';
 import { COMMUTE_LOOKS, commuteSig, displayCommuteOptions, sanitizeCommuteOptions } from './commuteCore.js';
 import { VIDEO_DEFAULTS, sanitizeVideoSettings } from './videoCore.js';
 import { CAMERA_ID_RE, cameraHasLive, displayCamera } from './cameraCore.js';
@@ -3443,15 +3443,29 @@ export function canvasFromDesign(screen, refs = {}, opts = {}) {
 
 // ---- one Personalizado screen as a file ---------------------------------------------------------------------------
 // "Exportar esta pantalla" writes the canvas without anything that points into this household: calendars, family
-// members, Home Assistant entities and saved widgets are left empty (the cards stay and ask for them again on
-// import). Valor keys, coins, teams and symbols stay: they are names anyone can use. Item ids are new on import.
+// members, Home Assistant entities, saved widgets, chosen photos and videos and the places of the weather are left
+// empty (the cards stay and ask for them again on import). Valor keys, coins, teams and symbols stay: they are names
+// anyone can use. Item ids are new on import.
 
 export const CANVAS_FILE_FORMAT = 'marco-screen';
 export const CANVAS_FILE_VERSION = 1;
 /** Largest file the editor reads (bytes). */
 export const CANVAS_FILE_MAX = 512 * 1024;
 /** What a card asks for again after an import. */
-export const CANVAS_PICKS = ['calendars', 'people', 'entities', 'widget', 'screen', 'routes', 'wifi', 'note'];
+export const CANVAS_PICKS = ['calendars', 'people', 'entities', 'widget', 'screen', 'routes', 'wifi', 'note', 'photos', 'videos', 'place'];
+
+/**
+ * A photo block without what it names of this household: chosen files, folders, albums and special backgrounds (their
+ * words are of its events). Nothing is left of one that plays an album or a folder. { block, lost }: `lost` when what
+ * it shows changed.
+ */
+function stripPhotoSource(b) {
+  if (!isObj(b)) return { block: undefined, lost: false };
+  const { files, folders: _folders, immich: _immich, rules, ...rest } = b;
+  const own = b.source === 'immich' || b.source === 'folder';
+  const some = (l) => Array.isArray(l) && l.length > 0;
+  return { block: own ? undefined : rest, lost: isOwnPhotoSource(b) && (own || some(files) || some(rules)) };
+}
 
 /** An item's props and condition with this household's references emptied; `removed` = the CANVAS_PICKS it lost. */
 function stripItem(it) {
@@ -3487,6 +3501,26 @@ function stripItem(it) {
     if (p.routes.some((r) => isObj(r) && ((typeof r.origin === 'string' && r.origin) || (typeof r.destination === 'string' && r.destination)))) removed.add('routes');
     p.routes = p.routes.map((r) => (isObj(r) ? { ...r, origin: '', destination: '' } : r));
   }
+  if ('photoSource' in p) {
+    const { block, lost } = stripPhotoSource(p.photoSource);
+    if (lost) removed.add('photos');
+    if (block) p.photoSource = block;
+    else delete p.photoSource;
+  }
+  if (it.kind === 'video') {
+    if (p.files?.length || p.immichAlbumIds?.length) removed.add('videos');
+    Object.assign(p, { source: 'local', files: [], immichAlbumIds: [] });
+  }
+  // where the weather is asked for is often home, and so may be a city of the list
+  if (p.place) removed.add('place');
+  if ('place' in p) p.place = null;
+  if (it.kind === 'weather.cities' && p.places?.length && JSON.stringify(p.places) !== JSON.stringify(CITIES_DEFAULT)) {
+    removed.add('place');
+    p.places = [];
+  }
+  // (ids of this Marco's lists and players: every list, and no player, again)
+  if ('listIds' in p) p.listIds = null;
+  if (it.kind === 'nowplaying') p.account = '';
   // the household's wifi and its notes stay at home
   if (it.kind === 'wifi' && p.ssid) {
     removed.add('wifi');
@@ -3520,9 +3554,18 @@ function stripItem(it) {
   return { item: out, removed: [...removed].sort((a, b) => CANVAS_PICKS.indexOf(a) - CANVAS_PICKS.indexOf(b)) };
 }
 
+/** Empties the references of the sidebar's own photo in `cv`. True when that changes what it shows. */
+function stripSidebar(cv) {
+  if (!isObj(cv.sidebar) || !('photoSource' in cv.sidebar)) return false;
+  const { block, lost } = stripPhotoSource(cv.sidebar.photoSource);
+  const { photoSource: _old, ...sidebar } = cv.sidebar;
+  cv.sidebar = block ? { ...sidebar, photoSource: block } : sidebar;
+  return lost && cv.sidebar.fill === 'photo';
+}
+
 /**
  * The file of one Personalizado screen: { format, version, theme, glass, canvas, picks } where `picks` maps an item
- * id to what it lost (CANVAS_PICKS). `screen` = { theme, glass } of the screen (both optional).
+ * id (or 'sidebar', its photo) to what it lost (CANVAS_PICKS). `screen` = { theme, glass } of the screen (both optional).
  */
 export function exportCanvasFile(canvas, screen = {}) {
   const cv = structuredClone(canvas ?? defaultCanvas());
@@ -3532,6 +3575,7 @@ export function exportCanvasFile(canvas, screen = {}) {
     if (r.removed.length) picks[it.id] = r.removed;
     return r.item;
   });
+  if (stripSidebar(cv)) picks.sidebar = ['photos'];
   const out = { format: CANVAS_FILE_FORMAT, version: CANVAS_FILE_VERSION, canvas: cv, picks };
   if (screen.theme === 'light' || screen.theme === 'dark') out.theme = screen.theme;
   if (isObj(screen.glass)) {
@@ -3546,8 +3590,8 @@ export function exportCanvasFile(canvas, screen = {}) {
  * Read a screen file (parsed JSON) for this server: kinds it does not offer are left out (counted in `dropped`),
  * every reference is emptied again (a file written by hand cannot point into this household), then the canvas is
  * validated like a save (`refs`, `opts` as sanitizeCanvas). Item ids are new. Returns { ok: true, canvas, theme,
- * glass, picks: { [newId]: CANVAS_PICKS[] }, dropped, conditions } or { ok: false, error, path? } (`conditions`: Home
- * Assistant conditions left out where Home Assistant is not offered).
+ * glass, picks: { [newId or 'sidebar']: CANVAS_PICKS[] }, dropped, conditions } or { ok: false, error, path? }
+ * (`conditions`: Home Assistant conditions left out where Home Assistant is not offered).
  */
 export function readCanvasFile(raw, refs = {}, opts = {}) {
   if (!isObj(raw) || raw.format !== CANVAS_FILE_FORMAT) return { ok: false, error: 'not a Marco screen file' };
@@ -3625,10 +3669,13 @@ export function readCanvasFile(raw, refs = {}, opts = {}) {
   // an emptied widget card stays (it asks for its widget again); the save drops it if none is picked
   const widgets = new Map(refs.widgets instanceof Map ? refs.widgets : []);
   widgets.set('', { id: '' });
-  const canvas = sanitizeCanvas(c, 'canvas', { ...raw.canvas, items: kept }, { ...refs, widgets }, opts);
+  const cv = { ...raw.canvas, items: kept };
+  const sidebarLost = stripSidebar(cv) || (isObj(raw.picks) && Array.isArray(raw.picks.sidebar) && raw.picks.sidebar.includes('photos'));
+  const canvas = sanitizeCanvas(c, 'canvas', cv, { ...refs, widgets }, opts);
   if (errors.length) return { ok: false, error: errors[0].msg, path: errors[0].path };
   const ids = new Set(canvas.items.map((it) => it.id));
   const picks = Object.fromEntries(marks.filter(([id, list]) => list.length && ids.has(id)));
+  if (sidebarLost) picks.sidebar = ['photos'];
   const out = { ok: true, canvas, picks, dropped, conditions, theme: raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : null, glass: isObj(raw.glass) ? raw.glass : null };
   return out;
 }

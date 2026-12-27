@@ -1,12 +1,13 @@
 // Cards imported from a screen file (canvasCore readCanvasFile) lost what pointed into the other household: their
-// calendars, people, Home Assistant entities, widget or the addresses of their routes. Each one is marked "Elige ..." until it is chosen again (an
-// entity or a widget picked, the calendars or people changed) or the owner keeps it as it is.
+// calendars, people, Home Assistant entities, widget, photos, videos, places or the addresses of their routes. Each one
+// is marked "Elige ..." until it is chosen again (an entity or a widget picked, the rest changed) or the owner keeps it
+// as it is.
 import type { CanvasItem } from '../../shared/types';
 import type { CanvasPick } from '../../../server/core/canvasCore.js';
 
 export interface PickMark {
   cats: CanvasPick[];
-  /** the item's props as imported: calendars and people count as chosen once they change */
+  /** the item's props as imported: calendars, people, photos, videos and places count as chosen once they change */
   props: string;
 }
 
@@ -20,6 +21,9 @@ export const PICK_TEXT: Record<CanvasPick, string> = {
   routes: 'Escribe las direcciones',
   wifi: 'Escribe la red',
   note: 'Elige una nota',
+  photos: 'Elige las fotos',
+  videos: 'Elige los vídeos',
+  place: 'Elige el lugar',
 };
 
 /** True when one of the item's Home Assistant slots (or its Home Assistant condition) is still empty. */
