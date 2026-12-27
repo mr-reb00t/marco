@@ -86,7 +86,10 @@ let running = null;
 let pending = false;
 
 /** The lists of the config that are read: on, of an account with access to its tasks, on a server with that app. */
-const activeLists = (cfg) => Object.values(PROVIDERS).flatMap((p) => (p.on() ? p.lists(cfg).filter((l) => p.reads(p.account(l))) : []));
+const activeLists = (cfg) => Object.values(PROVIDERS).flatMap((p) => {
+  const lists = p.lists(cfg);
+  return lists.length && p.on() ? lists.filter((l) => p.reads(p.account(l))) : [];
+});
 
 /** Every cached task of the lists that are on, once each, with its list. */
 function shownTasks(cfg) {

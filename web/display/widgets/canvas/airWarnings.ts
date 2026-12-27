@@ -178,8 +178,7 @@ function airLayout(root: HTMLElement, box: AdapterBox, env: AdapterEnv): void {
   for (const r of rows) r.hidden = false;
   root.classList.remove('is-wide', 'no-src', 'no-scale', 'no-note');
   if (isMini(root)) {
-    bigType(root, box, 6.4, scale, 0, 2.4);
-    shrinkToBox(root, parseFloat(root.style.getPropertyValue('--wk')) || 1);
+    fill(root, scale, 0.3, Math.min(2.4, Math.max(0.6, box.h / box.rem / 6.4)));
     return;
   }
   // a wide low box: the index on the left, the pollen beside it

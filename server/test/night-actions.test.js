@@ -97,7 +97,7 @@ test('the events window covers the night view all day, so the switch needs no ne
 
 test('the black screen hides what glows, and every new admin text is used and translated', () => {
   const css = read('web/display/styles.css');
-  assert.match(css, /html\.night-black #status, html\.night-black #privacy-lock \{ visibility: hidden; \}/);
+  assert.match(css, /html\.night-black :is\(#status, #offline-note, #privacy-lock\) \{ visibility: hidden; \}/);
   assert.match(css, /html\.night-black #alerts, html\.night-black #doorbell \{ filter: brightness\(var\(--night-wake/);
   assert.match(css, /html\.night-black\.night-nowake #alerts, html\.night-black\.night-nowake #doorbell \{ visibility: hidden !important; \}/);
   const src = read('web/admin/sections/Screen.tsx');

@@ -13,8 +13,8 @@ import { findChrome, launchChrome, startWeb } from './browser.js';
 
 test('one switch: Touch screen turns ticking on (the server follows it) and the Custom controls with it in the admin', () => {
   const read = (f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
-  const screen = read('web/admin/sections/Screen.tsx');
-  assert.match(screen, /d\.family\.touch = v;\n\s+if \(d\.canvas\) d\.canvas\.touch = v;/);
+  const screen = read('web/admin/components/TouchCard.tsx');
+  assert.match(screen, /d\.family\.touch = on;\n\s+if \(d\.canvas\) d\.canvas\.touch = on;/);
   // a Custom screen made later on a touch screen takes taps too
   assert.match(read('web/admin/sections/Layout.tsx'), /d\.canvas \?\?= \{ \.\.\.defaultCanvas\(\), touch: d\.screen\.touch === true \}/);
   // ticking follows Touch screen on the server too (since 0.56.1), so a screen saved before 0.56 ticks at once

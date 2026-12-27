@@ -21,7 +21,7 @@ function fakeDom() {
     made,
     classes,
     document: {
-      documentElement: { classList: { add: (...c) => c.forEach((x) => classes.add(x)) } },
+      documentElement: { dataset: {}, classList: { add: (...c) => c.forEach((x) => classes.add(x)) } },
       body: { appendChild: (e) => e },
       createElement: el,
     },
