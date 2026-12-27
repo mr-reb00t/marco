@@ -19,6 +19,7 @@ import { ROTATOR_EVERY_DEFAULT, ROTATOR_EVERY_MAX, ROTATOR_EVERY_MIN, ROTATOR_TR
 import type { AdapterEnv, CanvasAdapter } from './types';
 import { calTouchOn, calTouchWakes, touchIdleMs } from '../../calTouch';
 import { isTap } from '../../taps';
+import { strokeOwner } from '../../nav';
 
 const reduced = (): boolean => {
   try {
@@ -317,6 +318,11 @@ class Rotator implements CanvasAdapter {
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     if (!d.on) {
+      // an event picked up here, or the quick menu: that stroke is not the Rotativa's
+      if (strokeOwner.owns(d.id)) {
+        this.drag = null;
+        return;
+      }
       if (Math.hypot(dx, dy) < DECIDE_PX) return;
       // up or down: a scroll, the Rotativa lets it go
       if (Math.abs(dx) <= Math.abs(dy)) {

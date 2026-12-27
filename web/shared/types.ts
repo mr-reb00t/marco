@@ -2451,7 +2451,9 @@ export interface FamilyDisplayState {
   /** the first time a chore comes back (ISO): the screen asks for its data again then */
   refreshAt?: string;
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */
-  meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[] } | null;
+  meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[];
+    /** this screen may change them (screen.touchMore.meals), all but those Mealie decides (`fixed`: "YYYY-MM-DD|slot") */
+    edit?: boolean; fixed?: string[] } | null;
   /** `goal`: it is the kid's goal (#53), not the cheapest one they cannot afford yet */
   nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number; goal?: boolean }>;
   /** every reward (#53): only with stars shown and some rewards */

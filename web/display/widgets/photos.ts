@@ -609,6 +609,21 @@ export class Photos {
     }
   }
 
+  /** The one before (a swipe). `next` counts one up, so it starts two back; before the first comes the last. */
+  prev(): Promise<void> {
+    const n = this.list.length;
+    if (!this.loading && n > 1) {
+      this.drop('spare');
+      this.idx = this.idx >= 1 ? this.idx - 2 : n - 2;
+    }
+    return this.next();
+  }
+
+  /** There is another photo to go to. */
+  get several(): boolean {
+    return this.list.length > 1;
+  }
+
   /** Another slideshow starts (a carousel switch to other photo settings): a photo still loading is dropped. */
   restart(): void {
     this.gen++;

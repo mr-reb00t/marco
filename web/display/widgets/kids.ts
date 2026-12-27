@@ -12,6 +12,7 @@ import { chipColors } from '../color';
 import { todoHeadOf, todoItemsOf, todoMetaHtml, todoSub } from './extras';
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
+import { mealAttr } from '../mealEdit';
 import { isTap } from '../taps';
 import { calTouchJoin, changed as touchChanged, repaintPanel, showPanel } from '../calTouch';
 import { isPreview, mediaUrl, withScreen } from '../identity';
@@ -445,11 +446,13 @@ export function mealRowsHtml(meals: NonNullable<FamilyDisplayState['meals']>, da
   const { t } = ctx;
   const day = meals.days.find((x) => x.date === date);
   const photo = mealPhotoSrc(day?.photo);
-  return meals.slots.filter((s) => day?.meals[s]).map((s) => {
+  // (a screen that changes meals shows the empty ones too: they are where a dish is put)
+  return meals.slots.filter((s) => day?.meals[s] || (day && meals.edit)).map((s) => {
+    if (!day!.meals[s]) return `<div class="kf-meal is-none"${mealAttr(meals, date, s)}><span class="kf-meal-em">${MEAL_EMOJI[s]}</span><span class="kf-meal-l">${esc(t(`meal_${s}`))}</span><span class="kf-meal-t">+</span></div>`;
     const em = s === 'dinner' && photo
       ? `<span class="kf-meal-em has-photo"><span class="kf-meal-ph">${MEAL_EMOJI[s]}</span><img class="kf-meal-img" src="${esc(photo)}" alt="" decoding="async" draggable="false"></span>`
       : `<span class="kf-meal-em">${MEAL_EMOJI[s]}</span>`;
-    return `<div class="kf-meal${s === 'dinner' && photo ? ' has-photo' : ''}">${em}<span class="kf-meal-l">${esc(t(`meal_${s}`))}</span><span class="kf-meal-t">${esc(day!.meals[s]!)}</span></div>`;
+    return `<div class="kf-meal${s === 'dinner' && photo ? ' has-photo' : ''}"${mealAttr(meals, date, s)}>${em}<span class="kf-meal-l">${esc(t(`meal_${s}`))}</span><span class="kf-meal-t">${esc(day!.meals[s]!)}</span></div>`;
   });
 }
 
@@ -460,7 +463,10 @@ export function mealRowsHtml(meals: NonNullable<FamilyDisplayState['meals']>, da
 export function mealsGridHtml(meals: NonNullable<FamilyDisplayState['meals']>, today: string, rows: boolean, days = meals.days): string {
   const { t, lang } = ctx;
   const slots = meals.slots;
-  const cell = (text: string | undefined) => (text ? `<div class="km-cell"><span>${esc(text)}</span></div>` : `<div class="km-cell is-empty"><span>${esc(t('kidsNoMeal'))}</span></div>`);
+  const cell = (day: (typeof days)[number], s: MealSlot) => {
+    const text = day.meals[s];
+    return `<div class="km-cell${text ? '' : ' is-empty'}"${mealAttr(meals, day.date, s)}><span>${esc(text || t('kidsNoMeal'))}</span></div>`;
+  };
   const slotHead = (s: MealSlot) => `<div class="km-slot"><span class="km-slot-em">${MEAL_EMOJI[s]}</span><span>${esc(t(`meal_${s}`))}</span></div>`;
   const dayHead = (date: string) => {
     const n = Number(date.slice(8, 10));
@@ -470,11 +476,11 @@ export function mealsGridHtml(meals: NonNullable<FamilyDisplayState['meals']>, t
   };
   if (!rows) {
     // a column per day, a row per meal; today's column sits on a tinted card
-    const cols = days.map((day) => `<div class="km-col${day.date === today ? ' is-today' : ''}${day.date < today ? ' is-past' : ''}">${dayHead(day.date)}${slots.map((s) => cell(day.meals[s])).join('')}</div>`);
+    const cols = days.map((day) => `<div class="km-col${day.date === today ? ' is-today' : ''}${day.date < today ? ' is-past' : ''}">${dayHead(day.date)}${slots.map((s) => cell(day, s)).join('')}</div>`);
     return `<div class="km-grid" style="--km-rows:${slots.length}"><div class="km-col km-labels"><div class="km-day"></div>${slots.map(slotHead).join('')}</div>${cols.join('')}</div>`;
   }
   // a row per day, a column per meal
-  const list = days.map((day) => `<div class="km-row${day.date === today ? ' is-today' : ''}${day.date < today ? ' is-past' : ''}">${dayHead(day.date)}${slots.map((s) => cell(day.meals[s])).join('')}</div>`);
+  const list = days.map((day) => `<div class="km-row${day.date === today ? ' is-today' : ''}${day.date < today ? ' is-past' : ''}">${dayHead(day.date)}${slots.map((s) => cell(day, s)).join('')}</div>`);
   return `<div class="km-grid is-rows" style="--km-cols:${slots.length}"><div class="km-row km-labels"><div class="km-day"></div>${slots.map(slotHead).join('')}</div>${list.join('')}</div>`;
 }
 

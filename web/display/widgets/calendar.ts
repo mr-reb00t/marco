@@ -8,6 +8,8 @@ import { type NEvent, normalizeEvents, sortForDay, timeLabel } from '../eventMod
 import { type NavGrid, type NavKind, type NavOpts, navAllowed, navGrid, navKind, navRange, navTitle } from '../calTouchCore';
 import { calTouchJoin, calTouchOn, calTouchWakes, changed as calTouchChanged, rangeEvents, showDay, showEvent } from '../calTouch';
 import { isTap } from '../taps';
+import { dragSurface } from '../calDrag';
+import { swipeArea } from '../strokes';
 import { refreshMarquee } from '../marquee';
 import { clipSpan, daysSincePrevCol, visibleCols } from '../weekdays';
 import { PAGE_MS, pageAt, pageLabel, planPages, wrapLineCap } from '../motion';
@@ -246,6 +248,7 @@ export class MonthCalendar {
     // (a moved grid shows the past too: it was asked for)
     if (c.hidePast && !away) list = list.filter((e) => e.spanLast >= today && !(e.timed && e.endMs <= nowMs));
     this.shownEvents = list;
+    if (this.touchNow) dragSurface(this.root, { kind: isWeek || nWeeks === 1 ? 'week' : 'month', events: () => this.shownEvents });
     const weekSpecs: Spec[] = [];
     const weekRows: { key: string; start: string }[] = [];
     for (let w = 0; w < nWeeks; w++) {
@@ -305,9 +308,17 @@ export class MonthCalendar {
     if (on) {
       this.root.addEventListener('pointerup', this.onUp);
       this.leave = calTouchJoin({ away: () => this.navOff !== 0, home: () => this.goHome() });
+      swipeArea(this.root, {
+        setting: 'swipeCalendar',
+        can: (dir) => !!this.navOpts && !!this.last && navAllowed(this.last.tick.dayKey, this.navOff + dir, this.navOpts),
+        go: (dir) => this.move(dir),
+        parts: () => [this.dow, this.weeks],
+      });
       return;
     }
     this.root.removeEventListener('pointerup', this.onUp);
+    swipeArea(this.root, null);
+    dragSurface(this.root, null);
     this.navEl?.remove();
     this.navEl = null;
     this.root.classList.remove('cal-away');

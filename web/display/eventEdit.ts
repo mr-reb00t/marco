@@ -5,7 +5,7 @@
 // sheet ("Back by itself after"); what was typed is kept for a minute, with a button to go on. The change shows on the
 // screens before the calendar has confirmed it; when the calendar says no, a sheet says why. The pure part is
 // eventEditCore.ts; the server is server/routes/calendars.js.
-import type { DisplayCalendarEdit, DisplayEventDetail, EventDraft, EventWriteError } from '../shared/types';
+import type { DisplayCalendarEdit, DisplayEventDetail, EventDraft } from '../shared/types';
 import { diffDays, formatDateLine, formatHM, monthName, pad2, weekdayName, weekdayNames } from '../shared/i18n';
 import { chipColors } from './color';
 import { changed, closeSheet, panelShown, setSheetActions, showPanel, type SheetPanel } from './calTouch';
@@ -16,12 +16,16 @@ import {
   canRetry, daysOfWeek, draftOf, type EditForm, firstHour, KEEP_MS, lengthOf, monthDays, newForm, reasonKey, repeatChoice, type RepeatChoice, sameForm, shiftMonth, TITLE_MAX,
   toggleWeekday, weekdaysText, withAllDay, withDay, withRepeat, withTime,
 } from './eventEditCore';
+import { moveDraft } from './calDragCore';
 import { Keyboard } from './keyboard';
+import { ensurePin, withPin } from './pinPad';
+import { offerUndo, undoSettled } from './undo';
 
 export type EventChange =
   | { action: 'create'; calendar: string; draft: EventDraft }
-  | { action: 'update'; id: string; start: string; scope: 'one' | 'all'; v: string; draft: EventDraft }
-  | { action: 'delete'; id: string; start: string; scope: 'one' | 'all'; v?: string };
+  /** `hold`: it shows now and is made a few seconds later, so it can be undone (the answer has `undo`) */
+  | { action: 'update'; id: string; start: string; scope: 'one' | 'all'; v: string; draft: EventDraft; hold?: boolean }
+  | { action: 'delete'; id: string; start: string; scope: 'one' | 'all'; v?: string; hold?: boolean };
 
 export interface EventEditHost {
   /** where events may go and whose they may be; null: this screen may not change events now */
@@ -29,8 +33,11 @@ export interface EventEditHost {
   /** today (YYYY-MM-DD) and the hour, in the household's zone */
   now(): { today: string; hour: number };
   detail(id: string, start: string): Promise<DisplayEventDetail>;
-  /** resolves with why it was not saved, or null */
-  send(c: EventChange): Promise<EventWriteError | 'network' | null>;
+  /** `code`: why it was not saved, or null */
+  send(c: EventChange): Promise<{ code: string | null; undo?: string }>;
+  /** a change that is held: taken back, or final now */
+  undo(id: string): Promise<{ code: string | null }>;
+  commit(id: string): Promise<{ code: string | null }>;
   /** the screen reads its events again */
   refresh(): void;
 }
@@ -86,15 +93,17 @@ export function eventEditSync(): void {
 
 // ---------------------------------------------------------------- one day or all, delete
 
-function add(day: string): void {
+/** `times`: the hours the finger picked (calDrag.ts); without them the next whole hour. */
+export function add(day: string, times?: [string, string]): void {
   // back within the minute: go on with what was typed
-  if (kept && !kept.form.of && resume()) return;
+  if (!times && kept && !kept.form.of && resume()) return;
   const { today, hour } = host!.now();
-  const f = newForm(day, host!.edit()?.calendars[0]?.id ?? 'local', firstHour(day, today, hour));
+  const f = newForm(day, host!.edit()?.calendars[0]?.id ?? 'local', times ?? firstHour(day, today, hour));
   openForm(f, f);
 }
 
-function ask(e: NEvent, what: 'edit' | 'delete'): void {
+async function ask(e: NEvent, what: 'edit' | 'delete'): Promise<void> {
+  if (!(await ensurePin('events'))) return;
   if (what === 'edit' && kept?.form.of?.id === e.ev.id && resume()) return;
   const series = e.ev.edit === 'series';
   if (what === 'edit' && !series) return void load(e, 'one', false);
@@ -111,7 +120,7 @@ function ask(e: NEvent, what: 'edit' | 'delete'): void {
         if (what === 'edit') load(e, id, true);
         else {
           closeSheet();
-          void send({ action: 'delete', id: e.ev.id, start: e.ev.start, scope: id }, e.title, null);
+          void send({ action: 'delete', id: e.ev.id, start: e.ev.start, scope: id, hold: true }, e.title, null);
         }
       }
       return true;
@@ -124,7 +133,7 @@ function ask(e: NEvent, what: 'edit' | 'delete'): void {
 function load(e: NEvent, scope: 'one' | 'all', series: boolean): void {
   const wait: SheetPanel = { cls: 'ee-ask', html: () => `<div class="ee-q"><h2 class="cs-title">${esc(e.title)}</h2><p>${esc(t('eeLoading'))}</p></div>` };
   showPanel(wait);
-  host!.detail(e.ev.id, e.ev.start).then(
+  undoSettled().then(() => host!.detail(e.ev.id, e.ev.start)).then(
     (d) => {
       if (!panelShown(wait)) return;
       const f: EditForm = { ...(scope === 'all' && d.all ? d.all : d.one), calendar: d.sourceId, of: { id: e.ev.id, start: e.ev.start, v: d.v, scope, series } };
@@ -140,10 +149,74 @@ function load(e: NEvent, scope: 'one' | 'all', series: boolean): void {
 async function send(c: EventChange, title: string, form: EditForm | null): Promise<void> {
   // the server tells the screens too; this one asks by itself in case it only polls
   setTimeout(() => host!.refresh(), 250);
-  const code = await host!.send(c);
+  const what = c.action === 'delete' ? 'delete' : 'save';
+  const call = async () => {
+    // one held change at a time: the last one is final before this one goes
+    await undoSettled();
+    return host!.send(c);
+  };
+  const r = c.action === 'create' ? await call() : await withPin('events', call);
   host!.refresh();
-  if (code) failed(code, c.action === 'delete' ? 'delete' : 'save', title, form);
+  if (!r) return;
+  if (r.code) return failed(r.code, what, title, form);
+  const id = r.undo;
+  if (!id) return;
+  offerUndo({
+    text: t(what === 'delete' ? 'undoDeleted' : 'undoMoved', { title }),
+    undo: async () => {
+      const { code } = await host!.undo(id);
+      host!.refresh();
+      return code ? t(code === 'too_late' || code === 'not_found' ? 'undoLate' : 'undoFailed') : null;
+    },
+    keep: async () => {
+      const { code } = await host!.commit(id);
+      // (gone from the server's memory: it was made when its time was up)
+      if (!code || code === 'not_found') return;
+      host!.refresh();
+      failed(code, what, title, null);
+    },
+  });
 }
+
+/**
+ * An event moved with a finger (calDrag.ts) by `days` and `min` minutes. One that repeats: only this day, or all of
+ * them. `done` when what shows on the screen is right again (saved, given up or refused).
+ */
+export async function moveEvent(e: NEvent, days: number, min: number, detail: Promise<DisplayEventDetail>, done: () => void): Promise<void> {
+  let d: DisplayEventDetail;
+  try {
+    d = await detail;
+  } catch (err) {
+    done();
+    return failed((err as { code?: string })?.code || 'network', 'open', e.title, null);
+  }
+  const go = async (scope: 'one' | 'all') => {
+    const draft = moveDraft(scope === 'all' && d.all ? d.all : d.one, days, min);
+    await send({ action: 'update', id: e.ev.id, start: e.ev.start, scope, v: d.v, draft, hold: true }, e.title, null);
+    done();
+  };
+  if (!d.all) return go('one');
+  // a rule Marco cannot write out: another day would need a new rule
+  const all = d.all.repeat.freq !== 'custom' || !days;
+  let picked = false;
+  showPanel({
+    cls: 'ee-ask',
+    html: () => `<div class="ee-q"><h2 class="cs-title">${esc(e.title)}</h2><p>${esc(t('eeWhichMove'))}</p><div class="cs-acts">${btn('one', t('eeOnlyThis'))}${all ? btn('all', t('eeAllOfThem')) : ''}${btn('no', t('eeCancel'))}</div></div>`,
+    tap: (el) => {
+      const id = el.closest<HTMLElement>('[data-ee]')?.dataset.ee;
+      if (id === 'one' || id === 'all') {
+        picked = true;
+        closeSheet();
+        void go(id);
+      } else if (id === 'no') closeSheet();
+      return true;
+    },
+    closed: () => { if (!picked) done(); },
+  });
+}
+/** Reads an event before it is moved: once the last held change is final. */
+export const eventDetail = (e: NEvent): Promise<DisplayEventDetail> => undoSettled().then(() => host!.detail(e.ev.id, e.ev.start));
+export const mayEditEvents = (): boolean => !!host?.edit();
 
 function failed(code: string, what: 'save' | 'delete' | 'open', title: string, form: EditForm | null): void {
   if (!host?.edit()) return;

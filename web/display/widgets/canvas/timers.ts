@@ -1,0 +1,70 @@
+// "Temporizadores" (kind 'timers'): the kitchen timers of the house in a card, the next to end first, and buttons to
+// set one when the screen has touch (web/display/timers.ts, server/timers.js). In a small card, what fits: the timers
+// first, then the buttons.
+import type { DisplayCanvasItem } from '../../../shared/types';
+import { ctx } from '../../ctx';
+import { esc } from '../../dom';
+import { calTouchOn, calTouchWakes } from '../../calTouch';
+import { isPreview } from '../../identity';
+import { isTap } from '../../taps';
+import { onTimers, presetsHtml, timerRowHtml, timers, timerTap } from '../../timers';
+import type { AdapterEnv, CanvasAdapter } from './types';
+
+function card(): CanvasAdapter {
+  let root: HTMLElement;
+  let env: AdapterEnv;
+  let sig = '';
+  let off: () => void = () => undefined;
+  const touch = () => calTouchOn(env.cfg());
+  const render = () => {
+    const list = [...timers.items].sort((a, b) => timers.left(a) - timers.left(b));
+    const buttons = touch() && (env.item().props as { presets?: unknown }).presets !== false;
+    const s = JSON.stringify([ctx.lang, buttons, touch(), list.map((t) => [t.id, t.name, t.left, timers.left(t) <= 0]), root.clientWidth, root.clientHeight]);
+    if (s === sig) return;
+    sig = s;
+    root.innerHTML = `${list.length ? `<div class="tm-list">${list.map((t) => timerRowHtml(t, touch())).join('')}</div>` : `<div class="tm-none"><span class="em">⏲️</span><span>${esc(ctx.t(buttons ? 'tmNew' : 'tmNone'))}</span></div>`}`
+      + (buttons ? `<div class="tm-presets">${presetsHtml()}</div>` : '');
+    fit();
+  };
+  /** The buttons go first when there is no room, then the last timers. */
+  const fit = () => {
+    const over = () => root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1;
+    root.classList.remove('is-tight', 'no-btns');
+    if (!root.clientHeight || !over()) return;
+    root.classList.add('is-tight');
+    const presets = root.querySelector<HTMLElement>('.tm-presets');
+    const none = root.querySelector<HTMLElement>('.tm-none');
+    if (none && presets && over()) none.remove();
+    const cut = Array.from(presets?.children ?? []) as HTMLElement[];
+    // 30 and 15 minutes go before "any time"
+    for (const b of cut.slice(0, -1).reverse()) { if (!over()) return; b.remove(); }
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('.tm-row'));
+    if (over() && rows.length) presets?.remove();
+    for (const r of rows.slice(1).reverse()) { if (!over()) return; r.remove(); }
+    if (over()) root.classList.add('no-btns');
+  };
+  return {
+    mount(r, e) {
+      root = r;
+      env = e;
+      root.classList.add('cv-tm');
+      off = onTimers(render);
+      root.addEventListener('pointerup', (ev) => {
+        const b = (ev.target as Element).closest('button');
+        if (!b || !touch() || isPreview || !isTap(ev) || (ev.pointerType === 'mouse' && ev.button > 0) || calTouchWakes()) return;
+        timerTap(b);
+      });
+      render();
+    },
+    update() { sig = ''; render(); },
+    layout() { sig = ''; render(); },
+    tick: () => render(),
+    data(topic) { if (topic === 'config') render(); },
+    destroy() {
+      off();
+      root.textContent = '';
+    },
+  };
+}
+
+export const TIMER_ADAPTERS: Record<string, (item: DisplayCanvasItem) => CanvasAdapter> = { timers: card };

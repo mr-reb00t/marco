@@ -19,7 +19,7 @@ const SHOWN_MS = 10 * 60_000;
 
 interface Host {
   /** send one tap; rejects when the server says no. `moved`: a recurring task went on to its next date, not done */
-  send(id: string, done: boolean): Promise<{ moved?: boolean } | void>;
+  send(id: string, done: boolean, undoOf?: boolean): Promise<{ moved?: boolean } | void>;
   /** draw the to-do lists again */
   redraw(): void;
   /** taps may go out now (online, not the admin's preview) */
@@ -93,17 +93,26 @@ function onTap(e: PointerEvent): void {
   // a tap waiting on a task's family that says the opposite gives way to this one (#60): unticking a subtask of a
   // parent ticked a moment ago reopens the parent, ticking a parent closes subtasks unticked a moment ago
   for (const f of done ? todoDescendants(lastItems, id) : todoAncestors(lastItems, id)) if (shown.get(f)?.done === !done) shown.delete(f);
+  void put(id, done, now, false);
+}
+
+/** The undo of a tap: the task the other way, shown and sent like one. True when the server took it. */
+export const todoSet = (id: string, done: boolean): Promise<boolean> => put(id, done, Date.now(), true);
+
+function put(id: string, done: boolean, now: number, undoOf: boolean): Promise<boolean> {
   shown.set(id, { done, at: now });
   notes.delete(id);
-  host.redraw();
-  host.send(id, done).then((r) => {
+  host!.redraw();
+  return host!.send(id, done, undoOf).then((r) => {
     // the config on its way shows the task again with its next date: nothing struck through to keep
     if (r && r.moved && shown.get(id)?.at === now) shown.delete(id);
+    return true;
   }, () => {
     if (shown.get(id)?.at === now) shown.delete(id);
     notes.set(id, Date.now() + NOTE_MS);
     host?.redraw();
     setTimeout(() => host?.redraw(), NOTE_MS + 50);
+    return false;
   });
 }
 

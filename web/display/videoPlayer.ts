@@ -36,6 +36,15 @@ export interface PlayerOptions {
 /** The demo (?demo=1, main.ts enterDemo): the players take demoPlaylist instead of asking the server. */
 export const videoEnv = { demo: false };
 
+/** The volume somebody chose in the quick menu (0 to 1), over every player's own; null: none. */
+let quick: number | null = null;
+export function setVideoVolume(v: number | null): void {
+  quick = v;
+  for (const p of players) p.volume();
+}
+/** A player on this screen plays with sound. */
+export const videosSound = (): boolean => [...players].some((p) => p.sounds);
+
 /** A video that has not moved for this long is skipped. */
 export const STALL_MS = 20_000;
 /** The list is asked for again this often. */
@@ -134,12 +143,22 @@ export class VideoPlayer {
     return this.vids[1 - this.front];
   }
 
+  private get level(): number {
+    return quick ?? this.settings.volume / 100;
+  }
+  volume(): void {
+    for (const v of this.vids) v.volume = this.level;
+  }
+  get sounds(): boolean {
+    return this.settings.sound;
+  }
+
   /** Sound, volume and fit. Applied at once to the video on screen. */
   setSettings(s: PlayerSettings): void {
     const was = this.settings;
     this.settings = { sound: !!s.sound, volume: Math.min(100, Math.max(0, Math.round(Number(s.volume) || 0))), fit: s.fit === 'cover' ? 'cover' : 'contain' };
     this.root.dataset.fit = this.settings.fit;
-    for (const v of this.vids) v.volume = this.settings.volume / 100;
+    this.volume();
     if (was.sound !== this.settings.sound) {
       this.soundBlocked = false;
       for (const v of this.vids) if (!this.settings.sound) v.muted = true;
@@ -168,7 +187,7 @@ export class VideoPlayer {
     if (!this.soundBlocked || !this.settings.sound) return;
     this.soundBlocked = false;
     this.cur.muted = false;
-    this.cur.volume = this.settings.volume / 100;
+    this.cur.volume = this.level;
     void this.cur.play().catch(() => {
       this.cur.muted = true;
     });
@@ -245,7 +264,7 @@ export class VideoPlayer {
   /** play() with sound when asked for; muted when the browser refuses it. */
   private async play(v: HTMLVideoElement): Promise<void> {
     if (held) return;
-    v.volume = this.settings.volume / 100;
+    v.volume = this.level;
     v.muted = !this.settings.sound || this.soundBlocked;
     try {
       await v.play();
