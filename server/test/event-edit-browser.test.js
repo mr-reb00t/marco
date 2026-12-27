@@ -203,7 +203,11 @@ describe('events by touch, in a browser', { skip: !chrome && 'no Chrome' }, () =
       await tap(p, '.cs-row', 'Médico');
       await tap(p, '[data-cs-act="delete"]');
       await tap(p, '[data-ee="all"]');
-      for (let i = 0; i < 40 && store.getConfig().localEvents.items.length > 1; i++) await wait(100);
+      // gone from the screen at once; from the calendar when Undo is over
+      assert.ok(await until(p, `!${EVENTS}.some((t) => /17:30/.test(t))`), JSON.stringify(await p.eval(EVENTS)));
+      assert.ok(await until(p, `document.querySelector('#undo-pill.show')`));
+      assert.equal(store.getConfig().localEvents.items.length, 2);
+      for (let i = 0; i < 100 && store.getConfig().localEvents.items.length > 1; i++) await wait(100);
       assert.deepEqual(store.getConfig().localEvents.items.map((i) => [i.title, i.date]), [['Médico 3', day]]);
       assert.deepEqual(p.errors().map((e) => JSON.stringify(e.params)).filter((s) => !/vite/i.test(s)), []);
     } finally { await p.close(); }

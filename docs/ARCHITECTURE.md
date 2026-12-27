@@ -561,7 +561,7 @@ forgets it. While the form is open the carousel holds.
 - **Undo:** `undo.ts` is the only pill. Moves and deletes are held by the server; meals and rewards are done and have a
   way back; a tick is undone by the opposite tick once the first was answered.
 - **PIN:** `touchPin.js` (hash in `secrets.json`, passes and tries in memory, monotonic clock); `refusePin` in the routes;
-  `pinPad.ts withPin` on the screen, with the pass in the page's memory only.
+  `pinPad.ts ensurePin` on the screen, with the pass in the page's memory only.
 - **Timers:** `core/timersCore.js` (the changes, used by the server and by the screen), `timers.js` (`data/timers.json`,
   and the clock being set: running timers keep what they had left), `timersFeed.ts` (the screen's copy, its queue while
   the server is away), `timers.ts` (pills, sheet, alert).
