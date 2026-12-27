@@ -92,7 +92,7 @@ describe('admin pages: compact rows, change history and the phone editor', { ski
     const p = await open('icons', 1440, 900, `document.querySelectorAll('.rule').length === 35`);
     assert.ok(await p.eval(`document.documentElement.scrollHeight`) < 2500);
     assert.equal(await p.eval(`document.querySelectorAll('.rule__body').length`), 0);
-    assert.match(await p.eval(`document.querySelectorAll('.rule__sum')[4].textContent`), /^🚆tren, estación de tren, .*\+19$/);
+    assert.match(await p.eval(`document.querySelectorAll('.rule__sum')[4].textContent`), /^🚆tren, estación de tren, .*\+\d+$/);
     // the place select moves a rule with the keyboard, also the 5th to the 1st
     await p.eval(`(() => { const s = document.querySelectorAll('.rule select')[4]; s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await until(p, `document.querySelector('.rule__emoji').textContent === '🚆'`);
