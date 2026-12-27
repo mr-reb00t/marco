@@ -485,16 +485,16 @@ export function memberNight({ person }, body, { req } = {}) {
 }
 
 /**
- * POST /api/member/todo { text, list? }: a typed to-do on Marco's own list (config.todo.items), or a new one on a list
- * of another app that takes them (`list`: its todo.lists id, from MemberState.todoLists).
+ * POST /api/member/todo { text, list? }: a typed to-do on Marco's own list (config.todo.items), or, with the permission
+ * `lists` too, a new one on a list of another app that takes them (`list`: its todo.lists id, from MemberState.todoLists).
  */
 export async function memberTodo({ person }, body, { req } = {}) {
-  if (!allowed(person, 'todo')) return NOT_ALLOWED;
+  const list = typeof body?.list === 'string' && body.list !== LOCAL_LIST ? body.list : '';
+  if (!allowed(person, 'todo') || (list && !allowed(person, 'lists'))) return NOT_ALLOWED;
   const r = memberTodoRequest(body);
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'todo');
   if (g) return g;
-  const list = typeof body?.list === 'string' && body.list !== LOCAL_LIST ? body.list : '';
   if (list) {
     const out = await addListTask(getConfig(), list, r.value.text);
     if (out.error) return out.error === 'not_found' ? fail('not_found', 404) : fail('list_unavailable', 502);
@@ -508,8 +508,11 @@ export async function memberTodo({ person }, body, { req } = {}) {
   return { ok: true, id: item.id };
 }
 
-/** The own lists (routes/lists.js) for this phone: the person and the phone are still allowed in, with the to-do permission. */
-export const memberMayList = ({ person, device }) => Boolean(findPerson(person.id)?.devices?.some((d) => d.id === device.id) && allowed(person, 'todo'));
+/** The own lists (routes/lists.js) for this phone: the person and the phone are still allowed in, with the permission `lists`. */
+export const memberMayList = ({ person, device }) => Boolean(findPerson(person.id)?.devices?.some((d) => d.id === device.id) && allowed(person, 'lists'));
+
+/** This person may put a text of their own on the screens. */
+export const memberMayMessage = ({ person }) => allowed(person, 'message');
 
 /**
  * POST /api/member/event { title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }: an event on

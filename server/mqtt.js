@@ -103,8 +103,11 @@ function currentState(cfg, m) {
   return out;
 }
 
+const NO_EVENT = JSON.stringify({ title: null });
 let nextEvents = new Map();
-/** The next event of each screen, with its calendars, filters and privacy mode, as its displays show it. */
+/** Which read of the next events is the last one: an older one that ends later is of before a change, and is dropped. */
+let reading = 0;
+/** The next event of each screen, with its calendars, filters and privacy mode, as its displays show it: Map topic → payload. */
 async function readNextEvents(cfg, m) {
   const out = new Map();
   if (m.nextEvent) {
@@ -118,10 +121,10 @@ async function readNextEvents(cfg, m) {
         const at = (x) => (x.allDay ? Date.parse(`${x.start}T00:00:00Z`) : Date.parse(x.start));
         e = list.filter((x) => (x.allDay ? x.start > today : Date.parse(x.start) > now)).sort((a, b) => at(a) - at(b))[0] ?? null;
       } catch (err) { console.warn('[mqtt] events:', err.message); }
-      out.set(topics(m.base).next(s.slug), JSON.stringify(e ? { title: e.title, start: e.start, end: e.end, all_day: e.allDay, location: e.location || '' } : { title: null }));
+      out.set(topics(m.base).next(s.slug), e ? JSON.stringify({ title: e.title, start: e.start, end: e.end, all_day: e.allDay, location: e.location || '' }) : NO_EVENT);
     }
   }
-  nextEvents = out;
+  return out;
 }
 
 /** Publish what changed and take back what is no longer there. */
@@ -239,7 +242,28 @@ function connect(m) {
 
 function refreshEvents() {
   const cfg = getConfig();
-  readNextEvents(cfg, settings(cfg)).then(() => guarded(publishState)).catch((err) => console.warn('[mqtt]', err.message));
+  const mine = ++reading;
+  readNextEvents(cfg, settings(cfg)).then((out) => {
+    if (mine !== reading) return;
+    nextEvents = out;
+    guarded(publishState);
+  }).catch((err) => console.warn('[mqtt]', err.message));
+}
+
+/**
+ * Private mode started or ended on some screens. What was read of one that is private now is taken back at once: reading
+ * its calendars again may take a while, and the broker keeps what was said last.
+ */
+function onPrivacy(changed) {
+  if (!client) return;
+  const cfg = getConfig();
+  const T = topics(settings(cfg).base);
+  for (const { id, active } of changed) {
+    const topic = T.next(cfg.screens.find((s) => s.id === id).slug);
+    if (active && nextEvents.has(topic)) nextEvents.set(topic, NO_EVENT);
+  }
+  guarded(publishState);
+  refreshEvents();
 }
 
 /** Leave the broker: says "offline" first, since a goodbye sends no last will. `forget`: take back the rest too. */
@@ -260,6 +284,9 @@ async function disconnect({ forget = false, base = settings().base } = {}) {
   }
   said.clear();
   kept = '';
+  // nothing read before is said to the next broker
+  reading++;
+  nextEvents = new Map();
   await c.stop();
 }
 
@@ -284,6 +311,8 @@ events.on('config', (cfg, prev) => {
   if (!running) return;
   applyMqtt({ prevBase: settings(prev).base });
 });
+
+events.on('privacy', onPrivacy);
 
 let running = false;
 export function startMqtt() {

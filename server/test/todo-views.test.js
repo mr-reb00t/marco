@@ -8,7 +8,7 @@ import { validateConfig } from '../core/validate.js';
 import { displayConfig } from '../core/screens.js';
 import { CANVAS_KINDS } from '../core/canvasCore.js';
 import { displayTodoItem } from '../core/microsoftGraph.js';
-import { sanitizeTodoView, todoListNames, todoShown, todoTitle, todoViews } from '../core/todoCore.js';
+import { sanitizeTodoView, todoListNames, todoShown, todoTitle } from '../core/todoCore.js';
 import { loadWebModules } from './webModules.js';
 
 const SHOP = { id: 'tl_shop', type: 'microsoft', microsoftAccount: 'ana@outlook.example', microsoftListId: 'graph-list-shop', name: 'Shopping', enabled: true };
@@ -133,7 +133,36 @@ test('display config: list keys on items, the screen\'s settings, only the names
   // a classic screen with one list sends its name
   const cl = validateConfig(config([], { listIds: ['tl_home'] })).value;
   assert.deepEqual(displayConfig(cl, cl.screens[0]).todo.listNames, { tl_home: 'Chores' });
-  assert.deepEqual(todoListNames(cl, todoViews(cl.screens[0])), { tl_home: 'Chores' });
+  assert.deepEqual(todoListNames(cl, [cl.screens[0].todo]), { tl_home: 'Chores' });
+});
+
+test('display config: only the to-dos the screen shows, in a Rotativa too, and none when it shows none', () => {
+  const tasks = [displayTodoItem({ text: 'Milk' }, 'ms_a', true, 'tl_shop'), displayTodoItem({ text: 'Bins' }, 'ms_c', false, 'tl_home')];
+  const sent = (c) => {
+    const r = validateConfig(c);
+    assert.equal(r.ok, true, JSON.stringify(r.errors));
+    const { todo } = displayConfig(r.value, r.value.screens[0], { todoTasks: tasks });
+    return [todo.items.map((i) => i.text), todo.listNames];
+  };
+  assert.deepEqual(sent(config([], { enabled: false, listIds: ['tl_home'] })), [[], {}]);
+  assert.deepEqual(sent(config([], { listIds: ['tl_home'] })), [['Bins'], { tl_home: 'Chores' }]);
+  assert.deepEqual(sent(config([], { listIds: ['local'] }))[0], ['Typed here']);
+  assert.deepEqual(sent(config([]))[0], ['Typed here', 'Milk', 'Bins']);
+  // a Personalizado screen shows its cards, whatever its own to-do part says
+  assert.deepEqual(sent(config([{ listIds: ['tl_shop'] }]))[0], ['Milk']);
+  const hidden = config([{ listIds: ['tl_shop'] }, { listIds: ['local'] }]);
+  hidden.screens[0].canvas.items[0].hidden = true;
+  assert.deepEqual(sent(hidden)[0], ['Typed here']);
+  // a card inside a Rotativa, and one that a schedule keeps away for now: the display draws them later without asking again
+  const turning = config([{}]);
+  turning.screens[0].canvas.items = [{
+    id: 'cv_turn0001', kind: 'rotator', pos: { zone: 'main', x: 0, y: 0, size: 'm' },
+    props: { cards: [{ id: 'cv_todo0001', kind: 'todo', props: { listIds: ['tl_home'] } }, { id: 'cv_msg00001', kind: 'message', props: {} }] },
+  }];
+  assert.deepEqual(sent(turning)[0], ['Bins']);
+  const later = config([{ listIds: ['tl_shop'] }]);
+  later.screens[0].canvas.items[0].schedule = [{ id: 'p_night', enabled: true, days: [], from: '03:00', to: '03:01' }];
+  assert.deepEqual(sent(later)[0], ['Milk']);
 });
 
 test('privacy mode: the to-do settings and items stay as they are, only ticking stops', () => {

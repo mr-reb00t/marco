@@ -99,7 +99,7 @@ const api = {
   unask: (id: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/unask', { id }),
 };
 
-/** The household's own lists (web/lists), for a person with the to-do permission. */
+/** The household's own lists (web/lists), for a person with their permission. */
 const LISTS = '/api/member/lists';
 const newLists = () => new ListsClient({ base: LISTS, call, storage: 'marco.member.lists' });
 
@@ -624,7 +624,7 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
 
 function Dashboard({ st, setSt, onLost, onForget, onImport, children }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void; onImport: () => void; children?: preact.ComponentChildren }) {
   const c = st.color ? chipColors(st.color) : null;
-  const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.events;
+  const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.lists || st.can.events;
   return (
     <main class="m-page">
       <header class="m-head" style={c ? ({ '--kc': st.color, '--kc-on': c.onSolid } as Record<string, string>) : undefined}>
@@ -742,8 +742,8 @@ function App() {
     };
   }, [phase]);
 
-  // the lists: from the first moment this phone is in with the to-do permission until it is out
-  const mayList = phase === 'ready' && !!st?.can.todo;
+  // the lists: from the first moment this phone is in with their permission until it is out
+  const mayList = phase === 'ready' && !!st?.can.lists;
   const [lists, setLists] = useState<ListsClient | null>(null);
   const [listId, openList] = useListRoute();
   const [importing, openImport, closeImport] = useImportRoute();
@@ -786,7 +786,7 @@ function App() {
           <ListLinks view={listsView} tr={tl} onOpen={openList} />
         </Card>
       )}
-      <TimersCard call={call} base="/api/member/timers" lang={getLang()} wrap={(title, body) => <Card id="m-timers" emoji="⏲️" title={title}>{body}</Card>} />
+      <TimersCard call={call} base="/api/member/timers" lang={getLang()} names={st.can.message} wrap={(title, body) => <Card id="m-timers" emoji="⏲️" title={title}>{body}</Card>} />
     </Dashboard>
   );
 }

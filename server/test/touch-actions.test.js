@@ -226,13 +226,23 @@ test('private mode from the quick menu: this screen only, for one or three hours
     assert.equal((await hall.post('/privacy', { mode: 'on' })).status, 403, 'its quick menu is off');
     // what is shown nowhere cannot be changed either
     assert.equal((await kitchen.post('/meal', { date: localDate(new Date(), cfg.datetime.timezone), slot: 'lunch', text: 'x' })).status, 403);
-    // on and off with the PIN only for leaving
+    // with the PIN for private mode, going private is free and nothing changes it after that
     await admin('PUT', '/touch-pin', { pin: PIN });
     store.updateConfig((c) => { c.security.pinFor = ['private']; });
+    applyPrivacy({ mode: 'off', screenIds: [cfg.screens[0].id] });
     assert.equal((await kitchen.post('/privacy', { mode: 'on' })).status, 200);
-    assert.equal(state().until ?? null, null);
-    assert.equal((await kitchen.post('/privacy', { mode: 'off' })).code, 'pin_required');
+    for (const body of [{ mode: 'off' }, { mode: 'on', hours: 1 }, { mode: 'on', hours: 3 }, { mode: 'on' }]) assert.equal((await kitchen.post('/privacy', body)).code, 'pin_required', JSON.stringify(body));
+    assert.deepEqual([state().active, state().until], [true, null], 'it does not end by itself in an hour');
+    // the same while a schedule makes it private
+    applyPrivacy({ mode: 'off', screenIds: [cfg.screens[0].id] });
+    store.updateConfig((c) => { c.screens[0].privacy = { ...c.screens[0].privacy, schedule: [['00:00', '12:00'], ['12:00', '00:00']].map(([from, to], i) => ({ id: `pv_half000${i}`, enabled: true, days: [], from, to })) }; });
+    applyPrivacy({ mode: 'on', end: new Date(Date.now() + 1000).toISOString(), screenIds: [cfg.screens[0].id] });
+    assert.equal(state().active, true);
+    assert.equal((await kitchen.post('/privacy', { mode: 'on', hours: 1 })).code, 'pin_required');
+    store.updateConfig((c) => { c.screens[0].privacy.schedule = []; });
+    applyPrivacy({ mode: 'on', screenIds: [cfg.screens[0].id] });
     await kitchen.unlock();
+    assert.equal((await kitchen.post('/privacy', { mode: 'on', hours: 1 })).status, 200);
     assert.equal((await kitchen.post('/privacy', { mode: 'off' })).status, 200);
     assert.equal(state().active, false);
   });
@@ -395,6 +405,21 @@ test('timers: two screens and a phone share them; a TV only shows them; a privat
     // no screen of the house uses them any more: the phone says nothing of them
     store.updateConfig((c) => { for (const s of c.screens) delete s.screen.timers; });
     assert.equal((await call('GET', '/api/member/timers', { headers: { 'x-member-token': token } })).json.off, true);
+  });
+});
+
+test('timers of a phone: without the permission to send messages they start without its words; the family page names them', async () => {
+  await house(async ({ kitchen, admin, call }) => {
+    const phone = async (perms) => {
+      const link = (await admin('POST', '/family-access', { name: 'Ana', perms })).json.link.path.slice('/my/'.length).replace(/\?.*$/, '');
+      const { token } = (await call('POST', '/api/member/redeem', { body: { link } })).json;
+      return (id) => call('POST', '/api/member/timers', { body: { ops: [{ op: 'start', id, ms: 60_000, name: 'Hola a todos' }] }, headers: { 'x-member-token': token } });
+    };
+    assert.equal((await (await phone({ todo: true, lists: true, events: true }))('tm_nowords01')).status, 200);
+    assert.equal((await (await phone({ message: true }))('tm_words0001')).status, 200);
+    const key = (await admin('POST', '/family/link', {})).json.link.path.slice('/f/'.length);
+    await call('POST', '/api/family/timers', { body: { ops: [{ op: 'start', id: 'tm_family001', ms: 60_000, name: 'Pasta' }] }, headers: { 'x-family-key': key } });
+    assert.deepEqual((await kitchen.get('/timers')).json.items.map((t) => [t.id, t.name]), [['tm_nowords01', ''], ['tm_words0001', 'Hola a todos'], ['tm_family001', 'Pasta']]);
   });
 });
 

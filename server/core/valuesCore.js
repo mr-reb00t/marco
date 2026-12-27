@@ -2,13 +2,14 @@
 // Marco Cloud. Pure: no I/O, no clock (callers pass `now`). See docs/API.md.
 import { VALUE_KEY_RE, canvasCards } from './canvasCore.js';
 
-/** What an API token may do. A token with no `scopes` field (made before scopes existed) has '*'. */
+/** What an API token may do. A token with no `scopes` field (made before scopes existed) has '*': what tokens did then. */
 export const TOKEN_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'doorbell', 'values', 'lists', 'status', 'timers', 'screen', 'mcp:read', 'mcp:write']);
 /**
- * Scopes '*' does not include: they must be ticked one by one (a token that changes what a screen shows; an assistant that
- * reads the agenda, which no token could before).
+ * Scopes '*' does not include: they must be ticked one by one. No token could do these when '*' was given out: read and
+ * change the household's lists, read the state of the screens and calendars, change what a screen shows, and be an
+ * assistant that reads the agenda.
  */
-export const EXPLICIT_SCOPES = Object.freeze(['screen', 'mcp:read', 'mcp:write']);
+export const EXPLICIT_SCOPES = Object.freeze(['lists', 'status', 'screen', 'mcp:read', 'mcp:write']);
 
 /** What the Home Assistant integration needs (homeassistant/integration): the admin's "Home Assistant" choice. */
 export const INTEGRATION_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'status', 'screen']);

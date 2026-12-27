@@ -1,7 +1,7 @@
 // The household's own lists over HTTP (server/lists.js; docs/API.md "Lists"). The same five routes for the three pages
 // that edit them, each with its own access:
 //   the admin        /api/admin/lists     (session; every list, and the lists themselves)
-//   a person's page  /api/member/lists    (their token and the to-do permission; every list)
+//   a person's page  /api/member/lists    (their token and the permission `lists`; every list)
 //   the family page  /api/family/lists    (the family link; only config.todo.familyLists)
 //     GET  …              → ListsState; ?rev=<rev> waits up to 25 s for a change
 //     POST …/ops          { ops: ListOp[] } → { ok, results, state }
@@ -20,10 +20,8 @@ import { getConfig } from '../store.js';
 import { requestScreen } from '../displayAccess.js';
 import { screenPrivacy } from '../privacy.js';
 import { allowDisplayToggle, trustedDisplay } from '../family.js';
-import { canvasCards } from '../core/canvasCore.js';
-import { todoTouch } from '../core/screens.js';
-import { ownListsOf, shownTodoViews } from '../core/todoCore.js';
-import { cleanText, itemKey, listsOf, splitItems } from '../core/listsCore.js';
+import { screenTodoLists, todoTouch } from '../core/screens.js';
+import { cleanText, itemKey, splitItems } from '../core/listsCore.js';
 import { fold } from '../core/lib/text.js';
 import {
   addItems, addMealItems, applyOps, clearDone, createBoard, deleteBoard, findBoard, listBoards, listItems, listsConfig,
@@ -130,8 +128,7 @@ function screenList(req, res, id) {
     res.status(403).json({ error: 'touch is off on this screen', code: 'touch_off' });
     return null;
   }
-  const { add } = ownListsOf(shownTodoViews(screen, canvasCards(screen.canvas?.items)), listsOf(cfg.todo));
-  if (typeof id === 'string' && add.has(id)) return { screen, id };
+  if (screenTodoLists(cfg, screen).add.has(id)) return { screen, id };
   res.status(404).json({ error: 'this list cannot be added to from this screen', code: 'not_found' });
   return null;
 }

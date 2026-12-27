@@ -355,11 +355,13 @@ export function applyListOp(s, op, { newId, now = 0, lists = null } = {}) {
   if (!isObj(op)) return { error: 'bad_op' };
   const open = (id) => !lists || lists.has(id);
   s.alias ??= {};
+  /** The item an id names now: its own, or the one an add was put on. */
+  const real = (id) => (typeof id === 'string' && Object.hasOwn(s.alias, id) ? s.alias[id] : id);
   if (op.op === 'add') {
     const kind = kindOf(s, op.list);
     if (!kind || !open(op.list)) return { error: 'unknown_list' };
     const given = typeof op.id === 'string' && NEW_ITEM_ID.test(op.id) ? op.id : '';
-    if (given && (has(s.alias, given) || s.items.some((i) => i.id === given))) return { ok: true, item: s.alias[given] ?? given, list: op.list, same: true };
+    if (given && (has(s.alias, given) || s.items.some((i) => i.id === given))) return { ok: true, item: real(given), list: op.list, same: true };
     const text = cleanText(op.text);
     if (!text) return { error: 'text_required' };
     let it = { text };
@@ -396,12 +398,12 @@ export function applyListOp(s, op, { newId, now = 0, lists = null } = {}) {
   }
   if (op.op === 'clear') {
     if (!kindOf(s, op.list) || !open(op.list)) return { error: 'unknown_list' };
-    const ids = Array.isArray(op.ids) ? new Set(op.ids.map((id) => s.alias[id] ?? id)) : null;
+    const ids = Array.isArray(op.ids) ? new Set(op.ids.map(real)) : null;
     const before = s.items.length;
     s.items = s.items.filter((x) => !(x.done && boardOf(x) === op.list && (!ids || ids.has(x.id))));
     return { ok: true, list: op.list, n: before - s.items.length };
   }
-  const id = typeof op.item === 'string' ? s.alias[op.item] ?? op.item : '';
+  const id = real(op.item);
   const it = s.items.find((x) => x.id === id);
   if (!it || !open(boardOf(it))) return { error: 'not_found' };
   const list = boardOf(it);
@@ -419,7 +421,7 @@ export function applyListOp(s, op, { newId, now = 0, lists = null } = {}) {
   }
   if (op.op === 'move') {
     if (op.before === it.id) return { ...res, same: true };
-    const to = typeof op.before === 'string' ? s.alias[op.before] ?? op.before : null;
+    const to = real(op.before);
     s.items.splice(s.items.indexOf(it), 1);
     const at = to ? s.items.findIndex((x) => x.id === to && boardOf(x) === list) : -1;
     if (at < 0) s.items.push(it);

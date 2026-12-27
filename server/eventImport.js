@@ -10,8 +10,10 @@ import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { requestBuffer } from './lib/http.js';
 import { logActivity } from './activity.js';
 import { getDetailedEvents } from './calendars.js';
-import { createEvent } from './calendarWrite.js';
+import { createEvent, writableSources } from './calendarWrite.js';
+import { screenPrivacy } from './privacy.js';
 import { householdLang } from './core/familyAccessCore.js';
+import { sourcePrivacyMode } from './core/privacy.js';
 import { addDays, localDate } from './core/lib/tz.js';
 import { readEvents } from './core/eventText.js';
 import {
@@ -190,8 +192,22 @@ export async function testImport({ ai, key: typed = '' }) {
 // ---------------------------------------------------------------- reading
 
 const today = () => localDate(new Date(), getConfig().datetime.timezone);
-const reading = new Set(); // who is waiting for an answer
+const reading = new Set(); // who has a document in memory
 const hits = new Map(); // who → ms[]
+
+/**
+ * A place for one document: one per person, AT_ONCE in all. Taken before the document is received, since it may be
+ * several megabytes. Returns what gives the place back (it may be called twice), or null when there is none.
+ */
+export function takeSlot(who) {
+  if (reading.has(who) || reading.size >= AT_ONCE) return null;
+  reading.add(who);
+  let held = true;
+  return () => {
+    if (held) reading.delete(who);
+    held = false;
+  };
+}
 
 function allowHour(who, now = Date.now()) {
   const l = (hits.get(who) ?? []).filter((t) => now - t < 3600_000);
@@ -202,31 +218,43 @@ function allowHour(who, now = Date.now()) {
   return true;
 }
 
-/** What the calendars already have on those days, as { title, date, time }. */
-async function existingFor(events) {
+/**
+ * The calendars a phone's document is compared with: "already there" says what is in a calendar, so only those it may
+ * add to, and while any screen is private none that private mode hides or shows as busy.
+ */
+function phoneSources() {
+  const cfg = getConfig();
+  const hiding = cfg.screens.some((s) => screenPrivacy(cfg, s).active);
+  return new Set(writableSources(cfg).map((s) => s.id).filter((id) => !hiding || sourcePrivacyMode(cfg, id) === 'keep'));
+}
+
+/** What the calendars already have on those days, as { title, date, time }. `phone`: only phoneSources(). */
+async function existingFor(events, phone) {
   if (!events.length) return [];
   const from = events[0].date;
   const last = events.at(-1).date;
   const cap = addDays(today(), DUP_DAYS);
   const { detailed } = await getDetailedEvents({ from, to: last < cap ? last : cap > from ? cap : from });
-  return detailed.filter((e) => !e.hidden).map((e) => ({ title: e.originalTitle || e.title, date: e.start.slice(0, 10), time: e.allDay ? '' : e.start.slice(11, 16) }));
+  const ids = phone ? phoneSources() : null;
+  // (of two calendars with the same event one copy is hidden: it may be the one in a calendar the phone writes to)
+  return detailed.filter((e) => (ids ? ids.has(e.sourceId) && (!e.hidden || e.duplicateOf) : !e.hidden))
+    .map((e) => ({ title: e.originalTitle || e.title, date: e.start.slice(0, 10), time: e.allDay ? '' : e.start.slice(11, 16) }));
 }
 
 /** In the United States 10/12 is October 12. */
 const monthFirst = (lang, tz) => lang === 'en' && /^(?:America\/(?:New_York|Chicago|Denver|Phoenix|Los_Angeles|Anchorage|Detroit|Boise|Indiana\/.*|Kentucky\/.*|North_Dakota\/.*|Juneau|Menominee)|Pacific\/Honolulu|US\/.*)$/.test(tz);
 
 /**
- * Reads a document (core readImportBody's value). `who`: the person, for the limits; `by` and `req`: for the log, which
+ * Reads a document (core readImportBody's value) for somebody who has a place (takeSlot). `who`: the person, for the hourly
+ * limit; `phone`: a family member's phone, which hears less of what the calendars have; `by` and `req`: for the log, which
  * says who read one, with what and how many events there were, nothing of what it says.
  * @returns {{ events: object[], with: 'local' | string, dropped: number, lang?: string }}
  */
-export async function readDocument(doc, { who, by, req, signal } = {}) {
+export async function readDocument(doc, { who, phone = false, by, req, signal } = {}) {
   const s = importSettings();
   const local = doc.local || !ready(s);
   if (local && doc.images.length) throw new ImportError('needs_provider');
-  if (reading.has(who) || reading.size >= AT_ONCE) throw new ImportError('busy');
   if (!allowHour(who)) throw new ImportError('rate_limited_here');
-  reading.add(who);
   const log = (data, level = 'info') => logActivity('calendar.import', { req, actor: by, level, data: { with: local ? 'local' : s.name, ...data } });
   try {
     const cfg = getConfig();
@@ -243,14 +271,12 @@ export async function readDocument(doc, { who, by, req, signal } = {}) {
       if (!answer) throw new ImportError('bad_answer');
       out = { ...answer, with: s.name };
     }
-    const events = markDuplicates(out.events, await existingFor(out.events));
+    const events = markDuplicates(out.events, await existingFor(out.events, phone));
     log({ found: events.length });
     return { ...out, events };
   } catch (err) {
     if (err instanceof ImportError) log({ error: err.code }, 'warn');
     throw err;
-  } finally {
-    reading.delete(who);
   }
 }
 

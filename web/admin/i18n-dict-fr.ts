@@ -3462,7 +3462,6 @@ export const FR: Record<string, string> = {
   'En todas las pantallas o en una sola, desde su móvil.': 'Sur tous les écrans ou sur un seul, depuis son téléphone.',
   'Cambiar entre noche, día y automático': 'Passer de nuit à jour ou à automatique',
   'Añadir tareas': 'Ajouter des tâches',
-  'A la lista de tareas de casa.': 'À la liste des tâches de la maison.',
   'Añadir eventos al calendario local': 'Ajouter des événements au calendrier local',
   'Con fecha, todo el día o con hora.': 'Avec une date, toute la journée ou à une heure précise.',
   'Guarda los cambios de Familia antes de elegir a esa persona.': 'Enregistrez les changements de Famille avant de choisir cette personne.',
@@ -4407,7 +4406,6 @@ export const FR: Record<string, string> = {
   'Recargar, identificar y modo noche': 'Recharger, identifier et mode nuit',
   'Ver el estado de las pantallas': 'Voir l’état des écrans',
   'Cambiar qué muestra una pantalla': 'Changer ce qu’affiche un écran',
-  'Todo lo que permite la API, también lo que se añada más adelante. Cambiar qué muestra una pantalla se marca aparte.': 'Tout ce que permet l’API, y compris ce qui sera ajouté plus tard. Changer ce qu’affiche un écran se coche à part.',
   'Lo justo para la integración de Marco en Home Assistant.': 'Juste ce qu’il faut pour l’intégration de Marco dans Home Assistant.',
   '«{target}» muestra «{screen}» en vez de lo suyo.': '« {target} » affiche « {screen} » au lieu de son propre contenu.',
   'Volver a lo suyo': 'Revenir à son contenu',
@@ -4504,7 +4502,6 @@ export const FR: Record<string, string> = {
   'Documento leído. Eventos encontrados: {n}': 'Document lu. Événements trouvés : {n}',
   'Menú del {date}: {text}': 'Menu du {date} : {text}',
   'Comida quitada del menú del {date}': 'Repas retiré du menu du {date}',
-  'Todo lo que permite la API, también lo que se añada más adelante, menos los asistentes.': 'Tout ce que permet l’API, y compris ce qui sera ajouté plus tard, sauf les assistants.',
   'Asistentes: leer': 'Assistants : lire',
   'Asistentes: cambiar': 'Assistants : modifier',
   'De una foto o un texto': 'Depuis une photo ou un texte',
@@ -5024,6 +5021,10 @@ export const FR: Record<string, string> = {
   'Las listas de tareas y de la compra se quedan como están ahora.': 'Les listes de tâches et de courses restent comme elles sont maintenant.',
   'Las listas de tareas y de la compra vuelven también a como estaban en la copia.': 'Les listes de tâches et de courses reviennent aussi à ce qu’elles étaient dans la copie.',
   'Marco no tiene ahora una dirección propia: su puerto está desactivado. Actívalo en Home Assistant, en la configuración de la app, y vuelve aquí para ver la dirección.': 'Marco n’a pas d’adresse à lui pour le moment : son port est désactivé. Activez-le dans Home Assistant, dans la configuration de l’app, puis revenez ici pour voir l’adresse.',
+  'A la lista de tareas de casa, sin ver lo que hay en ella.': 'À la liste de tâches de la maison, sans voir ce qu’elle contient.',
+  'Ver y cambiar las listas': 'Voir et modifier les listes',
+  'Todas las listas de casa, también la de la compra: añadir, marcar, editar y borrar.': 'Toutes les listes de la maison, y compris celle des courses : ajouter, cocher, modifier et supprimer.',
+  'Todo lo que permite la API, menos lo que se marca aparte: las listas, el estado de las pantallas, cambiar qué muestran y los asistentes.': 'Tout ce que permet l’API, sauf ce qui se coche à part : les listes, l’état des écrans, changer ce qu’ils affichent et les assistants.',
 };
 
 /** Singular forms of the count texts (i18n-plural.ts). One with {n} also serves 0, as French counts it ("0 photo"). */
