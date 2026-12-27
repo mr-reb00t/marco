@@ -207,3 +207,13 @@ export async function launchChrome(bin = findChrome(), { gl = false, online = fa
     },
   };
 }
+
+/**
+ * Page code: waits until the cards of a Custom screen are drawn (a busy machine needs seconds; 20 at most, then what is
+ * missing is the test's to say), its fonts are in, and `ms` more for what moves.
+ */
+export const drawn = (ms) => `(async () => {
+  for (let i = 0; i < 200 && !document.querySelector('.cv-item .cv-card'); i++) await new Promise((r) => setTimeout(r, 100));
+  await document.fonts.ready;
+  await new Promise((r) => setTimeout(r, ${ms}));
+})()`;

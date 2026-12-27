@@ -7,7 +7,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CANVAS_KINDS } from '../core/canvasCore.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 // the same check as the flexible sizes sweep (one source of truth for "fits")
@@ -26,7 +26,7 @@ const CARDS = `(() => [...document.querySelectorAll('.cv-item[data-kind="weather
     over: [...b.querySelectorAll('.wn-gs.is-over')].filter(shown).map((c) => Number(c.textContent)),
   };
 }))()`;
-const settle = 'document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1500)))';
+const settle = drawn(1500);
 
 const chrome = findChrome();
 describe('Viento in a browser', { skip: !chrome && 'no Chrome' }, () => {

@@ -7,7 +7,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CANVAS_KINDS } from '../core/canvasCore.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -135,7 +135,7 @@ describe('every kind follows its text size on screen', { skip: !chrome && 'no Ch
   const measure = async (kind, scale) => {
     const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=canvas&shot=${shotOf(kind)}&cvscale=${scale}&now=2026-10-14T10:43`, { width: 1920, height: 1080 });
     try {
-      await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1200)))');
+      await p.eval(drawn(1200));
       return await inFront(p, async () => {
         // measured once the card has settled: on a slow machine its data (the demo's announcement) can arrive after the
         // first second, and the card is fitted to its box again then (in a frame); two equal readings half a second

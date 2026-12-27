@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LAYOUT_PRESETS } from '../core/validate.js';
 import { loadWebModules } from './webModules.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const [glass, cfgMod] = await loadWebModules('/web/shared/glass.ts', '/web/display/widgets/canvas/config.ts');
@@ -136,7 +136,7 @@ describe('demo layouts in a browser', { skip: !chrome && 'no Chrome' }, () => {
   async function open(q, expr, size = { width: 1920, height: 1080 }) {
     const p = await browser.page(`${web.url}/?demo=1&lite=1&${q}`, size);
     try {
-      await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1200)))');
+      await p.eval(drawn(1200));
       const value = await p.eval(expr);
       // the Vite client's own websocket (no HMR in tests) is not a page error
       const errors = p.errors().map((e) => JSON.stringify(e.params)).filter((s) => !/vite|Vite/.test(s));
@@ -354,7 +354,7 @@ describe('demo layouts in a browser', { skip: !chrome && 'no Chrome' }, () => {
           const shot = `size:${kind}:${sz}:${o}${side ? `:${side}` : ''}`;
           const p = await browser.page(`${web.url}/?demo=1&lite=1&preset=canvas&shot=${shot}`, size ?? { width: 1920, height: 1080 });
           try {
-            await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 500)))');
+            await p.eval(drawn(500));
             const cards = await p.eval(FITS);
             if (!cards.length) bad.push(`${shot}: no cards`);
             for (const c of cards) {
@@ -633,7 +633,7 @@ describe('demo layouts in a browser', { skip: !chrome && 'no Chrome' }, () => {
   async function openFull(q, expr, size = { width: 1920, height: 1080 }) {
     const p = await browser.page(`${web.url}/?demo=1&preset=canvas&shot=look&photo=half&${q}`, size);
     try {
-      await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 2500)))');
+      await p.eval(drawn(2500));
       const value = await p.eval(expr);
       const errors = p.errors().map((e) => JSON.stringify(e.params)).filter((s) => !/vite|Vite/.test(s));
       return { value, errors };
