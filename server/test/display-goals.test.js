@@ -42,7 +42,7 @@ describe('goals on the screens, in a browser', { skip: !chrome && 'no Chrome' },
     const by = Object.fromEntries(value.map((x) => [x.id, x.goal]));
     assert.equal(by.m_lucia.ready, true);
     assert.equal(by.m_lucia.asked, true);
-    assert.match(by.m_lucia.title, /Their goal: Elegir la peli/);
+    assert.match(by.m_lucia.title, /Their goal: Pick the Friday film/);
     assert.equal(by.m_mateo.ready, false);
     assert.match(by.m_mateo.text, /to go/);
     assert.equal(by.m_sofia, null);
@@ -64,8 +64,8 @@ describe('goals on the screens, in a browser', { skip: !chrome && 'no Chrome' },
     })()`);
     assert.deepEqual(errors, []);
     assert.deepEqual(value.next.map((x) => x.goal), [true, true, false]);
-    assert.match(value.next[1].title, /Un set de construcción/);
-    assert.deepEqual(value.goals, ['Elegir la peli del viernes|🦊', 'Un set de construcción|🐻']);
+    assert.match(value.next[1].title, /A building set/);
+    assert.deepEqual(value.goals, ['Pick the Friday film|🦊', 'A building set|🐻']);
     assert.equal(value.asked.length, 1);
     assert.match(value.asked[0], /Lucía · Their goal · Waiting for a grown-up/);
     const plain = await open('preset=canvas&shot=rewards', `document.querySelectorAll('.kf-cat-kid.is-goal, .kf-cat-asked, .kf-reward.is-goal').length`);

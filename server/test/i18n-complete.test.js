@@ -564,7 +564,7 @@ test('icon rules: Dutch, Danish, Polish, German, Catalan, French and Italian key
 });
 
 test('demo data: every demo string of mock.ts in every language', ts, async () => {
-  const { DEMO_MORE, DEMO_DE, DEMO_CA, DEMO_FR, DEMO_IT, DEMO_NEWS } = await import('../../web/display/mock-text.ts');
+  const { DEMO_MORE, DEMO_DE, DEMO_CA, DEMO_FR, DEMO_IT, DEMO_NEWS, DEMO_FAMILY_EN, DEMO_FAMILY_PT } = await import('../../web/display/mock-text.ts');
   const src = read('web/display/mock.ts');
   const strings = new Set();
   const lit = `('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")`;
@@ -572,11 +572,15 @@ test('demo data: every demo string of mock.ts in every language', ts, async () =
   for (const m of src.matchAll(new RegExp(`\\bL\\(\\s*${lit}`, 'g'))) strings.add(unq(m[1]));
   // tuples [en, es, pt, …] (holidays: ['MM-DD', en, …])
   for (const m of src.matchAll(new RegExp(`\\[(?:'\\d\\d-\\d\\d', )?${lit}, '[^']*', '[^']*'(?:, \\d+, \\d+)?, '(?:c_\\w+)'\\]|\\['\\d\\d-\\d\\d', ${lit}, `, 'g'))) strings.add(unq(m[1] ?? m[2]));
-  // family demo (Spanish): routines, meals, rewards, grown-ups' names
-  for (const m of src.matchAll(/\['m_\w+', '(?:morning|afternoon|evening|any)', '[^']+', '([^']+)'/g)) strings.add(m[1]);
-  for (const m of src.matchAll(/(?:breakfast|lunch|snack|dinner): '([^']+)'/g)) strings.add(m[1]);
-  for (const m of src.matchAll(/\{ title: '([^']+)', emoji/g)) strings.add(m[1]);
-  for (const n of ['Mamá', 'Papá', 'Abuela Carmen']) strings.add(n);
+  // family demo (Spanish): routines (the demo's and the family showcase screen's), meals, rewards, grown-ups' names
+  const family = new Set(['Mamá', 'Papá', 'Abuela Carmen']);
+  for (const m of (src + read('web/display/showcase/family.ts')).matchAll(/\['m_\w+', '(?:morning|afternoon|evening|any)', '[^']+', '([^']+)'/g)) family.add(m[1]);
+  for (const m of src.matchAll(/(?:breakfast|lunch|snack|dinner): '([^']+)'/g)) family.add(m[1]);
+  for (const m of src.matchAll(/\{ id: 'rw_\w+', title: '([^']+)'/g)) family.add(m[1]);
+  for (const m of src.matchAll(/\bF\('([^']+)'\)/g)) family.add(m[1]);
+  assert.ok(family.has('Leer 20 minutos') && family.has('Un set de construcción') && family.has('Sacar al perro'), `${family.size} family strings`);
+  assert.deepEqual([...family].filter((s) => !DEMO_FAMILY_EN[s]?.trim() || !DEMO_FAMILY_PT[s]?.trim()), [], 'English and Portuguese family strings');
+  for (const s of family) strings.add(s);
   strings.delete('English');
   assert.ok(strings.size > 150, `${strings.size} demo strings`);
   const missing = [...strings].filter((s) => !DEMO_MORE[s] || DEMO_MORE[s].length !== 3 || DEMO_MORE[s].some((v) => !v));

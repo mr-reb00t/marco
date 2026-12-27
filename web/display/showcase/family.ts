@@ -45,24 +45,24 @@ export function FAMILY_COUNTDOWNS_FILTER(r: CountdownsResponse): CountdownsRespo
  * each child a different morning, no routine twice on the screen, and the same number per part of the day as the demo's
  * so the text sizes above still fill each card. The
  * stars of the routine each child has done this morning keep their totals where the rewards card shows each child a
- * different reward. [member, slot, emoji, title, stars]
+ * different reward. In Spanish, as the demo's own (mock-text.ts has the other languages). [member, slot, emoji, title, stars]
  */
 export const FAMILY_CHORES: [string, ChoreSlot, string, string, number][] = [
-  ['m_lucia', 'morning', '🛏️', 'Make the bed', 1],
-  ['m_lucia', 'morning', '🥣', 'Clear the breakfast', 2],
-  ['m_lucia', 'afternoon', '📚', 'Homework', 3],
-  ['m_lucia', 'evening', '🍽️', 'Set the table', 2],
-  ['m_lucia', 'evening', '📖', 'Read for 20 minutes', 1],
-  ['m_mateo', 'morning', '🎒', 'Pack the school bag', 1],
-  ['m_mateo', 'morning', '👕', 'Get dressed', 2],
-  ['m_mateo', 'afternoon', '🧺', 'Laundry in the basket', 1],
-  ['m_mateo', 'evening', '🧸', 'Tidy up the toys', 2],
-  ['m_mateo', 'any', '🐶', 'Walk Toby', 2],
-  ['m_sofia', 'morning', '🐱', 'Feed Luna', 1],
-  ['m_sofia', 'morning', '🥛', 'Cup to the sink', 1],
-  ['m_sofia', 'afternoon', '🎹', 'Piano practice', 2],
-  ['m_sofia', 'evening', '🪥', 'Brush teeth', 1],
-  ['m_papa', 'evening', '🗑️', 'Take out the bins', 0],
-  ['m_mama', 'afternoon', '🌱', 'Water the plants', 0],
-  ['m_abuela', 'any', '📞', 'Call the grandkids', 0],
+  ['m_lucia', 'morning', '🛏️', 'Hacer la cama', 1],
+  ['m_lucia', 'morning', '🥣', 'Recoger el desayuno', 2],
+  ['m_lucia', 'afternoon', '📚', 'Deberes', 3],
+  ['m_lucia', 'evening', '🍽️', 'Poner la mesa', 2],
+  ['m_lucia', 'evening', '📖', 'Leer 20 minutos', 1],
+  ['m_mateo', 'morning', '🎒', 'Preparar la mochila', 1],
+  ['m_mateo', 'morning', '👕', 'Vestirse solo', 2],
+  ['m_mateo', 'afternoon', '🧺', 'Echar la ropa al cesto', 1],
+  ['m_mateo', 'evening', '🧸', 'Recoger los juguetes', 2],
+  ['m_mateo', 'any', '🐶', 'Pasear a Toby', 2],
+  ['m_sofia', 'morning', '🐱', 'Dar de comer a Luna', 1],
+  ['m_sofia', 'morning', '🥛', 'Llevar el vaso al fregadero', 1],
+  ['m_sofia', 'afternoon', '🎹', 'Practicar piano', 2],
+  ['m_sofia', 'evening', '🪥', 'Lavarse los dientes', 1],
+  ['m_papa', 'evening', '🗑️', 'Sacar la basura', 0],
+  ['m_mama', 'afternoon', '🌱', 'Regar las plantas', 0],
+  ['m_abuela', 'any', '📞', 'Llamar a los nietos', 0],
 ];

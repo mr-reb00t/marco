@@ -71,7 +71,7 @@ const q = typeof location === 'undefined' ? new URLSearchParams() : new URLSearc
 export const SHOT = q.get('shot') ?? '';
 /** ?carousel=1&show=1: the showcase carousel. */
 export const SHOW_CAROUSEL = q.get('carousel') === '1' && q.get('show') === '1';
-/** A showcase screen or the showcase carousel is on: the demo speaks English for the family and the player. */
+/** A showcase screen or the showcase carousel is on: the player shows a made-up track with its cover. */
 export const SHOW_ACTIVE = SHOT.startsWith('show.') || SHOW_CAROUSEL;
 
 /**

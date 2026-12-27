@@ -202,10 +202,18 @@ export const DEMO_MORE: Record<string, [string, string, string]> = {
   '30 min más de tablet': ['30 min langer op de tablet', '30 min mere med tablet', '30 minut więcej na tablecie'],
   'Tarde en el parque de bolas': ['Middag in de ballenbak', 'Eftermiddag i boldbadet', 'Popołudnie w sali zabaw'],
   'Un set de construcción': ['Een bouwset', 'Et byggesæt', 'Zestaw klocków'],
+  'Vaciar el lavavajillas': ['Vaatwasser uitruimen', 'Tømme opvaskemaskinen', 'Opróżnić zmywarkę'],
+  'Ordenar el cuarto': ['Kamer opruimen', 'Rydde op på værelset', 'Posprzątać pokój'],
+  'Dar de comer al gato': ['De kat eten geven', 'Fodre katten', 'Nakarmić kota'],
+  'Sacar al perro': ['De hond uitlaten', 'Gå tur med hunden', 'Wyprowadzić psa'],
+  'Recoger el desayuno': ['Ontbijt afruimen', 'Rydde af efter morgenmaden', 'Sprzątnąć po śniadaniu'],
+  'Leer 20 minutos': ['20 minuten lezen', 'Læse i 20 minutter', 'Czytać 20 minut'],
+  'Echar la ropa al cesto': ['Kleren in de wasmand', 'Tøj i vasketøjskurven', 'Ubrania do kosza na pranie'],
+  'Pasear a Toby': ['Toby uitlaten', 'Gå tur med Toby', 'Wyprowadzić Tobiego'],
+  'Dar de comer a Luna': ['Luna eten geven', 'Fodre Luna', 'Nakarmić Lunę'],
 };
 
-/** The family demo in English, only on the showcase screens (&shot=show.*, mockCanvas.ts); elsewhere English keeps the
- * Spanish family as the golden fixtures show it. Keys: the Spanish string. */
+/** The family demo in English. Keys: the Spanish string. */
 export const DEMO_FAMILY_EN: Record<string, string> = {
   // chores (?chores=1, #53)
   'Vaciar el lavavajillas': 'Empty the dishwasher',
@@ -226,6 +234,30 @@ export const DEMO_FAMILY_EN: Record<string, string> = {
   'Fruta y tostadas': 'Fruit and toast', 'Cocido madrileño': 'Sunday roast', 'Bizcocho': 'Banana bread', 'Ensalada y croquetas': 'Soup and sandwiches',
   'Elegir la peli del viernes': 'Pick the Friday film', '30 min más de tablet': '30 min more tablet time',
   'Tarde en el parque de bolas': 'An afternoon at the play centre', 'Un set de construcción': 'A building set',
+  // the routines of the family showcase screen (showcase/family.ts)
+  'Recoger el desayuno': 'Clear the breakfast', 'Leer 20 minutos': 'Read for 20 minutes', 'Echar la ropa al cesto': 'Laundry in the basket',
+  'Pasear a Toby': 'Walk Toby', 'Dar de comer a Luna': 'Feed Luna',
+};
+
+/** The family demo in Portuguese. Keys: the Spanish string. */
+export const DEMO_FAMILY_PT: Record<string, string> = {
+  'Mamá': 'Mãe', 'Papá': 'Pai', 'Abuela Carmen': 'Avó Carmen',
+  'Lavarse los dientes': 'Lavar os dentes', 'Hacer la cama': 'Fazer a cama', 'Deberes': 'Trabalhos de casa', 'Poner la mesa': 'Pôr a mesa',
+  'Vestirse solo': 'Vestir-se sozinho', 'Preparar la mochila': 'Preparar a mochila', 'Recoger los juguetes': 'Arrumar os brinquedos',
+  'Dar de comer a Toby': 'Dar comida ao Toby', 'Llevar el vaso al fregadero': 'Levar o copo para o lava-loiça', 'Practicar piano': 'Praticar piano', 'Baño': 'Banho',
+  'Sacar la basura': 'Levar o lixo', 'Regar las plantas': 'Regar as plantas', 'Llamar a los nietos': 'Ligar aos netos',
+  'Vaciar el lavavajillas': 'Esvaziar a máquina da loiça', 'Ordenar el cuarto': 'Arrumar o quarto', 'Dar de comer al gato': 'Dar comida ao gato', 'Sacar al perro': 'Passear o cão',
+  'Recoger el desayuno': 'Arrumar o pequeno-almoço', 'Leer 20 minutos': 'Ler 20 minutos', 'Echar la ropa al cesto': 'Pôr a roupa no cesto',
+  'Pasear a Toby': 'Passear o Toby', 'Dar de comer a Luna': 'Dar comida à Luna',
+  'Tostadas con tomate': 'Torradas com tomate', 'Lentejas con verduras': 'Lentilhas com legumes', 'Fruta y yogur': 'Fruta e iogurte', 'Tortilla de patatas': 'Tortilha de batata',
+  'Cereales con leche': 'Cereais com leite', 'Pollo asado con patatas': 'Frango assado com batatas', 'Bocadillo de queso': 'Sandes de queijo', 'Crema de calabaza': 'Creme de abóbora',
+  'Yogur con fruta': 'Iogurte com fruta', 'Macarrones con tomate': 'Massa com tomate', 'Plátano': 'Banana', 'Pescado al horno con arroz': 'Peixe no forno com arroz',
+  'Tostadas con aceite': 'Torradas com azeite', 'Garbanzos con espinacas': 'Grão com espinafres', 'Galletas y leche': 'Bolachas e leite', 'Sopa de fideos': 'Canja de galinha',
+  'Tortitas': 'Panquecas', 'Arroz a la cubana': 'Arroz com ovo estrelado', 'Manzana': 'Maçã', 'Pizza casera': 'Piza caseira',
+  'Churros con chocolate': 'Churros com chocolate', 'Paella': 'Arroz de marisco', 'Helado': 'Gelado', 'Huevos rotos con jamón': 'Ovos rotos com presunto',
+  'Fruta y tostadas': 'Fruta e torradas', 'Cocido madrileño': 'Cozido à portuguesa', 'Bizcocho': 'Bolo caseiro', 'Ensalada y croquetas': 'Salada e croquetes',
+  'Elegir la peli del viernes': 'Escolher o filme de sexta', '30 min más de tablet': 'Mais 30 min de tablet',
+  'Tarde en el parque de bolas': 'Tarde no parque de bolas', 'Un set de construcción': 'Um conjunto de construção',
 };
 
 /** Demo headlines per language: [title, summary]. */
@@ -491,6 +523,15 @@ export const DEMO_DE: Record<string, string> = {
   '30 min más de tablet': '30 Min. mehr Tablet',
   'Tarde en el parque de bolas': 'Nachmittag im Bällebad',
   'Un set de construcción': 'Ein Bauset',
+  'Vaciar el lavavajillas': 'Spülmaschine ausräumen',
+  'Ordenar el cuarto': 'Zimmer aufräumen',
+  'Dar de comer al gato': 'Katze füttern',
+  'Sacar al perro': 'Mit dem Hund rausgehen',
+  'Recoger el desayuno': 'Frühstück abräumen',
+  'Leer 20 minutos': '20 Minuten lesen',
+  'Echar la ropa al cesto': 'Wäsche in den Korb',
+  'Pasear a Toby': 'Mit Toby rausgehen',
+  'Dar de comer a Luna': 'Luna füttern',
 };
 
 /** German first names for the demo family and friends (?lang=de); every other language keeps the Spanish ones. */
@@ -707,6 +748,15 @@ export const DEMO_CA: Record<string, string> = {
   '30 min más de tablet': '30 min més de tauleta',
   'Tarde en el parque de bolas': 'Tarda al parc de boles',
   'Un set de construcción': 'Un joc de construcció',
+  'Vaciar el lavavajillas': 'Buidar el rentaplats',
+  'Ordenar el cuarto': 'Endreçar l\'habitació',
+  'Dar de comer al gato': 'Donar menjar al gat',
+  'Sacar al perro': 'Treure el gos',
+  'Recoger el desayuno': 'Desparar l\'esmorzar',
+  'Leer 20 minutos': 'Llegir 20 minuts',
+  'Echar la ropa al cesto': 'Posar la roba al cistell',
+  'Pasear a Toby': 'Passejar el Toby',
+  'Dar de comer a Luna': 'Donar menjar a la Luna',
 };
 
 /** Catalan first names for the demo family and friends (?lang=ca). */
@@ -916,6 +966,11 @@ export const DEMO_FR: Record<string, string> = {
   'Ordenar el cuarto': 'Ranger sa chambre',
   'Dar de comer al gato': 'Donner à manger au chat',
   'Sacar al perro': 'Sortir le chien',
+  'Recoger el desayuno': 'Débarrasser le petit-déj',
+  'Leer 20 minutos': 'Lire 20 minutes',
+  'Echar la ropa al cesto': 'Mettre le linge au panier',
+  'Pasear a Toby': 'Promener Toby',
+  'Dar de comer a Luna': 'Donner à manger à Luna',
 };
 
 export const DEMO_FR_NAMES: Record<string, string> = {
@@ -1124,6 +1179,11 @@ export const DEMO_IT: Record<string, string> = {
   'Ordenar el cuarto': 'Riordinare la cameretta',
   'Dar de comer al gato': 'Dare da mangiare al gatto',
   'Sacar al perro': 'Portare fuori il cane',
+  'Recoger el desayuno': 'Sparecchiare la colazione',
+  'Leer 20 minutos': 'Leggere 20 minuti',
+  'Echar la ropa al cesto': 'Mettere i panni nel cesto',
+  'Pasear a Toby': 'Portare fuori Toby',
+  'Dar de comer a Luna': 'Dare da mangiare a Luna',
 };
 
 export const DEMO_IT_NAMES: Record<string, string> = {
