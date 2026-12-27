@@ -154,10 +154,11 @@ export function noteBlocks(md: string, max = 400): NoteBlock[] {
 
 /**
  * Whether to show the changes of `version` now. `seen` is the version this browser last ran (null on a first visit,
- * which only records it). Self-hosted servers use the banner instead.
+ * which only records it), `newsSeen` the one the household has read about or started with (config.admin.newsSeen).
+ * Self-hosted servers use the banner instead.
  */
-export function shouldShowWhatsNew(caps: Caps, version: string, seen: string | null): boolean {
+export function shouldShowWhatsNew(caps: Caps, version: string, seen: string | null, newsSeen?: string): boolean {
   if (caps.runtime !== 'workers' && caps.edition !== 'cloud') return false;
   if (!version || !seen) return false;
-  return compareVersions(version, seen) > 0;
+  return compareVersions(version, seen) > 0 && !(newsSeen && compareVersions(version, newsSeen) <= 0);
 }

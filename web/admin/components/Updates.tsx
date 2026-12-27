@@ -437,7 +437,7 @@ export function WhatsNewHost({ newsSeen }: { newsSeen: string | undefined }) {
     window.addEventListener(CHANGES_EVENT, ask);
     const seen = lsGet(LS_SEEN);
     // (the presentation tells it, and its last slide opens this list)
-    if (!shouldShowWhatsNew(c, version, seen) || newsDue(c, newsSeen)) lsSet(LS_SEEN, version);
+    if (!shouldShowWhatsNew(c, version, seen, newsSeen) || newsDue(c, newsSeen)) lsSet(LS_SEEN, version);
     else void open(version);
     return () => {
       alive = false;
