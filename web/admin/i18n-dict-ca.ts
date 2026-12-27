@@ -19,6 +19,7 @@ import { CA_PHOTOSOURCE } from './i18n-dict-photosource';
 import { CA_SINGULAR_VCARD, CA_VCARD } from './i18n-dict-vcard';
 import { CA_MEALIE } from './i18n-dict-mealie';
 import { CA_SHELL } from './i18n-dict-shell';
+import { CA_MENU } from './i18n-dict-menu';
 import { CA_PAGES, CA_SINGULAR_PAGES } from './i18n-dict-pages';
 import { CA_CALEDIT } from './i18n-dict-caledit';
 import { CA_LISTS } from './i18n-dict-lists';
@@ -60,7 +61,7 @@ export const CA: Record<string, string> = {
   ...CA_GROUP,
   ...CA_PHOTOSOURCE,
   ...CA_VCARD,
-  ...CA_SHELL, ...CA_PAGES, ...CA_CALEDIT, ...CA_LISTS, ...CA_GALLERY, ...CA_TOUCH2, ...CA_CARDS, ...CA_ALERTS, ...CA_HALINK, ...CA_DEVICES, ...CA_LEGIBLE, ...CA_AI, ...CA_SOURCES, ...CA_MEALIE,
+  ...CA_SHELL, ...CA_MENU, ...CA_PAGES, ...CA_CALEDIT, ...CA_LISTS, ...CA_GALLERY, ...CA_TOUCH2, ...CA_CARDS, ...CA_ALERTS, ...CA_HALINK, ...CA_DEVICES, ...CA_LEGIBLE, ...CA_AI, ...CA_SOURCES, ...CA_MEALIE,
   ...CA_TOUCH,
   ...CA_DEDUPE,
   ...CA_SWIPE,

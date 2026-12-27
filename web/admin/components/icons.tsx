@@ -89,10 +89,12 @@ const P: Record<string, string> = {
   volume: 'M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12',
   music: 'M9 18V5l11-2v13 M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0 M20 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0',
   pin: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 12 2.5a7 7 0 0 1 7 7C19 14.8 12 21 12 21z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  pushpin: 'M12 17v5 M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',
   camera: 'M3 8h4l2-3h6l2 3h4v12H3z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
 };
 
 export type IconName = keyof typeof P;
+export const isIcon = (n: string): n is IconName => Object.prototype.hasOwnProperty.call(P, n);
 
 export function Icon({ name, size = 18, class: cls, ...rest }: { name: IconName; size?: number; class?: string } & SVGAttributes<SVGSVGElement>) {
   if (name === 'google') return <GoogleG size={size} />;

@@ -4382,6 +4382,35 @@ export interface AdminPrefs {
   firstSteps?: { done?: FirstStepId[]; skip?: FirstStepId[] };
   /** the screens Marco does not ask about any more ("turn touch on?", B9) */
   noTouchAsk?: string[];
+  /** the side menu, only what differs from the usual one (server/core/menuCore.js) */
+  menu?: Partial<Menu>;
+}
+
+/** What an own entry of the menu may run: actions of the command palette (`view` opens a screen). */
+export type MenuActionId = 'announce' | 'refresh' | 'night-on' | 'night-off' | 'night-auto' | 'private-hour' | 'private-open' | 'private-off' | 'view' | 'backup';
+interface MenuOwn {
+  id: string;
+  /** absent: the name of what it opens, which follows it */
+  name?: string;
+  /** a name of the admin's icon set; absent: the icon of what it opens */
+  icon?: string;
+  emoji?: string;
+}
+/** An own entry of the admin's menu. `screen`: the id of one screen; absent on a page = the one chosen at the top. */
+export type MenuEntry =
+  | (MenuOwn & { kind: 'page'; page: string; anchor?: string; screen?: string })
+  | (MenuOwn & { kind: 'action'; action: MenuActionId; screen?: string })
+  | (MenuOwn & { kind: 'link'; url: string });
+export type MenuItem =
+  | { kind: 'group'; id: string; hidden?: boolean }
+  /** `house` is Marco's own heading (no name, can be hidden); the others are the household's */
+  | { kind: 'heading'; id: string; name?: string; hidden?: boolean }
+  | MenuEntry;
+export interface Menu {
+  /** every group once, with the own headings and entries between them */
+  items: MenuItem[];
+  /** the phone's bar: ids of groups or own entries, at most three */
+  bar: string[];
 }
 
 /** PUT /api/admin/config body: the whole config plus the revision the admin loaded it at. A stale `baseRevision`

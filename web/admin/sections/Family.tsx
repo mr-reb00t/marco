@@ -157,12 +157,14 @@ export function FamilySection(props: SectionProps) {
   const setTab = (x: Tab) => {
     setTabRaw(x);
     history.replaceState(null, '', `${location.pathname}${location.search}#/family/fam-${x}`);
+    // (replaceState says nothing: the menu marks the entry of this tab)
+    window.dispatchEvent(new Event('marco:place'));
   };
   const kidsLayout = (KIDS_PRESETS as readonly string[]).includes(cfg.layout.preset);
 
   return (
     <>
-      <PageHeader title={t('Familia')} desc={t('Rutinas con estrellas para los niños, premios y el menú de la semana, en los diseños para niños de la pantalla.')} />
+      <PageHeader title={t('Familia')} pin={`fam-${tab}`} desc={t('Rutinas con estrellas para los niños, premios y el menú de la semana, en los diseños para niños de la pantalla.')} />
       <Card id="fam-on" scope="global">
         <ToggleRow
           label={t('Mostrar la familia en las pantallas')}

@@ -11,7 +11,7 @@
 Marco is connected to your Home Assistant from the start. In Marco:
 
 - **Calendars > Home Assistant** adds any `calendar.*` entity.
-- **To-dos > Home Assistant lists** adds any `todo.*` entity. Tasks can be ticked on a touch screen when you allow it.
+- **To-dos and lists > Home Assistant lists** adds any `todo.*` entity. Tasks can be ticked on a touch screen when you allow it.
 - **Screens > Editor** (the *Custom* layout) puts entities, charts, cameras and controls on a screen.
 
 ## Marco's screens in Home Assistant

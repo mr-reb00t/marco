@@ -160,7 +160,7 @@ describe('admin frame in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await until(p, `document.querySelector('.savebar.is-visible')`);
       await p.eval(`(() => { const i = document.querySelector('#ha-conn input'); i.value = 'not an address'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await until(p, `document.querySelector('.tabs__tab[href="#/homeassistant"] .nav__err')`);
-      assert.match(await p.eval(`document.querySelector('.sidebar .nav__item[href="#/connections"] .nav__err').textContent`), /1/);
+      assert.match(await p.eval(`document.querySelector('.sidebar .nav__item[href="#/homeassistant"] .nav__err').textContent`), /1/);
       await goTo(p, '#/calendars', 'calendars');
       await p.eval(`document.querySelector('.savebar__errs').click()`);
       await until(p, `location.hash === '#/homeassistant'`);

@@ -149,6 +149,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Entrar con Google', route: 'security', anchor: 'acc-google', keywords: 'google sign in login desconectar disconnect', feature: 'accountSettings' },
   { label: 'Descargar mis datos', route: 'security', anchor: 'acc-data', keywords: 'export data datos dados gdpr rgpd download descargar', feature: 'accountSettings' },
   { label: 'Eliminar cuenta', route: 'security', anchor: 'acc-delete', keywords: 'delete account borrar eliminar cuenta conta remove', feature: 'accountSettings' },
+  { label: 'Ordenar y ocultar el menú', route: 'menu', anchor: 'menu-list', keywords: 'menu sidebar order hide entry link customize personalizar entrada enlace menü ændre ukryj' },
+  { label: 'Barra de abajo en el móvil', route: 'menu', anchor: 'menu-bar', keywords: 'phone mobile bottom bar shortcuts móvil accesos telemóvel telefoon telefon handy mòbil téléphone telefono' },
   { label: 'Estado de las fuentes', route: 'status', keywords: 'status health salud errores descargar download fetch sync sincronizar' },
   { label: 'Vigilancia de pantallas y calendarios', route: 'status', anchor: 'st-watch', keywords: 'watch monitor offline webhook aviso caída desconectada pantalla calendario falla vigilancia uptime', feature: 'watch' },
   { label: 'Actualizaciones', route: 'status', anchor: 'updates', keywords: 'update updates actualizar actualización atualizar atualização version versión versão upgrade nueva new nova automático automatic', feature: 'updates' },

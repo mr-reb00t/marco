@@ -18,6 +18,7 @@ import { NL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_SHELL } from './i18n-dict-shell';
+import { NL_MENU } from './i18n-dict-menu';
 import { NL_PAGES, NL_SINGULAR_PAGES } from './i18n-dict-pages';
 import { NL_CALEDIT } from './i18n-dict-caledit';
 import { NL_LISTS } from './i18n-dict-lists';
@@ -59,7 +60,7 @@ export const NL: Record<string, string> = {
   ...NL_GROUP,
   ...NL_PHOTOSOURCE,
   ...NL_VCARD,
-  ...NL_SHELL, ...NL_PAGES, ...NL_CALEDIT, ...NL_LISTS, ...NL_GALLERY, ...NL_TOUCH2, ...NL_CARDS, ...NL_ALERTS, ...NL_HALINK, ...NL_DEVICES, ...NL_LEGIBLE, ...NL_AI, ...NL_SOURCES, ...NL_MEALIE,
+  ...NL_SHELL, ...NL_MENU, ...NL_PAGES, ...NL_CALEDIT, ...NL_LISTS, ...NL_GALLERY, ...NL_TOUCH2, ...NL_CARDS, ...NL_ALERTS, ...NL_HALINK, ...NL_DEVICES, ...NL_LEGIBLE, ...NL_AI, ...NL_SOURCES, ...NL_MEALIE,
   ...NL_TOUCH,
   ...NL_DEDUPE,
   ...NL_SWIPE,

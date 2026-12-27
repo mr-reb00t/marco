@@ -17,8 +17,9 @@ export interface PaletteItem {
   run: () => void;
 }
 
-function score(item: PaletteItem, tokens: string[]): number {
-  if (!tokens.length) return 1;
+type Searchable = Pick<PaletteItem, 'label' | 'hint' | 'keywords' | 'group'>;
+
+function score(item: Searchable, tokens: string[]): number {
   const label = normalize(item.label);
   const hay = `${label} ${normalize(item.hint ?? '')} ${normalize(item.keywords ?? '')} ${normalize(item.group)}`;
   let total = 0;
@@ -40,6 +41,13 @@ function score(item: PaletteItem, tokens: string[]): number {
   return total - label.length * 0.05;
 }
 
+/** The items that match `q`, best first (all of them, in their order, without one). */
+export function searchItems<T extends Searchable>(items: readonly T[], q: string): T[] {
+  const tokens = normalize(q).split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [...items];
+  return items.map((it) => ({ it, s: score(it, tokens) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.it);
+}
+
 export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
@@ -48,12 +56,7 @@ export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClo
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box);
 
-  const results = useMemo(() => {
-    const tokens = normalize(q).split(/\s+/).filter(Boolean);
-    const scored = items.map((it) => ({ it, s: score(it, tokens) })).filter((x) => x.s > 0);
-    if (tokens.length) scored.sort((a, b) => b.s - a.s);
-    return scored.slice(0, tokens.length ? 40 : 60).map((x) => x.it);
-  }, [q, items]);
+  const results = useMemo(() => searchItems(items, q).slice(0, q.trim() ? 40 : 60), [q, items]);
 
   useEffect(() => setIdx(0), [q]);
   useLayoutEffect(() => {

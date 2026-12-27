@@ -313,10 +313,10 @@ function listSummary(d, noun, l) {
 
 /** Top-level keys that make up a v2 config (except version/revision). */
 export const IMPORT_SECTIONS = ['screens', 'defaultScreen', 'calendar', 'datetime', 'weather', 'news', 'todo', 'localEvents',
-  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'photoFolders', 'mqtt', 'auth', 'family', 'bins', 'notices', 'ai'];
+  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'photoFolders', 'mqtt', 'auth', 'family', 'bins', 'notices', 'ai', 'admin'];
 
 /** Sections a config only has once they are set up: a file without one keeps what there is. */
-const OPTIONAL_SECTIONS = ['photoFolders', 'mqtt', 'bins', 'notices', 'ai'];
+const OPTIONAL_SECTIONS = ['photoFolders', 'mqtt', 'bins', 'notices', 'ai', 'admin'];
 
 /** Short localized summary of what changes per section (ImportPreview.sections); `l` = es | en | pt. */
 export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {

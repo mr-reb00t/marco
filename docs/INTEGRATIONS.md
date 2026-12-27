@@ -126,7 +126,7 @@ then add the allowed addresses in **Security → Allowed Google emails**. Server
 
 ### 4. Google Tasks (optional)
 
-**Admin → To-do → Google Tasks lists → Link Google account** asks for access to your task lists (an account already
+**Admin → To-dos and lists → Google Tasks lists → Link Google account** asks for access to your task lists (an account already
 linked for its calendars asks once more), then tick the lists to show. Their open tasks show on the screen with the
 typed ones, with their due date, and are read every 5 minutes. Subtasks show indented under their task. With **Allow ticking by touching this screen** on, a
 task tapped on a touch screen is marked done in Google Tasks too. It needs the **Google Tasks API** enabled in the same
@@ -135,7 +135,7 @@ verified its access to the tasks scope; until then only to accounts it has turne
 
 ## Todoist
 
-Optional, in every edition. **Admin → To-dos → Todoist** links one Todoist account with its personal API token:
+Optional, in every edition. **Admin → To-dos and lists → Todoist** links one Todoist account with its personal API token:
 
 1. Open Todoist in the browser: **Settings → Integrations → Developer**.
 2. Click **Copy API token** and paste it into Marco, then **Link Todoist**.
@@ -347,7 +347,7 @@ card and webhooks work on both.
   add is a calendar like any other in Marco: colour, icon, rules, filters, privacy. Marco reads it every 5 minutes (you
   can change that) and never writes to it. It is the short way for Google, Outlook, CalDAV or a local calendar that is
   already there.
-- **To-do lists.** *Admin → To-dos → Home Assistant lists* adds `todo.*` entities: the shopping list, Todoist, Bring!, local
+- **To-do lists.** *Admin → To-dos and lists → Home Assistant lists* adds `todo.*` entities: the shopping list, Todoist, Bring!, local
   lists and so on. A change shows on the screens at once. Tasks can be ticked on a screen under the same conditions as
   the other lists: touch allowed on that screen, and not in privacy mode. A person with a phone dashboard and the
   permissions *Add to-dos* and *See and change the lists* can also add to the lists that take new tasks.
@@ -418,7 +418,7 @@ automation then calls `POST /api/hooks/doorbell` with an API token; the fields a
 [API.md](API.md#doorbell-camera).
 
 To pick one of Marco's cameras for a single ring, send its id (`"camera": "cam_…"`, shown with a *Copy* button on
-*Admin → Cameras*) or its name (`"camera": "Front door"`, any case):
+*Admin → Home Assistant → Cameras*) or its name (`"camera": "Front door"`, any case):
 
 ```bash
 curl -X POST http://marco.local:3000/api/hooks/doorbell \
@@ -470,7 +470,7 @@ doorbell still wins over both.
 
 ## Cameras without Home Assistant
 
-*Admin → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
+*Admin → Home Assistant → Cameras* adds cameras Marco reaches by itself, for the *Camera* card of Custom screens and for the doorbell.
 Each camera has a name, a type and an address:
 
 - **Photo**: an address that gives a JPEG picture (most IP cameras have one, often `/cgi-bin/snapshot.jpg` or
@@ -741,7 +741,7 @@ deletes an account's tokens; to remove Marco's access on Spotify's side too, go 
 
 ## Meal plan from Mealie
 
-If you plan meals in [Mealie](https://mealie.io) (2.0 or newer, self-hosted), *Content → Meals → Mealie* puts that
+If you plan meals in [Mealie](https://mealie.io) (2.0 or newer, self-hosted), *Meals → Mealie* puts that
 plan on the screens. Type Mealie's address (for example `http://mealie.local:9925`), paste an API token (in Mealie:
 your profile → *API Tokens*) and press *Test connection*: it shows Mealie's version and how many meals it found for the
 next two weeks.
