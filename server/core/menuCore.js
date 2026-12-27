@@ -13,7 +13,7 @@
 export const MENU_GROUPS = Object.freeze(['home', 'screen', 'screens', 'calendar', 'todo', 'family', 'meals', 'media', 'alerts', 'info', 'widgets', 'ha', 'connect', 'system']);
 /** The pages an entry may open (web/admin/navFilter.ts NAV_ITEMS). */
 export const MENU_PAGES = Object.freeze([
-  'home', 'layout', 'background', 'screen', 'datetime', 'message', 'screens', 'carousels', 'displays', 'calendars', 'local', 'birthdays', 'countdowns', 'filters', 'icons',
+  'home', 'layout', 'background', 'screen', 'datetime', 'message', 'eink', 'screens', 'carousels', 'displays', 'calendars', 'local', 'birthdays', 'countdowns', 'filters', 'icons',
   'family', 'meals', 'todo', 'photos', 'videos', 'immich', 'alerts', 'doorbell', 'weather', 'news', 'widgets', 'connections', 'homeassistant', 'cameras', 'spotify', 'api',
   'backups', 'activity', 'security', 'status', 'menu',
 ]);
