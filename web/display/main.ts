@@ -109,7 +109,7 @@ import { watchPointer } from './pointer';
 const params = ctx.params;
 if (isWidgetOnly) document.documentElement.classList.add('widget-only');
 const forceDemo = params.get('demo') === '1';
-watchPointer(() => calTouchOn(), forceDemo && !params.has('shot') && !params.has('now'));
+watchPointer(() => calTouchOn(), forceDemo && (params.get('touch') === '1' || (!params.has('shot') && !params.has('now'))));
 const lite = ctx.lite;
 if (lite) document.documentElement.classList.add('lite');
 
