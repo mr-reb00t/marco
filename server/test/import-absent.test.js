@@ -13,7 +13,7 @@ test('sections missing from the file are unchanged in the preview and kept on me
   delete other.auth; delete other.homeassistant;
   other.weather = { ...other.weather, locationName: 'Madrid' };
   const bundle = makeBundle(other, { appVersion: '0.5.0' });
-  assert.deepEqual([...absentSections(bundle)].sort(), ['auth', 'homeassistant']);
+  assert.deepEqual([...absentSections(bundle)].sort(), ['auth', 'bins', 'homeassistant']); // (bins: a household without any has no such section)
   const prev = importPreview(bundle, cur, 'en');
   assert.equal(prev.sections.find((s) => s.key === 'auth').changed, false);
   assert.equal(prev.sections.find((s) => s.key === 'homeassistant').changed, false);

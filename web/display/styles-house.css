@@ -85,9 +85,9 @@
 .theme-light #app.preset-canvas .bn-dots i { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2); }
 #app.preset-canvas .bn-dots i + i { margin-left: -0.2em; }
 #app.preset-canvas .bn-n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#app.preset-canvas .bn.is-wide:not(.is-alone) { flex-direction: row; align-items: center; gap: 2em; }
-#app.preset-canvas .bn.is-wide:not(.is-alone) .bn-main { flex: 1 1 50%; }
-#app.preset-canvas .bn.is-wide .bn-next { flex: 1 1 50%; padding: 0 0 0 2em; border-top: 0; border-left: 1px solid var(--m-sep, rgb(255 255 255 / 0.14)); }
+#app.preset-canvas .bn.is-wide:not(.is-alone) { flex-direction: row; align-items: center; gap: 1.4em; }
+#app.preset-canvas .bn.is-wide:not(.is-alone) .bn-main { flex: 0 1 auto; max-width: 55%; }
+#app.preset-canvas .bn.is-wide .bn-next { flex: 1 1 0; min-width: 0; padding: 0 0 0 1.4em; border-top: 0; border-left: 1px solid var(--m-sep, rgb(255 255 255 / 0.14)); }
 #app.preset-canvas .bn.is-tall .bn-main { flex-direction: column; text-align: center; gap: 0.6em; }
 
 /* ------------------------------------------------------------------------------- Nota */

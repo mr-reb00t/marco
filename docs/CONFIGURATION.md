@@ -52,6 +52,7 @@ data/
 ├── activity.jsonl       # activity log
 ├── announcements.json   # active alerts + history
 ├── displays.json        # known displays
+├── cards.json           # notes (their text and drawings) and the day of the last bin reminder
 ├── family.json          # routines ticked, rewards redeemed and star adjustments (last 90 days)
 └── update/              # last update check, update settings and the log of the last update
 ```

@@ -52,13 +52,13 @@ export const binsCard = houseCard(() => ({
       + `${rows.length ? `<div class="bn-next">${rows.map((d) => {
         const it = c.of(d);
         const day = d.say === 'tomorrow' ? ctx.t('tomorrow') : d.say === 'tonight' ? ctx.t('hsBinsTonight') : d.in < 7 ? `${weekdayName(ctx.lang, d.date, 'short')} ${Number(d.date.slice(8))}` : formatDatePattern(ctx.lang, d.date, '{d} {mmm}');
-        return `<div class="bn-row"><span class="bn-d">${esc(day)}</span><span class="bn-dots">${it.map((b) => `<i style="--c:${esc(b.color)}"></i>`).join('')}</span><span class="bn-n">${esc(listText(it.map((b) => b.name)))}</span></div>`;
+        return `<div class="bn-row"><span class="bn-d">${esc(day)}</span><span class="bn-dots">${it.map((b) => `<i style="--c:${esc(b.color)}"></i>`).join('')}</span><span class="bn-n" data-whole>${esc(listText(it.map((b) => b.name)))}</span></div>`;
       }).join('')}</div>` : ''}</div>`;
   },
   fit(root, env, box) {
     const el = root.querySelector<HTMLElement>('.bn')!;
     const rows = () => shownRows(el, '.bn-row');
-    fitType(el, env, box.rem, { lo: 1.1, hi: 3.4, want: 2, drop: () => rows().pop(), dropped: () => el.classList.toggle('is-alone', !rows().length) });
+    fitType(el, env, box.rem, { lo: 1.1, hi: 3.4, want: 2, soft: 2, drop: () => rows().pop(), dropped: () => el.classList.toggle('is-alone', !rows().length) });
   },
   big(env) {
     const c = coming(env);

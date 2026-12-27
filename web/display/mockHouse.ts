@@ -69,7 +69,8 @@ export function demoHouse(cfg: DisplayConfig): HouseResponse {
     today,
     wifi: Object.fromEntries(cards.filter((c) => c.kind === 'wifi').map((c) => [c.id, wifiAnswer(c.props, [{ ssid: String(c.props.ssid ?? ''), password: 'girasol-2026' }], { isPrivate: priv })])),
     bins: { when: bins.when, items: bins.items.map(({ id, name, color, icon }) => ({ id, name, color, icon })), dates: binDates(bins, today) },
-    notes: {
+    // (as on a real screen: nothing of these while it is private)
+    ...(priv ? {} : { notes: {
       [DEMO_NOTE]: {
         text: x('Llegamos a las ocho. ¡Hay lasaña en el horno!|Home by eight. Lasagne is in the oven!|Chegamos às oito. Há lasanha no forno!|We zijn om acht uur thuis. Er staat lasagne in de oven!|Vi er hjemme klokken otte. Der er lasagne i ovnen!|Będziemy o ósmej. W piekarniku jest lazania!|Wir sind um acht da. Lasagne ist im Ofen!|Arribem a les vuit. Hi ha lasanya al forn!'),
         w: 1000, h: 625, rev: 1,
@@ -78,9 +79,9 @@ export function demoHouse(cfg: DisplayConfig): HouseResponse {
           { id: 'k_demo02', c: 4, w: 1, d: packPoints(wave(40, 420, 585)) },
         ],
       },
-    },
-    draw: cfg.canvas?.taps === true || cfg.screen.touch === true,
-    ...(cfg.family?.enabled ? {
+    } }),
+    draw: !priv && (cfg.canvas?.taps === true || cfg.screen.touch === true),
+    ...(cfg.family?.enabled && !priv ? {
       shifts: {
         types, from,
         people: [person('m_mama', ['st_m', 'st_m', 'st_t', 'st_t', 'st_n', 'st_n', null, null], 1), person('m_papa', ['st_m', 'st_m', 'st_m', 'st_m', 'st_m', null, null], 0)],

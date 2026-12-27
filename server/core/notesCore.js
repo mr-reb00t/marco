@@ -150,7 +150,7 @@ export function drawOnNote(note, op, at = '') {
   const s = strokeOf({ c: op.c, w: op.w, d: op.d });
   const w = sizeOf(op.sheet[0]);
   const h = sizeOf(op.sheet[1]);
-  if (!s || !w || !h || Math.max(w, h) !== NOTE_UNITS) return { error: 'bad_op' };
+  if (!s || w !== op.sheet[0] || h !== op.sheet[1] || Math.max(w, h) !== NOTE_UNITS) return { error: 'bad_op' };
   if (note.strokes.length && (note.w !== w || note.h !== h)) return { error: 'stale' };
   if (note.strokes.length >= MAX_STROKES || note.strokes.reduce((n, x) => n + x.d.length, s.d.length) > MAX_DRAWING_CHARS) return { error: 'full' };
   return { note: next({ w, h, strokes: [...note.strokes, s] }), id: s.id };

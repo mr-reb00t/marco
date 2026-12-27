@@ -58,6 +58,7 @@ failing source never breaks the others.
 | `announcements.json` | Active announcements + history (50) |
 | `displays.json` | Known displays registry (≤ 100, offline > 30 days pruned) |
 | `privacy.json` | Privacy mode state per screen: `{ screens: { [screenId]: { on, until, by, at } } }` (server/privacy.js) |
+| `cards.json` | The notes of the Nota card and the day of the last bin reminder (server/house.js): `{ notes: [{ id, name, text, w, h, strokes: [{ id, c, w, d }], rev, at }], reminded }`. Apart from the config, so a finger on a screen never changes it |
 | `family.json` | Familia state (server/family.js): `{ version, rev, completions: { [date]: { [choreId]: { memberId, points, title, emoji, by, at } } }, redemptions, adjustments, base }`. Entries older than 90 days are folded into `base` so balances never change. A broken file is kept as `family.json.corrupt-<ms>` |
 | `update/` | `check.json` (last answer from GitHub, ETag), `settings.json`, `request` (while an update is asked for), `status.json` and `update.log` (last update) |
 
@@ -99,7 +100,11 @@ The stored config has **global** sections shared by every screen and a list of *
   "family":     { "enabled": false, "members": [], "chores": [], "rewards": [], "showPoints": true,
                   "allowRedeemFromPhone": false, "privacy": "initials",
                   "meals": { "enabled": false, "slots": ["breakfast", "lunch", "dinner"], "useTemplate": true, "template": {}, "weeks": {} } }
-                  // see "Familia" below
+                  // optional: "shifts": { types, people, calendar? } and "timetable": { subjects, kids, holidays?, bringAt? }
+                  // see "Familia" and "Household cards" below
+  "bins":       { "when": "eve", "items": [{ "id": "bn_x", "name": "Papel", "color": "#2f80ed", "icon": "📦",
+                  "rule": { "type": "days", "days": [3], "every": 2, "from": "2026-10-14" } }],
+                  "remind": { "on": true, "at": "20:30", "sound": false, "screenIds": [] } },   // optional (core/binsCore.js)
   "admin":      { "home": { "cards": [{ "id": "todo", "width": "half", "hidden": false }, ...] } }
                   // optional, the admin's own preferences (#58, core/homeCore.js), stored only when they differ from
                   // the default and never sent to screens. home.cards: every Home card once, in order (quick, screens,
@@ -792,6 +797,29 @@ adapter) from `GET /api/display/currency`, which reads the same cache entries. D
 cards and Exchange rates. The Value widget (type `value`) draws pushed values the same way, in the price widget's glass
 card (`web/display/widgets/values.ts`), from the screen's values feed (`valuesFeed.ts`); `screenValueKeys` in
 `server/core/valuesCore.js` counts the keys of the Value widgets placed on a screen with its cards' keys.
+
+## Household cards
+
+The kinds `moon`, `wifi`, `bins`, `note`, `family.shifts` and `family.timetable` of Personalizado (`edition: 'all'`; all
+but the moon with a feature of their own). Endpoints and shapes: docs/API.md, *Household cards*.
+
+- **Shared rules** (pure, `server/core/`): `moon.js` (Meeus' phases and illumination, the lit outline), `wifiCore.js` (the
+  text of a network's code) with `qr.js` (the encoder every QR of Marco uses), `binsCore.js`, `notesCore.js` (points
+  packed as steps, limits, the operations of a finger), `shiftsCore.js`, `timetableCore.js`, and `houseCore.js`, which
+  says which of those cards a screen shows now and builds their single answer. `server/house.js` brings what they need:
+  the passwords (`secrets.wifi`, by network name), the notes (`data/cards.json`), the calendar events.
+- **Configuration**: `config.bins`, `family.shifts` and `family.timetable` are optional and absent until something is
+  written; the card keeps only its own options (the network's name, a note's id). The guest wifi's password is never
+  in the config, a display's config, the log or an export without secrets.
+- **Display**: `houseFeed.ts` makes one request for the whole screen, on config changes, the `cards` event, calendar
+  changes and every 10 minutes. The adapters (`widgets/canvas/house.ts`) work out today, tonight and tomorrow with the
+  screen's clock. `houseKit.ts` finds the largest type that fits each box and leaves rows out before the type gets too
+  small to read; every size in `styles-house.css` is in em of it.
+- **Drawing**: `noteSheet.ts` (loaded on the first tap) sends one line at a time to `POST /api/display/note`, so two
+  screens can write on one note. A drawing keeps the shape of the card it was begun on; other cards show it whole, with
+  the text laid out on the same sheet.
+- **Calendars**: `family.shifts.calendar` is `'strip'` (marks beside the events, `EventsResponse.strips`, drawn by
+  `MonthCalendar`) or `'events'` (the built-in calendar `shifts`, like the local events; hidden while private).
 
 ## Commute times
 

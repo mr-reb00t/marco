@@ -15,15 +15,19 @@ const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf
 const FAMILY_CAT = Object.keys(CANVAS_KINDS).filter((k) => CANVAS_KINDS[k].cat === 'family');
 
 test('every "Familia y hogar" kind has an adapter, and the registry draws them', () => {
-  assert.deepEqual(FAMILY_CAT.sort(), [
+  // (the household cards of the group are drawn by their own: widgets/canvas/house.ts)
+  const house = ['bins', 'family.shifts', 'family.timetable'];
+  const family = FAMILY_CAT.filter((k) => !house.includes(k));
+  assert.equal(FAMILY_CAT.length - family.length, house.length);
+  assert.deepEqual(family.sort(), [
     'announcement', 'birthdays', 'family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'highlights', 'meals.today', 'meals.week',
   ]);
   const src = read('web/display/widgets/canvas/family.ts');
   const block = src.slice(src.indexOf('export const FAMILY_ADAPTERS'));
-  for (const k of FAMILY_CAT) assert.ok(block.includes(k.includes('.') ? `'${k}':` : `  ${k}`), `${k} has no adapter`);
+  for (const k of family) assert.ok(block.includes(k.includes('.') ? `'${k}':` : `  ${k}`), `${k} has no adapter`);
   assert.match(read('web/display/widgets/canvas/registry.ts'), /\.\.\.FAMILY_ADAPTERS,/);
   // the family data kinds are the ones that need GET /api/display/family
-  assert.deepEqual(FAMILY_CAT.filter((k) => CANVAS_KINDS[k].family).sort(), ['family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'meals.today', 'meals.week']);
+  assert.deepEqual(family.filter((k) => CANVAS_KINDS[k].family).sort(), ['family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'meals.today', 'meals.week']);
 });
 
 test('the family cards reuse the kids renderers and data path: no request, no tap path of their own', () => {
