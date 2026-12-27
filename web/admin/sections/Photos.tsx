@@ -720,7 +720,7 @@ function statusText(i: QueueItem): string {
     case 'error':
       return i.error || t('Error');
     case 'done': {
-      const sizes = i.before && i.after ? `${formatBytes(i.before)} → ${formatBytes(i.after)}` : t('Lista');
+      const sizes = i.before && i.after ? `${formatBytes(i.before)} → ${formatBytes(i.after)}` : t('Foto lista');
       return i.note ? `${sizes} · ${i.note}` : sizes;
     }
   }

@@ -48,13 +48,9 @@ const ts = { skip: dict && plural && family && nlMod && daMod && plMod && deMod 
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
-/**
- * Languages whose admin map (web/admin/i18n-dict-<lang>.ts) is still being translated: only there may keys be missing.
- * Take a language out when its map is done (its test says so), and this constant with the last one.
- */
-const ADMIN_IN_PROGRESS = ['fr', 'it'];
 /** French: a no-break space before : ; ! ? » and % and after «, never a plain one or none (addresses and times apart). */
-const frenchSpaces = (s) => String(s).replace(/https?:\/\/\S*|webcal:\/\/|\/admin\/\?setup=|\/\?screen=|\d:\d\d|:\d{2,5}\b|~\S*/g, '').match(/[^\u00a0\u202f][;!?»]|[^\u00a0\u202f\d]:(?=\s|$)|«[^\u00a0\u202f]|[\d}] ?%/);
+const CODE = /"[\w-]+": |Authorization: |\b(?:api|origin): |\bdata: |\(\?\w+=\d\)/g; // what is typed as it is
+const frenchSpaces = (s) => String(s).replace(CODE, '').replace(/https?:\/\/\S*|webcal:\/\/|\/admin\/\?setup=|\/\?screen=|\d:\d\d|:\d{2,5}\b|~\S*/g, '').match(/[^\u00a0\u202f][;!?»]|[^\u00a0\u202f\d]:(?=\s|$)|«[^\u00a0\u202f]|[\d}] ?%/);
 const MORE = () => ({
   nl: { rows: { ...nlMod.NL, ...family.NL_FAMILY }, one: { ...nlMod.NL_SINGULAR, ...family.NL_SINGULAR_FAMILY } },
   da: { rows: { ...daMod.DA, ...family.DA_FAMILY }, one: { ...daMod.DA_SINGULAR, ...family.DA_SINGULAR_FAMILY } },
@@ -105,8 +101,7 @@ test('admin: every Spanish key has a value in every language with the same place
   const keys = Object.keys(dict.EN);
   for (const [lang, { rows }] of Object.entries(MORE())) {
     const missing = keys.filter((k) => typeof rows[k] !== 'string' || !rows[k].trim());
-    if (ADMIN_IN_PROGRESS.includes(lang)) assert.ok(missing.length, `the ${lang} admin map is done: take it out of ADMIN_IN_PROGRESS`);
-    else assert.deepEqual(missing, [], `${lang} misses admin rows`);
+    assert.deepEqual(missing, [], `${lang} misses admin rows`);
     const extra = Object.keys(rows).filter((k) => !(k in dict.EN));
     assert.deepEqual(extra, [], `${lang} has rows no dictionary uses`);
     for (const k of Object.keys(rows)) assert.equal(holes(rows[k]), holes(k), `${lang} placeholders: ${k}`);
@@ -126,7 +121,6 @@ test('French: no-break spaces before : ; ! ? » and %, in the admin, the pages, 
 test('admin: every singular form has a value in every language', ts, () => {
   for (const [lang, { one }] of Object.entries(MORE())) {
     for (const [k, [es]] of Object.entries(plural.SINGULAR)) {
-      if (!one[k] && ADMIN_IN_PROGRESS.includes(lang)) continue;
       assert.ok(one[k], `${lang} misses the singular of ${k}`);
       // a French one may keep its {n}: it then serves 0 too ("0 photo")
       const got = lang === 'fr' && !/\{n\}/.test(es) ? one[k].replace('{n}', '1') : one[k];

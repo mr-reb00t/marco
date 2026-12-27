@@ -91,7 +91,7 @@ const ROWS: [string, string, string][] = [
   ['Mensaje a las pantallas', 'Message aux écrans', 'Messaggio agli schermi'],
   ['Por ejemplo: la cena está lista', 'Par exemple : le dîner est prêt', 'Per esempio: la cena è pronta'],
   ['Mensaje', 'Message', 'Messaggio'],
-  ['Todas', 'Tous', 'Tutti'],
+  ['Todas', 'Tout', 'Tutto'],
   ['Cuánto tiempo', 'Combien de temps', 'Per quanto tempo'],
   ['Enviando…', 'Envoi…', 'Invio…'],
   ['Enviar', 'Envoyer', 'Invia'],
