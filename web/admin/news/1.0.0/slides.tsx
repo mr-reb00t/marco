@@ -7,7 +7,7 @@ export const slides: NewsSlide[] = [
   { id: 'story', picture: (p) => <Tidy {...p} /> },
   { id: 'menu', picture: (p) => <OwnMenu {...p} />, to: { page: 'menu' } },
   { id: 'touch', feature: 'touchActions', screen: 'touch=1&touchMore=all&timers=1&photo=drawn&touchIdle=900000&play=touch', to: { page: 'screen', anchor: 'scr-touch' } },
-  { id: 'events', feature: 'calendarWrite', points: [undefined, 'caldav', 'eventImport'], screen: 'touch=1&photo=drawn&touchIdle=900000&play=event', to: { page: 'calendars', anchor: 'cal-sources' } },
+  { id: 'events', feature: 'calendarWriteAccounts', points: [undefined, 'caldav', 'eventImport'], screen: 'touch=1&photo=drawn&touchIdle=900000&play=event', to: { page: 'calendars', anchor: 'cal-sources' } },
   { id: 'lists', feature: 'ownLists', screen: 'preset=canvas&shot=shopList&touch=1&photo=hills&play=list', to: { page: 'todo', anchor: 'todo-lists' } },
   { id: 'home', feature: 'timetable', points: [undefined, 'bins', 'timers'], screen: 'preset=canvas&shot=atHome&touch=1&photo=drawn', to: { page: 'family', anchor: 'fam-timetable' } },
   { id: 'photos', feature: ['immich', 'photoFolders'], points: ['immich', 'photoFolders', 'photoFolders'], screen: 'preset=photoFrame&photo=moving&transition=fade', to: { page: 'background', anchor: 'bg-photos' } },
@@ -18,7 +18,7 @@ export const slides: NewsSlide[] = [
     id: 'places',
     points: ['eink'],
     picture: (p) => (hasFeature(p.caps, 'eink') ? <Paper /> : <NewsScreen query="photo=drawn" />),
-    to: { page: 'screen', anchor: 'screen-eink', feature: 'eink' },
+    to: { page: 'eink', feature: 'eink' },
   },
   { id: 'ready', picture: () => <Ready /> },
 ];
