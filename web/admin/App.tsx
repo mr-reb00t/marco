@@ -664,6 +664,14 @@ export function App() {
     });
   }, []);
 
+  const syncConfig = useCallback(async () => {
+    const start = savedRef.current;
+    const out = await api.getConfig();
+    const d = draftRef.current;
+    setSaved(out);
+    setDraft(start && d && JSON.stringify(d) !== JSON.stringify(start) ? mergeOverwrite(start, d, out) : out);
+  }, []);
+
   const discard = async () => {
     const ok = await confirmDialog({ title: t('¿Descartar los cambios?'), body: t('Se perderán los cambios que no has guardado.'), confirm: t('Descartar'), danger: true });
     if (ok && saved) {
@@ -784,6 +792,7 @@ export function App() {
       { id: 'a-new-bday', group: gActions, icon: 'cake', label: t('Añadir cumpleaños'), keywords: 'birthday add', run: run('birthdays', 'add') },
       { id: 'a-vcard-bday', group: gActions, icon: 'users', label: t('Importar cumpleaños de tus contactos'), keywords: 'birthday vcf vcard contacts contactos import', run: run('birthdays', 'vcard') },
       { id: 'a-new-event', group: gActions, icon: 'plus', label: t('Nuevo evento local'), keywords: 'event add crear', run: run('local', 'add') },
+      ...(has('eventImport') ? [{ id: 'a-import-events', group: gActions, icon: 'sparkles' as const, label: t('Eventos de una foto, un PDF o un texto'), keywords: 'import importar escanear scan ocr circular colegio letter pdf photo foto ai ia', run: run('local', 'import') }] : []),
       { id: 'a-new-countdown', group: gActions, icon: 'hourglass', label: t('Nueva cuenta atrás'), keywords: 'countdown add', run: run('countdowns', 'add') },
       { id: 'a-new-rule', group: gActions, icon: 'filter', label: t('Nueva regla de filtro'), keywords: 'hide rename filter', run: run('filters', 'add') },
       { id: 'a-export', group: gActions, icon: 'download', label: t('Exportar copia'), keywords: 'export backup descargar', run: run('backups/bk-export', 'export') },
@@ -934,6 +943,7 @@ export function App() {
     me,
     save,
     commit,
+    syncConfig,
     dirty,
     syncLists,
     full: draft,

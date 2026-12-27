@@ -35,6 +35,7 @@ import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
 import { sanitizeAdminPrefs } from './homeCore.js';
 import { CALDAV_ACCOUNT_RE, caldavAddress } from './caldavCore.js';
+import { sanitizeAi } from './eventImportCore.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -1309,6 +1310,9 @@ export function validateConfig(input, opts = {}) {
   // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
   const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
   if (admin) value.admin = admin;
+  // who reads a photo or a PDF for its events (core/eventImportCore.js), only once the owner picks one
+  const ai = sanitizeAi(c.ai, (path, m) => ctx.err(path, m));
+  if (ai) value.ai = ai;
   return { ok: ctx.errors.length === 0, errors: ctx.errors, warnings: ctx.warnings, value };
 }
 

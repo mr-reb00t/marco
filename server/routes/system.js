@@ -186,6 +186,7 @@ export function systemRouter({ version = getServerVersion() } = {}) {
         if (s.weatherKey !== undefined) { x.weather = { ...(x.weather || {}), apiKey: s.weatherKey }; applied.push('weather'); }
         if (s.immichKey !== undefined) { x.immich = { ...(x.immich || {}), apiKey: s.immichKey }; applied.push('immich'); }
         if (s.mealie) { x.mealie = s.mealie; applied.push('mealie'); }
+        if (s.ai) { x.ai = s.ai; applied.push('ai'); }
         if (s.todoist) { x.todoist = s.todoist; applied.push('todoist'); }
         if (s.cameras) { x.cameras = s.cameras; applied.push('cameras'); }
         if (s.entsoeToken !== undefined) { x.prices = { ...(x.prices || {}), entsoeToken: s.entsoeToken }; applied.push('prices'); }

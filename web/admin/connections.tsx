@@ -17,6 +17,7 @@ import { api } from './api';
 import { fetchErrorText } from './apiErrors';
 import { StocksKeyField } from './builder/DataPickers';
 import { hasFeature, offersGoogleTasks, type Caps } from './caps';
+import { isAssistant } from './components/Assistants';
 import type { IconName } from './components/icons';
 import { t } from './i18n';
 import { allowed, type Gate } from './navFilter';
@@ -156,6 +157,15 @@ export const CONNECTIONS: readonly Connection[] = [
     route: 'calendars/cal-sources',
     state: (ctx) => calendars(ctx, icsOf(ctx.cfg).filter((s) => !isICloud(s))),
   }),
+  defineConnection({
+    id: 'reader', name: 'Lectura de fotos y PDF', desc: 'Un modelo de IA, con tu clave o en casa, propone los eventos de una circular o de una cita.', icon: 'sparkles', group: 'calendars',
+    feature: 'eventImport', route: 'local/local-reader',
+    load: () => api.eventImport(),
+    state: ({ cfg }, st) => {
+      if (!cfg.ai) return OFF;
+      return st.info.ready ? connected([st.info.name]) : attention(st.key.otherUrl ? t('La clave guardada es de otro proveedor. Pon la de este.') : t('Falta la clave'));
+    },
+  }),
   // ---- to-do lists and meals
   defineConnection({
     id: 'todoist', name: 'Todoist', desc: 'Las tareas de los proyectos que elijas.', icon: 'checklist', group: 'lists',
@@ -218,6 +228,15 @@ export const CONNECTIONS: readonly Connection[] = [
     feature: 'apiTokens', route: 'api',
     load: () => api.tokens(),
     state: (_, tokens) => (tokens.length ? connected(tokens.map((k) => k.name)) : OFF),
+  }),
+  defineConnection({
+    id: 'mcp', name: 'Asistentes (MCP)', desc: 'Claude, ChatGPT o el asistente de Home Assistant leen la agenda y las listas, y apuntan lo que les pidas.', icon: 'sparkles', group: 'home',
+    feature: 'mcp', route: 'api/api-mcp',
+    load: () => api.tokens(),
+    state: (_, tokens) => {
+      const list = tokens.filter(isAssistant);
+      return list.length ? connected(list.map((k) => k.name)) : OFF;
+    },
   }),
   // ---- photos and music
   defineConnection({

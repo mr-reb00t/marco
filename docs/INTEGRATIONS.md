@@ -9,10 +9,11 @@ Calendars: [iCal / ICS feeds](#ical--ics-feeds) · [Vacation rentals](#vacation-
 [Google Calendar](#connecting-google-calendar) · [Google Tasks](#4-google-tasks-optional) · [Todoist](#todoist) ·
 [Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar) ·
 [CalDAV: iCloud, Fastmail, Nextcloud](#caldav-icloud-fastmail-nextcloud-and-others) ·
-[Letting Marco write](#letting-marco-write-to-a-calendar) · [Marco's calendar on your phone](#marcos-own-calendar-on-your-phone)
+[Letting Marco write](#letting-marco-write-to-a-calendar) · [Marco's calendar on your phone](#marcos-own-calendar-on-your-phone) ·
+[Events from a photo or a PDF](#events-from-a-photo-a-pdf-or-a-text)
 <br>
 Home: [Home Assistant](#home-assistant) · [Doorbell camera](#doorbell-camera) ·
-[API tokens and webhooks](#api-tokens-and-webhooks)
+[API tokens and webhooks](#api-tokens-and-webhooks) · [Assistants](#assistants-claude-chatgpt-home-assistant)
 <br>
 Screens: [Weather](#weather) · [News](#news-rssatom) · [Spotify](#showing-what-plays-on-spotify) ·
 [Mealie](#meal-plan-from-mealie) · [Immich](#immich-photo-albums) · [Electricity prices](#electricity-prices) ·
@@ -270,6 +271,35 @@ every few hours, so a change can take a while to show there.
 
 Anyone who has the link can read those events. *New link* stops the old one at once.
 
+## Events from a photo, a PDF or a text
+
+*Local events → From a photo or a text*, and *New event* on the phone page of anyone who may add events: take a photo of the
+school letter, choose a PDF or paste a message. Marco shows the events it found with the words each one comes from. You
+correct them, untick what you do not want, pick the calendar and only then they are added. The ones that seem to be in a
+calendar already come unticked.
+
+**Without any set-up** Marco looks for dates and times in texts and in PDFs with text, in its eight languages. Nothing
+leaves your home. It gets less right than a model (titles above all) and it cannot read photos or scans.
+
+**With a provider** it also reads photos and scanned PDFs. Set it up in *Local events → Who reads the photos and PDFs* and
+press *Test*, which also tells you whether the model can see pictures.
+
+| Provider | What you need | Where the document goes |
+|---|---|---|
+| Ollama | [Ollama](https://ollama.com) on a computer at home and a model that sees pictures (`ollama pull gemma4`) | stays at home |
+| LM Studio | its local server turned on, and the id of the loaded model | stays at home |
+| OpenAI, Google Gemini, Anthropic, Mistral, OpenRouter | an API key from your account with them (a chat subscription is not one) | to that company |
+| Other, OpenAI compatible | an `https` address up to `/v1` and its key | to that server |
+
+- In Docker, `localhost` is the container: use the IP address of the computer with Ollama or LM Studio, and let that program
+  accept connections from the network (`OLLAMA_HOST=0.0.0.0` for Ollama, *Serve on Local Network* in LM Studio).
+- Ollama models that run in its cloud (`…:cloud`) do send the document out, and Marco says so.
+- Before a document leaves the house for the first time, each phone or browser says where it goes and asks.
+- Marco keeps neither the document nor the text. What the provider does with it is in your terms with them.
+- Limits: 8 pages or photos and 40,000 characters each time, PDFs up to 15 MB, 40 documents an hour per person. PDFs with a
+  password and faxes inside a PDF cannot be opened: take a photo of the page.
+- The default model of each provider can be changed. If *Test* says the provider does not have it, type another one.
+
 ## Home Assistant
 
 Marco connects to your Home Assistant on your own network. In Home Assistant open your **profile → Security →
@@ -459,6 +489,49 @@ Limits: 30 requests/minute per token; errors `401` (bad token), `400` (invalid d
 On Marco Cloud the same calls work against `https://app.marcohome.app/api/hooks/...` with a token made in its admin
 (*API & webhooks*), so the same scripts, automations and iPhone Shortcuts keep working after a move. There a household
 can also send at most 500 alerts and commands a day through its tokens.
+
+## Assistants (Claude, ChatGPT, Home Assistant)
+
+Marco is an MCP server: an assistant can read the week, the lists and the meals and, if you let it, add events, write on
+the shopping list or show a message on the screens. *API & webhooks → Assistants (MCP) → Connect* makes a token for one
+assistant, *Read only* or *Read and change*, and shows what to paste. To take the access away, revoke that token.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http marco http://192.168.1.50:3000/mcp --header "Authorization: Bearer TOKEN"
+```
+
+**Claude (desktop app), at home**: *Settings → Developer → Edit config*. It needs Node.js.
+
+```json
+{
+  "mcpServers": {
+    "marco": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://192.168.1.50:3000/mcp", "--header", "Authorization:${MARCO}", "--allow-http"],
+      "env": { "MARCO": "Bearer TOKEN" }
+    }
+  }
+}
+```
+
+**Claude (web and phone) and ChatGPT**: add a custom connector with the address `https://calendar.example.com/mcp/TOKEN` and no
+authentication (in ChatGPT, with developer mode on). These run on the company's servers, so Marco needs a public `https`
+address ([Remote access with HTTPS](INSTALL.md#remote-access-with-https)) and the proxy has to let `/mcp` through.
+
+**Home Assistant**: *Settings → Devices & services → Add integration → Model Context Protocol*, with
+`http://192.168.1.50:3000/mcp/TOKEN`. Then choose Marco in the tools of your voice assistant.
+
+**Others** that speak MCP over HTTP:
+
+```json
+{ "mcpServers": { "marco": { "type": "http", "url": "http://192.168.1.50:3000/mcp", "headers": { "Authorization": "Bearer TOKEN" } } } }
+```
+
+An address with the token inside is a key: anyone who has it can do what the assistant can. Whatever an assistant reads
+reaches the company that runs it. While a screen is in private mode the assistant gets the agenda as that screen shows it.
+The tools and the limits are in [API.md](API.md#assistants-mcp).
 
 ## Weather
 

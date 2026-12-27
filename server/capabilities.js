@@ -15,6 +15,7 @@ export const FEATURE_KEYS = Object.freeze([
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
   'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists',
+  'eventImport', 'mcp',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -53,7 +54,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
  *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one
- *  (GET /api/admin/history, history.js). */
+ *  (GET /api/admin/history, history.js). `eventImport`: events from a photo, a PDF or a text in the admin and on the
+ *  phones (server/eventImport.js), with the owner's own provider or a model at home. `mcp`: the Model Context Protocol
+ *  server for assistants at /mcp and its token scopes (server/routes/mcp.js). */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

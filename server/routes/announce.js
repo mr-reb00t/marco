@@ -14,12 +14,13 @@ import { logActivity, actorFrom } from '../activity.js';
 
 /**
  * Shared by the admin route and the webhook: validate, create, broadcast, log. Returns [status, body].
- * @param {any} req Express request (body = AnnounceRequest)
+ * @param {any} req Express request
  * @param {'admin'|'hook'} via
+ * @param {object} [body] AnnounceRequest (the request's own body unless an assistant's tool made one, server/mcp.js)
  */
-export function handleAnnounce(req, via) {
+export function handleAnnounce(req, via, body = req.body) {
   const cfg = getConfig();
-  const v = sanitizeAnnounce(req.body, (keys) => resolveScreenList(cfg, keys));
+  const v = sanitizeAnnounce(body, (keys) => resolveScreenList(cfg, keys));
   if (!v.ok) return [400, { error: v.error, details: v.details }];
   const { actor } = actorFrom(req);
   const { announcement, delivered } = createAnnouncement(v.value, { via, by: actor });

@@ -380,6 +380,12 @@ version first (`ctag`, or the list of ETags), so an unchanged calendar costs one
 again; the events are then the same iCalendar text an iCal link gives and go through the same parser. Basic and Digest
 sign-in. The password follows no redirect to another server (`mayFollow`).
 
+**Events from a document** (`server/eventImport.js`, rules, providers and the answer's checks in `core/eventImportCore.js`).
+The browser opens the PDF (`core/pdfText.js`, loaded only then) and shrinks the pictures (`web/import/source.ts`); without a
+provider the server reads the text with `core/eventText.js`. `web/import/Import.tsx` is the review, shared by the admin and the
+phone page, and saving goes through `createEvent`. **Assistants**: `core/mcpCore.js` is the protocol, `core/mcpTools.js` the tools
+and their schemas, `server/mcp.js` what each one does.
+
 **Writing** (`server/calendarWrite.js`, the only way in: `writableSources`, `createEvent`, `updateEvent`, `deleteEvent`).
 Touch screens (`routes/calendars.js`), phones (`familyAccess.js`) and anything else go through it. `core/eventDraft.js`
 checks a draft; `calendarRemote.js` has one adapter per kind of calendar; `core/icsEdit.js` changes one day or the series

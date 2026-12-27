@@ -81,6 +81,12 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
   script, load anything from the network or navigate.
 - Webhooks (`/api/hooks/*`) only accept `Authorization: Bearer <token>`; tokens are stored as SHA-256 hashes and
   rate-limited (30 requests/minute per token).
+- Assistants (`POST /mcp`) need a token with the `mcp:read` or `mcp:write` scope, which *Todo* does not include. The token may
+  be in the address (`/mcp/cs_…`) for clients that cannot send a header: treat that address as a password. The agenda
+  follows privacy mode, and pages of other sites are refused by their `Origin`.
+- Documents read for their events (photos, PDFs, texts) are kept in memory only while they are read. With a provider set
+  up they are sent to it; Ollama and LM Studio must resolve to a private address, every other provider to a public one.
+  What a model answers is data: it only becomes events a person reviews.
 - Secrets (`data/secrets.json`, `.env`, exports that include secrets, `data/backups/`) must be kept private.
 - **Outbound requests (SSRF)**: calendar (iCal), RSS and Home Assistant URLs entered in the admin, and the admin's
   *Test* buttons, are fetched **from the server**, including LAN and loopback addresses (that is how Nextcloud or

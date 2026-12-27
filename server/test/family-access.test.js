@@ -491,16 +491,19 @@ test('the phone page needs only its own tables: every text it shows has all eigh
   let mod;
   let goals;
   let events;
+  let docs;
   try {
     mod = await import('../../web/admin/i18n-dict-access.ts');
     // a kid's stars (#53) come from the goals table
     goals = await import('../../web/admin/i18n-dict-goals.ts');
     // the calendars, whose it is and the repeats of a new event (B1)
     events = await import('../../web/admin/i18n-dict-caledit.ts');
+    // events from a photo, a PDF or a text (web/import)
+    docs = await import('../../web/admin/i18n-dict-ai.ts');
   } catch {
     return t.skip('TypeScript imports need Node >= 22.18');
   }
-  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL, ...events.ROWS_CALEDIT_PHONE];
+  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL, ...events.ROWS_CALEDIT_PHONE, ...docs.ROWS_AI_PHONE];
   const rows = new Map(all.map((r) => [r[0], r]));
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
   for (const r of all) {
@@ -508,8 +511,8 @@ test('the phone page needs only its own tables: every text it shows has all eigh
     for (const v of r) assert.ok(v && !/\u2014/.test(v), `${r[0]}: no empty value, no em dash`);
     for (const v of r.slice(1)) assert.equal(holes(v), holes(r[0]), `placeholders of ${r[0]}`);
   }
-  const used = (src) => [...src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
-  const main = read('web/member/main.tsx');
+  const used = (src) => [...src.matchAll(/\btr?\(\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
+  const main = read('web/member/main.tsx') + read('web/import/Import.tsx');
   const mapped = [...main.matchAll(/^\s+[a-z_]+: '((?:[^'\\]|\\.)*)',$/gm)].map((m) => m[1]);
   const missing = [...used(main), ...mapped, 'No se pudo hacer. Inténtalo otra vez.'].filter((k) => !rows.has(k));
   assert.deepEqual(missing, []);

@@ -97,8 +97,9 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  (servers with /api/admin/cameras, #57); camerasLan: every camera type and home network addresses (self-hosted;
  *  without it, snapshot cameras on public https addresses only); caldav, calendarWrite, calendarFeed: CalDAV calendars,
  *  events added and changed from screens and phones, the private iCal link (servers with those routes);
- *  configHistory: the change history (servers with /api/admin/history). */
-const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists'];
+ *  configHistory: the change history (servers with /api/admin/history); eventImport: events from a photo, a
+ *  PDF or a text (servers with /api/admin/event-import); mcp: assistants (servers with POST /mcp). */
+const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'eventImport', 'mcp'];
 
 export function hasFeature(caps: Caps, feature: FeatureName): boolean {
   if (!caps.features) return !OPT_IN.includes(feature);

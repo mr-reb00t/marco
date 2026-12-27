@@ -3,6 +3,7 @@ import type { FamilyMember, LocalEvent, RepeatFreq } from '../../shared/types';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { CalendarFeedCard } from '../components/CalendarFeedCard';
+import { ImportDialog, ReaderCard } from '../components/EventImport';
 import { Button, Card, ColorPicker, EmojiPicker, Empty, Field, Modal, NumberInput, PageHeader, SearchInput, Segmented, Select, Textarea, TextInput, Toggle, ToggleRow, WeekdayPicker } from '../components/ui';
 import { addDays, daysBetween, fmtDay, relDays, todayIn, weekdayNames, weekdayOf } from '../dates';
 import { t } from '../i18n';
@@ -336,10 +337,11 @@ function EventEditor({ initial, isNew, defaultColor, members, onSave, onClose, o
 
 /* ---------------------------------------------------------------- page */
 
-export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps) {
+export function LocalEventsSection({ full, setFull, errors, cfg, saved, commit, syncConfig, go }: SectionProps) {
   const le = full.localEvents;
   const today = todayIn(cfg.datetime.timezone);
   const [editing, setEditing] = useState<{ ev: LocalEvent; isNew: boolean } | null>(() => (takeIntent('local', 'add') ? { ev: newLocalEvent(today), isNew: true } : null));
+  const [importing, setImporting] = useState(() => takeIntent('local', 'import'));
   const [q, setQ] = useState('');
   const [showPast, setShowPast] = useState(false);
   const wd = weekdayNames('short');
@@ -436,6 +438,11 @@ export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps)
   return (
     <>
       <PageHeader title={t('Eventos locales')} desc={t('Eventos creados aquí mismo, sin Google ni iCal: citas, extraescolares, recordatorios recurrentes… Aparecen en todas las pantallas que muestren este calendario.')}>
+        {has('eventImport') && (
+          <Button icon="sparkles" onClick={() => setImporting(true)}>
+            {t('De una foto o un texto')}
+          </Button>
+        )}
         <Button variant="primary" icon="plus" onClick={() => setEditing({ ev: newLocalEvent(today), isNew: true })} disabled={atLimit('localEvents', le.items.length)}>
           {t('Nuevo evento')}
         </Button>
@@ -523,8 +530,19 @@ export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps)
         )}
       </Card>
 
+      {has('eventImport') && <ReaderCard saved={saved} commit={commit} />}
       {has('calendarFeed') && <CalendarFeedCard />}
 
+      {importing && (
+        <ImportDialog
+          onClose={() => setImporting(false)}
+          onSaved={() => void syncConfig().catch(() => undefined)}
+          onSetup={() => {
+            setImporting(false);
+            go('local/local-reader');
+          }}
+        />
+      )}
       {editing && (
         <EventEditor
           initial={editing.ev}

@@ -514,3 +514,21 @@
 
 /* "Marco can write to this calendar": the button under the reason (CalendarWrite.tsx) */
 .write-grant { margin-top: 10px; }
+
+/* ---------------------------------------------------------------- API: assistants (MCP) */
+.mcp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mcp-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mcp-list svg {
+  color: var(--muted);
+}
