@@ -131,6 +131,22 @@ function describeNetError(err) {
   return err.message || String(err);
 }
 
+/** Text of a person or another server for a header: its UTF-8 bytes, one character each (Node refuses 'ł' as it is). */
+export const headerText = (s) => Buffer.from(String(s), 'utf8').toString('latin1');
+
+/**
+ * http(s).request. Node throws at once for a header it refuses or a scheme that is not http(s): inside a promise that
+ * rejects it, and `timer` must not stay behind for a request that never was.
+ */
+function startRequest(timer, u, options, onAnswer) {
+  try {
+    return (u.protocol === 'https:' ? https : http).request(u, options, onAnswer);
+  } catch (err) {
+    clearTimeout(timer);
+    throw new HttpError(err.message, 0);
+  }
+}
+
 function nodeRequest(url, { method, headers, body, timeout, insecure, guard = false, noRedirect = false, deadline }, redirects = 0) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
@@ -145,8 +161,8 @@ function nodeRequest(url, { method, headers, body, timeout, insecure, guard = fa
       req.destroy(e);
       done(reject, e);
     }, remaining);
-    const mod = u.protocol === 'https:' ? https : http;
-    const req = mod.request(
+    const req = startRequest(
+      timer,
       u,
       {
         method,
@@ -165,8 +181,15 @@ function nodeRequest(url, { method, headers, body, timeout, insecure, guard = fa
         }
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 5) {
           res.resume();
-          const next = new URL(res.headers.location, u).toString();
-          done(resolve, nodeRequest(next, { method: 'GET', headers, timeout, insecure, guard, deadline }, redirects + 1));
+          // (this runs outside the promise: an address that throws here would end the process)
+          let next = null;
+          try { next = new URL(res.headers.location, u); } catch { /* refused below */ }
+          if (!next || !['http:', 'https:'].includes(next.protocol)) {
+            req.destroy();
+            done(reject, new HttpError('Invalid redirect', res.statusCode));
+            return;
+          }
+          done(resolve, nodeRequest(next.href, { method: 'GET', headers, timeout, insecure, guard, deadline }, redirects + 1));
           return;
         }
         const chunks = [];
@@ -222,8 +245,7 @@ export function requestBuffer(url, { method = 'GET', headers = {}, body, insecur
       req.destroy(e);
       done(reject, e);
     }, timeout);
-    const mod = u.protocol === 'https:' ? https : http;
-    const req = mod.request(u, {
+    const req = startRequest(timer, u, {
       method,
       headers: { 'accept-encoding': 'identity', ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) },
       rejectUnauthorized: !insecureTls,
