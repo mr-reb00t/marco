@@ -23,6 +23,7 @@
 # for anything else. A desktop that starts this script again by itself (LXDE-pi's @ lines) finds it closed for that
 # number and login session ($XDG_RUNTIME_DIR, cleared at logout) and exits at once.
 # Only this browser may use those cards: it gets the server's kiosk key (data/secrets.json) in the URL fragment (#kp=).
+# The browser is started with a small file of this user's own that sends it on to that address (start_page).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -292,6 +293,16 @@ close_browser() {
   pkill -KILL -u "$(id -u)" -f -- "--user-data-dir=$PROFILE_DIR" 2>/dev/null || true
 }
 
+# The page the browser is started with: it goes on to <url> at once. What a program is started with can be read by every
+# account of this computer (ps), and the address has the private link and the kiosk key in it; this file cannot.
+START_PAGE="$PROFILE_DIR/start.html"
+start_page() {
+  local href
+  href="$(printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/"/\&quot;/g' -e 's/</\&lt;/g')"
+  rm -f "$START_PAGE"
+  (umask 077; printf '<!doctype html><meta charset="utf-8"><title>Marco</title><style>html{background:#000}</style><a href="%s"></a><script>location.replace(document.links[0].href)</script>\n' "$href" > "$START_PAGE")
+}
+
 fails=0
 while true; do
   # Resolved on every launch, so a regenerated link is picked up when Chromium restarts.
@@ -302,7 +313,8 @@ while true; do
   closed_now || true
   log "Launching $BROWSER -> $(redact_url "$URL")"
   start_ts=$(date +%s)
-  "$BROWSER" "${FLAGS[@]}" "${EXTRA[@]}" "$URL" </dev/null >/dev/null 2>&1 9>&- &
+  start_page "$URL"
+  "$BROWSER" "${FLAGS[@]}" "${EXTRA[@]}" "file://$START_PAGE" </dev/null >/dev/null 2>&1 9>&- &
   CPID=$!
   while kill -0 "$CPID" 2>/dev/null; do
     closed_now "$CPID" || true
