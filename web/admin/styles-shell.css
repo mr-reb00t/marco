@@ -248,9 +248,6 @@
     padding: 0 14px;
     scroll-padding: 0 14px;
   }
-  .privacy-menu__pop {
-    bottom: calc(var(--bottombar-h) + 12px);
-  }
 }
 
 /* ---------------------------------------------------------------- Inicio: screens card, first steps */

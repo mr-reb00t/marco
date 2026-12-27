@@ -1366,6 +1366,15 @@ input[type='number']::-webkit-inner-spin-button {
   position: fixed;
   z-index: 120;
 }
+/* placed by its size (ui.tsx AnchoredPanel): it fades in, with no scale that would change what is measured */
+.pop__panel--anchored {
+  animation: pop-fade 0.14s ease-out;
+}
+@keyframes pop-fade {
+  from {
+    opacity: 0;
+  }
+}
 .pop__panel.is-up {
   transform-origin: bottom left;
 }

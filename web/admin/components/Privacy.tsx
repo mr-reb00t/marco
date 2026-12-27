@@ -8,7 +8,7 @@ import { has } from '../caps';
 import { locale, t } from '../i18n';
 import { toast } from './feedback';
 import { Icon } from './icons';
-import { Button } from './ui';
+import { AnchoredPanel, Button } from './ui';
 
 const POLL_MS = 30_000;
 let rows: PrivacyScreenState[] | null = null;
@@ -201,13 +201,13 @@ export function PrivacyMenu({ screenId, row, tz }: { screenId: string; row: Pick
         <Icon name="lock" size={15} />
       </button>
       {open && (
-        <div class="privacy-menu__pop" role="dialog" aria-label={t('Modo privado')}>
+        <AnchoredPanel align="right" class="privacy-menu__pop" role="dialog" aria-label={t('Modo privado')}>
           <strong>{t('Modo privado')}</strong>
           <p class="muted small">
             {active ? t('Activo {until}', { until: privacyUntilText(row!, tz) }) : screenId ? t('Los eventos se ven como «Ocupado» en esta pantalla.') : t('Los eventos se ven como «Ocupado» en todas las pantallas.')}
           </p>
           <PrivacyActions size="sm" screenIds={screenId ? [screenId] : []} active={active} onDone={() => setOpen(false)} />
-        </div>
+        </AnchoredPanel>
       )}
     </div>
   );

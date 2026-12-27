@@ -378,6 +378,51 @@ function usePopover(panel?: { current: HTMLElement | null }) {
   return { open, setOpen, ref };
 }
 
+/**
+ * A small panel that opens from the button before it: below it where it fits, else above, and always whole inside the
+ * page (never under the side menu, the phone's bottom bar or past an edge). It stays next to its button in the document,
+ * so Tab goes into it. `align`: the edge it shares with the button when there is room.
+ */
+export function AnchoredPanel({ align = 'left', class: cls = '', children, ...rest }: { align?: 'left' | 'right'; class?: string; children: ComponentChildren } & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'align'>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const place = () => {
+      const a = (el.parentElement ?? el).getBoundingClientRect();
+      const page = el.closest('.main-col')?.getBoundingClientRect().left ?? 0;
+      const bar = document.querySelector<HTMLElement>('.bottombar');
+      const floor = window.innerHeight - (bar?.offsetHeight ?? 0) - 8;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const left = Math.max(page + 8, Math.min(align === 'right' ? a.right - w : a.left, window.innerWidth - w - 8));
+      const up = a.bottom + 6 + h > floor && a.top - 6 - h >= 8;
+      const top = up ? a.top - 6 - h : Math.max(8, Math.min(a.bottom + 6, floor - h));
+      el.classList.toggle('is-up', up);
+      // (inside something with its own coordinates, a dialog with a transform, "fixed" starts there: the difference is taken off)
+      el.style.left = '0px';
+      el.style.top = '0px';
+      const o = el.getBoundingClientRect();
+      el.style.left = `${left - o.left}px`;
+      el.style.top = `${top - o.top}px`;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener('resize', place);
+    document.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', place);
+      document.removeEventListener('scroll', place, { capture: true });
+    };
+  }, [align]);
+  return (
+    <div {...rest} ref={ref} class={`pop__panel pop__panel--fixed pop__panel--anchored ${cls}`}>
+      {children}
+    </div>
+  );
+}
+
 export function ColorPicker(props: { value: string | null; onChange: (v: string | null) => void; allowNone?: boolean; error?: boolean; compact?: boolean }) {
   const { open, setOpen, ref } = usePopover();
   const [text, setText] = useState(props.value ?? '');
@@ -396,7 +441,7 @@ export function ColorPicker(props: { value: string | null; onChange: (v: string 
         {!props.compact && <span class="swatch-btn__hex">{v ?? t('Auto')}</span>}
       </button>
       {open && (
-        <div class="pop__panel pop__panel--color">
+        <AnchoredPanel class="pop__panel--color">
           <div class="swatch-grid">
             {SWATCHES.map((c) => (
               <button
@@ -439,7 +484,7 @@ export function ColorPicker(props: { value: string | null; onChange: (v: string 
               </button>
             )}
           </div>
-        </div>
+        </AnchoredPanel>
       )}
     </div>
   );

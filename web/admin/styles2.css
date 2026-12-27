@@ -5458,17 +5458,8 @@ h1 .scope {
   background: color-mix(in srgb, var(--info) 14%, transparent);
 }
 .privacy-menu__pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
   width: max-content;
   max-width: min(360px, calc(100vw - 32px));
-  padding: 12px;
-  border-radius: var(--r);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-pop);
 }
 .privacy-menu__pop p {
   margin: 4px 0 10px;
@@ -5569,15 +5560,6 @@ h1 .scope {
 @media (max-width: 560px) {
   .privacy-sources .select {
     width: 150px;
-  }
-  .privacy-menu__pop {
-    position: fixed;
-    top: auto;
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
-    width: auto;
-    max-width: none;
   }
 }
 
