@@ -13,6 +13,7 @@
     <string name="cloud">J’utilise Marco Cloud</string>
     <string name="connecting">Connexion à %1$s…</string>
     <string name="no_answer">Aucun Marco ne répond à %1$s. Vérifiez qu’il est allumé et que cet appareil est sur le même réseau.</string>
+    <string name="no_https">Aucun serveur Marco ne répond de façon sécurisée (https) à %1$s. Si le vôtre n’a pas de https, tapez l’adresse avec http:// devant.</string>
     <string name="bad_address">Ce n’est pas une adresse. Exemple : 192.168.1.20</string>
     <string name="boot">Ouvrir à l’allumage de cet appareil</string>
     <string name="boot_help">Android demande l’autorisation « Superposition aux autres applications » pour ouvrir l’écran tout seul. Si votre télé n’a pas cette page, lancez ceci depuis un ordinateur :
@@ -28,5 +29,4 @@
     <string name="no_webview">Cet appareil n’a pas de moteur web pour le moment. Nouvel essai…</string>
     <string name="starting">Démarrage…</string>
     <string name="bye">Marco fermé</string>
-    <string name="no_https">Aucun serveur Marco ne répond de façon sécurisée (https) à %1$s. Si le vôtre n’a pas de https, tapez l’adresse avec http:// devant.</string>
 </resources>
