@@ -12,7 +12,8 @@
 // Credentials travel in the X-Marco-Key header (fetch) or ?k= (EventSource and <img>/WebGL photo URLs, where
 // headers are impossible). A credential always decides the screen, so a key for the kitchen never reads the living
 // room. A key or device bound to a carousel may read the carousel's screens, and only those; any binding may also
-// read the screens its own "Ir a pantalla" cards lead to (core/carousels.js reachableScreens), never others.
+// read the screens its own "Ir a pantalla" cards and quick menu lead to (core/carousels.js reachableScreens), never
+// others; while it is private, of those only the private ones.
 // Comparisons are constant-time (sha256 digests + timingSafeEqual over every entry).
 import crypto from 'node:crypto';
 import { getConfig, getSecrets, updateSecrets, flushSecrets } from './store.js';
@@ -26,7 +27,7 @@ import { screenPrivacy } from './privacy.js';
 import { shownInstead } from './showing.js';
 import {
   carouselList, carouselMembers, emptyCarouselScreen, carouselScreenNow, findCarousel, findTarget, isTargetId, targetInfo,
-  reachableScreens, readableScreens,
+  reachableScreens, readableScreens, targetMembers,
 } from './core/carousels.js';
 
 export const KEY_HEADER = 'x-marco-key';
@@ -170,11 +171,13 @@ const ERRORS = {
  * The screen a display request is for: the one bound to its key / device token, else ?screen= (admin session,
  * open mode). Same shape as resolveScreen() plus `carousel` (the carousel the display runs, or null):
  *   - bound to a screen: that screen, or ?screen= when the screen's "Ir a pantalla" cards lead there
- *     (core/carousels.js reachableScreens); any other ?screen= is ignored
+ *     (core/carousels.js reachableScreens); any other ?screen= is ignored, and while the screen is private so is one
+ *     that is not
  *   - bound to a carousel: ?screen= when it is one of the carousel's screens (or one their "Ir a pantalla" cards lead
  *     to), else the screen it shows now; never any other screen
  *   - not bound, ?screen=<carousel>: the screen it shows now; ?screen=<screen>&via=<carousel>: that screen, with
- *     the carousel when the screen belongs to it
+ *     the carousel when the screen belongs to it. In open mode `via` is the screen or carousel the display stands for:
+ *     while that one is private, a screen that is not is not opened from it either
  *   - a carousel with no screens left: a blank screen (core/carousels.js emptyCarouselScreen), `empty: true`
  *   - a screen or carousel told to show another screen (server/showing.js): that one, or a screen its "Ir a pantalla"
  *     cards lead to. Displays only: an admin session (previews) gets the screen itself.
@@ -184,12 +187,14 @@ const ERRORS = {
  */
 export function requestScreen(cfg, req) {
   const q = req.query || {};
+  /** `hit` (findTarget) is a screen that may be opened from the screens `ids` now. */
+  const opens = (ids, hit) => hit?.kind === 'screen' && reachableScreens(cfg, ids, privateIn(cfg)).includes(hit.id);
   const id = req.displayAccess?.screenId;
   const home = homeTarget(cfg, req);
   const instead = shownInstead(cfg, home);
   if (instead) {
     const hit = findTarget(cfg, q.screen);
-    const led = hit?.kind === 'screen' && hit.id !== home && reachableScreens(cfg, [instead.id]).includes(hit.id);
+    const led = hit?.id !== home && opens([instead.id], hit);
     return { screen: led ? hit.screen : instead, fallback: false, carousel: null };
   }
   if (id) {
@@ -197,7 +202,7 @@ export function requestScreen(cfg, req) {
     if (bound) {
       // a screen its "Ir a pantalla" cards lead to (core/carousels.js reachableScreens), else the bound one
       const hit = findTarget(cfg, q.screen);
-      if (hit?.kind === 'screen' && hit.id !== bound.id && reachableScreens(cfg, [bound.id]).includes(hit.id)) return { screen: hit.screen, fallback: false, carousel: null };
+      if (hit?.id !== bound.id && opens([bound.id], hit)) return { screen: hit.screen, fallback: false, carousel: null };
       return { screen: bound, fallback: false, carousel: null };
     }
     const c = carouselList(cfg).find((x) => x.id === id);
@@ -206,11 +211,21 @@ export function requestScreen(cfg, req) {
   const t = findTarget(cfg, q.screen);
   if (t?.kind === 'carousel') return carouselRequest(cfg, t.carousel, '');
   if (t?.kind === 'screen') {
+    const from = req.displayAccess?.via === 'open' ? findTarget(cfg, q.via) : null;
+    if (from) {
+      const ids = targetMembers(cfg, from.id);
+      if (reachableScreens(cfg, ids).includes(t.id) && !opens(ids, t)) {
+        return from.kind === 'carousel' ? carouselRequest(cfg, from.carousel, '') : { screen: from.screen, fallback: false, carousel: null };
+      }
+    }
     const via = findCarousel(cfg, q.via);
     return { screen: t.screen, fallback: false, carousel: via && reachableScreens(cfg, carouselMembers(cfg, via)).includes(t.id) ? via : null };
   }
   return { ...resolveScreen(cfg, q.screen), carousel: null };
 }
+
+/** Whether a screen is private now, for core/carousels.js. */
+const privateIn = (cfg) => (s) => screenPrivacy(cfg, s).active;
 
 /**
  * The screen or carousel a display stands for: the one its credential is bound to, or in open mode the one its address
@@ -231,7 +246,7 @@ function carouselRequest(cfg, c, key) {
   const members = carouselMembers(cfg, c);
   if (!members.length) return { screen: emptyCarouselScreen(cfg, c), fallback: false, carousel: c, empty: true };
   const hit = findTarget(cfg, key);
-  const id = hit?.kind === 'screen' && reachableScreens(cfg, members).includes(hit.id) ? hit.id : carouselScreenNow(cfg, c);
+  const id = hit?.kind === 'screen' && reachableScreens(cfg, members, privateIn(cfg)).includes(hit.id) ? hit.id : carouselScreenNow(cfg, c);
   return { screen: cfg.screens.find((s) => s.id === id) || cfg.screens.find((s) => s.id === members[0]), fallback: false, carousel: c };
 }
 
@@ -320,8 +335,8 @@ export function mediaAuth(req, res, next) {
   const a = resolveDisplayAccess(req, { allowQuery: true });
   if (a.ok && (a.via !== 'open' || isLanClient(req))) {
     req.displayAccess = a; // the Immich proxy reads which screen the credential belongs to
-    // Media URLs (gallery photos, Immich) never name a screen: only an unknown ?screen= is refused here. The display
-    // learns them from /api/photos, which needs a screen.
+    // Media URLs (gallery photos, Immich) need not name a screen: only an unknown ?screen= is refused here. The display
+    // learns them from /api/photos, which needs a screen, and in open mode adds its own (mediaCache).
     if (noScreen(req, { bare: false })) return res.status(404).set('cache-control', 'private, no-store').json(SCREEN_NOT_FOUND);
     return next();
   }
@@ -331,22 +346,59 @@ export function mediaAuth(req, res, next) {
 }
 
 /**
+ * Whether a request seems to come from outside the home network: '' (connected straight to it), 'setting' (from
+ * outside, through a proxy, or from the container's gateway, which is what every client looks like with Docker Desktop
+ * or rootless Docker, and one on the same machine with any Docker), or 'open' (from outside in open mode).
+ */
+export function outsideHome(req) {
+  if (req.displayAccess?.via === 'open' && !isLanClient(req)) return 'open';
+  return isLanClient(req, { strict: true }) ? '' : 'setting';
+}
+
+/**
+ * The camera pictures and what plays at home stay on the home network: one rule for every picture of the inside of the
+ * house (Marco's cameras, Home Assistant's, the doorbell and motion alerts, cover art). `outside` (outsideHome): why
+ * they are not for that request, or null when they are. In open mode they never go outside, whatever the setting.
+ */
+export const picturesStay = (cfg, outside) => (outside === 'open' || (outside && cfg.homeassistant?.cameraLanOnly !== false) ? outside : null);
+
+export const lanBlocked = (req) => picturesStay(getConfig(), outsideHome(req)) !== null;
+
+/** The screens a display credential may read now (null: every one, an admin session). See mediaScreens. */
+function credentialScreens(cfg, access, screenId = '') {
+  if (!access || access.via === 'session') return null;
+  const id = access.screenId || screenId;
+  if (!id) return cfg.screens;
+  const instead = shownInstead(cfg, id);
+  const ids = new Set([...readableScreens(cfg, id, privateIn(cfg)), ...(instead ? reachableScreens(cfg, [instead.id], privateIn(cfg)) : [])]);
+  return cfg.screens.filter((s) => ids.has(s.id));
+}
+
+/**
  * The screens whose photos a display credential may load (gallery files, Immich assets): the screen it is bound to,
  * or the screens of its carousel, with the screens their "Ir a pantalla" cards lead to; in open mode (no credential) the screen it asks for, else every screen. A screen
  * that is private with "hide photos" right now is left out. null = no limit (an admin session).
  */
-export function mediaScreens(cfg, access, screenId = '') {
-  if (!access || access.via === 'session') return null;
-  const id = access.screenId || screenId;
-  let list = cfg.screens;
-  if (id) {
-    const bound = cfg.screens.find((s) => s.id === id);
-    const c = bound ? null : carouselList(cfg).find((x) => x.id === id);
-    const instead = shownInstead(cfg, id);
-    const ids = [...readableScreens(cfg, id), ...(instead ? reachableScreens(cfg, [instead.id]) : [])];
-    list = bound || c ? [...new Set(ids)].map((sid) => cfg.screens.find((s) => s.id === sid)).filter(Boolean) : [];
+export const mediaScreens = (cfg, access, screenId = '') => credentialScreens(cfg, access, screenId)
+  ?.filter((s) => !(s.privacy?.hidePhotos && screenPrivacy(cfg, s).active)) ?? null;
+
+/**
+ * The cache-control of a photo or a video a display may load, kept by its browser for `seconds`. While its own screen,
+ * or one of its carousel, is private the browser keeps nothing: what a guest could see must not stay on a device the
+ * owner no longer controls. The screens its menu and its cards lead to do not count. In open mode the address says
+ * whose photo it is (web/display/identity.ts mediaUrl); one that does not may be of any screen.
+ */
+export function mediaCache(req, seconds) {
+  const cfg = getConfig();
+  const { via } = req.displayAccess ?? {};
+  let own = [];
+  if (via === 'open' && !findTarget(cfg, req.query?.via) && !findTarget(cfg, req.query?.screen)) own = cfg.screens;
+  else if (via && via !== 'session') {
+    const home = homeTarget(cfg, req);
+    const ids = [...targetMembers(cfg, home), shownInstead(cfg, home)?.id];
+    own = cfg.screens.filter((s) => ids.includes(s.id));
   }
-  return list.filter((sc) => !(sc.privacy?.hidePhotos && screenPrivacy(cfg, sc).active));
+  return own.some(privateIn(cfg)) ? 'private, no-store' : `private, max-age=${seconds}`;
 }
 
 /** True when one of `screens` (mediaScreens) shows gallery photos (source gallery or mixed): its Fondo, or a photo card

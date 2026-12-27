@@ -7,7 +7,7 @@ import { api, ApiError } from './api';
 import { calTouchOn, calTouchWakes, changed, closeSheet, panelShown, showPanel, type SheetPanel } from './calTouch';
 import { ctx } from './ctx';
 import { el, esc } from './dom';
-import { getActiveScreen, isPreview, screenNs } from './identity';
+import { getActiveScreen, keepsData, lookOnly, screenNs } from './identity';
 import { openKeyboard } from './keyboard';
 import { state } from './store';
 import { isTap } from './taps';
@@ -75,7 +75,7 @@ export const timers = new TimersFeed({
   },
   load: () => { try { return localStorage.getItem(LS); } catch { return null; } },
   save: (v) => {
-    if (state.demo) return;
+    if (state.demo || !keepsData()) return;
     try {
       if (v) localStorage.setItem(LS, v);
       else localStorage.removeItem(LS);
@@ -90,7 +90,7 @@ export const timers = new TimersFeed({
 
 export const timersOn = (): boolean => on;
 /** They may be changed here: the screen's touch is on. */
-export const timersTouch = (): boolean => on && calTouchOn() && !isPreview;
+export const timersTouch = (): boolean => on && calTouchOn() && !lookOnly;
 
 /** "8:32", "1:05:00", "-0:12" (it ended twelve seconds ago). */
 export function clockText(ms: number): string {
@@ -352,7 +352,7 @@ export function openTimers(any = false): void {
 // ------------------------------------------------------------------------------------------------ wiring
 /** Every config: whether this screen shows timers. On a carousel they go on ringing over the screens that do not. */
 export function syncTimers(): void {
-  if (ctx.cfg.timers && !isPreview) {
+  if (ctx.cfg.timers && !lookOnly) {
     screen = getActiveScreen();
     if (!on) {
       on = true;
@@ -370,6 +370,11 @@ export function syncTimers(): void {
 /** The server says they changed, or it is back: only a screen that shows timers asks. */
 export function timersNews(): void {
   if (on) void timers.refresh();
+}
+
+/** Private mode began: what they are called goes at once; the server sends them without their names meanwhile. */
+export function timersUnnamed(): void {
+  if (on) timers.unname();
 }
 
 export function initTimers(o: { alerts: Announcements; toast(text: string): void }): void {

@@ -6,7 +6,8 @@ import http from 'node:http';
 import https from 'node:https';
 import { widgetUrlError } from './core/validate.js';
 import { sniffWidgetImage, widgetImageInfo, looksLikeSvg } from './core/imageInfo.js';
-import { BROWSER_UA } from './lib/http.js';
+import { BROWSER_UA, checkedLookup } from './lib/http.js';
+import { isPrivateHost } from './core/cameraCore.js';
 
 export const WIDGET_TEST_TIMEOUT = 10_000;
 export const WIDGET_MAX_BYTES = 20 * 1024 * 1024;
@@ -26,11 +27,13 @@ class FetchFail extends Error {
 
 /**
  * GET `url` once (no redirects followed): { status, headers, body } with at most `maxBytes` of body. With
- * `truncate` a longer body is cut there instead of failing ('too_large'). Rejects with a FetchFail code.
+ * `truncate` a longer body is cut there instead of failing ('too_large'). `outside`: not to an address of the home.
+ * Rejects with a FetchFail code.
  */
-function getOnce(url, { accept, maxBytes, truncate, deadline }) {
+function getOnce(url, { accept, maxBytes, truncate, deadline, outside }) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
+    if (outside && isPrivateHost(u.hostname)) return reject(new FetchFail('fetch_failed'));
     const mod = u.protocol === 'https:' ? https : http;
     let settled = false;
     const done = (fn, v) => {
@@ -42,11 +45,13 @@ function getOnce(url, { accept, maxBytes, truncate, deadline }) {
     const req = mod.request(u, {
       method: 'GET',
       headers: { accept, 'user-agent': BROWSER_UA, 'accept-encoding': 'identity' },
+      ...(outside ? { lookup: checkedLookup((ip) => !isPrivateHost(ip)) } : {}),
     }, (res) => {
       const status = res.statusCode || 0;
       if (status >= 300 && status < 400) {
+        const address = res.socket.remoteAddress;
         res.resume();
-        return done(resolve, { status, headers: res.headers, body: Buffer.alloc(0) });
+        return done(resolve, { status, headers: res.headers, body: Buffer.alloc(0), address });
       }
       const len = Number(res.headers['content-length'] || 0);
       if (!truncate && len > maxBytes) {
@@ -81,11 +86,12 @@ function getOnce(url, { accept, maxBytes, truncate, deadline }) {
   });
 }
 
-/** GET with redirects followed by hand (at most 3, each one http or https). */
+/** GET with redirects followed by hand (at most 3, each one http or https; from the internet, never into the home). */
 async function fetchWidget(url, opts) {
   let cur = url;
+  let outside = false;
   for (let hop = 0; ; hop++) {
-    const r = await getOnce(cur, opts);
+    const r = await getOnce(cur, { ...opts, outside });
     r.url = cur;
     if (r.status < 300 || r.status >= 400) return r;
     const loc = r.headers.location;
@@ -94,6 +100,7 @@ async function fetchWidget(url, opts) {
     let next;
     try { next = new URL(String(loc), cur); } catch { throw new FetchFail('invalid_url'); }
     if (next.protocol !== 'http:' && next.protocol !== 'https:') throw new FetchFail('invalid_url');
+    outside ||= !isPrivateHost(new URL(cur).hostname) && !(r.address && isPrivateHost(r.address)); // (as lib/http.js request)
     cur = next.href;
   }
 }

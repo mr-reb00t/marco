@@ -19,7 +19,12 @@ export function foldMap(input) {
   let prevWs = false;
   for (const ch of s) {
     const len = ch.length;
-    if (WS.test(ch)) {
+    if (ch > ' ' && ch < '\x7f') { // most of any text
+      text += ch.toLowerCase();
+      starts.push(i);
+      ends.push(i + 1);
+      prevWs = false;
+    } else if (WS.test(ch)) {
       if (prevWs) ends[ends.length - 1] = i + len;
       else {
         text += ' ';
@@ -43,6 +48,13 @@ export function foldMap(input) {
 
 /** Normalised comparison key: folded, whitespace collapsed, trimmed. */
 export const normKey = (s) => foldMap(String(s ?? '').trim()).text;
+
+/** normKey of a long text, kept while the same one is asked (the notes of an event that repeats, rule after rule). */
+let lastLong = { s: '', key: '' };
+function longKey(s) {
+  if (s !== lastLong.s) lastLong = { s, key: normKey(s) };
+  return lastLong.key;
+}
 
 const needleCache = new Map();
 
@@ -88,7 +100,7 @@ export function textMatches(rule, ev) {
   const mode = rule.matchMode === 'exact' || rule.matchMode === 'startsWith' ? rule.matchMode : 'contains';
   if (hits(normKey(ev.title), needles, mode).length) return true;
   if (mode === 'contains' && rule.field === 'any') {
-    return hits(normKey(ev.description), needles, mode).length > 0 || hits(normKey(ev.location), needles, mode).length > 0;
+    return hits(longKey(ev.description), needles, mode).length > 0 || hits(normKey(ev.location), needles, mode).length > 0;
   }
   return false;
 }

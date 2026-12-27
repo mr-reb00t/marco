@@ -7,10 +7,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { requestBuffer } from './lib/http.js';
+import { gate } from './lib/gate.js';
 import { originOf } from './core/lib/url.js';
 import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
-import { mediaScreens } from './displayAccess.js';
+import { mediaCache, mediaScreens } from './displayAccess.js';
 import { screenPhotoBlocks, screenVideoBlocks } from './core/screens.js';
 import { wantsLive, wantsStills, wantsVideos } from './core/clipsCore.js';
 import { proxyVideo } from './lib/videoProxy.js';
@@ -19,6 +20,7 @@ import {
   normalizeImmichUrl, parseVersion, showableAsset, sniffImageType, usesSearch, versionText,
 } from './core/immichCore.js';
 import { validStats } from './core/photoTone.js';
+import { jsonArrayPieces } from './core/pieces.js';
 import { badSize, parseSize, sendSized, toneStatsOf } from './imageOps.js';
 
 const LIST_TTL = 30 * 60_000;
@@ -26,11 +28,19 @@ const FAIL_TTL = 60_000;
 const STALE_MAX = 24 * 3600_000;
 const VERSION_TTL = 10 * 60_000;
 const PAGE_SIZE = 1000;
+/** The list of a thousand albums is 1 to 2 MB. */
+const ANSWER_MAX_BYTES = 8 * 1024 * 1024;
+/** Photos are read one by one as they come: a page of 1000 is 2 to 4 MB, a whole album (servers before 1.135) 60 MB. */
+const PAGE_MAX_BYTES = 16 * 1024 * 1024;
+const ALBUM_MAX_BYTES = 128 * 1024 * 1024;
+const ASSET_MAX = 256 * 1024;
 /** Assets kept per album (about 150 bytes each in memory). */
 export const MAX_ALBUM_ASSETS = 20_000;
 const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 const IMAGE_TIMEOUT = 20_000;
 const MAX_CONCURRENT = 3;
+/** Album lists read at once: a small computer has no memory for two. */
+const reading = gate(1);
 const PRUNE_EVERY = 10 * 60_000;
 
 export class ImmichError extends Error {
@@ -78,12 +88,12 @@ export const immichUsable = (s = immichSettings()) => Boolean(s.enabled && s.url
 // ---------------------------------------------------------------------------------------------------------------
 // HTTP
 
-async function call(s, p, { method = 'GET', json, accept = 'application/json', maxBytes = 64 * 1024 * 1024, timeout = 15_000 } = {}) {
+async function call(s, p, { method = 'GET', json, accept = 'application/json', maxBytes = ANSWER_MAX_BYTES, timeout = 15_000, read } = {}) {
   if (!s.url) throw new ImmichError('not_configured');
   const headers = { accept, ...(s.key ? { 'x-api-key': s.key } : {}), ...(json ? { 'content-type': 'application/json' } : {}) };
   let res;
   try {
-    res = await requestBuffer(`${s.url}${p}`, { method, headers, body: json ? JSON.stringify(json) : undefined, insecureTls: s.insecureTls, maxBytes, timeout });
+    res = await requestBuffer(`${s.url}${p}`, { method, headers, body: json ? JSON.stringify(json) : undefined, insecureTls: s.insecureTls, maxBytes, timeout, read });
   } catch (err) {
     throw new ImmichError(/too large/i.test(err.message) ? 'too_large' : 'unreachable', err.message);
   }
@@ -169,52 +179,60 @@ export async function listAlbums() {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** One page loop over POST /api/search/metadata. The request shape lives only here (Immich 3.2 added a newer form). */
-async function searchAssets(s, albumId, favoritesOnly, type = 'IMAGE') {
-  const out = [];
+/**
+ * One page loop over POST /api/search/metadata. The request shape lives only here (Immich 3.2 added a newer form).
+ * `take(photo)` gets each one and says how many came so far: only what it keeps of it stays in memory.
+ */
+async function searchAssets(s, albumId, favoritesOnly, type, take) {
   let page = 1;
   for (let i = 0; i < Math.ceil(MAX_ALBUM_ASSETS / PAGE_SIZE) + 1; i++) {
-    const j = await callJson(s, '/api/search/metadata', {
-      method: 'POST',
+    let seen = 0;
+    const pieces = jsonArrayPieces(/"assets"\s{0,20}:\s{0,20}\{[^[\]{}]{0,900}"items"\s{0,20}:\s{0,20}\[/, (a) => (seen = take(a)) >= MAX_ALBUM_ASSETS, ASSET_MAX);
+    await call(s, '/api/search/metadata', {
+      method: 'POST', maxBytes: PAGE_MAX_BYTES, read: pieces.push,
       json: { albumIds: [albumId], type, withExif: true, size: PAGE_SIZE, page, ...(favoritesOnly ? { isFavorite: true } : {}) },
     });
-    const items = j?.assets?.items;
-    if (!Array.isArray(items)) throw new ImmichError('bad_response');
-    out.push(...items);
-    const next = Number(j.assets.nextPage);
-    if (out.length >= MAX_ALBUM_ASSETS || !j.assets.nextPage || !Number.isInteger(next) || next <= page) break;
+    if (!pieces.found()) throw new ImmichError('bad_response');
+    const next = Number(/"nextPage"\s{0,20}:\s{0,20}"?(\d{1,9})/.exec(pieces.around())?.[1]);
+    if (seen >= MAX_ALBUM_ASSETS || !Number.isInteger(next) || next <= page) break;
     page = next;
   }
-  return out;
 }
 
-async function albumRouteAssets(s, albumId) {
-  let j;
+/** The photos of an album in one answer; `take` as in searchAssets. */
+async function albumRouteAssets(s, albumId, take) {
+  const pieces = jsonArrayPieces(/"assets"\s{0,20}:\s{0,20}\[/, (a) => take(a) >= MAX_ALBUM_ASSETS, ASSET_MAX);
   try {
-    j = await callJson(s, `/api/albums/${albumId}?withoutAssets=false`);
+    await call(s, `/api/albums/${albumId}?withoutAssets=false`, { maxBytes: ALBUM_MAX_BYTES, timeout: 60_000, read: pieces.push });
   } catch (err) {
     // Immich answers 400 "Not found or no album.read access" for a deleted album or one the key cannot read
     if (err.status === 400 || err.status === 404) throw new ImmichError('not_found', err.message, err.status);
     throw err;
   }
-  if (!Array.isArray(j?.assets)) throw new ImmichError('bad_response');
-  return j.assets;
+  if (!pieces.found()) throw new ImmichError('bad_response');
 }
 
 async function fetchAlbum(s, albumId, favoritesOnly, type = 'IMAGE') {
   const v = await serverVersion(s);
-  let raw;
+  const out = [];
+  let seen = 0;
+  const take = (a) => {
+    if (showableAsset(a, { favoritesOnly, type })) out.push(type === 'VIDEO' ? compactVideo(a) : compactAsset(a));
+    return ++seen;
+  };
+  const whole = () => albumRouteAssets(s, albumId, take);
   if (usesSearch(v)) {
     try {
-      raw = await searchAssets(s, albumId, favoritesOnly, type);
+      await searchAssets(s, albumId, favoritesOnly, type, take);
     } catch (err) {
       // 400: the search refused the album (no access, or a server without albumIds): ask the album itself
       if (err.status !== 400) throw err;
-      raw = await albumRouteAssets(s, albumId);
+      out.length = seen = 0;
+      await whole();
     }
-  } else raw = await albumRouteAssets(s, albumId);
-  if (raw.length > MAX_ALBUM_ASSETS) console.warn(`[immich] album ${albumId} has ${raw.length} assets; only the first ${MAX_ALBUM_ASSETS} are used`);
-  return raw.slice(0, MAX_ALBUM_ASSETS).filter((a) => showableAsset(a, { favoritesOnly, type })).map(type === 'VIDEO' ? compactVideo : compactAsset);
+  } else await whole();
+  if (seen >= MAX_ALBUM_ASSETS) console.warn(`[immich] album ${albumId}: only its first ${MAX_ALBUM_ASSETS} photos are used`);
+  return out;
 }
 
 /** albumId|fav (|v for the videos of the album) → { items, byId, at, failAt, error, missing, inflight } */
@@ -250,7 +268,7 @@ function listEntry(albumId, fav, type = 'IMAGE') {
 function refreshList(s, e, albumId, fav, type = 'IMAGE') {
   if (e.inflight) return e.inflight;
   const gen = listsGen;
-  e.inflight = fetchAlbum(s, albumId, fav, type)
+  e.inflight = reading(() => fetchAlbum(s, albumId, fav, type))
     .then((items) => {
       if (gen !== listsGen) return [];
       setItems(e, items, Date.now());
@@ -464,18 +482,7 @@ export const cacheLimitBytes = (env = process.env) => {
 const imageInflight = new Map();
 /** Bumped by clearCache: an image fetch that started before it is not written into the new cache. */
 let cacheGen = 0;
-let active = 0;
-const waiting = [];
-async function limited(fn) {
-  while (active >= MAX_CONCURRENT) await new Promise((r) => waiting.push(r));
-  active++;
-  try {
-    return await fn();
-  } finally {
-    active--;
-    waiting.shift()?.();
-  }
-}
+const limited = gate(MAX_CONCURRENT);
 
 function cachedFile(base) {
   for (const [type, ext] of Object.entries(IMMICH_IMAGE_TYPES)) {
@@ -648,7 +655,7 @@ export async function immichMedia(req, res) {
   if (!immichUsable()) return fail(503, 'immich not configured');
   try {
     const { file, type } = await cachedImage(id, v, thumb ? 'thumbnail' : 'preview');
-    res.set('cache-control', 'private, max-age=2592000');
+    res.set('cache-control', mediaCache(req, 2592000));
     const plain = () => {
       res.type(type);
       res.sendFile(file, (err) => { if (err && !res.headersSent) fail(502, 'immich unavailable'); });

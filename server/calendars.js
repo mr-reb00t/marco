@@ -8,7 +8,8 @@ import { request } from './lib/http.js';
 import { addDays, isoWithOffset, localDate, zonedMidnight, daysBetween } from './core/lib/tz.js';
 import { fold, hash } from './lib/text.js';
 import { t } from './core/lib/i18n.js';
-import { parseIcsText, expandEvents } from './ics.js';
+import { parseIcsText, expandEvents, icsBudget } from './ics.js';
+import { ICS_LIMITS } from './core/icsLimits.js';
 import { matchRule, normalizeAirbnbTitle, tidyTitleWhy, translateHoliday, KIND_EMOJI } from './rules.js';
 import { applyEventRules } from './eventRules.js';
 import { cleanNotes, NOTES_MAX } from './core/eventNotes.js';
@@ -37,7 +38,10 @@ const ICS_HEADERS = {
   accept: 'text/calendar, text/plain, */*',
 };
 
-/** sourceId → { key, fetchedAt, lastSuccess, ok, error, count, version, vevents | items | objects, window, canWrite } */
+/**
+ * sourceId → { key, fetchedAt, lastSuccess, ok, error, count, version, vevents | items | objects, window, canWrite, cut,
+ * over }. `cut`: not all of it was read (core/icsLimits.js); `over`: not all its repetitions are shown.
+ */
 const cache = new Map();
 const inflight = new Map();
 /**
@@ -80,9 +84,12 @@ function saveDiskCache(source, payload) {
 }
 
 /** Fetch raw ICS text (used by sources and by the admin "test" endpoint). */
-export async function fetchIcsText(url, insecureTls = false, { guard = false } = {}) {
-  const res = await request(url, { headers: ICS_HEADERS, insecureTls, guard });
-  return res.text;
+export const fetchIcsText = async (url, insecureTls = false, opts = {}) => (await fetchIcs(url, insecureTls, opts)).text;
+
+/** `cut`: it is longer than what Marco reads of a calendar, and this is how it starts. */
+async function fetchIcs(url, insecureTls = false, { guard = false } = {}) {
+  const res = await request(url, { headers: ICS_HEADERS, insecureTls, guard, cutBody: true });
+  return { text: res.text, cut: Boolean(res.cut) };
 }
 
 function defaultGoogleWindow(tz) {
@@ -103,11 +110,18 @@ const CALDAV_MARGIN = 30;
 
 /** Parses the objects of a CalDAV calendar that are new or were parsed in another time zone (each is one small file). */
 async function parseObjects(objects, tz) {
+  let { again } = icsBudget(); // (for all of them)
   for (const o of objects.values()) {
     if (o.vevents && o.epoch === parseEpoch) continue;
     const epoch = parseEpoch;
     try {
-      o.vevents = await parseIcsText(o.text);
+      const budget = { ...icsBudget(), again };
+      try {
+        o.vevents = await parseIcsText(o.text, budget);
+      } finally {
+        ({ again } = budget);
+      }
+      o.limited = budget.limited;
       const info = /X-MARCO-MEMBER|ATTENDEE/i.test(o.text) ? objectInfo(o.text, tz) : null;
       o.memberId = info?.memberId ?? null;
       o.invited = info?.invited ?? false;
@@ -118,6 +132,7 @@ async function parseObjects(objects, tz) {
   }
 }
 const countObjects = (objects) => { let n = 0; for (const o of objects.values()) n += o.vevents.length; return n; };
+const cutObjects = (objects) => [...objects.values()].some((o) => o.limited);
 const objectsSig = (objects) => hash([...objects].map(([href, o]) => [href, o.etag || hash(o.text)]));
 
 async function doRefresh(source, needWindow) {
@@ -127,17 +142,18 @@ async function doRefresh(source, needWindow) {
   entry.fetchedAt = Date.now();
   try {
     if (source.type === 'ics') {
-      const text = await fetchIcsText(source.url, source.insecureTls);
+      const { text, cut } = await fetchIcs(source.url, source.insecureTls);
       const sig = hash(text);
       // An unchanged download keeps its parse (#46), unless the time zone changed since it was made (parseEpoch).
       const epoch = parseEpoch;
       const reuse = sig === entry.sig && entry.vevents && entry.epoch === epoch;
-      const vevents = reuse ? entry.vevents : await parseIcsText(text);
-      if (!reuse) entry.version = (entry.version || 0) + 1;
+      const budget = icsBudget();
+      const vevents = reuse ? entry.vevents : await parseIcsText(text, budget);
+      if (!reuse) Object.assign(entry, { version: (entry.version || 0) + 1, cut: cut || budget.limited });
       Object.assign(entry, { vevents, sig, epoch, count: vevents.length });
       // the same text is already on disk: not written again (an SD card on a Pi); its fetchedAt there only decides
       // whether the first refresh after a restart downloads at once
-      if (entry.diskSig !== sig && saveDiskCache(source, { fetchedAt: entry.fetchedAt, text })) entry.diskSig = sig;
+      if (entry.diskSig !== sig && saveDiskCache(source, { fetchedAt: entry.fetchedAt, text, ...(cut ? { cut } : {}) })) entry.diskSig = sig;
     } else if (source.type === 'caldav') {
       const tz = getConfig().datetime.timezone;
       const need = neededWindow(needWindow);
@@ -146,14 +162,15 @@ async function doRefresh(source, needWindow) {
         from: [addDays(need.from, -CALDAV_MARGIN), entry.window?.from ?? '9999'].sort()[0],
         to: [addDays(need.to, CALDAV_MARGIN), entry.window?.to ?? ''].sort()[1],
       };
-      const r = await readCalendar(source, entry.objects ? { objects: entry.objects, tag: entry.tag } : null, {
+      const r = await readCalendar(source, entry.objects ? { objects: entry.objects, tag: entry.tag, limited: entry.cutRead } : null, {
         from: zonedMidnight(w.from, tz), to: zonedMidnight(addDays(w.to, 1), tz), covered: covered && Boolean(entry.window),
       });
       await parseObjects(r.objects, tz);
       const sig = objectsSig(r.objects);
+      Object.assign(entry, { cutRead: Boolean(r.limited), cut: r.limited || cutObjects(r.objects) });
       if (sig !== entry.sig) entry.version = (entry.version || 0) + 1;
       Object.assign(entry, { objects: r.objects, tag: r.tag, sig, window: w, count: countObjects(r.objects), canWrite: r.writable });
-      if (entry.diskSig !== sig && saveDiskCache(source, { fetchedAt: entry.fetchedAt, tag: r.tag, window: w, objects: [...r.objects].map(([href, o]) => [href, o.etag, o.text]) })) entry.diskSig = sig;
+      if (entry.diskSig !== sig && saveDiskCache(source, { fetchedAt: entry.fetchedAt, tag: r.tag, window: w, ...(r.limited ? { cut: true } : {}), objects: [...r.objects].map(([href, o]) => [href, o.etag, o.text]) })) entry.diskSig = sig;
     } else {
       const tz = getConfig().datetime.timezone;
       const w = neededWindow(needWindow);
@@ -198,7 +215,10 @@ async function doRefresh(source, needWindow) {
   logTransition(source, prev && prev.key === key ? prev.ok : undefined, entry);
   cache.set(source.id, entry);
   // A failed refresh or an unchanged feed keeps the same generation, and with it the built event lists.
-  if (genOf(prev) !== genOf(entry)) dropMemo(source.id);
+  if (genOf(prev) !== genOf(entry)) {
+    entry.over = false;
+    dropMemo(source.id);
+  }
   return entry;
 }
 
@@ -221,7 +241,9 @@ function primeFromDisk(source) {
     if (source.type === 'ics') {
       // parse synchronously-ish: stash text, parsed lazily by refresh path below
       entry.kept = { text: disk.text };
+      entry.cut = Boolean(disk.cut);
     } else if (source.type === 'caldav') {
+      entry.cut = entry.cutRead = Boolean(disk.cut);
       entry.kept = { objects: new Map(disk.objects.map(([href, etag, text]) => [href, { etag, text }])), tag: disk.tag, window: disk.window };
     } else {
       Object.assign(entry, { items: disk.items, window: disk.window, count: disk.items.length, sig: itemsSig(source, disk.items), canWrite: disk.canWrite });
@@ -242,14 +264,15 @@ export function refreshSource(source, { force = false, window = null } = {}) {
     const { text, objects, tag, window: keptWindow } = entry.kept;
     delete entry.kept;
     const epoch = parseEpoch;
+    const budget = icsBudget();
     const parsed = objects
       ? parseObjects(objects, getConfig().datetime.timezone).then(() => {
         const sig = objectsSig(objects);
-        Object.assign(entry, { objects, tag, window: keptWindow, count: countObjects(objects), sig, diskSig: sig });
+        Object.assign(entry, { objects, tag, window: keptWindow, count: countObjects(objects), sig, diskSig: sig, cut: entry.cut || cutObjects(objects) });
       })
-      : parseIcsText(text).then((vevents) => {
+      : parseIcsText(text, budget).then((vevents) => {
         const sig = hash(text);
-        Object.assign(entry, { vevents, count: vevents.length, sig, epoch, diskSig: sig });
+        Object.assign(entry, { vevents, count: vevents.length, sig, epoch, diskSig: sig, cut: entry.cut || budget.limited });
       });
     const p = parsed.then(() => {
       if (epoch !== parseEpoch) entry.fetchedAt = 0;
@@ -278,6 +301,7 @@ export function sourceStatus() {
       count: valid ? e.count || 0 : 0,
       error: valid ? e.error || null : null,
       ...(valid && e.ok === false ? { errorCode: e.errorCode } : {}),
+      ...(valid && (e.cut || e.over) ? { limited: true } : {}),
     };
   }).concat([
     // Built-in pseudo-sources (F2): always "ok", count = configured items.
@@ -348,8 +372,13 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
   const toMs = zonedMidnight(toExclDate, tz).getTime();
   const out = [];
   const seen = new Set();
+  // an event that repeats is looked at once: description → { notes, icons: title → icon rule }
+  const words = new Map();
   for (const r of raws) {
-    let { title, description } = r;
+    let { title } = r;
+    const description = String(r.description ?? '').slice(0, ICS_LIMITS.notes);
+    let known = words.get(description);
+    if (!known) words.set(description, known = { notes: null, icons: new Map() });
     if (r.allDay) {
       // Airbnb stays are drawn up to their (exclusive) checkout day, so a stay ending on `from` still shows.
       const endOk = source.kind === 'airbnb' ? r.end >= from : r.end > from;
@@ -359,19 +388,21 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
       const e = Math.max(r.end.getTime(), s + 1);
       if (!(s < toMs && e > fromMs)) continue;
     }
-    title = String(title || '').trim();
+    title = String(title || '').slice(0, ICS_LIMITS.title).trim();
     let titleEmoji = '';
     if (source.kind === 'airbnb') ({ title, emoji: titleEmoji } = normalizeAirbnbTitle(title, description, lang));
     else if (source.kind === 'holidays') title = translateHoliday(title, lang);
     if (!title) title = t('untitled', lang);
-    const location = String(r.location || '').trim();
+    const location = String(r.location || '').slice(0, ICS_LIMITS.location).trim();
 
     const ruled = applyEventRules(eventRules, { title, description, location, sourceId: source.id });
     if (ruled.hidden && !detail) continue;
     const originalTitle = title;
     title = ruled.title;
     const style = ruled.style;
-    const icon = matchRule(rules, `${r.title} ${title}`, description);
+    const said = `${String(r.title ?? '').slice(0, ICS_LIMITS.title)} ${title}`;
+    let icon = known.icons.get(said);
+    if (icon === undefined) known.icons.set(said, icon = matchRule(rules, said, description));
     // An emoji already present in the feed's own title (e.g. a property-management tool's "🏠 Guest") beats keyword rules.
     const kind = r.kind || source.kind;
     const ownKind = kind !== source.kind;
@@ -411,10 +442,10 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
     // notes: Marco's own events as typed; a calendar's, cleaned and short, unless its "notes on touch screens" is off
     // (they only reach screens with touch on: routes/public.js displayEvents)
     if (source.type === 'local') {
-      if (description) ev.description = String(description).slice(0, NOTES_MAX);
+      if (description) ev.description = description.slice(0, NOTES_MAX);
     } else if (REMOTE_TYPES.has(source.type) && source.notes !== false && description) {
-      const notes = cleanNotes(description);
-      if (notes) ev.description = notes;
+      known.notes ??= cleanNotes(description);
+      if (known.notes) ev.description = known.notes;
     }
     if (r.age !== undefined) ev.age = r.age;
     if (member) ev.who = { id: member.id, name: member.name, avatar: member.avatar || '', color: member.color, ...(member.calendarId ? { calendarId: member.calendarId } : {}) };
@@ -453,17 +484,23 @@ export function eventsHash(events) {
  * `memberId`, whose it is.
  */
 function rawForSource(source, entry, fromDate, toDate, memberByName) {
-  if (source.type === 'ics') return entry.vevents ? expandEvents(entry.vevents, fromDate, toDate) : [];
+  const budget = icsBudget();
+  if (source.type === 'ics') {
+    const raws = entry.vevents ? expandEvents(entry.vevents, fromDate, toDate, { budget }) : [];
+    entry.over ||= budget.limited;
+    return raws;
+  }
   const writes = source.write === true && entry.canWrite !== false;
   if (source.type === 'caldav') {
     const out = [];
     for (const [href, o] of entry.objects ?? []) {
-      for (const { recurring, occ, ...raw } of expandEvents(o.vevents, fromDate, toDate, { occ: true })) {
+      for (const { recurring, occ, ...raw } of expandEvents(o.vevents, fromDate, toDate, { occ: true, budget })) {
         if (o.memberId) raw.memberId = o.memberId;
         if (writes && !o.invited) raw.w = { uid: raw.uid, href, recurring, occ };
         out.push(raw);
       }
     }
+    entry.over ||= budget.limited;
     return out;
   }
   if (source.type === 'ha') return (entry.items || []).map(haEventToRaw).filter(Boolean);

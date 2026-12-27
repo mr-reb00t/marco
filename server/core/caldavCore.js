@@ -12,6 +12,31 @@ export const MAX_CALDAV_ACCOUNTS = 20;
 export const MULTIGET = 60;
 /** Objects of one calendar kept (a calendar with more is cut, the newest addresses first in the server's own order). */
 export const MAX_OBJECTS = 5000;
+/** Characters of all the objects of one calendar that are kept, without their files (5000 ordinary events are about 5 million). */
+export const MAX_TEXT = 16 * 1024 * 1024;
+/** Characters of one object as the server sends it: with a file in it, one of 6 MB. */
+export const MAX_OBJECT = 8 * 1024 * 1024;
+
+/** An object without the files in it (ATTACH lines): Marco does not show them, and they may be all it weighs. */
+export function withoutFiles(ics) {
+  if (!/\nATTACH[;:]/i.test(ics)) return ics;
+  const out = [];
+  let from = 0; // what is kept and not in `out` yet begins here
+  let file = false;
+  for (let at = 0; at < ics.length;) {
+    const end = ics.indexOf('\n', at) + 1 || ics.length;
+    const more = ics[at] === ' ' || ics[at] === '\t';
+    const next = more ? file : /^ATTACH[;:]/i.test(ics.slice(at, at + 7));
+    if (next !== file) {
+      if (next) out.push(ics.slice(from, at));
+      else from = at;
+      file = next;
+    }
+    at = end;
+  }
+  if (!file) out.push(ics.slice(from));
+  return out.join('');
+}
 
 /** `address` as typed: https:// when nothing was said, no spaces. Null when it cannot be one. */
 export function caldavAddress(address) {

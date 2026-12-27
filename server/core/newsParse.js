@@ -5,6 +5,8 @@ import { stripHtml, truncate, hash, decodeEntities } from './lib/text.js';
 
 /** Items read from one feed at most (news.maxItems is at most 200 too). */
 export const MAX_FEED_ITEMS = 200;
+/** Characters of a title. */
+const TITLE_MAX = 500;
 /** The date of the newest dated story of `items` (ISO), or null when none has a date. */
 export const newestItemDate = (items) => items.reduce((m, i) => (i.date && (!m || i.date > m) ? i.date : m), null);
 
@@ -49,7 +51,7 @@ function firstImage(it) {
     if (u) return u;
   }
   const html = text(it['content:encoded']) || text(it.description) || text(it.content) || text(it.summary);
-  const m = /<img[^>]+src=["']([^"']+)["']/i.exec(decodeEntities(html));
+  const m = /<img[^<>]+src=["']([^"']+)["']/i.exec(decodeEntities(html));
   if (m && /^https?:/i.test(m[1])) return m[1];
   return undefined;
 }
@@ -82,10 +84,10 @@ export function parseFeed(xml, sourceName = '', { maxItems = MAX_FEED_ITEMS } = 
     title = text(arr(rdf.channel)[0]?.title);
     rawItems = arr(rdf.item);
   }
-  title = stripHtml(title);
+  title = truncate(stripHtml(title), TITLE_MAX);
   const source = sourceName || title;
   const items = rawItems.slice(0, Math.max(0, maxItems)).map((it) => {
-    const t = stripHtml(text(it.title));
+    const t = truncate(stripHtml(text(it.title)), TITLE_MAX);
     let link = '';
     if (atom) {
       const links = arr(it.link);

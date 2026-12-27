@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cellRange, lookSize } from '../core/canvasCore.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -146,7 +146,7 @@ describe('chart cards at every size, both chart styles, in a browser', { skip: !
         const p = await browser.page(`${web.url}/?demo=1&lite=1&now=2026-03-04T10:43&lang=es&preset=canvas&shot=size:${kind}:${w0}x${h0}:landscape:none:ambient`, { width: 1920, height: 1080 });
         const bad = [];
         try {
-          await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 800)))');
+          await p.eval(drawn(800));
           for (const [w, h] of boxes(kind)) {
             for (let from = 0; from < spec.variants.length; from += 4) {
               const cards = await p.eval(DRAW(kind, w, h, spec.variants, from, spec.chart));

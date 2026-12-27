@@ -34,7 +34,7 @@ export const FIELD_LABELS: Record<string, string> = {
   'family.enabled': 'Familia', 'family.showPoints': 'Estrellas', 'family.meals.enabled': 'Menús',
   '*.enabled': 'Activo', '*.name': 'Nombre', '*.color': 'Color', '*.emoji': 'Emoji', '*.date': 'Fecha', '*.refreshMin': 'Actualizar cada', '*.done': 'Hecha', '*.hidden': 'Oculto',
   'screen.customCss': 'CSS personalizado', 'screen.overlays': 'HTML sobre la pantalla', 'screen.decoration': 'Decoración', 'screen.glass': 'Cristal', 'background.rules': 'Fondos especiales',
-  'calendar.sourceIds': 'Calendarios en esta pantalla', 'privacy.schedule': 'Horario', 'homeassistant.url': 'Dirección', 'homeassistant.doorbell': 'Timbre', 'immich.url': 'Dirección',
+  'calendar.sourceIds': 'Calendarios en esta pantalla', 'privacy.schedule': 'Horario', 'admin.newsSeen': 'Novedades vistas', 'homeassistant.url': 'Dirección', 'homeassistant.doorbell': 'Timbre', 'immich.url': 'Dirección',
   'auth.allowedGoogleEmails': 'Emails de Google permitidos', 'family.meals': 'Menús',
   '*.url': 'Dirección', '*.match': 'Palabras', '*.privacy': 'En modo privado', '*.kind': 'Tipo', '*.schedule': 'Horario', '*.days': 'Días', '*.pos': 'Sitio y tamaño',
   '*.portrait': 'Sitio en vertical', '*.props': 'Contenido', '*.style': 'Estilo', '*.steps': 'Pantallas', '*.options': 'Opciones',

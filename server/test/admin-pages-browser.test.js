@@ -5,6 +5,7 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import * as store from '../store.js';
@@ -13,10 +14,12 @@ import { validateConfig } from '../core/validate.js';
 import { ensurePassword, hashPassword } from '../auth.js';
 import { writeBackup } from '../backups.js';
 import { createApp } from '../app.js';
+import { getEvents } from '../calendars.js';
 import { closeAll } from '../sse.js';
 import { runRefresh } from '../refresher.js';
 import { _resetDisplays } from '../displays.js';
-import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
+import { _resetDisplayAccess, displayKeyFor, syncDisplayKeys } from '../displayAccess.js';
+import { _setContainerGateway } from '../lib/net.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
@@ -87,6 +90,38 @@ describe('admin pages: compact rows, change history and the phone editor', { ski
     await until(p, ready);
     return p;
   };
+
+  test('screens that seem to come from outside: the doorbell and the devices pages say so, and the switch there gives the pictures back', async () => {
+    store.updateConfig((c) => { c.homeassistant.enabled = true; });
+    _setContainerGateway('127.0.0.1');
+    const live = await realFetch(`http://127.0.0.1:${server.address().port}/api/stream?client=tv-hall`, { headers: { 'x-marco-key': displayKeyFor(store.getConfig().screens[0].id) } });
+    const NOTICE = `[...document.querySelectorAll('.callout')].find((x) => x.textContent.includes('(127.0.0.1)') && x.querySelector('.toggle-row'))`;
+    const shot = async (p, name) => {
+      if (process.env.MARCO_SHOT_DIR) fs.writeFileSync(path.join(process.env.MARCO_SHOT_DIR, `${name}.png`), await p.screenshot());
+    };
+    try {
+      for (const [w, h] of [[390, 844], [1440, 900]]) {
+        const p = await open('displays', w, h, NOTICE);
+        assert.match(await p.eval(`document.querySelector('.disp').textContent`), /Parece de fuera de casa/);
+        await shot(p, `outside-displays-${w}`);
+        await p.eval(`document.querySelector('.disp').scrollIntoView({ block: 'end' })`);
+        await shot(p, `outside-card-${w}`);
+        assert.ok(await p.eval(`document.documentElement.scrollWidth <= innerWidth`), `${w}: fits`);
+        await p.close();
+      }
+      const p = await open('doorbell', 1440, 900, NOTICE);
+      await shot(p, 'outside-doorbell');
+      await p.eval(`${NOTICE}.querySelector('[role=switch], input[type=checkbox]').click()`);
+      await click(p, '.savebar button', 'Guardar');
+      await until(p, `!(${NOTICE})`);
+      assert.equal(store.getConfig().homeassistant.cameraLanOnly, false);
+      await p.close();
+    } finally {
+      _setContainerGateway(undefined);
+      await live.body.cancel();
+      store.updateConfig((c) => { c.homeassistant.enabled = false; delete c.homeassistant.cameraLanOnly; });
+    }
+  });
 
   test('icon rules: one row each, open to edit, search, and moved by keyboard and by drag', async () => {
     const p = await open('icons', 1440, 900, `document.querySelectorAll('.rule').length === 35`);
@@ -203,5 +238,31 @@ describe('admin pages: compact rows, change history and the phone editor', { ski
     await click(p, '.bld-bottom button', 'Deshacer');
     await until(p, `!!document.querySelector('.bld-bar .seg')`);
     await p.close();
+  });
+
+  test('Status and the calendar\'s row say when only a part of it shows; an export without secrets says what is in it', async () => {
+    const feed = http.createServer((req, res) => res.end('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20270101T100000Z\r\nRRULE:FREQ=MINUTELY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'));
+    await new Promise((r) => feed.listen(0, '127.0.0.1', r));
+    try {
+      store.updateConfig((c) => { c.calendar.sources.push({ id: 'c_big', type: 'ics', name: 'Enorme', url: `http://127.0.0.1:${feed.address().port}/x.ics`, color: '#0000ff', emoji: '', kind: 'generic', enabled: true, refreshMin: 60 }); });
+      await getEvents({ from: '2027-01-01', to: '2027-01-02' });
+      const part = 'se muestra una parte';
+      let p = await open('status', 1440, 900, `[...document.querySelectorAll('tr')].some((r) => r.textContent.includes('Enorme') && r.textContent.includes('${part}'))`);
+      assert.equal(await p.eval(`[...document.querySelectorAll('tr')].filter((r) => r.textContent.includes('${part}')).length`), 1);
+      await p.close();
+      p = await open('calendars', 1440, 900, `[...document.querySelectorAll('.src')].some((r) => r.querySelector('.src__name').value === 'Enorme')`);
+      await p.eval(`(() => { const r = [...document.querySelectorAll('.src')].find((x) => x.querySelector('.src__name').value === 'Enorme'); if (!r.classList.contains('is-open')) r.querySelector('.src__toggle').click(); })()`);
+      await until(p, `[...document.querySelectorAll('.src__body')].some((b) => b.textContent.includes('${part}'))`);
+      await p.close();
+      p = await open('backups', 1440, 900, `document.querySelector('#bk-export')`);
+      const says = `document.querySelector('#bk-export').textContent.includes('Contiene las direcciones de tus calendarios')`;
+      assert.equal(await p.eval(says), true);
+      await p.eval(`(document.querySelector('#bk-export [role=switch], #bk-export input[type=checkbox]').click(), 1)`);
+      await until(p, `!${says}`);
+      await p.close();
+    } finally {
+      feed.closeAllConnections();
+      await new Promise((r) => feed.close(r));
+    }
   });
 });

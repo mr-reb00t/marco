@@ -27,6 +27,7 @@ import { isHttpUrl, LAYOUT_PRESETS, slugify } from './core/validate.js';
 import { isValidTimeZone } from './core/lib/tz.js';
 import { LANGS, langFromHeader } from './core/lib/i18n.js';
 import { DEFAULT_SOURCES, PLANNER_CALENDAR } from './core/defaults.js';
+import { newsSeenAt } from './core/homeCore.js';
 import { displayAccessMode, displayKeyFor } from './displayAccess.js';
 
 let generatedToken = null;
@@ -217,8 +218,8 @@ export function parseSetupBody(b, { passwordOptional = false } = {}) {
 
 const CAL_COLORS = ['#f4a261', '#4ea8de', '#2ec4b6', '#9b6bff', '#ff6f91', '#9bd34a', '#ffc23d', '#5b7cfa'];
 
-/** The current config with the wizard choices applied (pure: returns a new object). */
-export function applySetup(cfg, v) {
+/** The current config with the wizard choices applied (pure: returns a new object). `version`: the one installed. */
+export function applySetup(cfg, v, version = '') {
   const next = structuredClone(cfg);
   const scr = next.screens.find((s) => s.id === next.defaultScreen) || next.screens[0];
   scr.name = v.screenName;
@@ -262,7 +263,8 @@ export function applySetup(cfg, v) {
     });
   });
   // the admin's Home starts with "First steps"; the wizard has already asked for the layout
-  next.admin = { ...next.admin, firstSteps: v.layout ? { done: ['layout'] } : {} };
+  // and with nothing to tell about this version
+  next.admin = newsSeenAt({ ...next.admin, firstSteps: v.layout ? { done: ['layout'] } : {} }, version);
   return next;
 }
 
@@ -354,7 +356,7 @@ export function setupRouter({ version }) {
     if (!openGate(res) || !tokenGate(req, res)) return;
     const { errors, value } = parseSetupBody(req.body, { passwordOptional: Boolean(ingressOf(req)) });
     if (errors.length) return res.status(400).json({ error: 'invalid setup data', details: errors });
-    const nextCfg = applySetup(getConfig(), value);
+    const nextCfg = applySetup(getConfig(), value, version);
     // Claim the wizard synchronously: a concurrent request now gets 409 (single-threaded; no await before this).
     if (inProgress) return res.status(409).json({ error: 'setup already in progress' });
     inProgress = true;

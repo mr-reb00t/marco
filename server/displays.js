@@ -3,13 +3,14 @@
 import fs from 'node:fs';
 import { getConfig, paths, writeFileAtomic } from './store.js';
 import { resolveScreen } from './core/screens.js';
+import { sessionValid } from './auth.js';
 import { listClients, send, matches } from './sse.js';
 import { publish, recordIdentify, readSince, trackPoller, isPolling, nextDelay, _resetPoll, MAX_POLLERS_PER_IP } from './pollHub.js';
 import { logActivityThrottled } from './activity.js';
 import { activeFor } from './announce.js';
 import { ringPayloadFor } from './doorbell.js';
 import { KIND_PRIORITY } from './core/doorbellCore.js';
-import { bareScreenRequest, deviceName, isLoopbackClient, requestScreen } from './displayAccess.js';
+import { bareScreenRequest, deviceName, isLoopbackClient, outsideHome, picturesStay, requestScreen } from './displayAccess.js';
 import { carouselMembers, findTarget, isCarouselId, isTargetId, targetInfo, targetMembers } from './core/carousels.js';
 import { shownInstead } from './showing.js';
 import { ipBucket } from './lib/net.js';
@@ -119,7 +120,7 @@ export function shortUserAgent(ua) {
   const browsers = [
     ['Edge', /Edg(?:e|A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/],
     ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chromium', /Chromium\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/],
-    ['Safari', /Version\/(\d+)[\d.]* (?:Mobile\/\S+ )?Safari/], ['curl', /curl\/(\d+)/],
+    ['Safari', /Version\/(\d{1,4})[\d.]* (?:Mobile\/\S+ )?Safari/], ['curl', /curl\/(\d+)/],
   ];
   let browser = '';
   for (const [name, re] of browsers) {
@@ -204,7 +205,7 @@ function blankEntry(clientId, now) {
     clientId, screenKey: '', screenId: '', ip: '', userAgent: '', firstSeen: now, lastSeen: now,
     viewport: null, screenRes: null, dpr: null, webgl: null, lite: null, version: null, build: null,
     night: null, nightOverride: null, uptimeSec: null, lastError: null, lastConnectAt: null, touch: null,
-    streams: 0, connectedAt: null, access: 'open', deviceId: null, showingScreenId: null, client: null, supports: null,
+    streams: 0, connectedAt: null, access: 'open', deviceId: null, outside: '', showingScreenId: null, client: null, supports: null,
   };
 }
 
@@ -222,6 +223,7 @@ function streamAccess(req) {
   if (d?.credHash) a.credHash = d.credHash;
   // this machine itself (all-in-one kiosk): may stay on the default screen (revalidateStreams)
   if (req && isLoopbackClient(req)) a.local = true;
+  if (req) a.outside = outsideHome(req);
   // Admin-session streams: the request (its cookie session) is re-checked on logout / epoch rotation / heartbeat.
   if (d?.via === 'session') {
     Object.defineProperty(a, 'authReq', { value: req, enumerable: false });
@@ -236,6 +238,12 @@ function boundScreen(cfg, req) {
   return id && isTargetId(cfg, id) ? id : null;
 }
 
+/**
+ * The admin's preview gets live updates and is not listed as a connected display. Only with an admin session: anyone
+ * else that says so is a display like any other, in sight of the owner.
+ */
+const isPreview = (req) => req?.query?.preview === '1' && sessionValid(req);
+
 /** Values for sseHandler's `init`: parse ?screen / ?client of the stream request (a key / device decides the screen). */
 export function streamInit(req) {
   const bound = boundScreen(getConfig(), req);
@@ -243,8 +251,7 @@ export function streamInit(req) {
   const raw = typeof req.query?.client === 'string' ? req.query.client.trim() : '';
   const anonymous = !CLIENT_ID_RE.test(raw) || raw.startsWith('anon-');
   const sub = subscriptionFor(getConfig(), screenKey);
-  // Admin preview iframes get live updates but are not listed as connected displays.
-  const preview = req.query?.preview === '1';
+  const preview = isPreview(req);
   const access = streamAccess(req);
   load();
   // an id live under another credential (or full registry): served, but not listed and not reachable by that id
@@ -311,6 +318,7 @@ export function onStreamOpen(client) {
   d.screenId = client.screenId;
   d.access = client.access?.via || 'open';
   d.deviceId = client.access?.deviceId || null;
+  d.outside = client.access?.outside || '';
   d.lastSeen = nowIso;
   d.lastConnectAt = nowIso;
   prune(nowMs);
@@ -372,6 +380,7 @@ function notePoll(client, req, nowMs = Date.now()) {
   d.screenId = client.screenId;
   d.access = access;
   d.deviceId = client.access?.deviceId || null;
+  d.outside = client.access?.outside || '';
   d.lastSeen = nowIso;
   if (!changed) return;
   prune(nowMs);
@@ -397,7 +406,7 @@ export function pollDisplay(req, nowMs = Date.now()) {
   const q = req.query || {};
   const { screen, carousel } = requestScreen(cfg, req);
   const raw = typeof q.client === 'string' ? q.client.trim() : '';
-  const preview = q.preview === '1';
+  const preview = isPreview(req);
   let anonymous = preview || !CLIENT_ID_RE.test(raw) || raw.startsWith('anon-');
   // an id live under another credential: served, but polls as an anonymous display (no commands aimed at that id)
   if (!anonymous && !mayUse(raw, ownerOf(streamAccess(req), req?.ip), nowMs)) anonymous = true;
@@ -565,8 +574,8 @@ export function recordHeartbeat(body, req) {
   const cfg = getConfig();
   const nowIso = new Date().toISOString();
   // The id must not be live under another credential (nor be a new row past the owner's or the registry's limit).
-  const access = accessOf(req);
-  const owner = ownerOf(streamAccess(req), req?.ip);
+  const access = streamAccess(req);
+  const owner = ownerOf(access, req?.ip);
   const existing = registry.get(hb.clientId);
   if (!mayUse(hb.clientId, owner)) return { error: existing ? 'client id in use' : 'too many displays' };
   // Prefer the screen of the open stream; else resolve what the display says it asked for.
@@ -588,7 +597,7 @@ export function recordHeartbeat(body, req) {
     screenId,
     // a display on a carousel reports the screen it shows (hb.screenId, one of the carousel's screens)
     showingScreenId: shownInstead(cfg, screenId)?.id ?? (isCarouselId(screenId) && hb.screenId && targetMembers(cfg, screenId).includes(hb.screenId) ? hb.screenId : null),
-    ...(req?.displayAccess ? { access: access.via, deviceId: access.deviceId } : {}),
+    ...(req?.displayAccess ? { access: access.via, deviceId: access.deviceId, outside: access.outside } : {}),
     ip: req?.ip || d.ip,
     userAgent: String(req?.get?.('user-agent') || d.userAgent || '').slice(0, 300),
     lastSeen: nowIso,
@@ -645,6 +654,7 @@ function toInfo(d, cfg) {
     access: d.access || 'open',
     deviceId: d.deviceId || null,
     deviceName: d.deviceId ? deviceName(d.deviceId) : null,
+    outside: picturesStay(cfg, d.outside),
   };
 }
 

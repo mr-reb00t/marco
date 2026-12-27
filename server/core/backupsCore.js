@@ -6,6 +6,7 @@ import { RESERVED_SOURCE_IDS, defaultConfig, defaultScreenProfile } from './defa
 import { stableStringify } from './lib/text.js';
 import { countNoun, countChanged, summaryWord } from './lib/i18n.js';
 import { carouselList, targetInfo } from './carousels.js';
+import { keepNewsSeen } from './homeCore.js';
 import { IMMICH_KEY_RE } from './immichCore.js';
 import { tokenScopes } from './valuesCore.js';
 import { AI_KEY_RE } from './eventImportCore.js';
@@ -318,6 +319,12 @@ export const IMPORT_SECTIONS = ['screens', 'defaultScreen', 'calendar', 'datetim
 /** Sections a config only has once they are set up: a file without one keeps what there is. */
 const OPTIONAL_SECTIONS = ['photoFolders', 'mqtt', 'bins', 'notices', 'ai', 'admin'];
 
+/** A file to import, without the news its own install had seen: with nothing else of the admin's in it, it has no `admin`. */
+function ownNewsSeen(file, current) {
+  const plain = keepNewsSeen(file, null);
+  return plain.admin ? keepNewsSeen(plain, current) : plain;
+}
+
 /** Short localized summary of what changes per section (ImportPreview.sections); `l` = es | en | pt. */
 export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {
   const out = [];
@@ -424,7 +431,7 @@ export function importPreview(bundle, current, l = 'en', currentSecrets = null) 
       counts: { localEvents: 0, birthdays: 0, eventRules: 0, countdowns: 0, schedules: 0 },
     };
   }
-  const v = p.value;
+  const v = ownNewsSeen(p.value, current);
   const userSources = (c) => c.calendar.sources.filter((s) => !RESERVED_SOURCE_IDS.includes(s.id));
   return {
     ok: p.ok,
@@ -453,7 +460,8 @@ export function importPreview(bundle, current, l = 'en', currentSecrets = null) 
  * taken (others kept). `screens`, `defaultScreen` and `carousels` travel together (a default id must exist, and
  * carousel steps point at screens).
  */
-export function mergeImport(current, imported, sections, absent = new Set()) {
+export function mergeImport(current, file, sections, absent = new Set()) {
+  const imported = ownNewsSeen(file, current);
   // sections the file does not carry are never taken from it (they would come back as defaults)
   const all = !Array.isArray(sections) || !sections.length;
   const kept = Object.fromEntries(OPTIONAL_SECTIONS.filter((k) => current[k] !== undefined && imported[k] === undefined).map((k) => [k, structuredClone(current[k])]));

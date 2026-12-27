@@ -1,0 +1,146 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco va començar amb una sola idea i no ha parat de créixer. Amb tantes coses, aquest tauler s'havia tornat una mica un caos, així que l'hem posat en ordre.",
+      "points": [
+        "Les pàgines van per grups, i cada grup té les seves pestanyes.",
+        "«Connexions» reuneix tots els serveis en un lloc i et diu si algun falla.",
+        "Les teves pantalles continuen igual: el que és nou per a elles ve apagat fins que tu ho encenguis."
+      ]
+    },
+    "menu": {
+      "title": "El teu menú, a la teva manera",
+      "text": "Si t'agrada ajustar-ho tot, el menú també és teu. I si ja et va bé com està, no toquis res.",
+      "points": [
+        "Ordena'l arrossegant i amaga el que no facis servir.",
+        "Fixa una pàgina amb l'agulla que hi ha al costat del títol.",
+        "Afegeix una acció, com enviar un avís, o un enllaç teu."
+      ],
+      "button": "Personalitza el menú"
+    },
+    "touch": {
+      "title": "Una pantalla que es toca",
+      "text": "En una tauleta o un panell tàctil pots fer més coses amb el dit. S'encenen a la configuració de cada pantalla.",
+      "points": [
+        "Llisca des de dalt per obrir el menú ràpid: brillantor, volum, mode nit i més.",
+        "Passa el mes amb el dit i arrossega un esdeveniment a un altre dia. Si t'equivoques, «Desfés».",
+        "Posa un PIN al que no hagi de tocar tothom."
+      ],
+      "button": "Anar a Pantalla tàctil"
+    },
+    "events": {
+      "title": "Esdeveniments a la pantalla i al mòbil",
+      "text": "Afegeix-los i canvia'ls allà on siguis, també als teus calendaris de Google, Outlook, iCloud i CalDAV.",
+      "points": [
+        "Abans, activa «Marco pot escriure en aquest calendari» a cadascun que vulguis.",
+        "Google i Outlook demanen un permís més, que també s'afegeix a la teva app de Google o Microsoft: és a la guia. iCloud i CalDAV, una contrasenya d'aplicació.",
+        "Una circular de l'escola? Marco treu els esdeveniments d'una foto, un PDF o un text i tu els revises. Per a les fotos, cal triar qui les llegeix."
+      ],
+      "button": "Anar a Calendaris"
+    },
+    "eventsCloud": {
+      "title": "Esdeveniments a la pantalla i al mòbil",
+      "text": "Afegeix-los i canvia'ls allà on siguis, al calendari de Marco i també als teus d'iCloud i CalDAV.",
+      "points": [
+        "Abans, activa «Marco pot escriure en aquest calendari» a cadascun que vulguis. iCloud i CalDAV demanen una contrasenya d'aplicació.",
+        "Els calendaris de Google i Outlook aquí només es llegeixen: Marco no hi canvia res.",
+        "Una circular de l'escola? Marco treu els esdeveniments d'un PDF o un text i tu els revises. Per a les fotos cal la teva pròpia clau d'un servei d'IA."
+      ],
+      "button": "Anar a Calendaris"
+    },
+    "lists": {
+      "title": "La compra i altres llistes",
+      "text": "La llista de la compra s'ordena sola per passadissos. Es veu a la pantalla i al mòbil de qui tu vulguis.",
+      "points": [
+        "Escriu «2 llets» i la quantitat se suma al que ja hi havia.",
+        "Si a la botiga no hi ha cobertura, continua amb la pàgina oberta: els canvis s'envien quan torna.",
+        "El que compres sovint s'afegeix amb un toc."
+      ],
+      "button": "Anar a les llistes"
+    },
+    "home": {
+      "title": "El dia a dia de casa",
+      "text": "Targetes noves per saber què toca avui i qui és a casa.",
+      "points": [
+        "L'horari de l'escola, amb el que cal portar demà, i els torns de feina.",
+        "Quin contenidor toca treure aquesta nit, amb un avís si vols.",
+        "Temporitzadors de cuina, i el menú de la setmana, que ara es pot canviar tocant."
+      ],
+      "button": "Anar a Família"
+    },
+    "photos": {
+      "title": "Fotos que es mouen",
+      "text": "Live Photos i vídeos, entre les teves fotos: la Live Photo es mou sobre la seva foto fixa i el vídeo surt quan li toca. Sense so, si no el demanes.",
+      "points": [
+        "Dels teus àlbums d'Immich.",
+        "De carpetes del servidor o d'un NAS. Marco només llegeix: allà no canvia ni esborra res.",
+        "Les fotos HEIC de l'iPhone es veuen des d'Immich. Des d'una carpeta, encara no."
+      ],
+      "button": "Anar a Fons"
+    },
+    "tells": {
+      "title": "T'avisa",
+      "text": "El que convé saber a temps, a la pantalla.",
+      "points": [
+        "Els avisos meteorològics oficials de la teva zona, a Europa i als Estats Units, i l'aire i el pol·len.",
+        "«D'aquí a 15 minuts: Dentista». I, amb la teva clau de Google Maps, a quina hora sortir segons el trànsit.",
+        "Un missatge si una pantalla es desconnecta o un calendari deixa d'actualitzar-se."
+      ],
+      "button": "Anar a Avisos"
+    },
+    "everybody": {
+      "title": "Per a tothom a casa",
+      "text": "«Dia senzill» diu en lletra molt gran quin dia és, quina hora és i què ve després. Està pensat per a persones grans o amb pèrdua de memòria.",
+      "points": [
+        "Contrast alt, lectura fàcil i menys moviment, en qualsevol disseny.",
+        "Si vols, amb una foto i una nota de la família.",
+        "Marco també parla francès i italià. Ja són deu idiomes."
+      ],
+      "button": "Anar a Disseny"
+    },
+    "ha": {
+      "title": "Amb Home Assistant",
+      "text": "Marco es pot instal·lar com a app de Home Assistant, i hi ha una integració per al que ja tens.",
+      "points": [
+        "Els calendaris i les llistes de Home Assistant es veuen a les teves pantalles.",
+        "Amb la integració, cada pantalla és un dispositiu: el mode nit, què mostra i els missatges que li envies.",
+        "També per MQTT, i amb assistents com Claude o ChatGPT, que llegeixen l'agenda i les llistes."
+      ],
+      "button": "Veure Connexions"
+    },
+    "assistants": {
+      "title": "Demana-ho al teu assistent",
+      "text": "Claude, ChatGPT i altres assistents que parlen MCP poden llegir l'agenda, les llistes i els àpats, si els connectes.",
+      "points": [
+        "Cadascun té el seu accés: «Només llegir» o «Llegir i canviar».",
+        "Amb el segon afegeix esdeveniments, apunta a la compra o envia un avís a les pantalles.",
+        "Pots treure-li l'accés quan vulguis."
+      ],
+      "button": "Veure Assistents"
+    },
+    "places": {
+      "title": "Marco a més llocs",
+      "text": "Cada racó de casa demana una pantalla diferent, i ara n'hi ha més per triar.",
+      "points": [
+        "Un panell de tinta electrònica: el dia, els esdeveniments, el temps i les tasques, dibuixats per a paper. A «Aquesta pantalla > Tinta electrònica» hi ha l'adreça, per a ESPHome, TRMNL, Inkplate, Waveshare o un Kindle.",
+        "L'app d'Android, per a tauletes i televisors. És nova i s'ha provat poc en aparells de debò: si la fas servir, explica'ns com va.",
+        "Si el servidor està apagat, una pantalla arrenca amb les últimes dades. En un navegador cal https; a l'app, no."
+      ],
+      "button": "Anar a Tinta electrònica"
+    },
+    "outage": {
+      "title": "Les teves pantalles, sense internet",
+      "text": "Si se'n va la llum o internet, una pantalla arrenca amb les últimes dades i fotos que tenia.",
+      "points": [
+        "Diu de quan són i continua sola quan torna la connexió.",
+        "No cal activar res: funciona des que la pantalla s'obre amb aquesta versió."
+      ]
+    },
+    "ready": {
+      "title": "Tot a punt",
+      "text": "Encén només el que et serveixi. Pots tornar a veure això quan vulguis, a «Novetats», al menú del teu compte."
+    }
+  }
+}

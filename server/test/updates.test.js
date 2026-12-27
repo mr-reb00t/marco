@@ -500,9 +500,10 @@ test('admin banner: available, dismissed, updating, updated, failed; never on Ma
   ]);
 
   // Marco Cloud: "What's new" after a newer version, not on a first visit, never self-hosted
-  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.0', '- x'), true);
-  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', null, '- x'), false);
-  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.1', '- x'), false);
-  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.0', '  '), false);
-  assert.equal(u.shouldShowWhatsNew(sh, '0.5.1', '0.5.0', '- x'), false);
+  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.0'), true);
+  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', null), false);
+  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.1'), false);
+  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.0', '0.5.0'), true);
+  assert.equal(u.shouldShowWhatsNew(cloud, '0.5.1', '0.5.0', '0.5.1'), false, 'read in another browser, or a household made with it');
+  assert.equal(u.shouldShowWhatsNew(sh, '0.5.1', '0.5.0'), false);
 });

@@ -27,6 +27,13 @@ events were read. If the feed uses a **self-signed certificate**, turn on *Self-
 your CA with `NODE_EXTRA_CA_CERTS`). A calendar that fails never breaks the others: its row says why, its last events stay on the
 screens, and *Home*, *System → Status* and *Activity* show it too.
 
+A server that asks for a user and password takes them in the address: `https://user:password@cloud.example.com/cal.ics`. If the
+address sends Marco on to another one in your home network, enter that one: a server on the internet cannot send it there.
+
+Marco reads up to 10 MB and 30,000 events of a calendar; a calendar of 5 MB with 12 years of events is far from that. From a larger
+one, or one with events it cannot read, it shows what fits, and *Status* and the calendar's *More options* say so. An event
+that repeats more than 96 times a day (every 15 minutes, day and night) is shown once.
+
 ### Vacation rentals
 
 In the calendar's *More options*, set the *Type* to *Vacation rental*. Airbnb's "Reserved" / "Not available" entries become "Reservation · Guest" bars
@@ -154,9 +161,6 @@ and on a screen with *Allow ticking by touching this screen* on, a tap marks a t
    MICROSOFT_CLIENT_ID=<application-id>
    MICROSOFT_CLIENT_SECRET=<secret-value>
    ```
-
-   With Docker, take the `#` off the two Microsoft lines of `docker-compose.yml` as well: only what is listed there reaches the
-   container.
 
 Marco keeps each account's tokens in `data/secrets.json` (Microsoft hands out a new refresh token every hour and the
 newest one is kept). *Unlink* deletes them; Microsoft has no way to revoke them from here, so to remove the access
@@ -443,8 +447,14 @@ curl -X POST http://marco.local:3000/api/hooks/doorbell \
   -d '{"action":"ring","seconds":60,"screens":["hall"],"camera":"Front door"}'
 ```
 
+By default the pictures only reach screens connected straight to your home network, like those of the *Camera* cards. A
+screen that comes from outside or through a reverse proxy shows the notice alone; *Home Assistant → Cameras → Cameras on
+the home network only* turns that off. The same happens to a screen on the same computer as Marco when Marco runs in
+Docker, and to every screen with Docker Desktop or rootless Docker, because Marco cannot see their real address. *Alerts →
+Doorbell and motion* and *Connected devices* name the screens this happens to, with the switch next to them.
+
 A Home Assistant camera, or an MJPEG or go2rtc one of Marco's, plays live on the screens that ring, with still pictures
-until the video starts and if it cannot play (for example from outside the home network). With Home Assistant 2024.11
+until the video starts and if it cannot play. With Home Assistant 2024.11
 or later most cameras play smoothly over WebRTC, as on a *Camera* card set to *Live*: the screen has to reach Home
 Assistant itself (port 8555, TCP and UDP). When it cannot, Marco sends the live picture through Home Assistant's own
 proxy, about 2 pictures a second for most cameras. A *Photo* camera shows still pictures, refreshed every few seconds.
@@ -814,7 +824,8 @@ background. Marco only reads: it never writes, renames or deletes anything there
   | QNAP | `https://nas.lan:8081/Multimedia/`, with WebDAV on in *Web Server* and on the shared folder |
 
   *Self-signed certificate* is for a NAS with its own. The password stays on this server and only goes to the address it was
-  saved for.
+  saved for. A subfolder with so many files together that their list is over 24 MB (tens of thousands) is left out, and
+  the rest shows.
 
 Press *Test*, save, and choose *Folders* as the source of the photos in *This screen → Background* (or in the card), with one or more
 folders or subfolders.

@@ -995,7 +995,7 @@ test('bare address with a key or a paired device from the LAN: its bound screen'
       assert.equal(r.status, 200);
       assert.equal(r.json.screenId, 's_kitchen');
       for (const ep of ENDPOINTS.filter((e) => !e.sse)) assert.ok(allowed(ep, await hit(ctx, ep, { cred, headers: LAN })), `${ep.name}: bare + credential`);
-      assert.equal((await ctx.call('GET', '/api/display/doorbell/frame', { headers: { ...LAN, 'x-marco-key': cred } })).json.code, 'no_ring');
+      assert.equal((await ctx.call('GET', '/api/display/doorbell/frame', { headers: { 'x-marco-key': cred } })).json.code, 'no_ring');
     }
     const s = await ctx.stream(`/api/stream?client=kiosk-k-lan&k=${keyOf('living-room')}`, { headers: LAN });
     assert.equal(s.status, 200);

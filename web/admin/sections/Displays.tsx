@@ -4,7 +4,7 @@ import { carouselBlock, carouselPhase } from '../../shared/carousels';
 import { api, ApiError } from '../api';
 import { serverOrigin } from '../origin';
 import { confirmDialog, toast } from '../components/feedback';
-import { OpenModeCallout, openPairDialog, PairedDevicesCard } from '../components/DisplayAccess';
+import { OpenModeCallout, openPairDialog, OutsideCallout, PairedDevicesCard } from '../components/DisplayAccess';
 import { Icon } from '../components/icons';
 import { Button, Callout, Card, Empty, PageHeader, StatusDot } from '../components/ui';
 import { fmtDateTime } from '../dates';
@@ -64,6 +64,7 @@ function DisplayCard({ d, saved, serverVersion, onCmd, onForget, busy }: { d: Di
           {d.targetKind === 'carousel' && <span class="muted small">{t('Carrusel')}{showing ? ` · ${t('ahora: {name}', { name: showing })}` : ''}</span>}
           <span class="muted small">
             <span class="mono">{d.clientId.length > 14 ? `…${d.clientId.slice(-8)}` : d.clientId}</span> · {d.ip || '–'}
+            {d.outside && <span class="warn-text" title={t('No muestra las imágenes del timbre, del movimiento ni de las cámaras.')}> · {t('Parece de fuera de casa')}</span>}
           </span>
         </div>
         <AccessBadge d={d} />
@@ -170,7 +171,7 @@ function AccessBadge({ d }: { d: DisplayInfo }) {
 /** "/?screen=x" → "https://host/?screen=x" (absolute URLs unchanged). */
 const absUrl = (u: string | null) => (u ? new URL(u, serverOrigin() || location.origin).href : '');
 
-export function DisplaysSection({ saved, go }: SectionProps) {
+export function DisplaysSection({ saved, full, setFull, go }: SectionProps) {
   const [data, setData] = useState<DisplaysResponse | null>(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState('');
@@ -252,6 +253,8 @@ export function DisplaysSection({ saved, go }: SectionProps) {
       </PageHeader>
 
       {saved.security?.displayAccess === 'open' && <OpenModeCallout go={go} />}
+      {/* (a house with no camera misses nothing: the line of the screen says enough) */}
+      {(saved.homeassistant.enabled || saved.homeassistant.doorbell?.camera || !!saved.cameras?.length) && <OutsideCallout displays={data?.displays ?? []} full={full} setFull={setFull} />}
 
       {(data?.showing ?? []).map((x) => (
         <Callout kind="info" key={x.id}>

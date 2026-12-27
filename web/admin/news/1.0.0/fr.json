@@ -1,0 +1,146 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco est parti d’une seule idée et n’a jamais cessé de grandir. Avec tout ce qu’il contient, ce panneau était devenu un peu le chaos, alors nous l’avons rangé.",
+      "points": [
+        "Les pages sont réunies en groupes, et chaque groupe a ses onglets.",
+        "« Connexions » rassemble tous les services au même endroit et signale ceux qui ne marchent pas.",
+        "Vos écrans restent comme avant : ce qui est nouveau pour eux est désactivé tant que vous ne l’activez pas."
+      ]
+    },
+    "menu": {
+      "title": "Votre menu, à votre façon",
+      "text": "Si vous aimez tout régler, le menu est à vous aussi. Et s’il vous va comme il est, ne touchez à rien.",
+      "points": [
+        "Rangez-le en faisant glisser et masquez ce qui ne sert pas.",
+        "Épinglez une page avec la punaise à côté de son titre.",
+        "Ajoutez une action, comme envoyer une alerte, ou un lien à vous."
+      ],
+      "button": "Personnaliser le menu"
+    },
+    "touch": {
+      "title": "Un écran qui se touche",
+      "text": "Sur une tablette ou un écran tactile, on peut faire plus de choses du doigt. Tout s’active dans les réglages de chaque écran.",
+      "points": [
+        "Glissez depuis le haut pour ouvrir le menu rapide : luminosité, volume, mode nuit et plus.",
+        "Faites défiler les mois du doigt et glissez un événement vers un autre jour. Une erreur ? « Annuler ».",
+        "Mettez un code PIN sur ce que tout le monde ne doit pas toucher."
+      ],
+      "button": "Aller à Écran tactile"
+    },
+    "events": {
+      "title": "Des événements depuis l’écran et le téléphone",
+      "text": "Ajoutez-les et modifiez-les où que vous soyez, y compris dans vos calendriers Google, Outlook, iCloud et CalDAV.",
+      "points": [
+        "D’abord, activez « Marco peut écrire dans ce calendrier » pour chacun de ceux que vous voulez.",
+        "Google et Outlook demandent une autorisation de plus, à ajouter aussi dans votre application Google ou Microsoft : le guide l’explique. iCloud et CalDAV, un mot de passe d’application.",
+        "Un mot de l’école ? Marco trouve les événements dans une photo, un PDF ou un texte, et vous les vérifiez. Pour les photos, il faut choisir qui les lit."
+      ],
+      "button": "Aller à Calendriers"
+    },
+    "eventsCloud": {
+      "title": "Des événements depuis l’écran et le téléphone",
+      "text": "Ajoutez-les et modifiez-les où que vous soyez, dans le calendrier de Marco et aussi dans vos calendriers iCloud et CalDAV.",
+      "points": [
+        "D’abord, activez « Marco peut écrire dans ce calendrier » pour chacun de ceux que vous voulez. iCloud et CalDAV demandent un mot de passe d’application.",
+        "Vos calendriers Google et Outlook sont seulement lus ici : Marco n’y change rien.",
+        "Un mot de l’école ? Marco trouve les événements dans un PDF ou un texte, et vous les vérifiez. Pour les photos, il faut votre propre clé d’un service d’IA."
+      ],
+      "button": "Aller à Calendriers"
+    },
+    "lists": {
+      "title": "Les courses et d’autres listes",
+      "text": "La liste de courses se range toute seule par rayons. Elle est sur l’écran et sur le téléphone des personnes de votre choix.",
+      "points": [
+        "Écrivez « 2 laits » et la quantité s’ajoute à ce qu’il y avait déjà.",
+        "Pas de réseau au magasin ? Continuez avec la page ouverte : les changements partent au retour du réseau.",
+        "Ce que vous achetez souvent s’ajoute d’un seul geste."
+      ],
+      "button": "Aller aux listes"
+    },
+    "home": {
+      "title": "Le quotidien de la maison",
+      "text": "De nouvelles cartes pour savoir ce qu’il y a aujourd’hui et qui est à la maison.",
+      "points": [
+        "L’emploi du temps de l’école, avec ce qu’il faut apporter demain, et les horaires de travail.",
+        "Quelle poubelle sortir ce soir, avec une alerte si vous voulez.",
+        "Des minuteurs de cuisine, et les menus de la semaine, qui se changent maintenant en touchant l’écran."
+      ],
+      "button": "Aller à Famille"
+    },
+    "photos": {
+      "title": "Des photos qui bougent",
+      "text": "Des Live Photos et des vidéos parmi vos photos : la Live Photo bouge sur sa photo fixe et la vidéo passe quand vient son tour. Sans le son, sauf si vous le demandez.",
+      "points": [
+        "Depuis vos albums Immich.",
+        "Depuis des dossiers du serveur ou d’un NAS. Marco ne fait que lire : il n’y change et n’y supprime rien.",
+        "Les photos HEIC d’un iPhone s’affichent depuis Immich. Depuis un dossier, pas encore."
+      ],
+      "button": "Aller à Fond"
+    },
+    "tells": {
+      "title": "Il vous prévient",
+      "text": "Ce qu’il est bon de savoir à temps, sur l’écran.",
+      "points": [
+        "Les alertes météo officielles de votre région, en Europe et aux États-Unis, ainsi que l’air et le pollen.",
+        "« Dans 15 minutes : Dentiste ». Et, avec votre clé Google Maps, l’heure de départ selon la circulation.",
+        "Un message quand un écran se déconnecte ou qu’un calendrier ne se met plus à jour."
+      ],
+      "button": "Aller à Alertes"
+    },
+    "everybody": {
+      "title": "Pour toute la maison",
+      "text": "« Journée simple » dit en très gros caractères quel jour on est, quelle heure il est et ce qui vient ensuite. Pensé pour les personnes âgées ou qui perdent la mémoire.",
+      "points": [
+        "Contraste élevé, lecture facile et moins de mouvement, avec toutes les mises en page.",
+        "Avec une photo et un mot de la famille, si vous voulez.",
+        "Marco parle maintenant français et italien. Cela fait dix langues."
+      ],
+      "button": "Aller à Mise en page"
+    },
+    "ha": {
+      "title": "Avec Home Assistant",
+      "text": "Marco peut s’installer comme une app de Home Assistant, et il y a une intégration pour celui que vous avez déjà.",
+      "points": [
+        "Les calendriers et les listes de Home Assistant s’affichent sur vos écrans.",
+        "Avec l’intégration, chaque écran est un appareil : son mode nuit, ce qu’il affiche et les messages que vous lui envoyez.",
+        "Par MQTT aussi, et avec des assistants comme Claude ou ChatGPT, qui lisent l’agenda et les listes."
+      ],
+      "button": "Voir Connexions"
+    },
+    "assistants": {
+      "title": "Demandez à votre assistant",
+      "text": "Claude, ChatGPT et les autres assistants qui parlent MCP peuvent lire l’agenda, les listes et les repas, si vous les connectez.",
+      "points": [
+        "Chacun a son propre accès : « Lire seulement » ou « Lire et modifier ».",
+        "Avec le second, il ajoute des événements, écrit sur la liste de courses ou envoie un message aux écrans.",
+        "Vous pouvez lui retirer l’accès à tout moment."
+      ],
+      "button": "Voir les assistants"
+    },
+    "places": {
+      "title": "Marco à d’autres endroits",
+      "text": "Chaque coin de la maison demande un écran différent, et il y a maintenant plus de choix.",
+      "points": [
+        "Un écran à encre électronique : le jour, les événements, la météo et les tâches, dessinés pour le papier. Son adresse est dans « Cet écran > Encre électronique », pour ESPHome, TRMNL, Inkplate, Waveshare ou une Kindle.",
+        "L’app Android, pour tablettes et téléviseurs. Elle est nouvelle et a été peu essayée sur de vrais appareils : dites-nous comment ça se passe.",
+        "Si le serveur est éteint, un écran démarre avec ses dernières données. Dans un navigateur, il faut https ; dans l’app, non."
+      ],
+      "button": "Aller à Encre électronique"
+    },
+    "outage": {
+      "title": "Vos écrans, même sans internet",
+      "text": "En cas de coupure de courant ou d’internet, un écran démarre avec les dernières données et photos qu’il avait.",
+      "points": [
+        "Il indique de quand elles datent et reprend tout seul quand la connexion revient.",
+        "Il n’y a rien à activer : cela marche dès que l’écran a été ouvert avec cette version."
+      ]
+    },
+    "ready": {
+      "title": "Tout est prêt",
+      "text": "N’activez que ce qui vous sert. Vous pouvez revoir ceci à tout moment dans « Nouveautés », dans le menu de votre compte."
+    }
+  }
+}

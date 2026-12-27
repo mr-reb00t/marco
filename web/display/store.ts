@@ -1,6 +1,6 @@
 // Minimal reactive store for the display.
 import type { CountdownsResponse, DisplayConfig, EventsResponse, FamilyDisplayState, NewsResponse, PhotosResponse, WeatherResponse } from '../shared/types';
-import { isPreview, screenNs } from './identity';
+import { isPreview, keepsData, screenNs } from './identity';
 
 export interface State {
   config: DisplayConfig | null;
@@ -69,7 +69,7 @@ export function on(k: Topic | Topic[], fn: Fn): void {
  */
 const LS_PREFIX = `cs.cache.${screenNs}.`;
 export function saveCache(k: Topic, v: unknown): void {
-  if (isPreview) return; // the admin preview never writes this browser's storage (identity.ts)
+  if (!keepsData()) return;
   try {
     localStorage.setItem(LS_PREFIX + k, JSON.stringify(v));
   } catch { /* quota / private mode */ }
@@ -93,15 +93,24 @@ export function loadCache<T>(k: Topic): T | null {
  */
 const CAROUSEL_PARTS = ['config', 'events', 'countdowns', 'family'];
 export function saveScreenCache(screenId: string, part: string, v: unknown): void {
-  if (isPreview || !CAROUSEL_PARTS.includes(part) || !/^[A-Za-z0-9_-]{1,64}$/.test(screenId)) return;
+  if (!keepsData() || !CAROUSEL_PARTS.includes(part) || !/^[A-Za-z0-9_-]{1,64}$/.test(screenId)) return;
   try {
     localStorage.setItem(`${LS_PREFIX}m.${screenId}.${part}`, JSON.stringify(v));
   } catch { /* quota / private mode */ }
 }
-/** Forget what one screen showed (private mode began): its events, countdowns and family, not its settings. */
-export function dropScreenData(screenId: string, onDisplay: boolean): void {
+/** A config with only what the time and the date need (main.ts bareConfig): what else the screen shows has to be asked for. */
+export type KeptConfig = DisplayConfig & { bare?: true };
+/**
+ * Forget what one screen showed (private mode began): its events, countdowns and family, and of its config all that
+ * `bare` does not keep.
+ */
+export function dropScreenData(screenId: string, onDisplay: boolean, bare: (c: DisplayConfig) => KeptConfig): void {
   if (isPreview) return;
   try {
+    for (const k of [`${LS_PREFIX}m.${screenId}.config`, ...(onDisplay ? [`${LS_PREFIX}config`] : [])]) {
+      const s = localStorage.getItem(k);
+      if (s) localStorage.setItem(k, JSON.stringify(bare(JSON.parse(s))));
+    }
     for (const part of ['events', 'countdowns', 'family']) {
       localStorage.removeItem(`${LS_PREFIX}m.${screenId}.${part}`);
       if (onDisplay) localStorage.removeItem(LS_PREFIX + part);

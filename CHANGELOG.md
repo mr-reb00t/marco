@@ -3,18 +3,170 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-28
+
+This is a very large version. Marco started as one idea, a family calendar on the kitchen wall, and it kept growing with
+what people asked for. With so much in it, the admin had become a bit of a chaos. So this version does two things: it adds
+a lot, and it **puts everything in order**. The pages are grouped, each with its tabs, there is one page with every service
+Marco connects to, and those who like things their own way can put the menu in order, hide what they do not use and add
+their own entries.
+
+Everything new is **off until you turn it on**. After the update your screens look as they did, and the admin shows a short
+presentation of what is new. It can be opened again from the version on *Home*, and from now on every version brings one.
+
+**Before you update, download a copy** (*Backups* > *Export*, with the private data): going back to 0.70 needs it. See
+[Before you update](https://github.com/mr-reb00t/marco/blob/main/docs/INSTALL.md#before-you-update-and-going-back-to-an-older-version).
+
+New and with little testing on real devices yet: the Android app, the Home Assistant app and integration, writing to Google,
+Outlook and CalDAV calendars, the e-ink image, photos from a NAS and MQTT. If something does not work for you,
+[tell us](https://github.com/mr-reb00t/marco/issues).
 
 ### Added
-- Native display apps (a TV app, for example): the heartbeat may say what the app is (`client`) and what it can draw
-  (`supports`). *Dispositivos conectados* shows its platform and version, and the carousel editor, the *Diseño* page
-  and the screen builder say when a connected app cannot show the layout or a card of that screen.
-- `GET /media/photos/<file>?w=&h=` and `GET /media/immich/<id>?w=&h=`: the photo cut to that size around its focal
-  point, as a JPEG, kept on disk (`MARCO_SIZED_CACHE_MB`, 300 MB by default), with the same access rules.
-- Gallery and Immich photos in `GET /api/photos` carry `tone`, `toneTop` and `rgb`, measured once on the server; the
-  display uses them instead of reading the photo itself.
-- The server uses [sharp](https://sharp.pixelplumbing.com/) for this when it is installed (an optional dependency);
-  without it, photos are served as they are.
+
+#### The admin, in order
+- **A new menu.** The pages that belong together are tabs of one entry, *This screen* names the screen you are editing, and
+  *To-dos and lists*, *Meals*, *Widgets* and *Home Assistant* have their own entry. Every address from before keeps working,
+  and the address of a page that edits a screen names it, so it can be saved or shared.
+- **Your own menu:** *System* > *Menu*, or the pencil at the foot of the menu. Put it in order, hide what you do not use
+  (the search still finds it), and add pages, tabs, cards, actions or links to other sites under your own headings. A pin
+  beside the title of every page adds it. On a phone, choose the three shortcuts of the bar at the bottom.
+- **Connections:** every service Marco can connect to on one page, with what each one gives, whether it works, what is wrong
+  when it does not, and one button to connect it or fix it.
+- **First steps** on *Home* for a new install: connect a calendar, put Marco on a screen, choose a layout, add your family.
+- **Change history** in *Backups*: every save with who, when and what changed in plain words, and *Go back to this version*,
+  which shows what will change before it does and can be undone.
+- **What's new:** a short presentation in the admin the first time you open it after an update. *See it later* keeps it for
+  the next time, and it opens again from *What's new* in the account menu.
+- **French and Italian**, everywhere: ten languages now.
+
+#### Touch screens
+- **Quick menu:** swipe down from the top edge for brightness, volume, night mode, private mode, a black screen, timers,
+  other screens and reload.
+- **Add and change events on the screen:** tap a day, or hold an empty hour. Drag an event to another day or time. For one
+  that repeats it asks *Only this day* or *All of them*. With its own on-screen keyboard.
+- **Swipe the calendar and the photos**, and change the week's meals with a tap.
+- **Undo** after moving or deleting an event or changing a meal.
+- **A PIN** (4 to 6 digits) for what not everyone should touch: you choose what asks for it.
+- Marco notices when a screen takes fingers and its *Touch screen* is off, and asks on *Home*.
+
+#### Calendars
+- **Marco can write to your Google, Outlook and CalDAV calendars**, one by one, only where you allow it. An event somebody
+  changed meanwhile is never written over.
+- **CalDAV calendars:** iCloud, Fastmail, Nextcloud and other servers, with an app password.
+- **Events from a photo, a PDF or a text:** the letter from school, a screenshot, an email. Marco shows what it found, you
+  correct it and choose the calendar. It reads texts by itself; photos need a provider with your own key, or a model on a
+  computer at home (Ollama, LM Studio).
+- **Marco's own calendar on your phone:** a private iCal link with the local events, the birthdays and, if you want, the
+  week's menu.
+- An event can be for one person of the family, with their avatar and colour.
+- Public holidays of Italy among the quick-add calendars.
+
+#### Lists
+- **Several lists**, up to 12, of tasks or shopping. Shopping lists group items by aisle, understand quantities (*2 milk*,
+  *500 g flour*), add up what is typed twice and offer what you buy often.
+- **On the phone, also with no signal:** what you change is sent when it is back. Who may see and change the lists is a
+  permission of its own.
+- *Add ingredients to the shopping*, from the week's menu and the Mealie recipes.
+
+#### The household
+- **School timetable, work shifts and bins:** three tabs in *Family* and three cards. What to bring tomorrow, who is home
+  tonight, which bin goes out, with a reminder that evening if you want.
+- **Kitchen timers:** several at once, on the screens and phones. They go on after a restart.
+- New cards: **guest wifi** with a QR code, **moon**, and a **note** with a text or a drawing made with a finger.
+
+#### Photos
+- **Live Photos and videos:** a Live Photo moves over its still, once or while it shows, and videos take their turn among the
+  photos, for 10, 20, 30 or 60 seconds or whole. With Immich albums and with folders, in the background, the *Photo frame*,
+  photo cards and special backgrounds. Without sound unless you turn it on.
+- **Photos from a folder or a NAS:** a folder of the server, or WebDAV (Nextcloud, Synology, QNAP). Marco only reads.
+
+#### Marco tells you
+- **Weather warnings** from IPMA, MeteoAlarm and the National Weather Service, beside the weather, in a card, and announced
+  when an orange or red one starts.
+- **Air quality and pollen**, in a card or beside the weather.
+- **Reminders of events**, and *Leave at 17:10 to get there* with your Google Maps key.
+- **Monitoring:** a message when a screen goes offline or a calendar stops, on your other screens, a webhook or Home Assistant.
+
+#### For everybody at home
+- **Simple day**, a layout for older people or someone with memory loss: the day, the part of the day, the time and what
+  comes next, in very large words.
+- **High contrast**, **easier reading** and **less motion**, per screen.
+- The admin can be used with the keyboard alone and with a screen reader.
+
+#### Home Assistant and other systems
+- **Marco as a Home Assistant app** (add `https://github.com/mr-reb00t/marco` under *Settings* > *Apps* > *Repositories*), and an
+  **integration**: each screen is a device, with night mode, private mode, what it shows and messages.
+- Home Assistant's **calendars and to-do lists** on your screens, and `POST /api/hooks/show` to make a screen show another one.
+- **MQTT**, with Home Assistant discovery if you want it.
+- **Assistants (MCP):** Claude, ChatGPT and others read the agenda, the lists and the meals and, if you let them, change them.
+- API: `/api/hooks/lists`, `/api/hooks/timers`, `/api/hooks/status`, `/api/hooks/show`, `/api/hooks/identify`, and token
+  permissions `lists`, `status`, `screen`, `timers`, `mcp:read` and `mcp:write`.
+
+#### Screens and devices
+- **E-ink panels:** each screen can also be a picture drawn for paper, with the day, the events, the weather, the next
+  birthday and the to-dos in large type. It has an address of its own to put in ESPHome, TRMNL, Inkplate, Waveshare or a
+  Kindle (*This screen* > *E-ink*), from black and white to seven colours.
+- **Screens start without the server:** they show their last data and photos with a note of how old they are, and go on by
+  themselves when it is back. In a browser this needs `https` or the server's own machine; the Android app does it always.
+- **Android app** for phones, tablets, Android TV, Google TV and Fire TV (`apps/android`). To build it yourself for now.
+- For native apps: the heartbeat says what the app is and what it can draw, and the admin says when it cannot show a layout.
+  Photos can be asked for at a size, cut around their subject (`?w=&h=`), when the server has
+  [sharp](https://sharp.pixelplumbing.com/), an optional library.
+- *Templates* > *From the community* in the editor: ready-made screens published on [marcohome.app](https://marcohome.app/designs/).
+
+### Changed
+- *Calendars* and *Automatic icons* show one line for each calendar and each rule, and open to edit.
+- The screen editor can be used on a phone: one Undo and Redo, buttons that can be read, and the list of cards under the screen.
+- To-dos are saved at once and on their own. A list holds up to 200 items (it was 100).
+- The doorbell and the motion alerts have their own page in *Alerts*. Everything about touch is in one card of the screen's
+  settings.
+- API tokens with *All* keep what they could do in 0.70 and get the timers. The lists, the state of the screens, showing
+  another screen and the assistants are ticked on their own.
+- On a device that asks for reduced motion, screens and photos change at once.
+- Displays work on Chromium 93 and later.
+- **The doorbell may show without its picture** on screens that reach Marco through a reverse proxy, or with Docker when the
+  screen is on the same computer, with Docker Desktop or with rootless Docker: Marco cannot tell whether those screens are at
+  home. *Alerts* > *Doorbell and motion* and *Connected devices* name them, with the switch next to them that brings the
+  pictures back (*Cameras on the home network only*).
+- The data folder can be read only by the user Marco runs as. If another user of that computer copies it, for a backup for
+  example, run that copy as Marco's user or as root.
+- A calendar on the internet that redirects to an address in your home is refused: type the home address instead.
+- `MARCO_OFFLINE=0` also stops the screens from keeping their last data, not only files and photos.
+- Calendars with many events that repeat are drawn much faster.
+- The words of the icon rules are looked for all at once: with thousands of different events a calendar is drawn more than
+  ten times faster, which a Raspberry Pi notices most.
+
+### Fixed
+- Carousels on a slow board, a Raspberry Pi short of power for example: a change of screen could go through black for a
+  second or two and then jump. The screen that leaves now stays until the new one is drawn, and they fade.
+- A carousel could show the screen that leaves in another font for a moment.
+- *Restore defaults* in *Automatic icons* brought back an old list of rules.
+- Menus and colour panels of the admin always open whole inside the page, and names are no longer cut on a phone.
+- "Fußballtraining", "Voetbaltraining" and "Training" get the sports icon, not the train.
+- Cameras that sign in with Digest work with user names such as `łukasz`.
+- A user and password in a calendar or feed address (`https://user:password@...`) work, and never show in the log.
+- One event that cannot be read no longer hides its whole calendar.
+- With Docker, the Microsoft keys of `.env` reach the container.
+- The Docker image can be built with the optional photo library in it.
+
+### Security
+The whole version was reviewed before it was published. Updating is a good idea also if you do not need anything new.
+- **What comes from outside has limits.** A calendar, news feed, CalDAV, Immich, WebDAV, MQTT or Home Assistant server made to
+  do it, or a broken redirect, can no longer stop Marco or fill its memory. A calendar over the limits shows what fits and
+  *Status* says so.
+- **Private mode hides more:** while a screen is private it can only open the screens of its carousel and others that are
+  private too, it forgets at once what it had, also with the connection cut, and it no longer receives the names of hidden
+  calendars or its HTML overlays. With a PIN for private mode, a carousel asks for it while any of its screens is private.
+- The pictures of the doorbell and of motion alerts follow *Cameras on the home network only*.
+- A screen gets only the to-dos it shows. Screens no longer receive who sent an alert.
+- The lists on a phone are deleted when its access is taken away, and signing out of the admin deletes what the screens opened
+  in that browser had kept.
+- The admin and the phone pages only run Marco's own files, and a page in a web widget cannot open Marco inside itself.
+- Importing a configuration with its secrets keeps what each API token may do. Before, a limited token came back able to do
+  everything.
+- The Immich API key is only sent to the address it was saved for.
+- *Export this screen* leaves out photos, albums, videos and places of your home. *Export* without the private data says that
+  the file has the addresses of your calendars.
 
 ## [0.70.0] - 2026-12-27
 

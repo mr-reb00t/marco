@@ -188,6 +188,7 @@ class KeeperTest {
         assertEquals("/media/photos/a.jpg?v=1", Keeper.photoKey("/media/photos/a.jpg", "v=1&$k"))
         assertEquals("/media/photos/a.jpg?v=1", Keeper.photoKey("/media/photos/a.jpg", "$k&v=1"))
         assertEquals("/media/avatars/m1", Keeper.photoKey("/media/avatars/m1", k))
+        assertEquals("/media/photos/a.jpg?v=1", Keeper.photoKey("/media/photos/a.jpg", "v=1&screen=living&via=loop"))
         assertEquals("/media/avatars/m1", Keeper.photoKey("/media/avatars/m1", null))
     }
 

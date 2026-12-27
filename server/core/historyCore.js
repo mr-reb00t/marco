@@ -31,7 +31,7 @@ export const VALUE_FIELDS = Object.freeze([
 /** Settings named without their value: addresses, code, accounts. Also labelled in web/admin/historyText.ts. */
 export const NAMED_FIELDS = Object.freeze([
   'screen.customCss', 'screen.overlays', 'screen.decoration', 'screen.glass', 'background.rules', 'calendar.sourceIds', 'privacy.schedule',
-  'layout.simpleDay', 'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals',
+  'layout.simpleDay', 'admin.newsSeen', 'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals',
   '*.url', '*.match', '*.privacy', '*.kind', '*.schedule', '*.days', '*.pos', '*.portrait', '*.props', '*.style', '*.steps', '*.options',
 ]);
 
@@ -50,7 +50,7 @@ const same = (a, b) => a === b || stableStringify(a) === stableStringify(b);
  * looks like a key are cut out, and it is kept short.
  */
 export function safeText(v) {
-  const s = redactSecrets(String(v ?? ''))
+  const s = redactSecrets(String(v ?? '').slice(0, 500))
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '…')
     .replace(/\S+\.ics\b\S*/gi, '…')
     .replace(/([^\s@<>()]+)@[^\s@<>()]+/g, '$1@…')
@@ -151,7 +151,9 @@ export function describeChanges(before, after) {
     if (k === 'defaultScreen') {
       const name = (c) => c.screens.find((s) => s.id === c.defaultScreen)?.name;
       out.items.push({ op: 'value', field: k, from: plain(name(before)), to: plain(name(after)) });
-    } else diffValue(k, before[k], after[k], out);
+    // (the admin's own preferences are only there once one of them is set)
+    } else if (k === 'admin') diffValue(k, before[k] ?? {}, after[k] ?? {}, out);
+    else diffValue(k, before[k], after[k], out);
     all.push(entry({ area: k }, out));
   }
   return { changes: all.slice(0, MAX_CHANGES), more: Math.max(0, all.length - MAX_CHANGES) };

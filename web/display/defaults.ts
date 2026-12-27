@@ -1,6 +1,7 @@
 // Default display config (mirrors server/core/defaults.js) + a defensive deep merge so a partial / older
 // config from the server never breaks the screen.
 import { CLOCK_ALIGNS, NIGHT_ACTIONS, NIGHT_VIEWS, type AgendaDays, type DisplayConfig } from '../shared/types';
+import type { KeptConfig } from './store';
 import { DEFAULT_ICON_RULES } from '../shared/emoji';
 import { CALENDAR_BLUR_DEFAULT, CALENDAR_OPACITY_DEFAULT, GLASS_DEFAULTS, normalizeGlass } from '../shared/glass';
 
@@ -129,6 +130,21 @@ export function normalizeConfig(raw: unknown): DisplayConfig {
   if (!Array.isArray(c.schedules)) c.schedules = [];
   if (!Array.isArray(c.widgets)) c.widgets = [];
   return c;
+}
+
+/**
+ * `c` with only what the time and the date need: how this screen writes them, its night, what it is bound to. The rest
+ * may be hidden now (private mode) and has to be asked for again.
+ */
+export function bareConfig(c: DisplayConfig): KeptConfig {
+  const { overlays, nowPlaying, customCss, ...screen } = c.screen;
+  const d = normalizeConfig({ screen, datetime: c.datetime });
+  return {
+    ...d, revision: c.revision, screenId: c.screenId, slug: c.slug, target: c.target, carousel: c.carousel, offline: c.offline,
+    background: { ...d.background, enabled: false }, weather: { ...d.weather, enabled: false }, news: { ...d.news, enabled: false },
+    privacy: { until: null, ...c.privacy, ahead: undefined, active: true } as DisplayConfig['privacy'],
+    bare: true,
+  };
 }
 
 function clampInt(v: unknown, min: number, max: number, def: number): number {

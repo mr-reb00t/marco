@@ -158,6 +158,9 @@ test('display preview (?preview=1) neither reads nor writes the stored key, devi
     const [id] = await loadWebModules('/web/display/identity.ts');
     assert.equal(id.isPreview, false);
     assert.equal(id.credential, TOKEN);
+    // the token goes in the address of a photo, and never in one that is signed already (Marco Cloud)
+    assert.equal(id.mediaUrl('/media/photos/a.jpg?v=1'), `/media/photos/a.jpg?v=1&k=${TOKEN}`);
+    for (const url of ['/media/photos/a.jpg?h=hh_1&v=1&k=signature', 'https://picsum.photos/1']) assert.equal(id.mediaUrl(url), url);
     assert.equal(id.clientId, 'd_realdisplay');
     id.saveDeviceToken(`md_${'B'.repeat(43)}`);
     assert.deepEqual(writes, [['set', 'marco.deviceToken']]);

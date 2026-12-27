@@ -6,9 +6,8 @@ import { Router } from 'express';
 import { requireAuth } from '../auth.js';
 import { getConfig } from '../store.js';
 import { resolveScreenList } from '../displays.js';
-import { requestScreen } from '../displayAccess.js';
+import { lanBlocked, requestScreen } from '../displayAccess.js';
 import { logActivity } from '../activity.js';
-import { isLanClient } from '../lib/net.js';
 import { sanitizeDoorbell } from '../core/doorbellCore.js';
 import { frameFor, runDoorbell } from '../doorbell.js';
 
@@ -63,8 +62,7 @@ export function doorbellPublicRouter() {
     try {
       res.set('cache-control', 'private, no-store, max-age=0');
       res.set('pragma', 'no-cache');
-      // Open display access (legacy LAN mode): camera pictures only for LAN clients or an admin session, like photos.
-      if (req.displayAccess?.via === 'open' && !isLanClient(req)) return res.status(404).json({ error: 'not found', code: 'no_ring' });
+      if (lanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
       const { screen } = requestScreen(getConfig(), req);
       const [status, out] = await frameFor(screen.id);
       if (status !== 200) return res.status(status).json(out);

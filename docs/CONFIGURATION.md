@@ -35,7 +35,7 @@ With the one-line installer, `.env` is in the install folder (`~/marco/.env`, or
 | `MARCO_LIVE` | `sse` | `poll` = displays get no `/api/stream` connection and poll `/api/display/poll` instead (every 30 s, every 5 s while *Screens → Connected devices* is open). Alerts and display commands (refresh, night mode, identify) still arrive, a little later than over the stream. Useful behind a proxy that buffers server-sent events |
 | `MARCO_PHOTO_ROOTS` | the folder that holds `DATA_DIR` (`/photos` in Docker Compose) | Folders of this server photos may be shown from, separated by `:` or `,`. The one that holds the data folder is always allowed, unless it is the whole disk ([details](INTEGRATIONS.md#photos-from-a-folder-or-a-nas)) |
 | `MARCO_FOLDER_CACHE_MB` | `500` | Room for the smaller copies of those photos, in MB |
-| `MARCO_OFFLINE` | on | `0` = screens keep no files or photos to start with while the server is down ([details](GUIDE.md#when-the-server-is-down)). What they kept before is deleted the next time they load |
+| `MARCO_OFFLINE` | on | `0` = screens keep no data, files or photos to start with while the server is down ([details](GUIDE.md#when-the-server-is-down)). What they kept before is deleted the next time they load |
 | `TZ` | the zone set in *This screen → Date & time* (follows changes live) | Process time zone (used for "floating" iCal times). Setting it here pins it |
 | `MARCO_UPDATE_CHECK` | on | `0` = never ask GitHub for a newer release (no update banner) |
 

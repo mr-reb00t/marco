@@ -100,7 +100,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   "doorbell": { "camera": "", "seconds": 60, "screenIds": [], "sound": true } },
                   // doorbell: camera.* entity or a Marco camera id (cam_…; '' = no picture), seconds 10..300, screenIds ([] = all; when every chosen
                   // screen is deleted it falls back to the default screen, never to all), door chime.
-                  // cameraLanOnly: false (stored only when off) lets Cámara cards answer displays outside the home network.
+                  // cameraLanOnly: false (stored only when off) lets every camera picture (cards, doorbell, motion) and
+                  // the cover art answer displays outside the home network (displayAccess.js lanBlocked).
                   // Camera pictures for the doorbell and the Cámara cards come from server/haCamera.js (one shared cache
                   // and one live stream per camera)
   "immich":     { "enabled": false, "url": "", "insecureTls": false },  // API key in secrets.json; url without /api
@@ -126,6 +127,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   // missing ones go last, hidden. Half cards fill two columns in turn (homeRows); a full one breaks them.
                   // firstSteps: { "done": [...], "skip": [...] } of calendar, screen, layout, family: the "First steps" list
                   // was started (an empty object counts); done = settled in the wizard, skip = dismissed.
+                  // newsSeen: the version whose "What's new" was seen. A new install starts with its own; an import, a
+                  // restore and the change history leave it as it is here.
                   // menu: { "items": [...], "bar": ["home", "alerts", "family"] } (core/menuCore.js), each only when it is not
                   // the usual one. items, in order: { kind: "group", id, hidden? } (every group once; one added by a later
                   // version goes last, in sight), { kind: "heading", id, name } (at most 5; id "house" is Marco's own) and at
@@ -376,7 +379,9 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
 2. **Expansion** of recurrences inside the window (ICS RRULE/EXDATE/overrides; local events weekly/monthly/yearly with
    `interval`, `until` and exceptions; birthdays yearly, 29/02 → 28/02 on non-leap years). Times are interpreted in
    `datetime.timezone`: the process `TZ` follows it (set at startup and updated when the setting is saved, which also
-   re-parses the ICS feeds), unless `TZ` is set in the environment.
+   re-parses the ICS feeds), unless `TZ` is set in the environment. An iCalendar text comes from outside: before it is
+   parsed only the lines Marco reads are kept, cut to a length, in pieces of 1,000 events (`server/core/icsLimits.js`), and
+   a rule that would take too long shows once. Whatever is left out sets `limited` in the source's status.
 3. **Kind normalisation**: `airbnb` sources turn "Reserved" into "Reservation · <guest>" (guest name from the
    description when present), mark "Not available" ranges as blocked, keep a leading emoji from feeds that already
    format titles (`🏠 Guest - 4p+1m`) and render guest counts as icons (`4p+1m` → 🧑🏻🧑🏻🧑🏻🧑🏻 🐶; with
@@ -410,7 +415,8 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
 **CalDAV** (`server/caldav.js`, `server/core/caldavCore.js`): a source of type `caldav` names an account
 (`secrets.caldav.accounts[cd_…]`: address, user, password) and a calendar's address. A read asks for the calendar's
 version first (`ctag`, or the list of ETags), so an unchanged calendar costs one request and only changed events are read
-again; the events are then the same iCalendar text an iCal link gives and go through the same parser. Basic and Digest
+again; the events are then the same iCalendar text an iCal link gives and go through the same parser. At most 5,000 events and
+32 MB are kept (`limited` when there are more). Basic and Digest
 sign-in. The password follows no redirect to another server (`mayFollow`).
 
 **Events from a document** (`server/eventImport.js`, rules, providers and the answer's checks in `core/eventImportCore.js`).
@@ -473,6 +479,10 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   the next change of any screen (period ended, schedule rule started or ended) and publishes the event then. The store's
   `privacy` event tells the rest of the server at the same moment (`server/mqtt.js` takes back what it said of a screen that
   is private now).
+  When a screen goes private, `forgetHidden` (`main.ts`) empties what is here of it: its copies in the browser, its carousel
+  bundle, the feeds, the photo lists, the timers' names. `privacyGen` counts those moments, and an answer asked for before
+  the last one is asked for again. The screen on display goes straight to its filtered data; when that does not all come
+  (0.7 s, or an error) `cover` leaves only the time and the date (`bootShell.ts`, a `bareConfig`) and asks every 10 s.
 - Night mode (`screen.nightMode`, per screen; `main.ts` updateNight): on in its from / to window, or by the `night`
   command (on / off / auto, which hands back to the window when it next changes by itself). What it does is
   `action`: `dim` puts the `#night` layer over everything at `1 - dim` (the original behaviour, and what a config
@@ -522,7 +532,9 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   widgets. Web pages get a sandboxed frame (`allow-scripts allow-same-origin`, no top navigation, popups, forms or
   permissions) and are never framed from the display's own origin; the server answers any framed request other than
   the admin preview with a sandboxed `403` (`server/app.js frameGuard`), so a page that sends its frame back to the
-  server gets nothing. Night dimming, alerts and the doorbell cover widgets; nothing shows while private.
+  server gets nothing. Browsers send no `Sec-Fetch-Dest` over plain http, so the display's entry file also looks where it
+  is before anything else runs (`web/shared/frame.ts`): only the preview framed by `/admin`, Home Assistant's own page and
+  the demo. Night dimming, alerts and the doorbell cover widgets; nothing shows while private.
 - Custom HTML cards (Personalizado kind `html`, self-hosted only; `web/display/widgets/canvas/html.ts`): the owner's
   HTML and CSS with `{{placeholders}}` filled from the values the card binds (Home Assistant states by alias, the
   time, the date, the weather, the next event). `server/core/cardTemplate.js` (the same file in the admin's editor,
@@ -556,7 +568,8 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   `Content-Security-Policy: script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none';
   form-action 'none'; frame-ancestors 'self'` (`server/app.js displayCsp`). While some screen has a custom HTML card
   it adds `frame-src 'self'` plus the origins of the saved web widgets (worked out once per saved config), so no
-  frame of the page can be sent anywhere else. Without one, frames stay open and web widgets behave as before.
+  frame of the page can be sent anywhere else. Without one, frames stay open and web widgets behave as before. `/admin`,
+  `/f` and `/my` get the same script rules (`PAGE_CSP`): no page may have an inline script.
 - Identity: `clientId` from `?client=`, else `localStorage`, else generated. `deploy/kiosk.sh` appends
   `client=<hostname>` because the kiosk runs incognito. If the server version changes, the display reloads once.
 - Access (`web/display/identity.ts`): the credential is the key in the path (`/d/<key>`), else a paired-device token
@@ -655,19 +668,23 @@ Rules both keepers follow:
   that started without the server reloads itself when the server that comes back has another version (the version check
   on `hello`). A new worker is complete before it takes over, and then deletes the older version's files.
 - What is kept has no key and no data: the page is the plain `/pair` page fetched without credentials (never the one with
-  the bootstrap block), photos are stored under their address without `k`, and nothing of `/api`, the admin, the family
-  pages, previews, videos or cameras goes through the worker. Photos: at most 60 and 60 MB (80 and 80 MB in the app),
-  never one sent with `no-store` (the server does that while a screen is private).
+  the bootstrap block), photos are stored under their address without `k`, `screen` and `via`, and nothing of `/api`,
+  the admin, the family pages, previews, videos or cameras goes through the worker. Photos: at most 60 and 60 MB (80 and
+  80 MB in the app), never one sent with `no-store` (the server does that while the display's own screen or one of its
+  carousel is private, `displayAccess.js mediaCache`; in open mode the page puts what it is bound to in each photo's
+  address, `identity.ts mediaUrl`).
 - Lost access leaves nothing: on a 401, a 403 or a screen that no longer exists, the page wipes its data, the files, the
   photos and the worker (`leaveNothing`); the worker also deletes the photos by itself on a 401 or 403.
-- Private mode: when a screen goes private, its kept events, countdowns, family data, other answers and all photos are
-  forgotten before the filtered ones are kept (`notePrivacy`), also when it happened while the display was off. A
+- Private mode: when a screen goes private, its kept events, countdowns, family data, other answers, all photos and all of
+  its config but how it writes the time are forgotten before the filtered ones are kept (`notePrivacy`), also when it happened while the display was off. A
   display that starts with the server there forgets what it kept of a carousel's other screens and gets them again. For a
   schedule that begins while the server is away, the config carries the coming private periods (`privacy.ahead`, two
   weeks): inside one, a display without its server shows only the clock and the date.
 - A way out: `MARCO_OFFLINE=0` answers 404 for `/sw.js` and `/offline.json` and puts `offline: false` in the display
-  config, as it is for a display let in by an admin session. The page then removes the worker, and a worker that finds
-  its script gone (that setting, or an older Marco) deletes what it kept and unregisters itself.
+  config, as it is for a display let in by an admin session. The page then keeps no data (`identity.ts setKeeps`), deletes
+  what it had and removes the worker, and a worker that finds
+  its script gone (that setting, or an older Marco) deletes what it kept and unregisters itself. Signing out of the admin
+  deletes what every screen of that browser kept (`web/shared/kept.ts`).
 
 On screen: the offline dot as before, and next to it a small note with how old the data is ("Offline · last updated 3
 hours ago", `note.ts`), at once on a screen that started without the server and after 15 minutes on one that was
@@ -706,7 +723,11 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
   seconds before a switch (at most half the step) it refreshes what is old in the next one (events after a minute, a
   new config revision, a privacy boundary, a live event that marked it). A switch applies the bundle without a
   request, animated (see Switch animations below); the photo list only changes when the next screen's photo settings
-  differ. Missing data keeps the current screen until the next step.
+  differ. Missing data keeps the current screen until the next step. Before the turn of a screen that may have changed it is
+  asked for. When nobody answers, one that went private, or may have (after a cut of the live channel), is still `dirty` and
+  shows only the time and the date; after a save of the settings (`check`) it shows what there is.
+  The settings are asked for first: when they say it is not private, its last events show if the new ones fail or take more
+  than 3 s (`REST_WAIT_MS`), as after a restart of the server.
   A doorbell ring or a big announcement holds the step while `holdOnAlert` is on; then it jumps to the step the clock
   says.
 - **Touch** (`web/display/nav.ts`, the *Navegación* cards of Personalizado screens and the swipe): a jump to a step
@@ -965,7 +986,7 @@ sidebar, *Photo frame* and special backgrounds.
 - **Where a local folder may be**: `photoRoots()`. The path is resolved (`realpath`) before the check, never the data folder,
   and links inside are not followed, neither in the list nor when a photo is opened later.
 - **What a WebDAV server says is not trusted**: an `href` counts only when it is on the same origin and directly inside the
-  folder asked for, once decoded. No redirects, answers of limited size, no XML entities. The password (Basic or Digest) goes only to the
+  folder asked for, once decoded. No redirects, answers of limited size (24 MB each, 1 GB in all) read a few entries at a time (`core/pieces.js`), names of at most 255 characters, no XML entities. The password (Basic or Digest) goes only to the
   origin and user it was saved for.
 - **The list** (path, size, date, ETag) is read in the background when the config changes and every `rescanHours`, at most 50,000 photos,
   10,000 folders and 16 levels. A failed read keeps the list there was.
@@ -1183,6 +1204,12 @@ starts normally once the screen exists. A credential's own screen always wins ov
   gate, where it is set up, how to read its state). The page, its search words and the "needs attention" list come from it.
 - First steps on Home (`web/admin/firstSteps.ts`): `config.admin.firstSteps`, written by the setup wizard, starts the
   list; `skip` holds the dismissed steps. An install without it shows the list only without a calendar or a screen.
+- What's new (`web/admin/news/`): a folder per version with its slides and a text file per language, in chunks of their
+  own that load when it opens. `NewsHost.tsx` opens it by itself once after an update (`config.admin.newsSeen` older than
+  the newest presentation of the installed version, or absent), never over a dialog, a menu, unsaved changes or on the way
+  back from a sign-in. The picture of a screen is the display itself, `/?demo=1&preview=1` in a frame of this origin: made-up
+  data, drawn photos (`photo=drawn`), no storage, no sound; `play=` moves a finger over it (`web/display/demoPlay.ts`). Marco
+  Cloud shows its CHANGELOG section instead.
 - Command palette (Ctrl/Cmd+K or `/`): pages, individual settings, screens and actions.
 - Photo pipeline in the browser (`web/admin/photoTools.ts`): EXIF rotation, resize to ≤ 2560 px JPEG, 480 px
   thumbnail, HEIC decoding through a lazily loaded chunk, automatic focal point (spectral saliency + skin tones,
@@ -1246,7 +1273,9 @@ admin session (open mode: unauthenticated, LAN) and never returns URLs/tokens; t
 webhooks use hashed bearer tokens with rate limiting; uploaded file names are sanitised. Network trust lives in
 `server/lib/net.js`: the Host allowlist (DNS rebinding), `isLanClient` (private address, not relayed by an untrusted
 proxy, not the container gateway in strict mode) used by the setup wizard, the weak-`ADMIN_PASSWORD` rule and the
-photo routes, and the outbound address filter used by the unauthenticated setup ICS test.
+photo routes, and the outbound address filter used by the unauthenticated setup ICS test. `server/lib/http.js` follows
+redirects by hand: once a server on the internet sent the request on, private addresses are refused (`checkedLookup`, on the
+address it connects to), except the host the owner typed.
 
 ## Installer and releases
 

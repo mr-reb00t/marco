@@ -9,7 +9,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CANVAS_KINDS } from '../core/canvasCore.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 // the same check as the flexible sizes sweep (one source of truth for "fits")
@@ -45,7 +45,7 @@ const ATTR = `(() => {
   });
 })()`;
 const GM_COLORS = ['rgb(255, 255, 255)', 'rgb(31, 31, 31)', 'rgb(94, 94, 94)'];
-const settle = 'document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 1500)))';
+const settle = drawn(1500);
 
 test('the display never talks to Google, and the card reads no address', () => {
   for (const f of ['web/display/commuteFeed.ts', 'web/display/widgets/canvas/commute.ts', 'web/display/mockCommute.ts']) {

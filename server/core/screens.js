@@ -2,7 +2,7 @@
 // (and the legacy single-screen code paths) understand. Pure functions. See docs/API.md and docs/ARCHITECTURE.md.
 // Mirror for the admin panel: web/shared/screens.ts (keep both in sync).
 import { SCREEN_SPLIT_KEYS, SCREEN_ONLY_KEYS, LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID, SHIFTS_SOURCE_ID } from './defaults.js';
-import { displayPrivacy } from './privacy.js';
+import { displayPrivacy, sourcePrivacyMode } from './privacy.js';
 import { showsFamilyQr } from './familyCore.js';
 import { carouselBlock } from './carousels.js';
 import { canvasCards, canvasWidgetIds, projectCanvas, sidebarOwnBlock } from './canvasCore.js';
@@ -60,8 +60,11 @@ export function screenSourceIds(cfg, screen) {
 }
 
 
-/** Public projection of every source (incl. pseudo-sources) as sent to the display legend. */
-export function publicSources(cfg, screen) {
+/**
+ * Public projection of every source (incl. pseudo-sources) as sent to the display legend. While the screen is private,
+ * the calendars it hides are left out: their name says what they are for.
+ */
+export function publicSources(cfg, screen, { isPrivate = false } = {}) {
   const visible = new Set(screenSourceIds(cfg, screen));
   const all = [
     ...cfg.calendar.sources.map(({ id, name, color, emoji, kind }) => ({ id, name, color, emoji, kind })),
@@ -74,7 +77,7 @@ export function publicSources(cfg, screen) {
     ...(cfg.localEvents.items.length ? [] : [LOCAL_SOURCE_ID]),
     ...(cfg.birthdays.items.length ? [] : [BIRTHDAYS_SOURCE_ID]),
   ]);
-  return all.filter((s) => visible.has(s.id) && !empty.has(s.id));
+  return all.filter((s) => visible.has(s.id) && !empty.has(s.id) && !(isPrivate && sourcePrivacyMode(cfg, s.id) === 'hide'));
 }
 
 /** Schedules (F5) that target a screen (enabled; empty screenIds = all screens). */
@@ -236,10 +239,11 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
     revision: cfg.revision,
     screenId: screen.id,
     slug: screen.slug,
-    screen: f.screen,
+    // (the owner's HTML may show anything)
+    screen: priv.active && f.screen.overlays?.length ? { ...f.screen, overlays: [] } : f.screen,
     layout: f.layout,
     background,
-    calendar: { ...cal, sources: publicSources(cfg, screen) },
+    calendar: { ...cal, sources: publicSources(cfg, screen, { isPrivate: priv.active }) },
     datetime: f.datetime,
     weather,
     news: { enabled: f.news.enabled, rotateSec: f.news.rotateSec },

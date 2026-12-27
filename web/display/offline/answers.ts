@@ -8,7 +8,7 @@
 //   - same keys as the other copies (`cs.cache.<screen>.`), so whatever forgets those forgets these (identity.ts
 //     clearCaches), and never in the admin's preview
 import type { HouseResponse, PhotosResponse } from '../../shared/types';
-import { isPreview, screenNs } from '../identity';
+import { isPreview, keepsData, screenNs } from '../identity';
 import { canStartAlone } from './keeper';
 
 const NS = `cs.cache.${screenNs}.`;
@@ -52,7 +52,7 @@ function noWifi(r: HouseResponse): HouseResponse {
 
 /** Keep the answer of `path` (nothing when it is not one of the kept ones). Stored as "<ms>|<json>". */
 export function keepAnswer(path: string, value: unknown): void {
-  if (!canStartAlone || !KEEP.test(path)) return;
+  if (!canStartAlone || !keepsData() || !KEEP.test(path)) return;
   const key = keyOf(path);
   const now = Date.now();
   if (now - (written.get(key) ?? 0) < EVERY_MS) return;
@@ -88,7 +88,7 @@ const shownPhotos = (): string[] => {
 };
 /** A photo of the server's went on screen. */
 export function photoShown(url: string): void {
-  if (!canStartAlone || old || !url.startsWith('/media/')) return;
+  if (!canStartAlone || !keepsData() || old || !url.startsWith('/media/')) return;
   try {
     localStorage.setItem(SHOWN, `${Date.now()}|${JSON.stringify([url, ...shownPhotos().filter((x) => x !== url)].slice(0, MAX_SHOWN))}`);
   } catch { /* storage full or off */ }
@@ -133,7 +133,7 @@ export function dropAnswers(before: number): void {
 let seenSaved = 0;
 /** The server just answered (or its stream is open): what is on screen is as new as this. Saved every few minutes. */
 export function serverSeen(now = Date.now()): void {
-  if (isPreview || now - seenSaved < SEEN_EVERY_MS) return;
+  if (!keepsData() || now - seenSaved < SEEN_EVERY_MS) return;
   seenSaved = now;
   try {
     localStorage.setItem(SEEN, String(now));

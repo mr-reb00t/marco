@@ -1,0 +1,146 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco è nato da una sola idea e non ha mai smesso di crescere. Con così tante cose, questo pannello era diventato un po’ un caos, così lo abbiamo messo in ordine.",
+      "points": [
+        "Le pagine sono in gruppi, e ogni gruppo ha le sue schede.",
+        "«Collegamenti» riunisce tutti i servizi in un solo posto e ti dice se uno non funziona.",
+        "I tuoi schermi restano com’erano: le novità per loro sono spente finché non le accendi tu."
+      ]
+    },
+    "menu": {
+      "title": "Il tuo menu, a modo tuo",
+      "text": "Se ti piace regolare tutto, anche il menu è tuo. E se ti va bene così com’è, non toccare niente.",
+      "points": [
+        "Mettilo in ordine trascinando e nascondi quello che non usi.",
+        "Fissa una pagina con la puntina accanto al titolo.",
+        "Aggiungi un’azione, come inviare un avviso, o un tuo link."
+      ],
+      "button": "Personalizza il menu"
+    },
+    "touch": {
+      "title": "Uno schermo da toccare",
+      "text": "Su un tablet o uno schermo touch puoi fare più cose con il dito. Si accendono nelle impostazioni di ogni schermo.",
+      "points": [
+        "Scorri dall’alto per aprire il menu rapido: luminosità, volume, modalità notte e altro.",
+        "Scorri i mesi con il dito e trascina un evento su un altro giorno. Se sbagli, «Annulla».",
+        "Metti un PIN su quello che non tutti devono toccare."
+      ],
+      "button": "Vai a Schermo touch"
+    },
+    "events": {
+      "title": "Eventi dallo schermo e dal telefono",
+      "text": "Aggiungili e modificali ovunque tu sia, anche nei tuoi calendari di Google, Outlook, iCloud e CalDAV.",
+      "points": [
+        "Prima attiva «Marco può scrivere in questo calendario» in ognuno di quelli che vuoi.",
+        "Google e Outlook chiedono un permesso in più, da aggiungere anche nella tua app di Google o Microsoft: lo spiega la guida. iCloud e CalDAV, una password per app.",
+        "Una circolare della scuola? Marco trova gli eventi in una foto, un PDF o un testo e tu li controlli. Per le foto bisogna scegliere chi le legge."
+      ],
+      "button": "Vai a Calendari"
+    },
+    "eventsCloud": {
+      "title": "Eventi dallo schermo e dal telefono",
+      "text": "Aggiungili e modificali ovunque tu sia, nel calendario di Marco e anche nei tuoi di iCloud e CalDAV.",
+      "points": [
+        "Prima attiva «Marco può scrivere in questo calendario» in ognuno di quelli che vuoi. iCloud e CalDAV chiedono una password per app.",
+        "I calendari di Google e Outlook qui vengono solo letti: Marco non cambia nulla.",
+        "Una circolare della scuola? Marco trova gli eventi in un PDF o in un testo e tu li controlli. Per le foto serve la tua chiave di un servizio di IA."
+      ],
+      "button": "Vai a Calendari"
+    },
+    "lists": {
+      "title": "La spesa e altre liste",
+      "text": "La lista della spesa si ordina da sola per corsie. Si vede sullo schermo e sul telefono di chi vuoi tu.",
+      "points": [
+        "Scrivi «2 latte» e la quantità si somma a quello che c’era già.",
+        "Se in negozio non c’è campo, continua con la pagina aperta: le modifiche partono quando torna.",
+        "Quello che compri spesso si aggiunge con un tocco."
+      ],
+      "button": "Vai alle liste"
+    },
+    "home": {
+      "title": "La vita di casa",
+      "text": "Nuove schede per sapere cosa c’è oggi e chi è a casa.",
+      "points": [
+        "L’orario scolastico, con quello che serve portare domani, e i turni di lavoro.",
+        "Quale bidone portare fuori stasera, con un avviso se vuoi.",
+        "Timer da cucina, e il menu della settimana, che ora si cambia con un tocco."
+      ],
+      "button": "Vai a Famiglia"
+    },
+    "photos": {
+      "title": "Foto che si muovono",
+      "text": "Live Photos e video, tra le tue foto: la Live Photo si muove sopra la sua foto fissa e il video parte quando tocca a lui. Senza audio, se non lo chiedi.",
+      "points": [
+        "Dai tuoi album di Immich.",
+        "Da cartelle del server o di un NAS. Marco legge soltanto: lì non cambia e non cancella niente.",
+        "Le foto HEIC dell’iPhone si vedono da Immich. Da una cartella, non ancora."
+      ],
+      "button": "Vai a Sfondo"
+    },
+    "tells": {
+      "title": "Ti avvisa",
+      "text": "Quello che è bene sapere in tempo, sullo schermo.",
+      "points": [
+        "Le allerte meteo ufficiali della tua zona, in Europa e negli Stati Uniti, e l’aria e il polline.",
+        "«Tra 15 minuti: Dentista». E, con la tua chiave di Google Maps, a che ora partire secondo il traffico.",
+        "Un messaggio se uno schermo si disconnette o un calendario smette di aggiornarsi."
+      ],
+      "button": "Vai ad Avvisi"
+    },
+    "everybody": {
+      "title": "Per tutti in casa",
+      "text": "«Giorno semplice» dice a lettere molto grandi che giorno è, che ora è e che cosa viene dopo. È pensato per le persone anziane o con perdita di memoria.",
+      "points": [
+        "Contrasto elevato, lettura facile e meno movimento, in qualsiasi layout.",
+        "Con una foto e un biglietto della famiglia, se vuoi.",
+        "Marco ora parla anche francese e italiano. Le lingue sono dieci."
+      ],
+      "button": "Vai a Layout"
+    },
+    "ha": {
+      "title": "Con Home Assistant",
+      "text": "Marco si può installare come app di Home Assistant, e c’è un’integrazione per quello che hai già.",
+      "points": [
+        "I calendari e le liste di Home Assistant si vedono sui tuoi schermi.",
+        "Con l’integrazione ogni schermo è un dispositivo: la modalità notte, che cosa mostra e i messaggi che gli mandi.",
+        "Anche via MQTT, e con assistenti come Claude o ChatGPT, che leggono l’agenda e le liste."
+      ],
+      "button": "Vedi Collegamenti"
+    },
+    "assistants": {
+      "title": "Chiedi al tuo assistente",
+      "text": "Claude, ChatGPT e gli altri assistenti che parlano MCP possono leggere l’agenda, le liste e i pasti, se li colleghi.",
+      "points": [
+        "Ognuno ha il suo accesso: «Solo lettura» o «Lettura e modifica».",
+        "Con il secondo aggiunge eventi, scrive nella lista della spesa o manda un avviso agli schermi.",
+        "Puoi togliergli l’accesso quando vuoi."
+      ],
+      "button": "Vedi Assistenti"
+    },
+    "places": {
+      "title": "Marco in altri posti",
+      "text": "Ogni angolo della casa chiede uno schermo diverso, e ora c’è più scelta.",
+      "points": [
+        "Un pannello a inchiostro elettronico: il giorno, gli eventi, il meteo e le attività, disegnati per la carta. In «Questo schermo > Inchiostro elettronico» c’è il suo indirizzo, per ESPHome, TRMNL, Inkplate, Waveshare o un Kindle.",
+        "L’app per Android, per tablet e TV. È nuova ed è stata provata poco su dispositivi veri: se la usi, raccontaci come va.",
+        "Se il server è spento, uno schermo parte con i suoi ultimi dati. In un browser serve https; nell’app no."
+      ],
+      "button": "Vai a Inchiostro elettronico"
+    },
+    "outage": {
+      "title": "I tuoi schermi, anche senza internet",
+      "text": "Se manca la corrente o internet, uno schermo parte con gli ultimi dati e le ultime foto che aveva.",
+      "points": [
+        "Dice di quando sono e riprende da solo quando torna la connessione.",
+        "Non c’è nulla da attivare: funziona da quando lo schermo è stato aperto con questa versione."
+      ]
+    },
+    "ready": {
+      "title": "Tutto pronto",
+      "text": "Accendi solo quello che ti serve. Puoi rivedere tutto quando vuoi, in «Novità», nel menu del tuo account."
+    }
+  }
+}

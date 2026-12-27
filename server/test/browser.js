@@ -41,7 +41,8 @@ export async function startWeb({ api = '' } = {}) {
     configFile: false,
     root: path.join(root, 'web'),
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false, ws: false, watch: null, proxy },
+    // (fs: the fonts, also when node_modules is a link to another folder)
+    server: { fs: { strict: false }, host: '127.0.0.1', port: 0, strictPort: false, hmr: false, ws: false, watch: null, proxy },
     optimizeDeps: { noDiscovery: true, include: [] },
     define: { __APP_VERSION__: '"test"', __APP_BUILD__: '"test"', __APP_NOTES__: '""' },
   });
@@ -206,3 +207,13 @@ export async function launchChrome(bin = findChrome(), { gl = false, online = fa
     },
   };
 }
+
+/**
+ * Page code: waits until the cards of a Custom screen are drawn (a busy machine needs seconds; 20 at most, then what is
+ * missing is the test's to say), its fonts are in, and `ms` more for what moves.
+ */
+export const drawn = (ms) => `(async () => {
+  for (let i = 0; i < 200 && !document.querySelector('.cv-item .cv-card'); i++) await new Promise((r) => setTimeout(r, 100));
+  await document.fonts.ready;
+  await new Promise((r) => setTimeout(r, ${ms}));
+})()`;

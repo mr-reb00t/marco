@@ -255,6 +255,8 @@ test('in the browser no address of the admin or its preview leaves the ingress p
       const outside = [];
       const inPath = [];
       const front = http.createServer((req, res) => {
+        // its own page, with the sidebar's frame
+        if (req.url === '/app/marco') return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><iframe style="width:1440px;height:880px" src="${BASE}/admin/"></iframe>`);
         if (!req.url.startsWith(`${BASE}/`)) {
           outside.push(req.url);
           res.writeHead(404).end();
@@ -284,8 +286,20 @@ test('in the browser no address of the admin or its preview leaves the ingress p
           await until(() => page.eval(`location.hash.startsWith('#/${id}') && !!document.querySelector('main h1')`), id, 10_000);
           await new Promise((r) => setTimeout(r, 150));
         }
+        // "What's new": its own chunks and styles, and the display in a frame
+        await page.eval("location.hash = '#/whats-new/1.0.0'");
+        await until(() => page.eval("getComputedStyle(document.querySelector('.news') ?? document.body).display === 'grid' && !!document.querySelector('.news__dots')"), "what's new", 10_000);
+        await page.eval("document.querySelectorAll('.news__dots button')[2].click()");
+        await until(() => page.eval("!!document.querySelector('.news-tv iframe.is-ready')?.contentDocument.querySelector('#calendar .cell')"), 'the screen of a slide', 20_000);
         assert.deepEqual(await page.eval("document.cookie"), '');
         await page.close();
+        // as Home Assistant shows it: the admin in its frame, and the preview of a screen in a frame of the admin
+        const ha = await chrome.page(`http://127.0.0.1:${front.address().port}/app/marco`, { width: 1440, height: 900 });
+        const adminDoc = "document.querySelector('iframe').contentDocument";
+        await until(() => ha.eval(`!!${adminDoc}.querySelector('main h1')`), 'the admin in the sidebar', 20_000);
+        await ha.eval("(document.querySelector('iframe').contentWindow.location.hash = '#/layout', 1)");
+        await until(() => ha.eval(`!!${adminDoc}.querySelector('.preview iframe, .preview-col iframe')?.contentDocument?.querySelector('#app:not(.booting)')`), 'its preview', 20_000);
+        await ha.close();
         const before = inPath.length;
         const screen = await chrome.page(`${at}/?preview=1&screen=${store.getConfig().screens[0].slug}`);
         await until(() => inPath.slice(before).some((p) => p.startsWith('/api/events')), 'the events of the preview', 20_000);

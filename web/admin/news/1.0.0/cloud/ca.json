@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "El tauler, en ordre",
+      "items": [
+        "Un menú nou: les pàgines que van juntes són pestanyes d'una sola entrada. Pots ordenar-lo, amagar el que no fas servir i afegir-hi entrades teves.",
+        "«Connexions»: tots els serveis en una pàgina, amb el que passa quan un falla.",
+        "Historial de canvis, a «Còpies de seguretat»: cada desament amb el que va canviar i la manera de tornar a qualsevol.",
+        "Francès i italià. Ja són deu idiomes."
+      ]
+    },
+    {
+      "title": "Pantalles tàctils i calendaris",
+      "items": [
+        "Un menú ràpid en lliscar des de dalt: brillantor, volum, mode nit, mode privat, temporitzadors i més.",
+        "Afegeix, canvia i mou esdeveniments a la pantalla i al mòbil, amb «Desfer» i un PIN per al que no ha de tocar tothom.",
+        "Calendaris CalDAV, com iCloud, Fastmail o Nextcloud, amb una contrasenya d'aplicació. Marco hi pot escriure si el deixes. Els de Google i Outlook només es llegeixen.",
+        "Esdeveniments d'un PDF o un text, i de fotos amb la teva pròpia clau d'un servei d'IA.",
+        "El calendari de Marco al teu mòbil, amb un enllaç iCal privat."
+      ]
+    },
+    {
+      "title": "Llistes i casa",
+      "items": [
+        "Fins a 12 llistes, de tasques o de la compra. La compra s'ordena sola per passadissos i al mòbil funciona també sense cobertura.",
+        "L'horari de l'escola, els torns de feina, els cubells d'escombraries amb recordatori i temporitzadors de cuina.",
+        "Targetes noves: wifi de convidats amb codi QR, la lluna i notes amb un text o un dibuix fet amb el dit."
+      ]
+    },
+    {
+      "title": "T'avisa",
+      "items": [
+        "Avisos meteorològics oficials a Europa i als Estats Units, qualitat de l'aire i pol·len.",
+        "Recordatoris d'esdeveniments i, amb la teva clau de Google Maps, a quina hora sortir.",
+        "Un avís quan una pantalla es desconnecta o un calendari deixa d'actualitzar-se."
+      ]
+    },
+    {
+      "title": "Les teves pantalles",
+      "items": [
+        "«Dia senzill», un disseny en lletres molt grans per a persones grans o amb pèrdua de memòria. Alt contrast, lectura fàcil i menys moviment, en qualsevol disseny.",
+        "Pantalles ja fetes que es publiquen a marcohome.app, entre les plantilles de l'editor.",
+        "Una pantalla arrenca amb les últimes dades i fotos quan no hi ha internet.",
+        "Assistents com Claude o ChatGPT poden llegir l'agenda i les llistes si els connectes."
+      ]
+    }
+  ]
+}

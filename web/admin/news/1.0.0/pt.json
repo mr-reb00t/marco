@@ -1,0 +1,146 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "O Marco começou com uma única ideia e nunca parou de crescer. Com tanta coisa, este painel tinha-se tornado um pouco caótico, por isso pusemo-lo em ordem.",
+      "points": [
+        "As páginas estão em grupos, e cada grupo tem os seus separadores.",
+        "«Ligações» junta todos os serviços num só sítio e diz-te se algum falha.",
+        "Os teus ecrãs continuam iguais: o que é novo para eles vem desligado até tu o ligares."
+      ]
+    },
+    "menu": {
+      "title": "O teu menu, à tua maneira",
+      "text": "Se gostas de ajustar tudo, o menu também é teu. E se está bem como está, não mexas em nada.",
+      "points": [
+        "Ordena-o arrastando e oculta o que não usas.",
+        "Fixa uma página com o alfinete ao lado do título.",
+        "Adiciona uma ação, como enviar um aviso, ou uma ligação tua."
+      ],
+      "button": "Personalizar o menu"
+    },
+    "touch": {
+      "title": "Um ecrã que se toca",
+      "text": "Num tablet ou num painel tátil podes fazer mais coisas com o dedo. Ligam-se nas definições de cada ecrã.",
+      "points": [
+        "Desliza de cima para abrir o menu rápido: brilho, volume, modo noturno e mais.",
+        "Passa o mês com o dedo e arrasta um evento para outro dia. Se te enganares, «Anular».",
+        "Põe um PIN no que nem todos devem tocar."
+      ],
+      "button": "Ir para Ecrã tátil"
+    },
+    "events": {
+      "title": "Eventos no ecrã e no telemóvel",
+      "text": "Adiciona-os e altera-os onde estiveres, também nos teus calendários do Google, Outlook, iCloud e CalDAV.",
+      "points": [
+        "Antes, liga «O Marco pode escrever neste calendário» em cada um que quiseres.",
+        "O Google e o Outlook pedem mais uma permissão, que também se adiciona na tua app do Google ou da Microsoft: está no guia. O iCloud e o CalDAV, uma palavra-passe de aplicação.",
+        "Uma circular da escola? O Marco tira os eventos de uma foto, um PDF ou um texto e tu revês. Para as fotos, é preciso escolher quem as lê."
+      ],
+      "button": "Ir para Calendários"
+    },
+    "eventsCloud": {
+      "title": "Eventos no ecrã e no telemóvel",
+      "text": "Adiciona-os e altera-os onde estiveres, no calendário do Marco e também nos teus do iCloud e CalDAV.",
+      "points": [
+        "Antes, liga «O Marco pode escrever neste calendário» em cada um que quiseres. O iCloud e o CalDAV pedem uma palavra-passe de aplicação.",
+        "Os calendários do Google e do Outlook aqui só são lidos: o Marco não altera nada neles.",
+        "Uma circular da escola? O Marco tira os eventos de um PDF ou de um texto e tu revês. Para as fotos precisas da tua própria chave de um serviço de IA."
+      ],
+      "button": "Ir para Calendários"
+    },
+    "lists": {
+      "title": "As compras e outras listas",
+      "text": "A lista de compras organiza-se sozinha por corredores. Vê-se no ecrã e no telemóvel de quem tu quiseres.",
+      "points": [
+        "Escreve «2 leites» e a quantidade soma-se ao que já lá estava.",
+        "Se não houver rede na loja, continua com a página aberta: as alterações são enviadas quando voltar.",
+        "O que compras muitas vezes adiciona-se com um toque."
+      ],
+      "button": "Ir para as listas"
+    },
+    "home": {
+      "title": "O dia a dia da casa",
+      "text": "Cartões novos para saber o que há hoje e quem está em casa.",
+      "points": [
+        "O horário da escola, com o que é preciso levar amanhã, e os turnos de trabalho.",
+        "Que contentor se põe na rua esta noite, com um aviso se quiseres.",
+        "Temporizadores de cozinha, e a ementa da semana, que agora se pode mudar com um toque."
+      ],
+      "button": "Ir para Família"
+    },
+    "photos": {
+      "title": "Fotos que se mexem",
+      "text": "Live Photos e vídeos, entre as tuas fotos: a Live Photo mexe-se sobre a sua foto fixa e o vídeo aparece na sua vez. Sem som, se não o pedires.",
+      "points": [
+        "Dos teus álbuns do Immich.",
+        "De pastas do servidor ou de um NAS. O Marco só lê: não altera nem apaga nada aí.",
+        "As fotos HEIC do iPhone veem-se a partir do Immich. A partir de uma pasta, ainda não."
+      ],
+      "button": "Ir para Fundo"
+    },
+    "tells": {
+      "title": "Avisa-te",
+      "text": "O que convém saber a tempo, no ecrã.",
+      "points": [
+        "Os avisos meteorológicos oficiais da tua zona, na Europa e nos Estados Unidos, e o ar e o pólen.",
+        "«Daqui a 15 minutos: Dentista». E, com a tua chave do Google Maps, a que horas sair conforme o trânsito.",
+        "Uma mensagem se um ecrã se desligar ou um calendário deixar de se atualizar."
+      ],
+      "button": "Ir para Avisos"
+    },
+    "everybody": {
+      "title": "Para todos em casa",
+      "text": "«Dia simples» diz em letra muito grande que dia é, que horas são e o que vem a seguir. Foi pensado para pessoas mais velhas ou com perda de memória.",
+      "points": [
+        "Alto contraste, leitura fácil e menos movimento, em qualquer disposição.",
+        "Se quiseres, com uma foto e uma nota da família.",
+        "O Marco também fala francês e italiano. Já são dez línguas."
+      ],
+      "button": "Ir para Disposição"
+    },
+    "ha": {
+      "title": "Com o Home Assistant",
+      "text": "O Marco pode ser instalado como app do Home Assistant, e há uma integração para o que já tens.",
+      "points": [
+        "Os calendários e as listas do Home Assistant veem-se nos teus ecrãs.",
+        "Com a integração, cada ecrã é um dispositivo: o modo noturno, o que mostra e as mensagens que lhe envias.",
+        "Também por MQTT, e com assistentes como o Claude ou o ChatGPT, que leem a agenda e as listas."
+      ],
+      "button": "Ver Ligações"
+    },
+    "assistants": {
+      "title": "Pede ao teu assistente",
+      "text": "O Claude, o ChatGPT e outros assistentes que falam MCP podem ler a agenda, as listas e as refeições, se os ligares.",
+      "points": [
+        "Cada um tem o seu acesso: «Só ler» ou «Ler e alterar».",
+        "Com o segundo, adiciona eventos, escreve na lista de compras ou envia um aviso para os ecrãs.",
+        "Podes tirar-lhe o acesso quando quiseres."
+      ],
+      "button": "Ver Assistentes"
+    },
+    "places": {
+      "title": "O Marco em mais sítios",
+      "text": "Cada canto da casa pede um ecrã diferente, e agora há mais por onde escolher.",
+      "points": [
+        "Um painel de tinta eletrónica: o dia, os eventos, o tempo e as tarefas, desenhados para papel. Em «Este ecrã > Tinta eletrónica» está o endereço, para ESPHome, TRMNL, Inkplate, Waveshare ou um Kindle.",
+        "A app Android, para tablets e televisões. É nova e foi pouco testada em aparelhos a sério: se a usares, conta-nos como corre.",
+        "Se o servidor estiver desligado, um ecrã arranca com os últimos dados. Num navegador é preciso https; na app, não."
+      ],
+      "button": "Ir para Tinta eletrónica"
+    },
+    "outage": {
+      "title": "Os teus ecrãs, sem internet",
+      "text": "Se faltar a luz ou a internet, um ecrã arranca com os últimos dados e fotos que tinha.",
+      "points": [
+        "Diz de quando são e continua sozinho quando a ligação volta.",
+        "Não é preciso ligar nada: funciona depois de o ecrã ser aberto com esta versão."
+      ]
+    },
+    "ready": {
+      "title": "Tudo pronto",
+      "text": "Liga só o que te servir. Podes voltar a ver isto quando quiseres, em «Novidades», no menu da tua conta."
+    }
+  }
+}

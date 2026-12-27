@@ -18,7 +18,7 @@ import { CLOUD_CANVAS_KINDS, canvasDefaults, defaultCanvas, defaultItemStyle, pr
 import { defaultConfig } from '../core/defaults.js';
 import { validateConfig } from '../core/validate.js';
 import * as store from '../store.js';
-import { createApp, displayCsp, DISPLAY_CSP } from '../app.js';
+import { createApp, displayCsp, DISPLAY_CSP, PAGE_CSP } from '../app.js';
 import { closeAll } from '../sse.js';
 import { findChrome, launchChrome } from './browser.js';
 
@@ -353,9 +353,9 @@ test('display CSP header: on /, /index.html, /pair and /d/<key>; the admin and t
       assert.equal(r.status, 200, url);
       assert.equal(r.headers.get('content-security-policy'), want, url);
     }
-    for (const url of ['/admin', '/api/health']) {
+    for (const [url, csp] of [['/admin', PAGE_CSP], ['/api/health', "frame-ancestors 'self'"]]) {
       const r = await fetch(base + url);
-      assert.equal(r.headers.get('content-security-policy'), "frame-ancestors 'self'", url);
+      assert.equal(r.headers.get('content-security-policy'), csp, url);
     }
     // the card removed: frames open again
     const next = structuredClone(store.getConfig());

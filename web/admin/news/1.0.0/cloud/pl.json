@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "Panel uporządkowany",
+      "items": [
+        "Nowe menu: strony, które do siebie pasują, są kartami jednej pozycji. Możesz zmienić kolejność, ukryć to, czego nie używasz, i dodać własne pozycje.",
+        "„Połączenia”: wszystkie usługi na jednej stronie, z informacją, co jest nie tak, gdy któraś zawiedzie.",
+        "Historia zmian w „Kopie zapasowe”: każdy zapis z tym, co się zmieniło, i możliwość powrotu.",
+        "Francuski i włoski. To już dziesięć języków."
+      ]
+    },
+    {
+      "title": "Ekrany dotykowe i kalendarze",
+      "items": [
+        "Szybkie menu po przesunięciu palcem z góry: jasność, głośność, tryb nocny, tryb prywatny, minutniki i więcej.",
+        "Dodawaj, zmieniaj i przenoś wydarzenia na ekranie i w telefonie, z „Cofnij” i kodem PIN do tego, czego nie każdy powinien dotykać.",
+        "Kalendarze CalDAV, na przykład iCloud, Fastmail lub Nextcloud, z hasłem aplikacji. Marco może w nich zapisywać, jeśli pozwolisz. Kalendarze Google i Outlook są tylko odczytywane.",
+        "Wydarzenia z PDF lub tekstu, a ze zdjęć z twoim własnym kluczem do usługi AI.",
+        "Kalendarz Marco w telefonie, przez prywatny link iCal."
+      ]
+    },
+    {
+      "title": "Listy i dom",
+      "items": [
+        "Do 12 list, zadań lub zakupów. Zakupy same układają się według alejek, a w telefonie działają też bez zasięgu.",
+        "Plan lekcji, zmiany w pracy, kosze na śmieci z przypomnieniem i minutniki kuchenne.",
+        "Nowe karty: wifi dla gości z kodem QR, księżyc oraz notatki z tekstem lub rysunkiem zrobionym palcem."
+      ]
+    },
+    {
+      "title": "Marco daje znać",
+      "items": [
+        "Oficjalne ostrzeżenia pogodowe w Europie i Stanach Zjednoczonych, jakość powietrza i pyłki.",
+        "Przypomnienia o wydarzeniach, a z twoim kluczem Google Maps także o tym, kiedy wyjść.",
+        "Wiadomość, gdy ekran traci połączenie lub kalendarz przestaje się aktualizować."
+      ]
+    },
+    {
+      "title": "Twoje ekrany",
+      "items": [
+        "„Prosty dzień”, układ z bardzo dużymi literami dla osób starszych lub z zanikiem pamięci. Wysoki kontrast, łatwiejsze czytanie i mniej ruchu, w każdym układzie.",
+        "Gotowe ekrany z marcohome.app, wśród szablonów edytora.",
+        "Ekran uruchamia się z ostatnimi danymi i zdjęciami, gdy nie ma internetu.",
+        "Asystenci tacy jak Claude lub ChatGPT mogą czytać kalendarz i listy, jeśli ich połączysz."
+      ]
+    }
+  ]
+}

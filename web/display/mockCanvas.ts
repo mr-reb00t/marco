@@ -87,6 +87,33 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'todo', pos: B(19, 7, 5, 9), props: { listIds: ['tb_demo'], look: 'plain', maxRows: 8 } },
     ],
   },
+  // the pictures of "What's new" in the admin (web/admin/news): few cards, to be read small
+  shopList: {
+    canvas: { background: 'photo', dim: 0.15 },
+    items: [
+      { kind: 'todo', pos: B(0, 0, 15, 16), props: { listIds: ['tb_demo'], maxRows: 14 } },
+      { kind: 'clock.digital', pos: B(15, 0, 9, 6) },
+      { kind: 'meals.today', pos: B(15, 6, 9, 10), style: { scale: 1.2 } },
+    ],
+  },
+  atHome: {
+    canvas: { background: 'photo', dim: 0.15 },
+    items: [
+      { kind: 'family.timetable', pos: B(0, 0, 14, 9) },
+      { kind: 'bins', pos: B(14, 0, 10, 9) },
+      { kind: 'family.shifts', pos: B(0, 9, 14, 7) },
+      { kind: 'timers', pos: B(14, 9, 10, 7), props: { presets: false } },
+    ],
+  },
+  warned: {
+    canvas: { background: 'photo', dim: 0.15 },
+    items: [
+      { kind: 'weather.alerts', pos: B(0, 0, 14, 8) },
+      { kind: 'weather.air', pos: B(14, 0, 10, 8) },
+      { kind: 'clock.digital', pos: B(0, 8, 9, 8) },
+      { kind: 'calendar.next', pos: B(9, 8, 15, 4), props: { count: 2 } },
+    ],
+  },
   // four to-do cards, each with its own lists, title, icon and filter (core todoCore.js; mock.ts adds the demo To Do
   // lists): one list with its name as the title, the typed tasks and a second list under a title of its own, the
   // tasks due today or before, the starred ones

@@ -127,6 +127,26 @@ function sanitizeNoAsk(raw, err) {
   return ids.length ? ids : undefined;
 }
 
+/** A version somebody can have installed: "1.0.0", "1.1.0-beta.2". */
+const VERSION_RE = /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-[0-9A-Za-z.-]{1,40})?$/;
+export const isVersion = (v) => typeof v === 'string' && VERSION_RE.test(v);
+
+/** `admin` (config.admin, maybe undefined) of a new install of `version`: there is nothing new to tell about it. */
+export const newsSeenAt = (admin, version) => (isVersion(version) ? { ...admin, newsSeen: version } : admin);
+
+/**
+ * config.admin.newsSeen is about this install, as its display access is: a file that is imported or a version that comes
+ * back says nothing of what the household has read here. `next` with the one of `cur`.
+ */
+export function keepNewsSeen(next, cur) {
+  const seen = cur?.admin?.newsSeen;
+  if (next?.admin?.newsSeen === seen) return next;
+  const { newsSeen: _file, ...admin } = next.admin ?? {};
+  if (seen !== undefined) admin.newsSeen = seen;
+  const { admin: _old, ...rest } = next;
+  return Object.keys(admin).length ? { ...rest, admin } : rest;
+}
+
 /** The screens whose display says it takes fingers (or somebody touched it) while their touch is off, and may be asked about. */
 export function touchFound(cfg, displays) {
   const ids = new Set();
@@ -150,7 +170,10 @@ export function sanitizeAdminPrefs(raw, err = () => {}) {
   const firstSteps = sanitizeFirstSteps(raw.firstSteps, err);
   const noTouchAsk = sanitizeNoAsk(raw.noTouchAsk, err);
   const menu = sanitizeMenu(raw.menu, err);
-  const out = { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}), ...(noTouchAsk ? { noTouchAsk } : {}), ...(menu ? { menu } : {}) };
+  // the version whose "What's new" the household has seen (web/admin/news)
+  const seen = raw.newsSeen ?? undefined;
+  if (seen !== undefined && !isVersion(seen)) err('admin.newsSeen', 'expected a version such as 1.0.0');
+  const out = { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}), ...(noTouchAsk ? { noTouchAsk } : {}), ...(menu ? { menu } : {}), ...(isVersion(seen) ? { newsSeen: seen } : {}) };
   return Object.keys(out).length ? out : undefined;
 }
 

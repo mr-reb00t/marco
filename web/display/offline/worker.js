@@ -4,7 +4,8 @@
 //
 // What it keeps, and nothing else:
 //   - the display's own files of this build (public files, the page as a stranger gets it at /pair: no key, no data)
-//   - the photos the screen showed last, under their address without the key, with a limit on how many and how much
+//   - the photos the screen showed last, under their address without the key or the screen, with a limit on how many and
+//     how much
 // The answers of the display API are kept by the page itself (web/display/offline/answers.ts), and requests to /api,
 // the admin, the family pages and videos never go through here.
 //
@@ -98,10 +99,10 @@ async function file(e, path) {
   return (await caches.match(path, { cacheName: SHELL })) || fetch(e.request);
 }
 
-/** The address a photo is kept under: its own without the key. */
+/** The address a photo is kept under: its own without who asks for it (the key, or in open mode the screen). */
 function photoKey(u) {
   const q = new URLSearchParams(u.search);
-  q.delete('k');
+  for (const k of ['k', 'screen', 'via']) q.delete(k);
   const s = q.toString();
   return `${u.pathname}${s ? `?${s}` : ''}`;
 }

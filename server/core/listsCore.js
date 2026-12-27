@@ -491,6 +491,15 @@ export function suggestItems(history, id, items, { lang = 'en', now = 0, max = 4
   return h.slice(0, max);
 }
 
+/**
+ * config.todo.aisles for somebody who sees only `lists` ([{ items, suggest? }]). The corrections are of the whole house
+ * and each one names an item: only those of what these lists have or offer.
+ */
+export function aislesOf(aisles, lists) {
+  const known = new Set(lists.flatMap((l) => [...l.items.map((i) => i.text), ...(l.suggest ?? [])]).map(itemKey));
+  return Object.fromEntries(Object.entries(aisles ?? {}).filter(([k]) => known.has(k)));
+}
+
 /** A list as the phone, the admin and a screen draw it: the aisle of every shopping item worked out. */
 export function listView(todo, id, { lang = 'en' } = {}) {
   const shopping = kindOf(todo, id) === 'shopping';

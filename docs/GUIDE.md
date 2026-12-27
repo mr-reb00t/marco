@@ -573,7 +573,8 @@ anywhere else is for the carousel.
 
 Swipe down from the top edge, or tap the small handle that shows after a touch: brightness (until the morning or until you change
 it), volume, night mode, private mode for 1 hour, 3 hours or until it is turned off, black screen, timers, reload and other screens.
-It changes this screen only, except private mode, which covers every screen of its carousel.
+It changes this screen only, except private mode, which covers every screen of its carousel. While a screen is private, its menu
+only offers the screens of its carousel and others that are private too.
 
 ### Kitchen timers
 
@@ -595,7 +596,8 @@ routines, to-dos and rewards. A moved or deleted event only reaches its calendar
 
 *This screen → Settings → PIN for touch screens*: 4 to 6 digits, one for the whole house. Choose what asks for it: changing or
 deleting events, redeeming rewards, Home Assistant controls, leaving private mode, the quick menu. Once typed, that screen stays open
-for 5 minutes. After 5 wrong tries it waits, longer each time.
+for 5 minutes. After 5 wrong tries it waits, longer each time; after 100 in a day in the whole house, every screen waits. Save the
+PIN again to go on at once. In a carousel, leaving private mode asks for it while any of its screens is private.
 
 Without a PIN, anyone in front of the screen can turn private mode off from the quick menu.
 

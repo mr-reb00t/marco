@@ -32,6 +32,8 @@ import { clearAllRows } from './valuesYaml';
 import { barRows, dropItem, markedRow, MENU_ACTION_META, menuRows, ownEntries, putItem, suggestedName, type MenuWorld, type OpenRow } from './menu';
 import { MAX_MENU_ENTRIES } from '../../server/core/menuCore.js';
 import { MenuContext, useMenu, type MenuState } from './useMenu';
+import { newsNow, openNews } from './news';
+import { NewsHost } from './news/NewsHost';
 import { ActivitySection } from './sections/Activity';
 import { AlertsSection } from './sections/Alerts';
 import { ApiSection } from './sections/Api';
@@ -267,6 +269,8 @@ export function App() {
   const [caps, setCapsState] = useState<Caps>(() => currentCaps());
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const [bootErr, setBootErr] = useState('');
+  // back from signing in at Google, Microsoft or Spotify (the effect below cleans the address)
+  const [returning] = useState(() => ['error', 'connected', 'google', 'microsoft', 'spotify'].some((k) => new URLSearchParams(location.search).has(k)));
   const [loginErr, setLoginErr] = useState<string | undefined>();
   const [saved, setSaved] = useState<StoredConfig | null>(null);
   const [draft, setDraft] = useState<StoredConfig | null>(null);
@@ -1171,6 +1175,18 @@ export function App() {
                     <a class="menu__item" href="#/displays" onClick={() => setMenuOpen(false)}>
                       <Icon name="wifi" size={16} /> {t('Dispositivos conectados')}
                     </a>
+                    {newsNow(caps) && (
+                      <button
+                        type="button"
+                        class="menu__item"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          openNews();
+                        }}
+                      >
+                        <Icon name="sparkles" size={16} /> {t('Novedades')}
+                      </button>
+                    )}
                     {feedback && (
                       <button
                         type="button"
@@ -1273,7 +1289,8 @@ export function App() {
       {palette && <CommandPalette items={paletteItems} onClose={() => setPalette(false)} />}
       <PairDialogHost saved={saved} defaultScreenId={screenId} onPaired={() => window.dispatchEvent(new Event('marco:paired'))} />
       <UpdateDialogHost />
-      <WhatsNewHost />
+      <WhatsNewHost newsSeen={saved.admin?.newsSeen} />
+      <NewsHost saved={saved} busy={dirty || saving || palette || sheet || navOpen || menuOpen || feedbackOpen} returning={returning} groups={groups} slug={hrefSlug} commit={commit} go={go} onFeedback={feedback ? () => setFeedbackOpen(true) : undefined} />
       {feedbackOpen && feedback && (
         <FeedbackDialog
           email={user.email}

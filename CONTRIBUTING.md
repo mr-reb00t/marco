@@ -26,7 +26,8 @@ shellcheck install.sh deploy/*.sh deploy/marco scripts/*.sh   # if you changed a
 ```
 
 Publishing a fork? Point the repository URLs (READMEs, `web/shared/project.ts`, `.github/`) at your fork;
-`npm run check:release` fails while a repository URL placeholder is left (CI runs it for `v*` tags).
+`npm run check:release` fails while a repository URL placeholder is left (CI runs it for `v*` tags), and while the
+version has no [What's new](#whats-new-in-every-release).
 
 - Keep the server plain ESM JavaScript (no build step) and avoid new runtime dependencies: it has to run well on a
   Raspberry Pi. Every JSON data file is written atomically (`writeFileAtomic`).
@@ -99,6 +100,27 @@ for word, and follow the writing style above (no em dashes).
 
 French writes a no-break space (U+00A0) before `:` `;` `!` `?` `»` and `%` and after `«`, and says *vous* only where the
 sentence needs it (children are *tu*). Italian says *tu*. Both use the apostrophe `’`.
+
+## What's new, in every release
+
+After an update the admin shows a short presentation of the version, once. Every `x.y.0` has one:
+
+1. Add the folder `web/admin/news/<version>/`: `slides.tsx` has the slides in order (`web/admin/news/index.ts` explains each
+   field) and `es.json`, `en.json`... their texts, one file per language. Start from a copy of the last version's.
+2. `feature` and `points` leave out what a server does not have. `edition` is for a slide of Marco Cloud or of a server at
+   home only, when the same thing has to be told in another way: Marco Cloud reaches the internet, not the house. A slide shows the display in demo mode (`screen: 'preset=simpleDay&photo=drawn'`, what goes after `/?demo=1`) or a small
+   drawing made with the admin's own components (`picture`). No photos or other heavy images,
+   and nothing from the internet (the e-ink pictures of 1.0.0 are 6 KB each, `scripts/news-eink.mjs`). Keep it short:
+   a title, one or two sentences and up to three points. Say what is off until it is turned on.
+3. Look at it with `npm run dev` at `/admin/#/whats-new` (or `/admin/#/whats-new/1.0.0`), in the dark and light themes and
+   on a phone. That address works before the version number is raised too.
+4. Write `cloud/es.json`, `cloud/en.json`...: the list of what changed in Marco Cloud, in groups. It is what *All the changes*
+   opens there (a server at home opens the release on GitHub), so only what works there.
+5. `npm run check:release` fails while it is missing or lacks a language.
+
+A patch (`x.y.1`...) may go without: write its number in `web/admin/news/none.json`. With only
+the `cloud` folder, Marco Cloud shows that list once after the update; without it, the section of CHANGELOG.md. Presentations of older versions stay,
+because people skip versions: they see the newest one, with the ones they missed listed on its last slide.
 
 ## Reporting bugs
 

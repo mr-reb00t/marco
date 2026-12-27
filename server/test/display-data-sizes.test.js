@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CANVAS_KINDS } from '../core/canvasCore.js';
 import { flexSamples } from './flexSizes.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { drawn, findChrome, launchChrome, startWeb } from './browser.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -160,7 +160,7 @@ describe('data cards at every size, in a browser', { skip: !chrome && 'no Chrome
       test(`${kind}, ${screen.name}: every size fits, nothing cut (named sizes and boxes of their own)`, async () => {
         const p = await browser.page(`${web.url}/?demo=1&lite=1&now=2026-03-04T10:43&lang=es&preset=canvas&shot=data`, screen.size);
         try {
-          await p.eval('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 800)))');
+          await p.eval(drawn(800));
           // Divisas: the fine grid's boxes too (its compact look, one line, from 4×1)
           const fine = kind === 'currency' ? flexSamples(kind, screen.orientation, 'fine') : [];
           for (const size of new Set([...CANVAS_KINDS[kind].sizes, ...flexSamples(kind, screen.orientation), ...fine])) {

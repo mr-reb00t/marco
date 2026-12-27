@@ -3052,6 +3052,24 @@ export interface DocumentReader {
   /** where it goes, '' when it stays at home */
   host: string;
   leaves: boolean;
+  /**
+   * The page reads texts itself (`local`) and sends only what it found: Marco Cloud, where the server is not at home. The
+   * household's language, time zone and order of the dates. Self-hosted servers leave it out and read the text.
+   */
+  own?: { lang: Lang; tz: string; monthFirst: boolean };
+}
+/** What a page that reads a text itself sends of each event, to know which ones a calendar already has. */
+export interface EventImportFound {
+  title: string;
+  date: string;
+  startTime: string;
+}
+/** POST …/read: a text or pictures; or `found`, only for a server that says `own`. */
+export interface EventImportRequest {
+  text?: string;
+  images?: string[];
+  local?: boolean;
+  found?: EventImportFound[];
 }
 /** An event found in a document, for review. */
 export interface ImportedEvent extends EventDraft {
@@ -3069,6 +3087,8 @@ export interface EventImportResult {
   with: string;
   /** entries of the answer that were no events */
   dropped: number;
+  /** the answer to `found`: the positions of the ones a calendar already has (`events` is empty) */
+  dup?: number[];
 }
 /** POST …/save: one result per event sent, in order */
 export interface EventImportSaved {
@@ -4077,6 +4097,8 @@ export interface SourceStatus {
   error?: string | null;
   /** a short code of the last failure: auth_failed, fetch_failed or parse_failed */
   errorCode?: string;
+  /** it is too large, or has events that cannot be read: a part of it shows */
+  limited?: boolean;
   /** ISO time when a manual refresh is allowed again; null or absent = now (absent on Marco Cloud). */
   refreshAfter?: string | null;
   /** Seconds until then (0 = now), counted from the server's clock so a device with another time waits right. */
@@ -4386,6 +4408,8 @@ export interface AdminPrefs {
   noTouchAsk?: string[];
   /** the side menu, only what differs from the usual one (server/core/menuCore.js) */
   menu?: Partial<Menu>;
+  /** the version whose "What's new" was seen or closed (web/admin/news); absent on an install from before 1.0 */
+  newsSeen?: string;
 }
 
 /** What an own entry of the menu may run: actions of the command palette (`view` opens a screen). */
@@ -4590,6 +4614,10 @@ export interface DisplayInfo {
   access?: DisplayAccessVia;
   deviceId?: string | null;
   deviceName?: string | null;
+  /** its address looks like one from outside the home, so it gets no picture of the house (cameras, doorbell, motion,
+   *  cover art): 'setting' = "Cameras on the home network only" keeps them from it, 'open' = outside in open mode,
+   *  never; null = it gets them. Absent on Marco Cloud */
+  outside?: 'setting' | 'open' | null;
 }
 
 export interface DisplaysResponse {
@@ -4788,7 +4816,7 @@ export interface Announcement {
   createdAt: string;
   expiresAt: string;
   via: 'admin' | 'hook' | 'family' | 'system';
-  by: string; // admin email, "token:<name>", "family:<name>" (a person's phone dashboard); 'system': 'weather', 'reminder' or 'watch'
+  by: string; // admin email, "token:<name>", "family:<name>" (a person's phone dashboard); 'system': 'weather', 'reminder' or 'watch'. Never sent to the screens
   /** what Marco itself says ('system'): a weather warning, a reminder, a message of the watch */
   kind?: 'weather' | 'reminder' | 'watch';
   /** a small notice in the corner from the start, nothing darkened */

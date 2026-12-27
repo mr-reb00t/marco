@@ -6,6 +6,7 @@ import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { defaultConfig, DEFAULT_ICON_RULES } from './core/defaults.js';
 import { validateConfig, mergeDefaults, migrateConfig, isV1, MAX_RULE_WORDS } from './core/validate.js';
+import { newsSeenAt } from './core/homeCore.js';
 import { originOf } from './core/lib/url.js';
 import { backupBeforeSave, writeBackup } from './backups.js';
 import { isLegacyCanvas, startCanvasGlassOnSave } from './core/canvasCore.js';
@@ -22,7 +23,8 @@ let secrets = null;
 /** Set when the stored config was migrated during the last initStore() (logged by the activity module). */
 export let migratedOnLoad = null;
 
-export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'data')) {
+/** `version`: the one that starts (index.js), written in a config that is new as already told about ("What's new"). */
+export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'data'), { version = '' } = {}) {
   paths.data = path.resolve(dataDir);
   paths.config = path.join(paths.data, 'config.json');
   paths.secrets = path.join(paths.data, 'secrets.json');
@@ -43,10 +45,25 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.timers = path.join(paths.data, 'timers.json'); // kitchen timers (server/timers.js)
   migratedOnLoad = null;
   for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
-  config = loadConfig();
+  closeFolder(paths.data);
+  config = loadConfig(version);
   secrets = loadSecrets();
   bindImmichKey();
   return { config, secrets };
+}
+
+/**
+ * The data folder is for the user Marco runs as and nobody else on the computer: calendars, photos and private addresses
+ * are in it. Installs from before get it at their next start. A folder of somebody else (a shared volume), or a disk
+ * without permissions, stays as it is.
+ */
+function closeFolder(dir) {
+  try {
+    const st = fs.statSync(dir);
+    if (st.uid === process.getuid?.() && st.mode & 0o077) fs.chmodSync(dir, 0o700);
+  } catch (err) {
+    console.warn('[store] the data folder stays readable by other users:', err.message);
+  }
 }
 
 export function writeFileAtomic(file, data, mode) {
@@ -82,10 +99,12 @@ function readJson(file, { strict = false } = {}) {
 export const isLegacyAccess = (raw) => Boolean(raw && typeof raw === 'object' && !Array.isArray(raw)
   && !(raw.security && typeof raw.security === 'object' && ['private', 'open'].includes(raw.security.displayAccess)));
 
-function loadConfig() {
+function loadConfig(version) {
   const raw = readJson(paths.config);
   if (!raw) {
     const c = defaultConfig();
+    const admin = newsSeenAt(c.admin, version);
+    if (admin) c.admin = admin;
     writeFileAtomic(paths.config, JSON.stringify(c, null, 2));
     mergeIconRuleUpdates(c); // fresh install: already the current rule set, only records the marker
     return c;

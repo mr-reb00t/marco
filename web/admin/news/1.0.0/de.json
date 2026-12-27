@@ -1,0 +1,146 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco fing mit einer einzigen Idee an und ist immer weiter gewachsen. Bei so vielen Dingen war dieses Panel etwas chaotisch geworden, also haben wir aufgeräumt.",
+      "points": [
+        "Die Seiten sind in Gruppen, und jede Gruppe hat ihre Tabs.",
+        "„Verbindungen“ zeigt alle Dienste an einem Ort und sagt dir, wenn einer nicht funktioniert.",
+        "Deine Bildschirme bleiben, wie sie waren: Neues für sie ist aus, bis du es einschaltest."
+      ]
+    },
+    "menu": {
+      "title": "Dein Menü, wie du es willst",
+      "text": "Wenn du gern alles anpasst, gehört auch das Menü dir. Und wenn es dir so passt, lass einfach alles, wie es ist.",
+      "points": [
+        "Ordne es durch Ziehen und blende aus, was du nicht brauchst.",
+        "Hefte eine Seite mit der Nadel neben ihrem Titel an.",
+        "Füge eine Aktion hinzu, zum Beispiel eine Meldung senden, oder einen eigenen Link."
+      ],
+      "button": "Menü anpassen"
+    },
+    "touch": {
+      "title": "Ein Bildschirm zum Anfassen",
+      "text": "Auf einem Tablet oder Touchscreen geht jetzt mehr mit dem Finger. Du schaltest es in den Einstellungen jedes Bildschirms ein.",
+      "points": [
+        "Wische von oben für das Schnellmenü: Helligkeit, Lautstärke, Nachtmodus und mehr.",
+        "Wische durch die Monate und zieh einen Termin auf einen anderen Tag. Vertan? „Rückgängig“.",
+        "Schütze mit einer PIN, was nicht jeder anfassen soll."
+      ],
+      "button": "Zum Touchscreen"
+    },
+    "events": {
+      "title": "Termine an Bildschirm und Handy",
+      "text": "Trage sie ein und ändere sie, wo du gerade bist, auch in deinen Kalendern von Google, Outlook, iCloud und CalDAV.",
+      "points": [
+        "Schalte zuerst „Marco darf in diesen Kalender schreiben“ ein, für jeden Kalender einzeln.",
+        "Google und Outlook brauchen eine weitere Berechtigung, die du auch in deiner Google- oder Microsoft-App einträgst: Die Anleitung zeigt, wie. iCloud und CalDAV brauchen ein App-Passwort.",
+        "Ein Brief von der Schule? Marco findet die Termine in einem Foto, PDF oder Text, und du prüfst sie. Für Fotos wählst du vorher, wer sie liest."
+      ],
+      "button": "Zu den Kalendern"
+    },
+    "eventsCloud": {
+      "title": "Termine an Bildschirm und Handy",
+      "text": "Trage sie ein und ändere sie, wo du gerade bist, im Kalender von Marco und auch in deinen Kalendern von iCloud und CalDAV.",
+      "points": [
+        "Schalte zuerst „Marco darf in diesen Kalender schreiben“ ein, für jeden Kalender einzeln. iCloud und CalDAV brauchen ein App-Passwort.",
+        "Deine Kalender von Google und Outlook werden hier nur gelesen: Marco ändert darin nichts.",
+        "Ein Brief von der Schule? Marco findet die Termine in einem PDF oder Text, und du prüfst sie. Für Fotos brauchst du einen eigenen Schlüssel für einen KI-Dienst."
+      ],
+      "button": "Zu den Kalendern"
+    },
+    "lists": {
+      "title": "Einkauf und andere Listen",
+      "text": "Die Einkaufsliste sortiert sich selbst nach Regalen. Sie ist auf dem Bildschirm und auf dem Handy von allen, die du auswählst.",
+      "points": [
+        "Tippe „2 Milch“, und es wird zu dem gezählt, was schon da war.",
+        "Kein Netz im Laden? Mach auf der offenen Seite weiter: Die Änderungen werden später gesendet.",
+        "Was du oft kaufst, kommt mit einem Tipp auf die Liste."
+      ],
+      "button": "Zu den Listen"
+    },
+    "home": {
+      "title": "Der Alltag zu Hause",
+      "text": "Neue Karten, damit alle wissen, was heute ansteht und wer zu Hause ist.",
+      "points": [
+        "Der Stundenplan, mit dem, was morgen mitmuss, und die Arbeitsschichten.",
+        "Welche Tonne heute Abend rausmuss, auf Wunsch mit einer Meldung.",
+        "Küchentimer, und der Essensplan der Woche, den du jetzt durch Antippen änderst."
+      ],
+      "button": "Zur Familie"
+    },
+    "photos": {
+      "title": "Fotos, die sich bewegen",
+      "text": "Live Photos und Videos zwischen deinen Fotos: Ein Live Photo bewegt sich über seinem Standbild, und ein Video läuft, wenn es dran ist. Ohne Ton, außer du willst ihn.",
+      "points": [
+        "Aus deinen Immich-Alben.",
+        "Aus Ordnern auf dem Server oder einem NAS. Marco liest nur: Dort wird nichts geändert oder gelöscht.",
+        "HEIC-Fotos vom iPhone siehst du über Immich. Aus einem Ordner noch nicht."
+      ],
+      "button": "Zum Hintergrund"
+    },
+    "tells": {
+      "title": "Marco sagt Bescheid",
+      "text": "Was man rechtzeitig wissen sollte, auf dem Bildschirm.",
+      "points": [
+        "Die amtlichen Wetterwarnungen für deine Gegend, in Europa und den USA, dazu Luft und Pollen.",
+        "„In 15 Minuten: Zahnarzt“. Und mit deinem Google-Maps-Schlüssel auch, wann du bei diesem Verkehr losmusst.",
+        "Eine Nachricht, wenn ein Bildschirm offline geht oder ein Kalender nicht mehr aktualisiert wird."
+      ],
+      "button": "Zu den Meldungen"
+    },
+    "everybody": {
+      "title": "Für alle zu Hause",
+      "text": "„Einfacher Tag“ sagt in sehr großer Schrift, welcher Tag ist, wie spät es ist und was als Nächstes kommt. Gedacht für ältere Menschen oder bei Gedächtnisverlust.",
+      "points": [
+        "Hoher Kontrast, leichter lesen und weniger Bewegung, in jedem Layout.",
+        "Auf Wunsch mit einem Foto und einer Notiz der Familie.",
+        "Marco spricht jetzt auch Französisch und Italienisch. Das sind zehn Sprachen."
+      ],
+      "button": "Zum Layout"
+    },
+    "ha": {
+      "title": "Mit Home Assistant",
+      "text": "Marco lässt sich als App von Home Assistant installieren, und für dein bestehendes Marco gibt es eine Integration.",
+      "points": [
+        "Kalender und Listen aus Home Assistant erscheinen auf deinen Bildschirmen.",
+        "Mit der Integration ist jeder Bildschirm ein Gerät: sein Nachtmodus, was er zeigt und die Nachrichten, die du ihm schickst.",
+        "Auch über MQTT und mit Assistenten wie Claude oder ChatGPT, die Kalender und Listen lesen."
+      ],
+      "button": "Verbindungen ansehen"
+    },
+    "assistants": {
+      "title": "Frag deinen Assistenten",
+      "text": "Claude, ChatGPT und andere Assistenten, die MCP sprechen, können Termine, Listen und Mahlzeiten lesen, wenn du sie verbindest.",
+      "points": [
+        "Jeder hat seinen eigenen Zugang: „Nur lesen“ oder „Lesen und ändern“.",
+        "Mit dem zweiten trägt er Termine ein, schreibt auf die Einkaufsliste oder schickt eine Meldung an die Bildschirme.",
+        "Du kannst den Zugang jederzeit wieder entziehen."
+      ],
+      "button": "Assistenten ansehen"
+    },
+    "places": {
+      "title": "Marco an mehr Orten",
+      "text": "Jede Ecke im Haus braucht einen anderen Bildschirm, und jetzt hast du mehr Auswahl.",
+      "points": [
+        "Ein E-Ink-Display: der Tag, die Termine, das Wetter und die Aufgaben, wie für Papier gezeichnet. Unter „Dieser Bildschirm > E-Ink“ steht die Adresse, für ESPHome, TRMNL, Inkplate, Waveshare oder einen Kindle.",
+        "Die Android-App für Tablets und Fernseher. Sie ist neu und auf echten Geräten noch wenig getestet: Erzähl uns, wie es läuft.",
+        "Ist der Server aus, startet ein Bildschirm mit seinen letzten Daten. Im Browser geht das nur mit https, in der App auch ohne."
+      ],
+      "button": "Zu E-Ink"
+    },
+    "outage": {
+      "title": "Deine Bildschirme, auch ohne Internet",
+      "text": "Fällt der Strom oder das Internet aus, startet ein Bildschirm mit den letzten Daten und Fotos, die er hatte.",
+      "points": [
+        "Er zeigt, wie alt sie sind, und macht von selbst weiter, wenn die Verbindung zurück ist.",
+        "Du musst nichts einschalten: Es geht, sobald der Bildschirm einmal mit dieser Version geöffnet war."
+      ]
+    },
+    "ready": {
+      "title": "Alles bereit",
+      "text": "Schalte nur ein, was dir nützt. Du kannst dir das jederzeit wieder ansehen: „Neuigkeiten“ im Menü deines Kontos."
+    }
+  }
+}

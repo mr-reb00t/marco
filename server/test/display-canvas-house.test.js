@@ -54,6 +54,21 @@ describe('the household cards in a browser', { skip: !chrome && 'no Chrome' }, (
     return p;
   }
 
+  test('a shopping list keeps its own look next to the shifts (both style sheets are on the page)', async () => {
+    const p = await open('shopping');
+    try {
+      const r = await p.eval(`(() => {
+        const card = document.querySelector('.cv-todo .is-shop');
+        const box = card.querySelector('.sh-c').getBoundingClientRect(), all = card.getBoundingClientRect();
+        const [name, count] = ['.sh-t', '.sh-n'].map((s) => card.querySelector(s).getBoundingClientRect());
+        return { fills: box.width / all.width, sameLine: Math.abs((name.top + name.bottom) / 2 - (count.top + count.bottom) / 2), columns: new Set([...card.querySelectorAll('.sh-g')].map((g) => Math.round(g.getBoundingClientRect().left))).size };
+      })()`);
+      assert.ok(r.fills > 0.9 && r.sameLine < 4 && r.columns >= 2, JSON.stringify(r));
+    } finally {
+      await p.close();
+    }
+  });
+
   test('the code on screen reads as the network, dark on white with its margin, on both themes', async () => {
     for (const theme of ['dark', 'light']) {
       const p = await open('size:wifi:xs:landscape:none:ambient', { q: `&theme=${theme}` });

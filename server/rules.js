@@ -1,7 +1,7 @@
 // Icon/colour rules and calendar-kind normalisation (pure functions; unit-tested).
 import { fold } from './lib/text.js';
 import { t } from './core/lib/i18n.js';
-import { keywordMatches } from './lib/keywords.js';
+import { firstRule, keywordMatches } from './lib/keywords.js';
 
 export const KIND_EMOJI = { airbnb: '🏠', birthdays: '🎂', holidays: '🎉' };
 
@@ -16,10 +16,7 @@ export const cleanDescription = (d) => String(d ?? '').replace(BOILERPLATE_RE, '
 /** First rule (in order) whose keywords match title + description, or null. */
 export function matchRule(rules, title, description = '') {
   const text = fold(`${title ?? ''}\n${cleanDescription(description)}`);
-  for (const r of rules || []) {
-    if ((r.match || []).some((k) => keywordMatches(text, k))) return r;
-  }
-  return null;
+  return rules?.[firstRule(rules, text)] ?? null;
 }
 
 /** Emoji: rule > source.emoji > kind default > ''. Color: rule.color > source.color. */
@@ -53,7 +50,8 @@ export function unshout(title) {
  * Returns { title, why }: why = 'birthday' (the birthday words went), 'caps' (only un-shouted) or null (unchanged).
  */
 export function tidyTitleWhy(title, { rule, source, emoji, birthdayNames = true } = {}) {
-  const raw = String(title ?? '').trim();
+  // (one space between words: the expressions below try every space of a run)
+  const raw = String(title ?? '').trim().replace(/\s+/g, ' ');
   let out = unshout(raw);
   const caps = out !== raw;
   const isBirthday = emoji === '🎂' || source?.kind === 'birthdays' || (rule && rule.emoji === '🎂');
@@ -78,7 +76,7 @@ export function tidyTitle(title, opts = {}) {
 
 const BLOCKED_RE = /not available|unavailable|no disponible|indispon[ií]vel|bloque|blocked|closed|cerrado|fechado|niet beschikbaar|geblokkeerd|gesloten|ikke tilgængelig|ikke ledig|blokeret|niedostępn|zablokowan|nicht verf[üu]gbar|blockiert|gesperrt|tancat|bloquejat|indisponible|fermé|non disponibile|occupato|chiuso|bloccato/i;
 const KEYWORD_RE = /\b(airbnb|reserved|reservation|reserva(?:do|da)?|booking(?:\.com)?|booked|vrbo|check[- ]?in|stay|reservering|gereserveerd|boeking|geboekt|reserveret|booket|rezerwacja|zarezerwowan[eya]|reserviert|reservierung|buchung|gebucht|reservat|r[ée]servation|r[ée]serv[ée]e?(?![\p{L}\p{N}])|prenotazione|prenotato)(?![\p{L}\p{N}])/giu;
-const GUEST_LINE_RE = /^\s*(?:guest(?:\s*name)?|hu[eé]sped(?:es)?|h[oó]spede|name|nombre|nome|cliente|gast(?:en)?|naam|gæst(?:er)?|navn|go[śs][ćc]|go[śs]cie|imi[ęe]|g[äa]ste|hostes?|nom|voyageurs?|invit[ée]s?|clients?|ospit[ei])\s*[:=-]\s*(.+?)\s*$/im;
+const GUEST_LINE_RE = /^[^\S\r\n\u2028\u2029]*(?:guest(?:\s*name)?|hu[eé]sped(?:es)?|h[oó]spede|name|nombre|nome|cliente|gast(?:en)?|naam|gæst(?:er)?|navn|go[śs][ćc]|go[śs]cie|imi[ęe]|g[äa]ste|hostes?|nom|voyageurs?|invit[ée]s?|clients?|ospit[ei])\s*[:=-]\s*(\S.*)$/im;
 
 /**
  * Normalise Airbnb / vacation-rental titles: "Reserved" → "Reserva", "Airbnb (Not available)" → "No disponible",
@@ -94,10 +92,10 @@ export function guestBreakdown(description) {
   const d = String(description ?? '');
   const num = (re) => { const m = re.exec(d); return m ? Number(m[1]) : null; };
   return {
-    adults: num(/^\s*(?:adultos|adults|volwassenen|voksne|doro[śs]li|erwachsene|adultes|adulti)\s*:\s*(\d+)/im),
-    children: num(/^\s*(?:ni[ñn]os|children|crian[çc]as|kinderen|børn|dzieci|kinder|nens|enfants|bambini)\s*:\s*(\d+)/im),
-    infants: num(/^\s*(?:beb[eé]s|infants|baby['’]?s|babyer|niemowl[ęe]ta|kleinkinder|nadons|b[ée]b[ée]s|neonati)\s*:\s*(\d+)/im),
-    pets: num(/^\s*(?:mascotas|pets|animais|huisdieren|kæledyr|zwierz[ęe]ta|haustiere|mascotes|animaux|animali)\s*:\s*(\d+)/im),
+    adults: num(/^[^\S\r\n\u2028\u2029]*(?:adultos|adults|volwassenen|voksne|doro[śs]li|erwachsene|adultes|adulti)\s*:\s*(\d+)/im),
+    children: num(/^[^\S\r\n\u2028\u2029]*(?:ni[ñn]os|children|crian[çc]as|kinderen|børn|dzieci|kinder|nens|enfants|bambini)\s*:\s*(\d+)/im),
+    infants: num(/^[^\S\r\n\u2028\u2029]*(?:beb[eé]s|infants|baby['’]?s|babyer|niemowl[ęe]ta|kleinkinder|nadons|b[ée]b[ée]s|neonati)\s*:\s*(\d+)/im),
+    pets: num(/^[^\S\r\n\u2028\u2029]*(?:mascotas|pets|animais|huisdieren|kæledyr|zwierz[ęe]ta|haustiere|mascotes|animaux|animali)\s*:\s*(\d+)/im),
   };
 }
 
@@ -112,6 +110,7 @@ export function petsToEmoji(text, description = '') {
     ? [icons(b.adults, '🧑🏻'), icons(b.children ?? 0, '🧒🏻'), icons(b.infants ?? 0, '👶🏻')].filter(Boolean).join(' ')
     : null;
   return String(text)
+    .replace(/\s+/g, ' ')
     .replace(/\b(\d+)\s*p\b/gi, (_, n) => people ?? icons(Number(n), '🧑🏻'))
     .replace(/\s*\+?\s*\b(\d+)\s*m\b/gi, (_, n) => { const k = icons(Number(n), '🐶', 3); return k ? ' ' + k : ''; })
     .replace(/\s+/g, ' ')
@@ -119,7 +118,7 @@ export function petsToEmoji(text, description = '') {
 }
 
 export function normalizeAirbnbTitle(title, description, lang) {
-  let raw = String(title ?? '').trim();
+  let raw = String(title ?? '').trim().replace(/\s+/g, ' ');
   if (BLOCKED_RE.test(raw)) return { title: t('blocked', lang), blocked: true, emoji: '' };
   // Some property-management tools already format titles as "🏠 Guest Name - 2p" / "🚪 Guest Name":
   // keep their emoji as the event emoji and the rest of the title verbatim.
@@ -128,18 +127,18 @@ export function normalizeAirbnbTitle(title, description, lang) {
   if (em) raw = raw.slice(em[0].length).trim();
   if (emoji && raw && !KEYWORD_RE.test(raw)) {
     KEYWORD_RE.lastIndex = 0;
-    return { title: petsToEmoji(raw.replace(/\s+-\s+/g, ' · '), description).slice(0, 120), blocked: false, emoji };
+    return { title: petsToEmoji(raw.replaceAll(' - ', ' · '), description).slice(0, 120), blocked: false, emoji };
   }
   KEYWORD_RE.lastIndex = 0;
   let guest = '';
   const m = GUEST_LINE_RE.exec(String(description ?? ''));
-  if (m && /\p{L}/u.test(m[1])) guest = m[1];
+  if (m && /\p{L}/u.test(m[1])) guest = m[1].trim();
   if (!guest) {
     guest = raw
       .replace(KEYWORD_RE, ' ')
       .replace(/\b(HM[A-Z0-9]{6,}|[A-Z0-9]{10,})\b/g, ' ') // confirmation codes
       .replace(/\(\s*\)|\[\s*\]/g, ' ')
-      .replace(/^[\s:·|/,\u2013\u2014-]+|[\s:·|/,\u2013\u2014-]+$/g, '')
+      .replace(/^[\s:·|/,\u2013\u2014-]+|(?<![\s:·|/,\u2013\u2014-])[\s:·|/,\u2013\u2014-]+$/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -256,7 +255,8 @@ export function translateHoliday(title, lang) {
   const col = HOLIDAY_COL[lang];
   if (col === undefined) return title;
   // en.be and en.danish write "Father’s Day" with a curly apostrophe; the keys use a straight one.
-  const key = String(title).trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s*\(.*\)\s*$/, '');
+  let key = String(title).trim().toLowerCase().replace(/[‘’]/g, "'");
+  if (key.endsWith(')') && key.includes('(')) key = key.slice(0, key.indexOf('(')).trim();
   const hit = HOLIDAYS[key];
   return hit ? hit[col] : title;
 }

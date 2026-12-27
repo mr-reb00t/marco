@@ -11,15 +11,23 @@
 // purpose, as for iCal links. Every request has a timeout and a size cap (lib/http.js requestBuffer).
 import { originOf } from './core/lib/url.js';
 import crypto from 'node:crypto';
+import { ownText } from './core/lib/text.js';
 import { headerText, requestBuffer } from './lib/http.js';
 import { getSecrets, updateSecrets } from './store.js';
 import {
-  CALENDAR_STATE, FIND_HOME, FIND_PRINCIPAL, LIST_CALENDARS, MAX_CALDAV_ACCOUNTS, MAX_OBJECTS, MULTIGET, caldavAddress, getEvents, listEvents,
-  mayFollow, readCalendars, readEvents, readMultistatus, readPrincipal, readState,
+  CALENDAR_STATE, FIND_HOME, FIND_PRINCIPAL, LIST_CALENDARS, MAX_CALDAV_ACCOUNTS, MAX_OBJECT, MAX_OBJECTS, MAX_TEXT, MULTIGET, caldavAddress, getEvents, listEvents,
+  mayFollow, readCalendars, readEvents, readMultistatus, readPrincipal, readState, withoutFiles,
 } from './core/caldavCore.js';
+import { multistatusPieces } from './core/pieces.js';
 
 const TIMEOUT = 20_000;
-const MAX_BYTES = 16 * 1024 * 1024;
+/** Events with files in them take longer to come. */
+const EVENTS_TIMEOUT = 60_000;
+/** An answer that is not a list of events, and the list of the versions of all of them. */
+const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_LIST = 16 * 1024 * 1024;
+/** Received for one reading of a calendar. */
+const MAX_READ = 64 * 1024 * 1024;
 
 /**
  * A CalDAV request that failed. code: 'auth_failed' (user or password), 'forbidden', 'not_found', 'conflict' (it
@@ -76,7 +84,7 @@ function readChallenge(header) {
   const m = /(?:^|,\s*)Digest\s+(.*)$/is.exec(String(header || ''));
   if (!m) return null;
   const p = {};
-  for (const [, k, q, v] of m[1].matchAll(/([a-z]+)=(?:"([^"]*)"|([^\s,]+))/gi)) p[k.toLowerCase()] ??= q ?? v;
+  for (const [, k, q, v] of m[1].matchAll(/\b([a-z]+)=(?:"([^"]*)"|([^\s,]+))/gi)) p[k.toLowerCase()] ??= q ?? v;
   return p.nonce ? { ...p, nc: 0 } : null;
 }
 
@@ -106,18 +114,18 @@ function addressOf(href, base) {
   }
 }
 
-/** One request, following only the redirects the password may follow. Returns { status, headers, text, url }. */
-async function dav(acc, method, url, { body, depth, headers = {} } = {}) {
+/** One request, following only the redirects the password may follow. Returns { status, headers, url, size }. */
+async function dav(acc, method, url, { body, depth, headers = {}, read, maxBytes = MAX_BYTES, timeout = TIMEOUT } = {}) {
   let at = url;
   for (let hop = 0; hop < 6; hop++) {
     if (!mayFollow(acc.origin, at)) throw new CaldavError('redirected', 'the server sends to another address', { to: originOf(at) });
     const send = () => requestBuffer(at, {
-      method, body, insecureTls: acc.insecureTls === true, timeout: TIMEOUT, maxBytes: MAX_BYTES,
+      method, body, insecureTls: acc.insecureTls === true, timeout, maxBytes, read,
       headers: {
         authorization: authorization(acc, method, at), 'user-agent': 'Marco', accept: 'text/xml, application/xml, text/calendar, */*',
         ...(body !== undefined ? { 'content-type': 'application/xml; charset=utf-8' } : {}), ...(depth !== undefined ? { depth: String(depth) } : {}), ...headers,
       },
-    }).catch((err) => { throw new CaldavError('offline', err.message); });
+    }).catch((err) => { throw new CaldavError('offline', err.message, /too large/i.test(err.message) ? { tooLarge: true } : {}); });
     let res = await send();
     if (res.status === 401) {
       const c = readChallenge(res.headers['www-authenticate']);
@@ -128,7 +136,7 @@ async function dav(acc, method, url, { body, depth, headers = {} } = {}) {
       at = addressOf(res.headers.location, at);
       continue;
     }
-    return { status: res.status, headers: res.headers, text: res.buffer.toString('utf8'), url: at };
+    return { status: res.status, headers: res.headers, url: at, size: res.size };
   }
   throw new CaldavError('offline', 'too many redirects');
 }
@@ -141,13 +149,27 @@ function check(res) {
   throw new CaldavError(code, `${code === 'auth_failed' ? 'CalDAV account refused, ' : ''}HTTP ${status}`, { status });
 }
 
-async function multistatus(acc, method, url, body, depth) {
-  const res = check(await dav(acc, method, url, { body, depth }));
-  try {
-    return { url: res.url, responses: readMultistatus(res.text) };
-  } catch (err) {
-    throw new CaldavError('not_caldav', err.message);
+/**
+ * An answer that is a list, read a few entries at a time: { url, responses, size, skipped }. `each(responses)`: gets them
+ * instead (`responses` is empty then), true when it wants no more. `skipped`: entries left out, too large.
+ */
+async function multistatus(acc, method, url, body, depth, { each = null, ...limits } = {}) {
+  const responses = [];
+  let enough = false;
+  const pieces = multistatusPieces((xml) => {
+    const some = readMultistatus(xml);
+    if (each) enough = each(some) === true || enough;
+    else for (const r of some) responses.push(r);
+  }, MAX_OBJECT);
+  const res = check(await dav(acc, method, url, { body, depth, ...limits, read: (text) => { pieces.push(text); return enough; } }));
+  if (!enough) {
+    try {
+      readMultistatus(pieces.end());
+    } catch (err) {
+      throw new CaldavError('not_caldav', err.message);
+    }
   }
+  return { url: res.url, responses, size: res.size, skipped: pieces.skipped };
 }
 
 /** An address of an answer, only where the password may go. */
@@ -209,17 +231,39 @@ function accountOf(source) {
   return acc;
 }
 
-async function fetchObjects(acc, url, hrefs) {
-  const out = [];
+/** The objects at `hrefs` that fit in `room` characters, without their files unless `whole`: { list, limited }. */
+async function fetchObjects(acc, url, hrefs, { room = MAX_TEXT, whole = false } = {}) {
+  const list = [];
+  let limited = false;
+  let left = MAX_READ;
+  const each = (responses) => {
+    for (const o of readEvents(responses)) {
+      if (!o.text) continue;
+      const text = whole ? o.text : withoutFiles(o.text);
+      if (text.length > room) { limited = true; continue; }
+      room -= text.length;
+      // (copies: these are pieces of the answer)
+      list.push({ href: ownText(o.href), etag: ownText(o.etag), text: ownText(text) });
+    }
+    return room <= 0;
+  };
   for (let i = 0; i < hrefs.length; i += MULTIGET) {
-    const r = await multistatus(acc, 'REPORT', url, getEvents(hrefs.slice(i, i + MULTIGET)), 1);
-    out.push(...readEvents(r.responses).filter((o) => o.text));
+    if (room <= 0 || left <= 0) return { list, limited: true };
+    try {
+      const r = await multistatus(acc, 'REPORT', url, getEvents(hrefs.slice(i, i + MULTIGET)), 1, { each, maxBytes: left, timeout: EVENTS_TIMEOUT });
+      left -= r.size;
+      if (r.skipped) limited = true;
+    } catch (err) {
+      if (!err.tooLarge) throw err;
+      return { list, limited: true };
+    }
   }
-  return out;
+  return { list, limited };
 }
 
 /**
- * The calendar's objects in [from, to) (Dates): { objects: Map(href → { etag, text }), tag, writable, changed }.
+ * The calendar's objects in [from, to) (Dates): { objects: Map(href → { etag, text }), tag, writable, changed, limited }.
+ * `limited`: there are more than Marco keeps.
  * `prev`: what the last call returned; with `covered` it was for a window that holds this one, so a calendar whose
  * version is the same costs one request and gives `prev` back with changed false.
  */
@@ -228,18 +272,33 @@ export async function readCalendar(source, prev, { from, to, covered = false }) 
   const url = source.caldavUrl;
   const state = readState((await multistatus(acc, 'PROPFIND', url, CALENDAR_STATE, 0)).responses);
   if (prev && covered && state.tag && state.tag === prev.tag) return { ...prev, writable: state.writable, changed: false };
-  const list = readEvents((await multistatus(acc, 'REPORT', url, listEvents(from, to), 1)).responses).slice(0, MAX_OBJECTS);
+  const list = [];
+  let more = false;
+  await multistatus(acc, 'REPORT', url, listEvents(from, to), 1, {
+    maxBytes: MAX_LIST,
+    each: (responses) => {
+      for (const o of readEvents(responses)) {
+        if (list.length >= MAX_OBJECTS) { more = true; return true; }
+        list.push({ href: ownText(o.href), etag: ownText(o.etag) });
+      }
+      return false;
+    },
+  });
   const old = prev?.objects ?? new Map();
   const want = list.filter((o) => !o.etag || old.get(o.href)?.etag !== o.etag);
-  const got = new Map((await fetchObjects(acc, url, want.map((o) => o.href))).map((o) => [o.href, o]));
+  const wanted = new Set(want.map((o) => o.href));
+  let kept = 0;
+  for (const { href } of list) if (!wanted.has(href)) kept += old.get(href)?.text.length ?? 0;
+  const fetched = await fetchObjects(acc, url, [...wanted], { room: MAX_TEXT - kept });
+  const got = new Map(fetched.list.map((o) => [o.href, o]));
   const objects = new Map();
   for (const { href } of list) {
     const o = got.get(href);
     if (o) objects.set(href, { etag: o.etag, text: o.text });
-    else if (old.has(href)) objects.set(href, old.get(href));
+    else if (old.has(href) && !(fetched.limited && wanted.has(href))) objects.set(href, old.get(href));
   }
   const changed = !prev || want.length > 0 || objects.size !== old.size;
-  return { objects, tag: state.tag, writable: state.writable, changed };
+  return { objects, tag: state.tag, writable: state.writable, changed, limited: fetched.limited || more };
 }
 
 // ---------------------------------------------------------------- writing
@@ -248,7 +307,7 @@ const ICS = { 'content-type': 'text/calendar; charset=utf-8' };
 
 /** One object now: { href, etag, text }, or a not_found error. */
 export async function getObject(source, href) {
-  const [o] = await fetchObjects(accountOf(source), source.caldavUrl, [href]);
+  const { list: [o] } = await fetchObjects(accountOf(source), source.caldavUrl, [href], { whole: true });
   if (!o) throw new CaldavError('not_found', 'the event is gone');
   return o;
 }

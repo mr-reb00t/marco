@@ -64,13 +64,13 @@ export const showsTimers = (screen) => screen?.screen?.timers === true
 /**
  * What the display learns besides its own settings (DisplayConfig.touchMenu, .timers, .pin): the names of the screens
  * its menu offers, whether timers show here, and what asks for the PIN with how many digits it has (never the PIN).
- * `pin` = { length } when one is set.
+ * `pin` = { length } when one is set. `only` = the screens the menu may offer now (core/carousels.js menuOpens), or null.
  */
-export function displayTouch(cfg, screen, { pin = null } = {}) {
+export function displayTouch(cfg, screen, { pin = null, only = null } = {}) {
   const out = {};
   if (touchMore(screen, 'menu')) {
     const byId = new Map((cfg.screens ?? []).map((s) => [s.id, s]));
-    out.touchMenu = { screens: menuTargets(screen).filter((id) => id !== screen.id && byId.has(id)).map((id) => ({ id, name: byId.get(id).name })) };
+    out.touchMenu = { screens: menuTargets(screen).filter((id) => id !== screen.id && byId.has(id) && (!only || only.has(id))).map((id) => ({ id, name: byId.get(id).name })) };
   }
   if (showsTimers(screen)) out.timers = true;
   const pinFor = cfg.security?.pinFor ?? [];

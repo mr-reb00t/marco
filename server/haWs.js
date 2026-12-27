@@ -20,6 +20,9 @@ export function wsUrl(url) {
 
 export const hasWebSocket = (impl = globalThis.WebSocket) => typeof impl === 'function';
 
+/** Characters of one message (5000 entities of 1000 characters each are 5 million). Node itself refuses one over 128 MB. */
+const MAX_MESSAGE = 32 * 1024 * 1024;
+
 export class HaWsError extends Error {
   constructor(message, code = '') {
     super(message);
@@ -109,6 +112,10 @@ export function openHaSocket({ url, token, WebSocketImpl = globalThis.WebSocket,
     };
     ws.addEventListener('message', (ev) => {
       let m;
+      if ((ev.data?.length ?? 0) > MAX_MESSAGE) {
+        console.warn('[ha] message too large, connection closed');
+        return fail(new HaWsError('Message too large', 'unreachable'));
+      }
       try {
         m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'));
       } catch {

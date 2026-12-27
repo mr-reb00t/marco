@@ -9,4 +9,4 @@ export function sanitizePinFor(raw: unknown, err?: (path: string, message: strin
 export function touchMore(screen: Pick<ScreenProfile, 'screen'>, key: TouchSwitch): boolean;
 export function menuTargets(screen: Pick<ScreenProfile, 'screen'>): string[];
 export function showsTimers(screen: Pick<ScreenProfile, 'screen' | 'layout' | 'canvas'>): boolean;
-export function displayTouch(cfg: StoredConfig, screen: ScreenProfile, opts?: { pin?: { length: number } | null }): object;
+export function displayTouch(cfg: StoredConfig, screen: ScreenProfile, opts?: { pin?: { length: number } | null; only?: Set<string> | null }): object;

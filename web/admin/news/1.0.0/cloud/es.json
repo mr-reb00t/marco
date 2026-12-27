@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "El panel, en orden",
+      "items": [
+        "Un menú nuevo: las páginas que van juntas son pestañas de una sola entrada. Puedes ordenarlo, ocultar lo que no usas y añadir tus propias entradas.",
+        "«Conexiones»: todos los servicios en una página, con lo que pasa cuando uno falla.",
+        "Historial de cambios, en «Copias de seguridad»: cada guardado con lo que cambió y la forma de volver a cualquiera.",
+        "Francés e italiano. Ya son diez idiomas."
+      ]
+    },
+    {
+      "title": "Pantallas táctiles y calendarios",
+      "items": [
+        "Un menú rápido al deslizar desde arriba: brillo, volumen, modo noche, modo privado, temporizadores y más.",
+        "Añade, cambia y mueve eventos en la pantalla y en el móvil, con «Deshacer» y un PIN para lo que no debe tocar cualquiera.",
+        "Calendarios CalDAV, como iCloud, Fastmail o Nextcloud, con una contraseña de aplicación. Marco puede escribir en ellos si le dejas. Los de Google y Outlook solo se leen.",
+        "Eventos de un PDF o un texto, y de fotos con tu propia clave de un servicio de IA.",
+        "El calendario de Marco en tu móvil, con un enlace iCal privado."
+      ]
+    },
+    {
+      "title": "Listas y casa",
+      "items": [
+        "Hasta 12 listas, de tareas o de la compra. La compra se ordena sola por pasillos y en el móvil funciona también sin cobertura.",
+        "El horario del cole, los turnos de trabajo, los cubos de basura con recordatorio y temporizadores de cocina.",
+        "Tarjetas nuevas: wifi de invitados con código QR, la luna y notas con un texto o un dibujo hecho con el dedo."
+      ]
+    },
+    {
+      "title": "Te avisa",
+      "items": [
+        "Avisos meteorológicos oficiales en Europa y Estados Unidos, calidad del aire y polen.",
+        "Recordatorios de eventos y, con tu clave de Google Maps, a qué hora salir.",
+        "Un aviso cuando una pantalla se desconecta o un calendario deja de actualizarse."
+      ]
+    },
+    {
+      "title": "Tus pantallas",
+      "items": [
+        "«Día sencillo», un diseño en letras muy grandes para personas mayores o con pérdida de memoria. Alto contraste, lectura fácil y menos movimiento, en cualquier diseño.",
+        "Pantallas ya hechas que se publican en marcohome.app, entre las plantillas del editor.",
+        "Una pantalla arranca con sus últimos datos y fotos cuando no hay internet.",
+        "Asistentes como Claude o ChatGPT pueden leer la agenda y las listas si los conectas."
+      ]
+    }
+  ]
+}

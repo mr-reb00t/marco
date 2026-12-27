@@ -248,9 +248,13 @@ test('a NAS that goes away keeps its photos; a subfolder plays alone; other scre
       const st = (await admin('POST', '/api/admin/photo-folders/pf_nas01/scan')).json.folders[0];
       assert.deepEqual([st.error, st.photos], ['unreachable', 2]);
       assert.equal((await get(a))[0].id, p.id);
-      assert.equal((await call('GET', url(a))).status, 200, 'from the stored copy');
+      const kept = await call('GET', url(a));
+      assert.deepEqual([kept.status, kept.headers.get('cache-control')], [200, 'private, max-age=2592000'], 'from the stored copy');
 
       await admin('POST', '/api/admin/privacy', { mode: 'on', screens: [a.slug] });
+      await save((c) => { c.screens[0].privacy.hidePhotos = false; });
+      assert.equal((await call('GET', url(a))).headers.get('cache-control'), 'private, no-store', 'the browser keeps nothing meanwhile');
+      await save((c) => { c.screens[0].privacy.hidePhotos = true; });
       assert.equal((await get(a))[0].source, 'stock');
       assert.equal((await call('GET', url(a))).status, 404, 'private with its photos hidden');
 

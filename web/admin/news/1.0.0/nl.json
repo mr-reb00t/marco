@@ -1,0 +1,146 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco begon met één idee en is altijd blijven groeien. Met zoveel erin was dit paneel een beetje een rommel geworden, dus hebben we het op orde gebracht.",
+      "points": [
+        "De pagina’s staan in groepen, en elke groep heeft tabbladen.",
+        "‘Koppelingen’ zet alle diensten bij elkaar en vertelt je wanneer er een niet werkt.",
+        "Je schermen blijven zoals ze waren: wat nieuw is, staat uit tot jij het aanzet."
+      ]
+    },
+    "menu": {
+      "title": "Jouw menu, op jouw manier",
+      "text": "Pas je graag alles aan? Het menu is ook van jou. En bevalt het zoals het is, dan hoef je niets te doen.",
+      "points": [
+        "Sleep het in de goede volgorde en verberg wat je niet gebruikt.",
+        "Zet een pagina vast met de punaise naast de titel.",
+        "Voeg een actie toe, zoals een melding sturen, of een eigen link."
+      ],
+      "button": "Menu aanpassen"
+    },
+    "touch": {
+      "title": "Een scherm dat je aanraakt",
+      "text": "Op een tablet of touchscreen kun je meer met je vinger. Je zet het aan bij de instellingen van elk scherm.",
+      "points": [
+        "Veeg vanaf de bovenrand voor het snelmenu: helderheid, volume, nachtmodus en meer.",
+        "Veeg door de maanden en sleep een afspraak naar een andere dag. Foutje? ‘Ongedaan maken’.",
+        "Zet een pincode op wat niet iedereen mag aanraken."
+      ],
+      "button": "Naar Touchscreen"
+    },
+    "events": {
+      "title": "Afspraken via scherm en telefoon",
+      "text": "Voeg ze toe en wijzig ze waar je bent, ook in je agenda’s van Google, Outlook, iCloud en CalDAV.",
+      "points": [
+        "Zet eerst ‘Marco mag in deze agenda schrijven’ aan bij elke agenda die je wilt.",
+        "Google en Outlook vragen een extra toestemming, die je ook toevoegt aan je Google- of Microsoft-app: de gids legt het uit. iCloud en CalDAV vragen een app-wachtwoord.",
+        "Een brief van school? Marco haalt de afspraken uit een foto, pdf of tekst en jij controleert ze. Voor foto’s kies je eerst wie ze leest."
+      ],
+      "button": "Naar Agenda’s"
+    },
+    "eventsCloud": {
+      "title": "Afspraken via scherm en telefoon",
+      "text": "Voeg ze toe en wijzig ze waar je bent, in de agenda van Marco en ook in je agenda’s van iCloud en CalDAV.",
+      "points": [
+        "Zet eerst ‘Marco mag in deze agenda schrijven’ aan bij elke agenda die je wilt. iCloud en CalDAV vragen een app-wachtwoord.",
+        "Je agenda’s van Google en Outlook worden hier alleen gelezen: Marco wijzigt er niets in.",
+        "Een brief van school? Marco haalt de afspraken uit een pdf of tekst en jij controleert ze. Voor foto’s heb je een eigen sleutel van een AI-dienst nodig."
+      ],
+      "button": "Naar Agenda’s"
+    },
+    "lists": {
+      "title": "Boodschappen en andere lijsten",
+      "text": "De boodschappenlijst ordent zichzelf per schap. Hij staat op het scherm en op de telefoon van wie jij kiest.",
+      "points": [
+        "Typ ‘2 melk’ en het wordt opgeteld bij wat er al stond.",
+        "Geen bereik in de winkel? Ga door met de pagina open: de wijzigingen worden later verstuurd.",
+        "Wat je vaak koopt, zet je er met één tik op."
+      ],
+      "button": "Naar de lijsten"
+    },
+    "home": {
+      "title": "Het dagelijks leven thuis",
+      "text": "Nieuwe kaarten om te weten wat er vandaag is en wie er thuis is.",
+      "points": [
+        "Het schoolrooster, met wat er morgen mee moet, en de werkdiensten.",
+        "Welke bak vanavond buiten moet, met een melding als je wilt.",
+        "Kookwekkers, en het weekmenu, dat je nu met een tik wijzigt."
+      ],
+      "button": "Naar Gezin"
+    },
+    "photos": {
+      "title": "Foto’s die bewegen",
+      "text": "Live Photos en video’s, tussen je foto’s: een Live Photo beweegt over de stilstaande foto en een video speelt als hij aan de beurt is. Zonder geluid, tenzij je erom vraagt.",
+      "points": [
+        "Uit je albums van Immich.",
+        "Uit mappen op de server of een NAS. Marco leest alleen: het wijzigt of wist daar niets.",
+        "HEIC-foto’s van een iPhone zie je via Immich. Uit een map nog niet."
+      ],
+      "button": "Naar Achtergrond"
+    },
+    "tells": {
+      "title": "Marco laat het weten",
+      "text": "Wat goed is om op tijd te weten, op het scherm.",
+      "points": [
+        "De officiële weerwaarschuwingen voor je gebied, in Europa en de Verenigde Staten, en de lucht en pollen.",
+        "‘Over 15 minuten: Tandarts’. En met je sleutel van Google Maps ook wanneer je moet vertrekken, met het verkeer van dat moment.",
+        "Een bericht als een scherm offline gaat of een agenda niet meer wordt bijgewerkt."
+      ],
+      "button": "Naar Meldingen"
+    },
+    "everybody": {
+      "title": "Voor iedereen thuis",
+      "text": "‘Eenvoudige dag’ zegt in heel grote letters welke dag het is, hoe laat het is en wat er komt. Gemaakt voor ouderen of mensen met geheugenverlies.",
+      "points": [
+        "Hoog contrast, makkelijker lezen en minder beweging, bij elke indeling.",
+        "Met een foto en een briefje van de familie, als je wilt.",
+        "Marco spreekt nu ook Frans en Italiaans. Dat zijn tien talen."
+      ],
+      "button": "Naar Indeling"
+    },
+    "ha": {
+      "title": "Met Home Assistant",
+      "text": "Je kunt Marco installeren als app van Home Assistant, en er is een integratie voor de Marco die je al hebt.",
+      "points": [
+        "De agenda’s en lijsten van Home Assistant staan op je schermen.",
+        "Met de integratie is elk scherm een apparaat: de nachtmodus, wat het toont en de berichten die je stuurt.",
+        "Ook via MQTT, en met assistenten zoals Claude of ChatGPT, die de agenda en de lijsten lezen."
+      ],
+      "button": "Naar Koppelingen"
+    },
+    "assistants": {
+      "title": "Vraag het je assistent",
+      "text": "Claude, ChatGPT en andere assistenten die MCP spreken, kunnen de agenda, de lijsten en de maaltijden lezen als je ze koppelt.",
+      "points": [
+        "Elke assistent krijgt een eigen toegang: ‘Alleen lezen’ of ‘Lezen en wijzigen’.",
+        "Met de tweede voegt hij afspraken toe, zet hij iets op de boodschappenlijst of stuurt hij een melding naar de schermen.",
+        "Je kunt de toegang altijd weer intrekken."
+      ],
+      "button": "Assistenten bekijken"
+    },
+    "places": {
+      "title": "Marco op meer plekken",
+      "text": "Elke plek in huis vraagt om een ander scherm, en nu is er meer keus.",
+      "points": [
+        "Een e-inkpaneel: de dag, de afspraken, het weer en de taken, getekend voor papier. Bij ‘Dit scherm > E-ink’ staat het adres, voor ESPHome, TRMNL, Inkplate, Waveshare of een Kindle.",
+        "De Android-app, voor tablets en tv’s. Die is nieuw en nog weinig getest op echte apparaten: laat ons weten hoe het gaat.",
+        "Staat de server uit, dan start een scherm met de laatste gegevens. In een browser is daar https voor nodig, in de app niet."
+      ],
+      "button": "Naar E-ink"
+    },
+    "outage": {
+      "title": "Je schermen, ook zonder internet",
+      "text": "Valt de stroom of het internet uit, dan start een scherm met de laatste gegevens en foto’s die het had.",
+      "points": [
+        "Het scherm zegt hoe oud ze zijn en gaat vanzelf verder als de verbinding terug is.",
+        "Je hoeft niets aan te zetten: het werkt zodra het scherm met deze versie is geopend."
+      ]
+    },
+    "ready": {
+      "title": "Klaar",
+      "text": "Zet alleen aan wat je nuttig vindt. Je kunt dit altijd terugzien onder ‘Nieuw’, in het menu van je account."
+    }
+  }
+}

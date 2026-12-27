@@ -16,7 +16,7 @@ import type { AdminStatus, AuthMeResponse, CalendarSource, SourceStatus, StoredC
 import { api } from './api';
 import { fetchErrorText } from './apiErrors';
 import { StocksKeyField } from './builder/DataPickers';
-import { hasFeature, offersGoogleTasks, type Caps } from './caps';
+import { has, hasFeature, isSelfHosted, offersGoogleTasks, type Caps } from './caps';
 import { isAssistant } from './components/Assistants';
 import type { IconName } from './components/icons';
 import { t } from './i18n';
@@ -160,7 +160,10 @@ export const CONNECTIONS: readonly Connection[] = [
     state: (ctx) => calendars(ctx, icsOf(ctx.cfg).filter((s) => !isICloud(s))),
   }),
   defineConnection({
-    id: 'reader', name: 'Lectura de fotos y PDF', desc: 'Un modelo de IA, con tu clave o en casa, propone los eventos de una circular o de una cita.', icon: 'sparkles', group: 'calendars',
+    id: 'reader', name: 'Lectura de fotos y PDF', icon: 'sparkles', group: 'calendars',
+    get desc() {
+      return isSelfHosted() ? 'Un modelo de IA, con tu clave o en casa, propone los eventos de una circular o de una cita.' : 'Un modelo de IA, con tu clave, propone los eventos de una circular o de una cita.';
+    },
     feature: 'eventImport', route: 'local/local-reader',
     load: () => api.eventImport(),
     state: ({ cfg }, st) => {
@@ -216,7 +219,10 @@ export const CONNECTIONS: readonly Connection[] = [
     },
   }),
   defineConnection({
-    id: 'cameras', name: 'Cámaras', desc: 'Cámaras IP sin Home Assistant: foto, MJPEG o go2rtc.', icon: 'camera', group: 'home',
+    id: 'cameras', name: 'Cámaras', icon: 'camera', group: 'home',
+    get desc() {
+      return has('camerasLan') ? 'Cámaras IP sin Home Assistant: foto, MJPEG o go2rtc.' : 'Cámaras con una dirección https en internet que da una foto.';
+    },
     feature: 'cameras', route: 'cameras/cameras-list',
     load: () => api.cameraCredentials(),
     state: ({ cfg }, cred) => {

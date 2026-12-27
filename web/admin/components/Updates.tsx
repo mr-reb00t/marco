@@ -5,11 +5,12 @@ import { useEffect, useState } from 'preact/hooks';
 import type { UpdateInfo, UpdateSettings } from '../../shared/types';
 import { api, ApiError } from '../api';
 import { caps, has } from '../caps';
-import { relTime, t } from '../i18n';
+import { getLang, relTime, t } from '../i18n';
 import { bannerFor, compareVersions, howToUpdate, noteBlocks, phaseOf, shouldShowWhatsNew, type Phase } from '../updates';
 import { toast } from './feedback';
 import { Icon } from './icons';
 import { CopyField } from './share';
+import { CHANGES_EVENT, changesOf, hasChanges, newsDue, newsNow, openNews, type NewsChanges } from '../news';
 import { Button, Callout, Card, Modal, ToggleRow } from './ui';
 
 const LS_DISMISSED = 'marco.updateDismissed';
@@ -324,6 +325,7 @@ export function UpdatesCard() {
 
   const envOff = info?.checks === 'env-off';
   const canApply = !!info?.install.canApply;
+  const news = newsNow(caps());
   return (
     <Card
       id="updates"
@@ -340,6 +342,13 @@ export function UpdatesCard() {
         <div class="skeleton" />
       ) : (
         <div class="stack">
+          {news && (
+            <p class="small">
+              <button type="button" class="link-btn" onClick={openNews}>
+                {t('Ver las novedades de la versión {v}', { v: news.version })}
+              </button>
+            </p>
+          )}
           {info.available && info.latest ? (
             <Callout kind="info">
               <span>{t('Marco {v} disponible', { v: info.latest.version })}</span>{' '}
@@ -412,37 +421,52 @@ export function UpdatesCard() {
 
 // ---------------------------------------------------------------- Marco Cloud: "What's new" once per version
 
-export function WhatsNewHost() {
-  const [notes, setNotes] = useState<string | null>(null);
+/** A list of changes: this version's own, in the admin's language, or its section of the changelog. */
+type ChangeList = { version: string } & ({ changes: NewsChanges } | { md: string });
+
+export function WhatsNewHost({ newsSeen }: { newsSeen: string | undefined }) {
+  const [list, setList] = useState<ChangeList | null>(null);
   const version = __APP_VERSION__;
   useEffect(() => {
     const c = caps();
     if (c.runtime !== 'workers' && c.edition !== 'cloud') return;
-    const seen = lsGet(LS_SEEN);
-    if (!seen || compareVersions(version, seen) <= 0) {
-      if (!seen || compareVersions(version, seen) > 0) lsSet(LS_SEEN, version);
-      return;
-    }
     let alive = true;
-    import('../whatsNewNotes')
-      .then((m) => {
-        if (!alive) return;
-        if (shouldShowWhatsNew(c, version, seen, m.APP_NOTES)) setNotes(m.APP_NOTES);
-        else lsSet(LS_SEEN, version);
-      })
-      .catch(() => {});
+    const load = async (v: string): Promise<ChangeList> => (hasChanges(v) ? { version: v, changes: await changesOf(v, getLang()) } : { version: v, md: (await import('../whatsNewNotes')).APP_NOTES });
+    const open = (v: string) => load(v).then((l) => alive && setList(l), (e) => console.warn('[news]', e));
+    const ask = (e: Event) => void open((e as CustomEvent<string>).detail);
+    window.addEventListener(CHANGES_EVENT, ask);
+    const seen = lsGet(LS_SEEN);
+    // (the presentation tells it, and its last slide opens this list)
+    if (!shouldShowWhatsNew(c, version, seen, newsSeen) || newsDue(c, newsSeen)) lsSet(LS_SEEN, version);
+    else void open(version);
     return () => {
       alive = false;
+      window.removeEventListener(CHANGES_EVENT, ask);
     };
   }, []);
-  if (notes == null) return null;
+  if (!list || ('md' in list && !list.md.trim())) return null;
   const close = () => {
     lsSet(LS_SEEN, version);
-    setNotes(null);
+    setList(null);
   };
   return (
-    <Modal title={t('Novedades de Marco {v}', { v: version })} icon="sparkles" size="lg" onClose={close} footer={<Button variant="primary" onClick={close}>{t('Entendido')}</Button>}>
-      <Notes md={notes} />
+    <Modal title={t('Novedades de Marco {v}', { v: list.version })} icon="sparkles" size="lg" onClose={close} footer={<Button variant="primary" onClick={close}>{t('Entendido')}</Button>}>
+      {'md' in list ? (
+        <Notes md={list.md} />
+      ) : (
+        <div class="release-notes">
+          {list.changes.groups.map((g) => (
+            <>
+              <h4>{g.title}</h4>
+              <ul>
+                {g.items.map((x) => (
+                  <li>{x}</li>
+                ))}
+              </ul>
+            </>
+          ))}
+        </div>
+      )}
     </Modal>
   );
 }

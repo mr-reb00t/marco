@@ -76,6 +76,11 @@ export function frameGuard(req, res, next) {
 
 /** The display page's policy: no script but this server's own files, no plugins, no <base>, no form posts. */
 export const DISPLAY_CSP = "script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+/**
+ * The policy of the admin (/admin), the family page (/f) and a person's page (/my): the same for scripts, and no more,
+ * since a sign-in goes on elsewhere, and widgets and photos come from other addresses. (blob: workers: HEIC photos.)
+ */
+export const PAGE_CSP = "script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 const cspCache = new WeakMap();
 
 /**
@@ -249,7 +254,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // ?w=&h=: the photo cut to that size around its focal point (photos.js gallerySized, imageOps.js), same access.
   app.use('/media/photos', galleryMedia, gallerySized, express.static(paths.photos, {
     maxAge: '30d', dotfiles: 'deny', index: false, fallthrough: false,
-    setHeaders: (res) => res.set('cache-control', res.locals.mediaNoStore ? 'private, no-store' : 'private, max-age=2592000'),
+    setHeaders: (res) => res.set('cache-control', res.locals.mediaCache),
   }));
   // Browser-made thumbnails (always JPEG, whatever the photo's extension) for the admin gallery grid (admin only).
   app.use('/media/thumbs', thumbMedia, express.static(path.join(paths.photos, '.thumbs'), {
@@ -268,12 +273,12 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
       // the display's worker and its file list (offline.js): always this build's
       else if (p === path.join(dist, 'sw.js')) res.set({ 'cache-control': 'no-cache', 'content-security-policy': WORKER_CSP });
       else if (p === path.join(dist, 'offline.json')) res.set('cache-control', 'no-cache');
-      // the display page, asked for as /index.html
-      if (p === path.join(dist, 'index.html')) res.set('content-security-policy', displayCsp(getConfig()));
+      // a page asked for by its file name
+      if (p.endsWith('.html')) res.set('content-security-policy', p === path.join(dist, 'index.html') ? displayCsp(getConfig()) : PAGE_CSP);
     } }));
     const sendHtml = (file, cache = 'no-store') => (req, res) => {
       res.set('cache-control', cache);
-      if (file === 'index.html') res.set('content-security-policy', displayCsp(getConfig()));
+      res.set('content-security-policy', file === 'index.html' ? displayCsp(getConfig()) : PAGE_CSP);
       const ingress = ingressOf(req);
       if (ingress) res.type('html').send(ingressPage(fs.readFileSync(path.join(dist, file), 'utf8'), ingress.base));
       else res.sendFile(path.join(dist, file));
