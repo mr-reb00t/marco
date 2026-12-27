@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "Het beheer, op orde",
+      "items": [
+        "Een nieuw menu: pagina’s die bij elkaar horen zijn tabbladen van één onderdeel. Je kunt het ordenen, verbergen wat je niet gebruikt en eigen onderdelen toevoegen.",
+        "‘Koppelingen’: alle diensten op één pagina, met wat er mis is als er een hapert.",
+        "Wijzigingsgeschiedenis, bij ‘Back-ups’: elke keer dat je opslaat, met wat er veranderde en een weg terug.",
+        "Frans en Italiaans. Dat maakt tien talen."
+      ]
+    },
+    {
+      "title": "Aanraakschermen en agenda’s",
+      "items": [
+        "Een snelmenu als je van boven naar beneden veegt: helderheid, volume, nachtstand, privémodus, timers en meer.",
+        "Afspraken toevoegen, wijzigen en verplaatsen op het scherm en de telefoon, met ‘Ongedaan maken’ en een pincode voor wat niet iedereen mag aanraken.",
+        "CalDAV-agenda’s, zoals iCloud, Fastmail of Nextcloud, met een app-wachtwoord. Marco kan erin schrijven als jij dat toestaat. Agenda’s van Google en Outlook worden alleen gelezen.",
+        "Afspraken uit een pdf of tekst, en uit foto’s met je eigen sleutel van een AI-dienst.",
+        "De agenda van Marco op je telefoon, met een privé-iCal-link."
+      ]
+    },
+    {
+      "title": "Lijsten en thuis",
+      "items": [
+        "Tot 12 lijsten, voor taken of boodschappen. De boodschappen sorteren zich per schap en werken op de telefoon ook zonder bereik.",
+        "Het lesrooster, werkdiensten, de vuilnisbakken met een herinnering en kookwekkers.",
+        "Nieuwe kaarten: gastenwifi met QR-code, de maan en notities met een tekst of een tekening met je vinger."
+      ]
+    },
+    {
+      "title": "Marco waarschuwt je",
+      "items": [
+        "Officiële weerwaarschuwingen in Europa en de Verenigde Staten, luchtkwaliteit en pollen.",
+        "Herinneringen aan afspraken en, met je Google Maps-sleutel, wanneer je moet vertrekken.",
+        "Een melding als een scherm offline gaat of een agenda niet meer wordt bijgewerkt."
+      ]
+    },
+    {
+      "title": "Je schermen",
+      "items": [
+        "‘Eenvoudige dag’, een indeling met heel grote letters voor ouderen of mensen met geheugenverlies. Hoog contrast, makkelijker lezen en minder beweging, bij elke indeling.",
+        "Kant-en-klare schermen van marcohome.app, tussen de sjablonen van de editor.",
+        "Een scherm start met de laatste gegevens en foto’s als er geen internet is.",
+        "Assistenten zoals Claude of ChatGPT kunnen de agenda en de lijsten lezen als je ze koppelt."
+      ]
+    }
+  ]
+}

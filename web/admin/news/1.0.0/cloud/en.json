@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "The admin, in order",
+      "items": [
+        "A new menu: the pages that belong together are tabs of one entry. You can put it in order, hide what you do not use and add your own entries.",
+        "“Connections”: every service on one page, with what is wrong when one of them fails.",
+        "Change history, in “Backups”: every save with what changed, and a way back to any of them.",
+        "French and Italian. That makes ten languages."
+      ]
+    },
+    {
+      "title": "Touch screens and calendars",
+      "items": [
+        "A quick menu, swiping down from the top: brightness, volume, night mode, private mode, timers and more.",
+        "Add, change and move events on the screen and on the phone, with “Undo”, and a PIN for what not everybody should touch.",
+        "CalDAV calendars, such as iCloud, Fastmail or Nextcloud, with an app password. Marco can write to them if you let it. Google and Outlook calendars are only read.",
+        "Events from a PDF or a text, and from photos with your own key for an AI service.",
+        "Marco’s own calendar on your phone, with a private iCal link."
+      ]
+    },
+    {
+      "title": "Lists and home",
+      "items": [
+        "Up to 12 lists, of tasks or shopping. The shopping sorts itself by aisle, and on the phone it also works without signal.",
+        "The school timetable, work shifts, the bins with a reminder, and kitchen timers.",
+        "New cards: guest wifi with a QR code, the moon, and notes with a text or a drawing made with a finger."
+      ]
+    },
+    {
+      "title": "It tells you",
+      "items": [
+        "Official weather warnings in Europe and the United States, air quality and pollen.",
+        "Reminders of events and, with your Google Maps key, when to leave.",
+        "A message when a screen goes offline or a calendar stops updating."
+      ]
+    },
+    {
+      "title": "Your screens",
+      "items": [
+        "“Simple day”, a layout in very large letters for older people or those with memory loss. High contrast, easier reading and less motion, on any layout.",
+        "Ready-made screens published at marcohome.app, among the templates of the editor.",
+        "A screen starts with its last data and photos when there is no internet.",
+        "Assistants such as Claude or ChatGPT can read the agenda and the lists if you connect them."
+      ]
+    }
+  ]
+}

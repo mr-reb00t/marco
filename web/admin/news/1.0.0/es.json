@@ -40,6 +40,16 @@
       ],
       "button": "Ir a Calendarios"
     },
+    "eventsCloud": {
+      "title": "Eventos desde la pantalla y el móvil",
+      "text": "Añádelos y cámbialos donde estés, en el calendario de Marco y también en los tuyos de iCloud y CalDAV.",
+      "points": [
+        "Antes, enciende «Marco puede escribir en este calendario» en cada uno que quieras. iCloud y CalDAV piden una contraseña de aplicación.",
+        "Los calendarios de Google y Outlook aquí solo se leen: Marco no cambia nada en ellos.",
+        "¿Una circular del cole? Marco saca los eventos de un PDF o un texto y tú los revisas. Para las fotos hace falta tu propia clave de un servicio de IA."
+      ],
+      "button": "Ir a Calendarios"
+    },
     "lists": {
       "title": "La compra y otras listas",
       "text": "La lista de la compra se ordena sola por pasillos. Se ve en la pantalla y en el móvil de quien tú quieras.",
@@ -100,6 +110,16 @@
       ],
       "button": "Ver Conexiones"
     },
+    "assistants": {
+      "title": "Pídeselo a tu asistente",
+      "text": "Claude, ChatGPT y otros asistentes que hablan MCP pueden leer la agenda, las listas y las comidas, si los conectas.",
+      "points": [
+        "Cada uno tiene su acceso: «Solo leer» o «Leer y cambiar».",
+        "Con el segundo añade eventos, apunta en la compra o manda un aviso a las pantallas.",
+        "Puedes quitarle el acceso cuando quieras."
+      ],
+      "button": "Ver Asistentes"
+    },
     "places": {
       "title": "Marco en más sitios",
       "text": "Cada rincón de la casa pide una pantalla distinta, y ahora hay más donde elegir.",
@@ -109,6 +129,14 @@
         "Si el servidor está apagado, una pantalla arranca con sus últimos datos. En un navegador hace falta https; en la app, no."
       ],
       "button": "Ir a Tinta electrónica"
+    },
+    "outage": {
+      "title": "Tus pantallas, sin internet",
+      "text": "Si se va la luz o internet, una pantalla arranca con los últimos datos y fotos que tenía.",
+      "points": [
+        "Dice de cuándo son y sigue sola cuando vuelve la conexión.",
+        "No hay que encender nada: funciona desde que la pantalla se abre con esta versión."
+      ]
     },
     "ready": {
       "title": "Todo listo",

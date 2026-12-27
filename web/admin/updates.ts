@@ -3,7 +3,7 @@
 //
 // Self-hosted (features.updates): a banner when a newer release is out, with its notes and either the update button
 // (install.sh release installs) or the commands for this kind of install. Marco Cloud (runtime 'workers') never shows
-// the banner; after a new version it shows the CHANGELOG section of that version once ("What's new").
+// the banner; after a new version without a presentation (news/index.ts) it shows what changed in it once ("What's new").
 import type { UpdateInfo, UpdateInstall } from '../shared/types';
 import type { Caps } from './caps';
 import { hasFeature } from './caps';
@@ -153,11 +153,11 @@ export function noteBlocks(md: string, max = 400): NoteBlock[] {
 // ---------------------------------------------------------------- Marco Cloud: "What's new" once per version
 
 /**
- * Whether to show the notes of `version` now. `seen` is the version this browser last ran (null on a first visit,
+ * Whether to show the changes of `version` now. `seen` is the version this browser last ran (null on a first visit,
  * which only records it). Self-hosted servers use the banner instead.
  */
-export function shouldShowWhatsNew(caps: Caps, version: string, seen: string | null, notes: string): boolean {
+export function shouldShowWhatsNew(caps: Caps, version: string, seen: string | null): boolean {
   if (caps.runtime !== 'workers' && caps.edition !== 'cloud') return false;
-  if (!version || !notes.trim() || !seen) return false;
+  if (!version || !seen) return false;
   return compareVersions(version, seen) > 0;
 }

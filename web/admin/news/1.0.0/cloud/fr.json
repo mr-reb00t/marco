@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "L’administration, en ordre",
+      "items": [
+        "Un nouveau menu : les pages qui vont ensemble sont les onglets d’une seule entrée. Vous pouvez le mettre en ordre, masquer ce que vous n’utilisez pas et ajouter vos propres entrées.",
+        "« Connexions » : tous les services sur une page, avec ce qui ne va pas quand l’un d’eux échoue.",
+        "Historique des modifications, dans « Sauvegardes » : chaque enregistrement avec ce qui a changé, et un moyen d’y revenir.",
+        "Le français et l’italien. Cela fait dix langues."
+      ]
+    },
+    {
+      "title": "Écrans tactiles et calendriers",
+      "items": [
+        "Un menu rapide en glissant depuis le haut : luminosité, volume, mode nuit, mode privé, minuteurs et plus encore.",
+        "Ajoutez, modifiez et déplacez des événements sur l’écran et sur le téléphone, avec « Annuler » et un code PIN pour ce que tout le monde ne doit pas toucher.",
+        "Les calendriers CalDAV, comme iCloud, Fastmail ou Nextcloud, avec un mot de passe d’application. Marco peut y écrire si vous le permettez. Ceux de Google et d’Outlook sont seulement lus.",
+        "Des événements tirés d’un PDF ou d’un texte, et de photos avec votre propre clé d’un service d’IA.",
+        "Le calendrier de Marco sur votre téléphone, avec un lien iCal privé."
+      ]
+    },
+    {
+      "title": "Listes et maison",
+      "items": [
+        "Jusqu’à 12 listes, de tâches ou de courses. Les courses se rangent par rayon et marchent aussi sans réseau sur le téléphone.",
+        "L’emploi du temps de l’école, les horaires de travail, les poubelles avec un rappel et des minuteurs de cuisine.",
+        "De nouvelles cartes : le wifi des invités avec un code QR, la lune et des notes avec un texte ou un dessin fait au doigt."
+      ]
+    },
+    {
+      "title": "Marco vous prévient",
+      "items": [
+        "Les alertes météo officielles en Europe et aux États-Unis, la qualité de l’air et le pollen.",
+        "Des rappels d’événements et, avec votre clé Google Maps, l’heure à laquelle partir.",
+        "Un message quand un écran est hors ligne ou qu’un calendrier ne se met plus à jour."
+      ]
+    },
+    {
+      "title": "Vos écrans",
+      "items": [
+        "« Journée simple », une mise en page en très grandes lettres pour les personnes âgées ou qui perdent la mémoire. Contraste élevé, lecture facile et moins de mouvement, sur toutes les mises en page.",
+        "Des écrans tout prêts publiés sur marcohome.app, parmi les modèles de l’éditeur.",
+        "Un écran démarre avec ses dernières données et photos quand il n’y a pas d’internet.",
+        "Des assistants comme Claude ou ChatGPT peuvent lire l’agenda et les listes si vous les connectez."
+      ]
+    }
+  ]
+}

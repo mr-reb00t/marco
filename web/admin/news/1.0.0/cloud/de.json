@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "Die Verwaltung, aufgeräumt",
+      "items": [
+        "Ein neues Menü: Seiten, die zusammengehören, sind Tabs eines Eintrags. Du kannst es ordnen, ausblenden, was du nicht brauchst, und eigene Einträge hinzufügen.",
+        "„Verbindungen“: alle Dienste auf einer Seite, mit dem Grund, wenn einer nicht geht.",
+        "Änderungsverlauf unter „Backups“: jedes Speichern mit dem, was sich geändert hat, und einem Weg zurück.",
+        "Französisch und Italienisch. Damit sind es zehn Sprachen."
+      ]
+    },
+    {
+      "title": "Touchscreens und Kalender",
+      "items": [
+        "Ein Schnellmenü beim Wischen von oben: Helligkeit, Lautstärke, Nachtmodus, privater Modus, Timer und mehr.",
+        "Termine am Bildschirm und am Handy eintragen, ändern und verschieben, mit „Rückgängig“ und einer PIN für alles, was nicht jeder antippen soll.",
+        "CalDAV-Kalender wie iCloud, Fastmail oder Nextcloud, mit einem App-Passwort. Marco kann darin schreiben, wenn du es erlaubst. Kalender von Google und Outlook werden nur gelesen.",
+        "Termine aus einem PDF oder Text, und aus Fotos mit deinem eigenen Schlüssel für einen KI-Dienst.",
+        "Der Kalender von Marco auf deinem Handy, mit einem privaten iCal-Link."
+      ]
+    },
+    {
+      "title": "Listen und Zuhause",
+      "items": [
+        "Bis zu 12 Listen, für Aufgaben oder Einkäufe. Der Einkauf sortiert sich nach Regalen und geht am Handy auch ohne Empfang.",
+        "Der Stundenplan, Arbeitsschichten, die Mülltonnen mit Erinnerung und Küchentimer.",
+        "Neue Karten: Gäste-WLAN mit QR-Code, der Mond und Notizen mit einem Text oder einer Zeichnung mit dem Finger."
+      ]
+    },
+    {
+      "title": "Marco sagt Bescheid",
+      "items": [
+        "Amtliche Wetterwarnungen in Europa und den USA, Luftqualität und Pollen.",
+        "Erinnerungen an Termine und, mit deinem Google-Maps-Schlüssel, wann du losmusst.",
+        "Eine Meldung, wenn ein Bildschirm offline geht oder ein Kalender nicht mehr aktualisiert wird."
+      ]
+    },
+    {
+      "title": "Deine Bildschirme",
+      "items": [
+        "„Einfacher Tag“, ein Layout in sehr großer Schrift für ältere Menschen oder Menschen mit Gedächtnisverlust. Hoher Kontrast, leichteres Lesen und weniger Bewegung, in jedem Layout.",
+        "Fertige Bildschirme von marcohome.app, bei den Vorlagen im Editor.",
+        "Ein Bildschirm startet mit seinen letzten Daten und Fotos, wenn es kein Internet gibt.",
+        "Assistenten wie Claude oder ChatGPT können Termine und Listen lesen, wenn du sie verbindest."
+      ]
+    }
+  ]
+}

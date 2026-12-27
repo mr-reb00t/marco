@@ -3801,6 +3801,7 @@ export const IT: Record<string, string> = {
   'El plan de comidas de tu Mealie, con la foto de la cena.': 'Il piano dei pasti del tuo Mealie, con la foto della cena.',
   'Sensores, luces, persianas y cámaras de tu casa en las pantallas.': 'Sensori, luci, tapparelle e telecamere della tua casa sugli schermi.',
   'Cámaras IP sin Home Assistant: foto, MJPEG o go2rtc.': 'Telecamere IP senza Home Assistant: foto, MJPEG o go2rtc.',
+  'Cámaras con una dirección https en internet que da una foto.': 'Telecamere con un indirizzo https su internet che dà una foto.',
   'Álbumes de tu biblioteca de Immich como fotos de fondo.': 'Album della tua libreria di Immich come foto di sfondo.',
   'La canción que suena, con su portada.': 'Il brano in riproduzione, con la sua copertina.',
   'De dónde viene la previsión. La fuente normal es gratis y no pide clave.': 'Da dove vengono le previsioni. La fonte normale è gratis e non chiede chiavi.',

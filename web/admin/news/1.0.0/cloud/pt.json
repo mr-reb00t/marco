@@ -1,0 +1,48 @@
+{
+  "groups": [
+    {
+      "title": "O painel, em ordem",
+      "items": [
+        "Um menu novo: as páginas que andam juntas são separadores de uma só entrada. Podes ordená-lo, esconder o que não usas e adicionar as tuas próprias entradas.",
+        "«Ligações»: todos os serviços numa página, com o que se passa quando um falha.",
+        "Histórico de alterações, em «Cópias de segurança»: cada gravação com o que mudou e forma de voltar a qualquer uma.",
+        "Francês e italiano. Já são dez línguas."
+      ]
+    },
+    {
+      "title": "Ecrãs táteis e calendários",
+      "items": [
+        "Um menu rápido ao deslizar a partir de cima: brilho, volume, modo noturno, modo privado, temporizadores e mais.",
+        "Adiciona, altera e move eventos no ecrã e no telemóvel, com «Desfazer» e um PIN para o que nem todos devem tocar.",
+        "Calendários CalDAV, como iCloud, Fastmail ou Nextcloud, com uma palavra-passe de aplicação. O Marco pode escrever neles se deixares. Os do Google e do Outlook só são lidos.",
+        "Eventos de um PDF ou de um texto, e de fotos com a tua própria chave de um serviço de IA.",
+        "O calendário do Marco no teu telemóvel, com uma ligação iCal privada."
+      ]
+    },
+    {
+      "title": "Listas e casa",
+      "items": [
+        "Até 12 listas, de tarefas ou de compras. As compras ordenam-se sozinhas por corredor e no telemóvel funcionam também sem rede.",
+        "O horário da escola, os turnos de trabalho, os contentores do lixo com lembrete e temporizadores de cozinha.",
+        "Cartões novos: wifi para convidados com código QR, a lua e notas com um texto ou um desenho feito com o dedo."
+      ]
+    },
+    {
+      "title": "Avisa-te",
+      "items": [
+        "Avisos meteorológicos oficiais na Europa e nos Estados Unidos, qualidade do ar e pólen.",
+        "Lembretes de eventos e, com a tua chave do Google Maps, a que horas sair.",
+        "Um aviso quando um ecrã se desliga ou um calendário deixa de se atualizar."
+      ]
+    },
+    {
+      "title": "Os teus ecrãs",
+      "items": [
+        "«Dia simples», uma disposição em letras muito grandes para pessoas idosas ou com perda de memória. Alto contraste, leitura fácil e menos movimento, em qualquer disposição.",
+        "Ecrãs já feitos que se publicam em marcohome.app, entre os modelos do editor.",
+        "Um ecrã arranca com os últimos dados e fotos quando não há internet.",
+        "Assistentes como o Claude ou o ChatGPT podem ler a agenda e as listas se os ligares."
+      ]
+    }
+  ]
+}

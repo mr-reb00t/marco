@@ -3802,6 +3802,7 @@ export const FR: Record<string, string> = {
   'El plan de comidas de tu Mealie, con la foto de la cena.': 'Le plan des repas de votre Mealie, avec la photo du dîner.',
   'Sensores, luces, persianas y cámaras de tu casa en las pantallas.': 'Capteurs, lumières, volets et caméras de votre maison sur les écrans.',
   'Cámaras IP sin Home Assistant: foto, MJPEG o go2rtc.': 'Caméras IP sans Home Assistant : photo, MJPEG ou go2rtc.',
+  'Cámaras con una dirección https en internet que da una foto.': 'Des caméras avec une adresse https sur internet qui donne une photo.',
   'Álbumes de tu biblioteca de Immich como fotos de fondo.': 'Des albums de votre bibliothèque Immich comme photos d’arrière-plan.',
   'La canción que suena, con su portada.': 'La chanson en cours, avec sa pochette.',
   'De dónde viene la previsión. La fuente normal es gratis y no pide clave.': 'D’où viennent les prévisions. La source normale est gratuite et ne demande pas de clé.',

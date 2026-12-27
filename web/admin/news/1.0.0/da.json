@@ -40,6 +40,16 @@
       ],
       "button": "Gå til Kalendere"
     },
+    "eventsCloud": {
+      "title": "Begivenheder fra skærm og telefon",
+      "text": "Tilføj og ændr dem, hvor du er, i Marcos egen kalender og også i dine kalendere fra iCloud og CalDAV.",
+      "points": [
+        "Slå først “Marco må skrive i denne kalender” til for hver af dem, du vil bruge. iCloud og CalDAV kræver en app-adgangskode.",
+        "Dine kalendere fra Google og Outlook bliver kun læst her: Marco ændrer intet i dem.",
+        "Et brev fra skolen? Marco finder begivenhederne i en PDF eller en tekst, og du tjekker dem. Til billeder skal du bruge din egen nøgle til en AI-tjeneste."
+      ],
+      "button": "Gå til Kalendere"
+    },
     "lists": {
       "title": "Indkøb og andre lister",
       "text": "Indkøbslisten ordner sig selv efter butikkens afdelinger. Den er på skærmen og på telefonen hos dem, du vælger.",
@@ -100,6 +110,16 @@
       ],
       "button": "Se Forbindelser"
     },
+    "assistants": {
+      "title": "Spørg din assistent",
+      "text": "Claude, ChatGPT og andre assistenter, der taler MCP, kan læse kalenderen, listerne og måltiderne, hvis du forbinder dem.",
+      "points": [
+        "Hver har sin egen adgang: “Kun læse” eller “Læse og ændre”.",
+        "Med den anden tilføjer den begivenheder, skriver på indkøbslisten eller sender en besked til skærmene.",
+        "Du kan altid tage adgangen fra den igen."
+      ],
+      "button": "Se Assistenter"
+    },
     "places": {
       "title": "Marco flere steder",
       "text": "Hvert hjørne af huset kalder på en ny slags skærm, og nu er der flere at vælge imellem.",
@@ -109,6 +129,14 @@
         "Er serveren slukket, starter en skærm med sine seneste data. I en browser kræver det https, i appen ikke."
       ],
       "button": "Gå til E-ink"
+    },
+    "outage": {
+      "title": "Dine skærme, også uden internet",
+      "text": "Hvis strømmen eller internettet går, starter en skærm med de seneste data og billeder, den havde.",
+      "points": [
+        "Den siger, hvor gamle de er, og fortsætter selv, når forbindelsen er tilbage.",
+        "Der er intet at slå til: Det virker, når skærmen har været åbnet med denne version."
+      ]
     },
     "ready": {
       "title": "Klar",

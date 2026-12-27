@@ -40,6 +40,16 @@
       ],
       "button": "Go to Calendars"
     },
+    "eventsCloud": {
+      "title": "Events from the screen and the phone",
+      "text": "Add and change them wherever you are, in Marco’s own calendar and in your iCloud and CalDAV calendars too.",
+      "points": [
+        "First turn on “Marco can write to this calendar” for each one you want. iCloud and CalDAV need an app password.",
+        "Your Google and Outlook calendars are only read here: Marco changes nothing in them.",
+        "A letter from school? Marco finds the events in a PDF or a text, and you check them. For photos you need your own key for an AI service."
+      ],
+      "button": "Go to Calendars"
+    },
     "lists": {
       "title": "Shopping and other lists",
       "text": "The shopping list sorts itself by aisle. It is on the screen and on the phone of anyone you choose.",
@@ -100,6 +110,16 @@
       ],
       "button": "See Connections"
     },
+    "assistants": {
+      "title": "Ask your assistant",
+      "text": "Claude, ChatGPT and other assistants that speak MCP can read the agenda, the lists and the meals, if you connect them.",
+      "points": [
+        "Each one has its own access: “Read only” or “Read and change”.",
+        "With the second, it adds events, writes on the shopping list or sends a message to the screens.",
+        "You can take the access away at any time."
+      ],
+      "button": "See Assistants"
+    },
     "places": {
       "title": "Marco in more places",
       "text": "Every corner of the house asks for a different screen, and now there are more to choose from.",
@@ -109,6 +129,14 @@
         "If the server is off, a screen starts with its last data. A browser needs https for that; the app does not."
       ],
       "button": "Go to E-ink"
+    },
+    "outage": {
+      "title": "Your screens, without the internet",
+      "text": "If the power or the internet goes, a screen starts with the last data and photos it had.",
+      "points": [
+        "It says how old they are, and goes on by itself when the connection is back.",
+        "There is nothing to turn on: it works once the screen has been opened with this version."
+      ]
     },
     "ready": {
       "title": "All set",

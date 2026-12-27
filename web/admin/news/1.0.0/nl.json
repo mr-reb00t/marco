@@ -40,6 +40,16 @@
       ],
       "button": "Naar Agenda’s"
     },
+    "eventsCloud": {
+      "title": "Afspraken via scherm en telefoon",
+      "text": "Voeg ze toe en wijzig ze waar je bent, in de agenda van Marco en ook in je agenda’s van iCloud en CalDAV.",
+      "points": [
+        "Zet eerst ‘Marco mag in deze agenda schrijven’ aan bij elke agenda die je wilt. iCloud en CalDAV vragen een app-wachtwoord.",
+        "Je agenda’s van Google en Outlook worden hier alleen gelezen: Marco wijzigt er niets in.",
+        "Een brief van school? Marco haalt de afspraken uit een pdf of tekst en jij controleert ze. Voor foto’s heb je een eigen sleutel van een AI-dienst nodig."
+      ],
+      "button": "Naar Agenda’s"
+    },
     "lists": {
       "title": "Boodschappen en andere lijsten",
       "text": "De boodschappenlijst ordent zichzelf per schap. Hij staat op het scherm en op de telefoon van wie jij kiest.",
@@ -100,6 +110,16 @@
       ],
       "button": "Naar Koppelingen"
     },
+    "assistants": {
+      "title": "Vraag het je assistent",
+      "text": "Claude, ChatGPT en andere assistenten die MCP spreken, kunnen de agenda, de lijsten en de maaltijden lezen als je ze koppelt.",
+      "points": [
+        "Elke assistent krijgt een eigen toegang: ‘Alleen lezen’ of ‘Lezen en wijzigen’.",
+        "Met de tweede voegt hij afspraken toe, zet hij iets op de boodschappenlijst of stuurt hij een melding naar de schermen.",
+        "Je kunt de toegang altijd weer intrekken."
+      ],
+      "button": "Assistenten bekijken"
+    },
     "places": {
       "title": "Marco op meer plekken",
       "text": "Elke plek in huis vraagt om een ander scherm, en nu is er meer keus.",
@@ -109,6 +129,14 @@
         "Staat de server uit, dan start een scherm met de laatste gegevens. In een browser is daar https voor nodig, in de app niet."
       ],
       "button": "Naar E-ink"
+    },
+    "outage": {
+      "title": "Je schermen, ook zonder internet",
+      "text": "Valt de stroom of het internet uit, dan start een scherm met de laatste gegevens en foto’s die het had.",
+      "points": [
+        "Het scherm zegt hoe oud ze zijn en gaat vanzelf verder als de verbinding terug is.",
+        "Je hoeft niets aan te zetten: het werkt zodra het scherm met deze versie is geopend."
+      ]
     },
     "ready": {
       "title": "Klaar",

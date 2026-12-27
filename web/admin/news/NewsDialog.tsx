@@ -1,7 +1,7 @@
 // "What's new" as it is seen: a picture and a few words per slide. Arrows, a swipe or the buttons go through it; the
 // cross, Escape, the last button and a button that takes to a page all mean "seen", "See it later" does not.
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { caps } from '../caps';
+import { caps, isSelfHosted } from '../caps';
 import { BrandMark } from '../components/BrandMark';
 import { Icon } from '../components/icons';
 import { Button } from '../components/ui';
@@ -10,7 +10,7 @@ import { useFocusTrap } from '../focusTrap';
 import { getLang, t } from '../i18n';
 import { pageHref, type NavGroupView } from '../navFilter';
 import { REPO_URL } from '../../shared/project';
-import { SLIDES, slidesFor, type News, type NewsSlide, type NewsText } from './index';
+import { hasChanges, openChanges, SLIDES, slidesFor, type News, type NewsSlide, type NewsText } from './index';
 import { NewsScreen } from './NewsScreen';
 import './news.css';
 
@@ -26,6 +26,8 @@ export interface NewsDialogProps {
   go: (route: string) => void;
   onLater: () => void;
   onDone: () => void;
+  /** the form for comments (Marco Cloud); without it, the issues on GitHub */
+  onFeedback?: () => void;
   /** another version, from the list of the last slide */
   onOpen: (version: string) => void;
 }
@@ -37,7 +39,7 @@ interface Loaded {
   earlier: { version: string; title: string }[];
 }
 
-export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, onOpen }: NewsDialogProps) {
+export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, onFeedback, onOpen }: NewsDialogProps) {
   const lang = getLang();
   const [got, setGot] = useState<Loaded | null>(null);
   const [at, setAt] = useState(0);
@@ -143,15 +145,31 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
                   {end && (
                     <>
                       <div class="news__links">
-                        <a href={`${REPO_URL}/releases/tag/v${got.version}`} target="_blank" rel="noopener noreferrer">
-                          <Icon name="list" size={17} /> <span>{t('Todos los cambios')}</span> <Icon name="external" size={14} />
-                        </a>
-                        <a href={`${REPO_URL}/blob/main/docs/GUIDE.md`} target="_blank" rel="noopener noreferrer">
-                          <Icon name="help" size={17} /> <span>{t('La guía')}</span> <Icon name="external" size={14} />
-                        </a>
-                        <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">
-                          <Icon name="message" size={17} /> <span>{t('Cuéntanos algo')}</span> <Icon name="external" size={14} />
-                        </a>
+                        {isSelfHosted() ? (
+                          <>
+                            <a href={`${REPO_URL}/releases/tag/v${got.version}`} target="_blank" rel="noopener noreferrer">
+                              <Icon name="list" size={17} /> <span>{t('Todos los cambios')}</span> <Icon name="external" size={14} />
+                            </a>
+                            <a href={`${REPO_URL}/blob/main/docs/GUIDE.md`} target="_blank" rel="noopener noreferrer">
+                              <Icon name="help" size={17} /> <span>{t('La guía')}</span> <Icon name="external" size={14} />
+                            </a>
+                          </>
+                        ) : (
+                          hasChanges(got.version) && (
+                            <button type="button" onClick={() => (onDone(), openChanges(got.version))}>
+                              <Icon name="list" size={17} /> <span>{t('Todos los cambios')}</span>
+                            </button>
+                          )
+                        )}
+                        {onFeedback ? (
+                          <button type="button" onClick={() => (onDone(), onFeedback())}>
+                            <Icon name="message" size={17} /> <span>{t('Cuéntanos algo')}</span>
+                          </button>
+                        ) : (
+                          <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+                            <Icon name="message" size={17} /> <span>{t('Cuéntanos algo')}</span> <Icon name="external" size={14} />
+                          </a>
+                        )}
                       </div>
                       {got.earlier.length > 0 && (
                         <div class="news__earlier">

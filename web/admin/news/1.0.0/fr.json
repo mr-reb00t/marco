@@ -40,6 +40,16 @@
       ],
       "button": "Aller à Calendriers"
     },
+    "eventsCloud": {
+      "title": "Des événements depuis l’écran et le téléphone",
+      "text": "Ajoutez-les et modifiez-les où que vous soyez, dans le calendrier de Marco et aussi dans vos calendriers iCloud et CalDAV.",
+      "points": [
+        "D’abord, activez « Marco peut écrire dans ce calendrier » pour chacun de ceux que vous voulez. iCloud et CalDAV demandent un mot de passe d’application.",
+        "Vos calendriers Google et Outlook sont seulement lus ici : Marco n’y change rien.",
+        "Un mot de l’école ? Marco trouve les événements dans un PDF ou un texte, et vous les vérifiez. Pour les photos, il faut votre propre clé d’un service d’IA."
+      ],
+      "button": "Aller à Calendriers"
+    },
     "lists": {
       "title": "Les courses et d’autres listes",
       "text": "La liste de courses se range toute seule par rayons. Elle est sur l’écran et sur le téléphone des personnes de votre choix.",
@@ -100,6 +110,16 @@
       ],
       "button": "Voir Connexions"
     },
+    "assistants": {
+      "title": "Demandez à votre assistant",
+      "text": "Claude, ChatGPT et les autres assistants qui parlent MCP peuvent lire l’agenda, les listes et les repas, si vous les connectez.",
+      "points": [
+        "Chacun a son propre accès : « Lire seulement » ou « Lire et modifier ».",
+        "Avec le second, il ajoute des événements, écrit sur la liste de courses ou envoie un message aux écrans.",
+        "Vous pouvez lui retirer l’accès à tout moment."
+      ],
+      "button": "Voir les assistants"
+    },
     "places": {
       "title": "Marco à d’autres endroits",
       "text": "Chaque coin de la maison demande un écran différent, et il y a maintenant plus de choix.",
@@ -109,6 +129,14 @@
         "Si le serveur est éteint, un écran démarre avec ses dernières données. Dans un navigateur, il faut https ; dans l’app, non."
       ],
       "button": "Aller à Encre électronique"
+    },
+    "outage": {
+      "title": "Vos écrans, même sans internet",
+      "text": "En cas de coupure de courant ou d’internet, un écran démarre avec les dernières données et photos qu’il avait.",
+      "points": [
+        "Il indique de quand elles datent et reprend tout seul quand la connexion revient.",
+        "Il n’y a rien à activer : cela marche dès que l’écran a été ouvert avec cette version."
+      ]
     },
     "ready": {
       "title": "Tout est prêt",
