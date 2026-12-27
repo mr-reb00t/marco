@@ -113,6 +113,7 @@ const SHOTS = {
   'admin-layouts': admin('layout', { preview: true, settle: 6000, top: '#layout-presets' }),
   'admin-layout-glass': admin('layout', { preview: true, settle: 6000, top: '#layout-glass' }),
   'admin-private-link': admin('screen', { top: '#scr-link' }),
+  'admin-eink': admin('eink', { settle: 4000 }),
   'admin-screens': admin('screens', { displays: true }),
   'admin-displays': admin('displays', { displays: true }),
   'admin-pairing-dialog': admin('displays', { do: async (p) => { await click(p, 'main button', 'Pair a screen'); await type(p, '[role="dialog"] input', 'K7M3QX'); } }),

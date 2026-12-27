@@ -838,7 +838,7 @@ Screens only get a code for each photo: no path, file name, address or password.
 
 For a panel that only shows a picture (ESPHome, TRMNL, Inkplate, Waveshare, a Kindle), each screen can have an image made for
 electronic ink: the day, today's and the next events, the weather, the next birthday and, if you want, the to-dos, in black on
-white and in large type. In *This screen → Settings → E-ink*: choose the panel, look at the preview and press *Create
+white and in large type. In *This screen → E-ink*: choose the panel, look at the preview and press *Create
 address*. *New address* makes the old one stop at once. Whoever has the address sees the picture and nothing else, so treat
 it as a private link.
 

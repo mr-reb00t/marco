@@ -52,7 +52,7 @@ done and can be skipped.
 | Menu entry | Pages |
 |---|---|
 | **Home** | Quick actions, screens, next events, alerts, recent activity |
-| **This screen** | *Layout*, *Background*, *Settings*, *Date & time* and *Message* of the screen chosen at the top |
+| **This screen** | *Layout*, *Background*, *Settings*, *Date & time*, *Message* and *E-ink* of the screen chosen at the top |
 | **Screens** | *Screens*, *Carousels*, *Connected devices* |
 | **Calendar** | *Calendars*, *Local events*, *Birthdays*, *Countdowns*, *Filters & overrides*, *Icons* |
 | **To-dos and lists** | Your lists, Todoist, Google Tasks, Microsoft To Do, Home Assistant lists |
@@ -167,9 +167,11 @@ names it "Android TV · Marco" with its version.
 ### A screen on electronic ink
 
 Each screen can also be a picture for an e-ink panel, with its day, events and weather, in large type:
-*This screen → Settings → E-ink*. See [E-ink image](INTEGRATIONS.md#e-ink-image).
+*This screen → E-ink*. See [E-ink image](INTEGRATIONS.md#e-ink-image).
 
-<img src="screenshots/display-eink.webp" width="480" alt="The picture Marco draws for an 800x480 e-ink panel: the day, the next events, the weather and the next birthday, in black on white">
+| | |
+|---|---|
+| ![The picture Marco draws for an 800x480 e-ink panel: the day, the next events, the weather and the next birthday, in black on white](screenshots/display-eink.webp) | ![The E-ink page: the preview of the picture, the panel, its size and its colours](screenshots/admin-eink.webp) |
 
 ### When the server is down
 
