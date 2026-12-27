@@ -44,7 +44,7 @@ function site(pages) {
 
 test('the list: entries that are not right are left out, the rest is cleaned', () => {
   const list = readDesignIndex(index(
-    entry('kitchen', { name: { en: `K${'x'.repeat(200)}`, fr: 'Cuisine' }, author: { name: 'Eve\u0000\n', url: 'javascript:alert(1)' }, needs: ['keys', 'root'], extra: '<script>' }),
+    entry('kitchen', { name: { en: `K${'x'.repeat(200)}`, sv: 'Cuisine' }, author: { name: 'Eve\u0000\n', url: 'javascript:alert(1)' }, needs: ['keys', 'root'], extra: '<script>' }),
     entry('kitchen'), entry('../../etc'), entry('No'), entry('no-name', { name: { es: 'Sin inglés' } }), entry('odd', { orientation: 'round' }),
     entry('later', { minVersion: '9.0.0' }), entry('bad-version', { minVersion: 'soon' }), null, 'x',
   ), (min) => min === '9.0.0');
