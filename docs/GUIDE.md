@@ -253,13 +253,14 @@ else is for the carousel. Inside a *Rotating card*, the *Rotating card* always g
 #### Quick menu
 
 With *Quick menu* on, swipe down from the top edge, or tap the small handle that shows at the top for three seconds after
-a touch. Everything in it changes this screen only:
+a touch. Everything in it changes this screen only, but for private mode on a carousel. A carousel stays on its screen
+while the menu is open.
 
 - **Brightness**, until the morning (6:00) or until you change it. It darkens the picture, never below 20 %.
 - **Volume** of alerts, timers and videos on this screen.
 - **Night mode**: automatic, on or off.
-- **Private mode** for 1 hour, 3 hours or until it is turned off. Turning it off here needs no permission unless you ask
-  for the PIN.
+- **Private mode** for 1 hour, 3 hours or until it is turned off, on every screen of the carousel if this is one. Turning
+  it off here needs no permission unless you ask for the PIN.
 - **Black screen** until somebody touches it, **Timers**, and **Reload**.
 - **Screens**: the ones of its carousel and those you pick for it. The screen comes back by itself after 5 minutes
   without a touch, or with *Home* in the same menu.
@@ -829,9 +830,10 @@ A browser that opens Marco as `http://192.168.x.x:3000` cannot do that: browsers
 It shows its error page until the server is back.
 
 A small note in the corner says how old the data is, and goes when the server answers again; nothing has to be reloaded.
-Taps that need the server (lights, routines) do nothing meanwhile. If the screen has a private-mode schedule and one of
-its periods begins, it shows only the time and the date. When you regenerate a link or revoke a device, the screen
-deletes all of it the next time it reaches the server. To keep nothing on the screens, set `MARCO_OFFLINE=0`
+Taps that need the server (lights, routines) do nothing meanwhile. The *Guest wifi* card says that its code needs Marco:
+the password is not kept on the screen. If the screen has a private-mode schedule and one of its periods begins, it shows
+only the time and the date. When you regenerate a link or revoke a device, the screen deletes all of it the next time it
+reaches the server. To keep nothing on the screens, set `MARCO_OFFLINE=0`
 ([environment variables](CONFIGURATION.md#environment-variables-env)).
 
 ## Alerts and scheduled messages
@@ -847,6 +849,8 @@ Alerts, night mode, reloads and values can also come from Home Assistant or a sc
 
 - Every save keeps the previous configuration in `data/backups/` (the 20 newest; quick successive saves count as one).
   *System → Backups* downloads, restores or deletes them and makes manual backups.
+- *Change history*, on the same page, goes back to an earlier version of the settings and leaves the to-do and shopping
+  lists as they are now. *Restore* on a backup brings its lists back too.
 - **Export** downloads everything as one JSON file, optionally with secrets (password hash, Home Assistant token,
   Google accounts, API tokens; keep it safe). **Import** shows what changes per section before applying.
 - **Download photos (.zip)** puts every gallery photo in one archive, made in your browser. Photos are not part of
