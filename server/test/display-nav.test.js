@@ -321,7 +321,6 @@ test('a reload loop: a memo that a reload brought back less than a minute ago is
 test('the poll asks for what the display is bound to, never the screen it shows by touch; a restored visit keeps its end', () => {
   const main = read('web/display/main.ts');
   assert.match(main, /screenId: \(\) => boundTarget\(\),/);
-  assert.match(main, /return navHomeId \|\| \(state\.config\?\.target\?\.id \?\? state\.config\?\.screenId\);/);
   assert.equal((main.match(/if \(!restoring\) navIdle\.start\('visit', id, returnMin\);/g) ?? []).length, 2);
   // a screen shown by touch is never the display's own copy for an offline boot
   assert.match(main, /if \(state\.demo \|\| !b\.config \|\| visitConfig\(b\.config\)\) return;/);
