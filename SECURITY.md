@@ -88,13 +88,31 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
 - Documents read for their events (photos, PDFs, texts) are kept in memory only while they are read. With a provider set
   up they are sent to it; Ollama and LM Studio must resolve to a private address, every other provider to a public one.
   What a model answers is data: it only becomes events a person reviews.
-- Secrets (`data/secrets.json`, `.env`, exports that include secrets, `data/backups/`) must be kept private.
+- Secrets (`data/secrets.json`, `.env`, exports that include secrets, `data/backups/`) must be kept private. An export
+  without secrets still has the addresses of your calendars, feeds and widgets, and some of those are private.
+- The data folder is only for the user Marco runs as (mode 700): the server sets it when it starts, also on installs from
+  before, if the folder is its own. A folder that belongs to another user, or a disk without permissions, stays as it is.
 - **Outbound requests (SSRF)**: calendar (iCal), RSS and Home Assistant URLs entered in the admin, and the admin's
   *Test* buttons, are fetched **from the server**, including LAN and loopback addresses (that is how Nextcloud or
-  Home Assistant on your network work), redirects included. Anyone with an admin session can therefore make the
-  server request internal URLs; treat admin access accordingly. The only unauthenticated fetch, the setup wizard's
-  iCal test (`/api/setup/test-ics`), refuses loopback, link-local / cloud-metadata, multicast and unspecified
-  destinations on every redirect hop and returns only generic errors.
+  Home Assistant on your network work). Anyone with an admin session can therefore make the
+  server request internal URLs; treat admin access accordingly. The server of a calendar or feed cannot: when it is on
+  the internet, a redirect of it to a private, loopback or link-local address is refused, checked on what the name
+  resolves to when it connects. What an address you typed resolves to is up to whoever runs its DNS. The only
+  unauthenticated fetch, the setup wizard's iCal test (`/api/setup/test-ics`), also refuses loopback, link-local /
+  cloud-metadata, multicast and unspecified destinations on every hop and returns only generic errors.
+- A user and password in a calendar or feed address (`https://user:password@…`) go as a sign-in to that server only, and
+  no error, log line or status shows them. They are part of the address in the settings, backups and exports.
+- **What other servers send is limited**, so none of them can stop Marco or fill the memory of a small computer:
+  - Text is read in a time that grows with its length (`server/test/hostile-text.test.js` tries every reader with long
+    runs of what it looks for).
+  - A calendar: 10 MB, 30,000 events, 20,000 repetitions in the days asked for (2,000 of one event), rules of at most 96
+    times a day, 3 seconds of work on repetitions. CalDAV: 5,000 events and 32 MB. What fits is shown and *Status* says
+    that there is more.
+  - Photos: 20,000 of an Immich album, two lists read at once; 50,000 of a WebDAV folder, 10,000 subfolders and 1 GB of
+    lists. A picture that has to be opened whole (a progressive JPEG, WebP, HEIC, AVIF) has at most 60 million pixels; an
+    ordinary JPEG, 268 million.
+  - MQTT: a broker that does not read, or leaves 10,000 messages without confirming, is disconnected and tried again.
+  - Home Assistant: a message over 32 million characters closes the connection.
 
 If you need remote access, put an HTTPS reverse proxy in front (see `deploy/Caddyfile.example`), use a strong
 password, set `PUBLIC_URL` to your domain, and set `TRUST_PROXY` whenever the proxy does not connect from loopback

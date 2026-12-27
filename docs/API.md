@@ -189,6 +189,10 @@ parameter) is `400`. Who may read the photo and the `Cache-Control` are the same
 a screen that is private with *hide photos*: `private, no-store`). The cut photos are kept on disk in
 `data/cache/sized/` by photo, version, size and focal point, up to `MARCO_SIZED_CACHE_MB` (default 300 MB, the least
 recently used go first), so a new focal point or a replaced photo gets a new one. At most two photos are cut at once.
+Ask for the few sizes your screens have: the server makes up to 64 different ones exactly (one nobody asks for in a day
+makes room for another), and from there on it rounds `w` and `h` up (64, 96, 128, 192, 256, 320, 400, 480, 640, 800, 960,
+1080, 1280, 1440, 1600, 1920, 2160, 2560, 3200, 3840). `503` with `Retry-After: 5` means that too many are waiting: 12 of
+the same link, 40 in all, or 600 cut for one link in 10 minutes; photos already cut do not count.
 Without `w` and `h`, the photo as it was always served.
 
 **Light and colour.** Gallery, folder and Immich photos in `GET /api/photos` carry, once the server measured them:
@@ -684,7 +688,7 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/countdowns?screen=` | Same answer as `GET /api/countdowns` for the screen with that id or slug (unknown → default screen); used by the Countdowns page |
 | `POST /api/admin/birthdays/parse-csv` | `{ text }`: one `name;dd/mm[/yyyy]` per line (`;`, `,` or tab) → parsed rows, duplicates, errors with line numbers |
 | `GET /api/admin/dashboard` | Next events, weather now, active schedules, recent activity, warnings |
-| `GET /api/admin/status` | Per-source last fetch / errors, weather (`ok`, `updatedAt`, `error`, `errorCode`: `key_missing`, `key_invalid`, `rate_limited`, `http`, `bad_response`, `provider`) and news status, display count, uptime, and `todo` (optional): the Microsoft To Do, Google Tasks, Todoist and Home Assistant lists that are read, `[{ id, count, okAt, error }]` (`id` the `todo.lists` id, `error` `''` or a short code such as `auth_failed`, `rate_limited`, `not_found`, `HTTP 500`). Each remote source row also has `refreshAfter` (ISO time when a manual download is allowed again, `null` = now) and `refreshAfterSecs` (seconds until then, `0` = now, so an admin device whose clock differs from the server's still counts right), and the body has `refreshAllAfter` / `refreshAllAfterSecs` (the same for "all"); all are optional, Marco Cloud leaves them out |
+| `GET /api/admin/status` | Per-source last fetch / errors, weather (`ok`, `updatedAt`, `error`, `errorCode`: `key_missing`, `key_invalid`, `rate_limited`, `http`, `bad_response`, `provider`) and news status, display count, uptime, and `todo` (optional): the Microsoft To Do, Google Tasks, Todoist and Home Assistant lists that are read, `[{ id, count, okAt, error }]` (`id` the `todo.lists` id, `error` `''` or a short code such as `auth_failed`, `rate_limited`, `not_found`, `HTTP 500`). A source row has `limited: true` when only part of the calendar shows (too large, or with events that cannot be read; `ok` stays `true`). Each remote source row also has `refreshAfter` (ISO time when a manual download is allowed again, `null` = now) and `refreshAfterSecs` (seconds until then, `0` = now, so an admin device whose clock differs from the server's still counts right), and the body has `refreshAllAfter` / `refreshAllAfterSecs` (the same for "all"); all are optional, Marco Cloud leaves them out |
 | `POST /api/admin/status/refresh` | Feature `sourceRefresh`. Body `{ sourceId? }`: download that calendar now (ICS, Google or Microsoft), or every enabled remote source when `sourceId` is absent or `null`, ignoring `refreshMin`. Cooldowns kept in memory (a restart forgets them): 60 s per source (an "all" run starts each fetched source's cooldown too) and 120 s for "all". → `{ results: [{ id, result: 'ok'\|'error'\|'cooldown', error?, retryAfter? }], sources: SourceStatus[], refreshAllAfter, refreshAllAfterSecs }`; in an "all" run a source still cooling down is skipped as `cooldown` with its `retryAfter` seconds, and when every enabled remote source is still cooling the run is refused with `429` and the soonest `retryAfter`, without starting the "all" cooldown. Displays get the live `events` message when the merged events changed, as after a timed fetch. Errors: `400` (`sourceId must be a string` of 1..100 chars, a body that is not an object, `not_refreshable` for `local` / `birthdays`), `404` unknown source, `409 source_disabled`, `429 rate_limited` with `retryAfter` seconds and a `Retry-After` header |
 
 **Sources and integrations**
@@ -1258,7 +1262,7 @@ Images (and, on a server with `webWidgets`, web pages) the owner puts on screens
   then the placements). On a self-hosted server `src` is the address itself (`via: 'direct'`): the TV loads it, so
   LAN addresses work. In open display mode anyone on the network can read that address; put tokens only behind a
   private display access. Nothing while the screen is private.
-- `POST /api/admin/test/widget { type, url }` fetches the address once (LAN allowed, 10 s, 3 redirects, 20 MB):
+- `POST /api/admin/test/widget { type, url }` fetches the address once (LAN allowed, 10 s, 3 redirects, none from the internet into the home, 20 MB):
   for an image, its format (PNG, JPEG, WebP, GIF; SVG too on a self-hosted server) and size; for a page, whether it
   lets itself be framed. Never a 4xx for a bad address: `{ ok: false, error }` with `invalid_url`, `timeout`,
   `fetch_failed`, `http_not_found`, `http_denied`, `http_error`, `too_many_redirects`, `too_large` or `not_image`.

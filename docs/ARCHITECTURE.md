@@ -378,7 +378,9 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
 2. **Expansion** of recurrences inside the window (ICS RRULE/EXDATE/overrides; local events weekly/monthly/yearly with
    `interval`, `until` and exceptions; birthdays yearly, 29/02 → 28/02 on non-leap years). Times are interpreted in
    `datetime.timezone`: the process `TZ` follows it (set at startup and updated when the setting is saved, which also
-   re-parses the ICS feeds), unless `TZ` is set in the environment.
+   re-parses the ICS feeds), unless `TZ` is set in the environment. An iCalendar text comes from outside: before it is
+   parsed only the lines Marco reads are kept, cut to a length, in pieces of 1,000 events (`server/core/icsLimits.js`), and
+   a rule that would take too long shows once. Whatever is left out sets `limited` in the source's status.
 3. **Kind normalisation**: `airbnb` sources turn "Reserved" into "Reservation · <guest>" (guest name from the
    description when present), mark "Not available" ranges as blocked, keep a leading emoji from feeds that already
    format titles (`🏠 Guest - 4p+1m`) and render guest counts as icons (`4p+1m` → 🧑🏻🧑🏻🧑🏻🧑🏻 🐶; with
@@ -412,7 +414,8 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
 **CalDAV** (`server/caldav.js`, `server/core/caldavCore.js`): a source of type `caldav` names an account
 (`secrets.caldav.accounts[cd_…]`: address, user, password) and a calendar's address. A read asks for the calendar's
 version first (`ctag`, or the list of ETags), so an unchanged calendar costs one request and only changed events are read
-again; the events are then the same iCalendar text an iCal link gives and go through the same parser. Basic and Digest
+again; the events are then the same iCalendar text an iCal link gives and go through the same parser. At most 5,000 events and
+32 MB are kept (`limited` when there are more). Basic and Digest
 sign-in. The password follows no redirect to another server (`mayFollow`).
 
 **Events from a document** (`server/eventImport.js`, rules, providers and the answer's checks in `core/eventImportCore.js`).
@@ -967,7 +970,7 @@ sidebar, *Photo frame* and special backgrounds.
 - **Where a local folder may be**: `photoRoots()`. The path is resolved (`realpath`) before the check, never the data folder,
   and links inside are not followed, neither in the list nor when a photo is opened later.
 - **What a WebDAV server says is not trusted**: an `href` counts only when it is on the same origin and directly inside the
-  folder asked for, once decoded. No redirects, answers of limited size, no XML entities. The password (Basic or Digest) goes only to the
+  folder asked for, once decoded. No redirects, answers of limited size (24 MB each, 1 GB in all), names of at most 255 characters, no XML entities. The password (Basic or Digest) goes only to the
   origin and user it was saved for.
 - **The list** (path, size, date, ETag) is read in the background when the config changes and every `rescanHours`, at most 50,000 photos,
   10,000 folders and 16 levels. A failed read keeps the list there was.
@@ -1254,7 +1257,9 @@ admin session (open mode: unauthenticated, LAN) and never returns URLs/tokens; t
 webhooks use hashed bearer tokens with rate limiting; uploaded file names are sanitised. Network trust lives in
 `server/lib/net.js`: the Host allowlist (DNS rebinding), `isLanClient` (private address, not relayed by an untrusted
 proxy, not the container gateway in strict mode) used by the setup wizard, the weak-`ADMIN_PASSWORD` rule and the
-photo routes, and the outbound address filter used by the unauthenticated setup ICS test.
+photo routes, and the outbound address filter used by the unauthenticated setup ICS test. `server/lib/http.js` follows
+redirects by hand: once a server on the internet sent the request on, private addresses are refused (`checkedLookup`, on the
+address it connects to), except the host the owner typed.
 
 ## Installer and releases
 
