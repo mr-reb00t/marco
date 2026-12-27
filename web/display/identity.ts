@@ -3,6 +3,8 @@
 // key or device token, which are bound to a screen) and a stable client id (?client= from the kiosk, else
 // persisted in localStorage, else generated).
 
+import { ownPath } from '../shared/base';
+
 const params = new URLSearchParams(location.search);
 
 /**
@@ -16,7 +18,7 @@ export const isWidgetOnly = isPreview && params.get('widgetOnly') === '1';
 
 /** Private-link key from the path (/d/<key>); '' when the page was opened at / or /pair. */
 export const linkKey = (() => {
-  const m = /^\/d\/([^/?#]+)/.exec(location.pathname);
+  const m = /^\/d\/([^/?#]+)/.exec(ownPath());
   try {
     return m ? decodeURIComponent(m[1]).trim().slice(0, 64) : '';
   } catch {

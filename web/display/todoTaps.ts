@@ -26,8 +26,8 @@ interface Host {
   allowed(): boolean;
 }
 
-/** A task of a Microsoft To Do, Google Tasks or Todoist list (the server's opaque id), not an item typed in the admin (core microsoftGraph.js). */
-export const isListTask = (id: string): boolean => typeof id === 'string' && /^(?:ms|gt|td)_/.test(id);
+/** A task of a Microsoft To Do, Google Tasks, Todoist or Home Assistant list (the server's opaque id), not an item typed in the admin (core microsoftGraph.js). */
+export const isListTask = (id: string): boolean => typeof id === 'string' && /^(?:ms|gt|td|ht)_/.test(id);
 
 let host: Host | null = null;
 const shown = new Map<string, { done: boolean; at: number }>();

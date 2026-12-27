@@ -6,7 +6,7 @@ kiosk. For the settings in `.env` see [CONFIGURATION.md](CONFIGURATION.md); for 
 
 **Contents:** [Ways to install](#ways-to-install) · [One-line installer](#one-line-installer) ·
 [The `marco` command](#the-marco-command) · [Updates](#updates) · [Docker](#docker) ·
-[Proxmox LXC](#proxmox-lxc-container) · [Manual install](#manual-install-nodejs) · [Setup wizard](#first-steps-the-setup-wizard) ·
+[Home Assistant app](#home-assistant-app) · [Proxmox LXC](#proxmox-lxc-container) · [Manual install](#manual-install-nodejs) · [Setup wizard](#first-steps-the-setup-wizard) ·
 [Try it](#try-it-in-one-minute) · [Raspberry Pi kiosk](#raspberry-pi-kiosk) ·
 [Remote access](#remote-access-with-https) · [Troubleshooting](#troubleshooting)
 
@@ -16,6 +16,7 @@ kiosk. For the settings in `.env` see [CONFIGURATION.md](CONFIGURATION.md); for 
 |---|---|
 | [One-line installer](#one-line-installer) | A Raspberry Pi, home server or any Debian / Ubuntu machine. Prebuilt release, systemd service, kiosk and the `marco` command |
 | [Docker](#docker) | A NAS or a machine that already runs containers |
+| [Home Assistant app](#home-assistant-app) | You run Home Assistant OS or Supervised: Marco in its sidebar, no token to create |
 | [Proxmox LXC](#proxmox-lxc-container) | A Proxmox host: one command on the host creates a small Debian container with Marco |
 | [Manual install](#manual-install-nodejs) | macOS, Windows, other Linux systems, or if you want to see every step |
 | [Try it](#try-it-in-one-minute) | A throw-away demo with a fictional family, nothing to set up |
@@ -195,6 +196,25 @@ stays in the same `marco-data` volume, as long as the folder keeps its name (Com
 > cookie is not marked `Secure`. **Compose only passes the variables listed in `docker-compose.yml`** to the
 > container (`SETUP_TOKEN`, `SETUP_REQUIRE_TOKEN`, `ADMIN_PASSWORD`, `PUBLIC_URL`, `ALLOWED_HOSTS`, `TRUST_PROXY`,
 > `COOKIE_SECURE`, `SESSION_SECRET`, `LAN_ADDRESS`, the Google keys); add others there yourself.
+
+## Home Assistant app
+
+For Home Assistant OS and Supervised installs (apps were called add-ons before 2026), on 64-bit systems. In Home Assistant:
+
+1. *Settings → Apps → Install app → menu → Repositories*, and add `https://github.com/mr-reb00t/marco`.
+2. Install **Marco**, turn on *Start on boot* and *Show in sidebar*, and start it.
+3. Open **Marco** in the sidebar and follow the short wizard. The password is optional: from Home Assistant you get in
+   without one, as an administrator.
+4. Open each screen's private link (*Screens*) on its TV or tablet. The links use the app's own port, 3000 unless you
+   change it under *Network*.
+
+Marco is connected to that Home Assistant from the start, and its calendars, lists and entities can be picked straight
+away. The options (your own domain, Google and Microsoft apps) and the limits are in the app's *Documentation* tab
+([DOCS.md](../homeassistant/app/marco/DOCS.md)). Updates come through Home Assistant, not through the admin's *Update
+now*. To move an existing Marco there, make an export with secrets in *Backups* and import it in the new one.
+
+To try a change before it is released, `npm run build && scripts/ha-app-local.sh /tmp/marco` makes a folder to copy to
+`/addons`, which Home Assistant offers under *Local apps*.
 
 ## Proxmox LXC container
 

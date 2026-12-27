@@ -6,6 +6,9 @@ import { t } from './i18n';
 
 /** Message pattern → code of FETCH_ERROR_MESSAGES, or a Spanish key of its own. First match wins. */
 const RULES: [RegExp, string][] = [
+  [/not in home assistant any more/i, 'El calendario ya no está en Home Assistant.'],
+  [/home assistant is not set up/i, 'Home Assistant no está conectado'],
+  [/home assistant (answered|did not answer)/i, 'Home Assistant no responde.'],
   [/caldav account/i, 'El servidor ya no acepta la contraseña de la cuenta. Escríbela otra vez en Cuentas vinculadas.'],
   [/google account|google token|refresh token|microsoft account|microsoft token|invalid_grant|interaction_required|reconnect/i, 'La cuenta ya no da permiso. Vuelve a vincularla en Cuentas vinculadas.'],
   [/not configured/i, 'Falta configurar Google o Microsoft en el servidor.'],

@@ -88,7 +88,7 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/news` | `{ updatedAt, items: [{ id, title, summary, source, date, image? }] }` (cache 15 min) |
 | `GET /api/photos?screen=&count=20&after=&for=` | `{ photos: [{ url, author?, title?, source: "stock"\|"gallery"\|"immich", file?, focusX?, focusY?, id?, takenAt?, place?, tone?, toneTop?, rgb? }], rule, intervalSec? }`. `tone`, `toneTop` and `rgb`: see [Photo sizes, light and colour](#photo-sizes-light-and-colour). Immich photos (`background.source: "immich"`) have `id` (asset id), `takenAt` (`YYYY-MM-DD`, local date taken) and `place` (`"City, Country"`) and their `url` is `/media/immich/<id>?v=`; `after` may be an Immich `id` too, and with no Immich photo to show (not set up, no albums, unreachable with nothing cached) the answer is stock photos. Gallery photos follow the screen's `background.order` (`random` \| `newest` \| `name`); hidden photos are never returned. `after` = gallery `file` the display showed last: sequential orders continue right after it (wrapping around), `random` avoids starting with it. Without `after`, the server remembers where the previous batch for that screen ended. Falls back to stock when no gallery photo is in rotation. `rule` = a signature of the special background rule (`background.rules`, see [ARCHITECTURE.md](ARCHITECTURE.md)) that holds on the screen now, `""` without one: the photos are then that rule's (its gallery files still in rotation, or its Immich album), or the screen's source as usual when it has none to show. `intervalSec` (#45, only while the rule's own photos are in the batch and the rule has a pace of its own): seconds between photos (10 to 86400) instead of the screen's, card's or sidebar's interval; absent = as configured. The rules themselves never reach a display. While private with *hide photos*: stock and `rule: ""`. `for` (#41): the photos of one *Personalizado* photo card (its id, a card inside a Rotativa too) or of the sidebar's photo (`sidebar`) on that screen, read from the card's saved `photoSource` (source, order, Immich albums, its own special backgrounds and `rule`); a card or sidebar on the screen's photos (`mode: "screen"`, or no block) gets the screen's list. The display never sends a source, a file or a URL. Cards with the same settings share the server's rotation memory (`after` works as above). `400 { error: "invalid_for" }` for an id that is not `sidebar` or 1 to 64 of `A-Za-z0-9_-`; `404 { error: "photo_card_not_found" }` when the screen shows no such photo card (another layout, hidden, not a photo card). Privacy with *hide photos* applies the same way. A server without the feature `photoSources` ignores `for` |
 | `GET /api/countdowns?screen=` | `{ generatedAt, today, hash, items: [{ id, title, emoji, color, date, days, origin, age? }] }`. An admin session is still accepted here in 0.5 for admin pages loaded before the update; the admin itself uses `GET /api/admin/countdowns` |
-| `POST /api/display/todo/toggle` | A tap on an item of an own list, or on a Microsoft To Do, Google Tasks or Todoist task: `{ id, done }` (JSON, 2 KB at most; `id` is the task's opaque `ms_…`, `gt_…` or `td_…` id from `todo.items`) → `{ ok: true }`, after the task is marked `completed` (or `notStarted`) at Microsoft, done at Google, or closed (reopened) at Todoist. A recurring Todoist task answers `{ ok: true, moved: true }`: Todoist moved it to its next date (its project was read again), so it is not done; undoing it sends nothing. Only for a screen that shows the to-do list, has its touch setting on (`screens[].family.touch`), is not private, and a display that may tap (open mode: the local network): else `403 { code: "touch_off" }`. `404 { code: "not_found" }` for a task this server does not show now, `403 { code: "read_only" }` for an account that granted only `Tasks.Read`, `409 { code: "microsoft_reconnect" }` (`google_reconnect`, `todoist_reconnect`), `429 { code: "rate_limited" }` (shared with routine taps: 30 a minute per screen), `502 { code: "microsoft_unavailable" }` (`google_unavailable`, `todoist_unavailable`). Logged as `todo.task` (`{ task, list, done, screen }`) |
+| `POST /api/display/todo/toggle` | A tap on an item of an own list, or on a Microsoft To Do, Google Tasks, Todoist or Home Assistant task: `{ id, done }` (JSON, 2 KB at most; `id` is the task's opaque `ms_…`, `gt_…`, `td_…` or `ht_…` id from `todo.items`) → `{ ok: true }`, after the task is marked `completed` (or `notStarted`) at Microsoft, done at Google, or closed (reopened) at Todoist. A recurring Todoist task answers `{ ok: true, moved: true }`: Todoist moved it to its next date (its project was read again), so it is not done; undoing it sends nothing. Only for a screen that shows the to-do list, has its touch setting on (`screens[].family.touch`), is not private, and a display that may tap (open mode: the local network): else `403 { code: "touch_off" }`. `404 { code: "not_found" }` for a task this server does not show now, `403 { code: "read_only" }` for an account that granted only `Tasks.Read`, `409 { code: "microsoft_reconnect" }` (`google_reconnect`, `todoist_reconnect`), `429 { code: "rate_limited" }` (shared with routine taps: 30 a minute per screen), `502 { code: "microsoft_unavailable" }` (`google_unavailable`, `todoist_unavailable`). Logged as `todo.task` (`{ task, list, done, screen }`) |
 | `GET /api/display/calendar/event?id=&start=&screen=` | An event to change, as its calendar has it now: `DisplayEventDetail` `{ sourceId, one, all, v }`. See [Changing events](#changing-events) |
 | `POST /api/display/calendar/create`, `/update`, `/delete` | Adds, changes or deletes an event from a touch screen. See [Changing events](#changing-events) |
 | `GET /api/display/todo/suggest?list=` | What a touch screen offers for an own list it shows (see [Lists](#lists)): `{ items: [text] }`, best first, `[]` for a list of tasks. Same rules as `add` |
@@ -223,9 +223,12 @@ The admin and the display read these fields to decide which sections, actions an
   `calendarWrite` (adding and changing events from touch screens and phones, `/api/display/calendar/*` and
   `GET /api/admin/calendar-write`; see [Changing events](#changing-events)), `calendarFeed` (the private iCal link,
   `/api/admin/calendar-feed` and `GET /ical/<key>.ics`), `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
-  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)) and `designGallery` (the
+  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)), `designGallery` (the
   screen designs of marcohome.app in the editor's template picker, `GET /api/admin/designs`, see
-  [Community designs](#community-designs)). A self-hosted server turns all of them on, except
+  [Community designs](#community-designs)), `haIntegration` (what the Home
+  Assistant integration uses: `GET /api/hooks/status`, `POST /api/hooks/show` and the token scopes `status` and `screen`)
+  and `haApp` (this server runs as a Home Assistant app, see [ARCHITECTURE.md](ARCHITECTURE.md#home-assistant-app); off
+  anywhere else). A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -261,7 +264,8 @@ The admin and the display read these fields to decide which sections, actions an
   `?preview=1`: that page is never counted as a connected display and does not read or write the browser's stored
   device token, client id or cached data.
 - `adminOrigin` (optional): absolute origin of the admin, for displays served from another origin. Absent means the
-  same origin.
+  same origin. The admin in Home Assistant's sidebar gets both: `displayOrigin` is the app's own address and port, and
+  `adminOrigin` the one where accounts are linked (it is `PUBLIC_URL` when that is set).
 - `lanAddresses` (optional): this server's LAN addresses (as in `/api/setup/status`). Only sent to a client on the
   server itself (loopback, not relayed by an untrusted proxy, allowed host name), so the pairing screen of a kiosk on
   `http://localhost` can say where other devices reach the admin.
@@ -269,7 +273,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -417,7 +421,7 @@ calendar's.
 | `webrtc` | `{ sessionId, itemId, type: "session" }`, `{ …, type: "answer", answer }`, `{ …, type: "candidate", candidate }` or `{ …, type: "closed", failed? }` | only to the stream that sent a camera's WebRTC offer: Home Assistant took it (candidates may be sent now), its SDP answer, one of its ICE candidates, or the session is over (`failed`: the camera did not start). An event can arrive before the answer of the offer request |
 | `doorbell` | `{ id, screenId, startedAt, updatedAt, expiresAt, sound, frames, refreshMs, kind?, priority?, label?, live?, liveCam? }` | someone rang or a camera saw motion (`kind`: `"motion"` for a motion alert, absent for a doorbell ring; `priority`: only when not the default of its kind (ring 10, motion 5); `label`: plain text, the request's or a motion alert's Marco camera name; a ring that takes over a motion alert keeps its `id` and drops `kind`. A display on a carousel shows the most important alert of its screens and keeps the others: when that one ends, the most important one still running shows; `screenId`: the ringing screen; a display on a carousel asks for its frames with `?screen=<screenId>`); replayed on connect while it lasts. The same `id` again with a later `expiresAt` extends it. `frames: false` = no camera, `refreshMs` = time between two frame requests (750). `live`: `"mjpeg"` or `"go2rtc"` for a Marco camera that moves (self-hosted only), with `liveCam` (its id, so a ring that names another camera restarts the video), see [Doorbell camera](#doorbell-camera) |
 | `doorbell-end` | `{ id }` | the ring was dismissed |
-| `todo` | `{}` | an own list changed, or the tasks of the Microsoft To Do, Google Tasks or Todoist lists changed (read every 5 minutes, or a task ticked on a screen): the display refetches its config, where they are `todo.items` |
+| `todo` | `{}` | an own list changed, or the tasks of the Microsoft To Do, Google Tasks, Todoist or Home Assistant lists changed (read every 5 minutes, Home Assistant's as they change, or a task ticked on a screen): the display refetches its config, where they are `todo.items` |
 | `family` | `{ rev }` | Familia changed: a routine ticked (phone, TV or admin), stars, a reward, an import, a new or removed family link. Displays with a kids layout ask for `GET /api/display/family` again |
 | `access-code` | `{ id, code, name, expiresAt, url }` or `{ clear: true, id, expiresAt }` | the admin asked to show a family access code on this screen: the display draws the code, the person's name and a QR code of `<url>#code=<code>` (`url` is `…/my?lang=<household language>`) until `expiresAt` (two minutes). `clear` takes the code with that `id` down early (used, replaced, person removed). Never a token, and only sent to displays in with a screen key, a device token or the admin session (never in open display access mode) |
 | `ha` | `HaSnapshot` | Home Assistant states of a Personalizado screen: the full snapshot when the stream opens and when the connection to Home Assistant changes (`full: true`), then only the aliases that changed (`full: false`), at most one event a second per screen, aimed at that screen (`screenId`). Not sent on the poll channel |
@@ -563,7 +567,7 @@ installs) and setup is skipped; the panel then offers to change it (`passwordFro
 
 | Method & path | Notes |
 |---|---|
-| `GET /api/setup/status` | `SetupStatus`: `{ needsSetup, googleConfigured, version, suggestedLanguage }`; while `needsSetup` also `tokenRequired`, `tokenValid` (when an `x-setup-token` header was sent; `null` otherwise; a wrong token counts towards the lockout below, `429` while locked), `defaults` and, for LAN clients, `lanAddresses` (real LAN interfaces only; empty in a container unless `LAN_ADDRESS` is set) |
+| `GET /api/setup/status` | `SetupStatus`: `{ needsSetup, googleConfigured, version, suggestedLanguage }`; while `needsSetup` also `tokenRequired`, `tokenValid` (when an `x-setup-token` header was sent; `null` otherwise; a wrong token counts towards the lockout below, `429` while locked), `defaults` and, for LAN clients, `lanAddresses` (real LAN interfaces only; empty in a container unless `LAN_ADDRESS` is set). In Home Assistant's sidebar also `ingress: true` and `displayOrigin` (where the screens open), and `tokenRequired` is `false` |
 | `POST /api/setup/test-ics` | `{ url }` → `TestIcsResponse` (the wizard's "Test" button). Unauthenticated, so it refuses loopback, link-local / cloud-metadata, multicast and unspecified destinations (also after redirects) and returns only generic errors (`address not allowed`, `HTTP <status>`, `could not load the calendar`) |
 | `POST /api/setup/complete` | `SetupRequest` → `{ ok, user, screen: { id, slug, name, displayPath }, displayAccess }` and a session cookie (logged in). `displayPath` = the screen's private link `/d/<key>` |
 
@@ -574,7 +578,8 @@ stock|gallery|mixed }, layout?: { preset }, accent?: #rrggbb, ambient?: aurora|p
 `"cards"`, as picking that layout in the admin does; other layouts leave them alone.
 The password must have at least 10 characters, must not be a common password or a trivial pattern (`1234567890`,
 `aaaaaaaaaa`, `qwertyuiop`, `password2024!`…) and must equal `passwordConfirm` (the same rules apply to
-`PUT /api/admin/password`).
+`PUT /api/admin/password`). In Home Assistant's sidebar both may be left empty: the install then has no password, and
+the admin opens only there until one is set.
 
 Rules for the mutating setup endpoints:
 
@@ -613,7 +618,7 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/countdowns?screen=` | Same answer as `GET /api/countdowns` for the screen with that id or slug (unknown → default screen); used by the Countdowns page |
 | `POST /api/admin/birthdays/parse-csv` | `{ text }`: one `name;dd/mm[/yyyy]` per line (`;`, `,` or tab) → parsed rows, duplicates, errors with line numbers |
 | `GET /api/admin/dashboard` | Next events, weather now, active schedules, recent activity, warnings |
-| `GET /api/admin/status` | Per-source last fetch / errors, weather (`ok`, `updatedAt`, `error`, `errorCode`: `key_missing`, `key_invalid`, `rate_limited`, `http`, `bad_response`, `provider`) and news status, display count, uptime, and `todo` (optional): the Microsoft To Do, Google Tasks and Todoist lists that are read, `[{ id, count, okAt, error }]` (`id` the `todo.lists` id, `error` `''` or a short code such as `auth_failed`, `rate_limited`, `not_found`, `HTTP 500`). Each remote source row also has `refreshAfter` (ISO time when a manual download is allowed again, `null` = now) and `refreshAfterSecs` (seconds until then, `0` = now, so an admin device whose clock differs from the server's still counts right), and the body has `refreshAllAfter` / `refreshAllAfterSecs` (the same for "all"); all are optional, Marco Cloud leaves them out |
+| `GET /api/admin/status` | Per-source last fetch / errors, weather (`ok`, `updatedAt`, `error`, `errorCode`: `key_missing`, `key_invalid`, `rate_limited`, `http`, `bad_response`, `provider`) and news status, display count, uptime, and `todo` (optional): the Microsoft To Do, Google Tasks, Todoist and Home Assistant lists that are read, `[{ id, count, okAt, error }]` (`id` the `todo.lists` id, `error` `''` or a short code such as `auth_failed`, `rate_limited`, `not_found`, `HTTP 500`). Each remote source row also has `refreshAfter` (ISO time when a manual download is allowed again, `null` = now) and `refreshAfterSecs` (seconds until then, `0` = now, so an admin device whose clock differs from the server's still counts right), and the body has `refreshAllAfter` / `refreshAllAfterSecs` (the same for "all"); all are optional, Marco Cloud leaves them out |
 | `POST /api/admin/status/refresh` | Feature `sourceRefresh`. Body `{ sourceId? }`: download that calendar now (ICS, Google or Microsoft), or every enabled remote source when `sourceId` is absent or `null`, ignoring `refreshMin`. Cooldowns kept in memory (a restart forgets them): 60 s per source (an "all" run starts each fetched source's cooldown too) and 120 s for "all". → `{ results: [{ id, result: 'ok'\|'error'\|'cooldown', error?, retryAfter? }], sources: SourceStatus[], refreshAllAfter, refreshAllAfterSecs }`; in an "all" run a source still cooling down is skipped as `cooldown` with its `retryAfter` seconds, and when every enabled remote source is still cooling the run is refused with `429` and the soonest `retryAfter`, without starting the "all" cooldown. Displays get the live `events` message when the merged events changed, as after a timed fetch. Errors: `400` (`sourceId must be a string` of 1..100 chars, a body that is not an object, `not_refreshable` for `local` / `birthdays`), `404` unknown source, `409 source_disabled`, `429 rate_limited` with `retryAfter` seconds and a `Retry-After` header |
 
 **Sources and integrations**
@@ -667,6 +672,7 @@ Rules for the mutating setup endpoints:
 |---|---|
 | `GET /api/admin/displays` | Connected and known displays (screen, IP, browser, resolution, dpr, WebGL, version, outdated, `access`: `key` \| `device` \| `session` \| `open`, `deviceId`, `deviceName`, `client`, `supports`…; see [Heartbeat](#heartbeat)) |
 | `POST /api/admin/displays/command` | `{ action: "reload"\|"identify"\|"night"\|"sweep", mode?, seconds?, clientIds?, screens? }` → `{ ok, delivered }` (`sweep`: a refresh sweep of screen care now, `seconds` 10..300, absent: the screen's own) |
+| `POST /api/admin/displays/show` | `{ target, screen }`, as [`POST /api/hooks/show`](#webhooks-apihooks) |
 | `DELETE /api/admin/displays/:clientId` | Forget an offline display |
 | `POST /api/admin/refresh-displays` | `{ screens? }`, hard reload |
 | `POST /api/admin/announce` | `AnnounceRequest` (see webhooks) → `{ ok, announcement, delivered }` |
@@ -786,6 +792,9 @@ requests per minute with the same token.
 | `POST /api/hooks/announce` | `title` (≤ 120) and/or `body` (≤ 500), `emoji`, `style` (`info`/`success`/`warning`/`urgent`), `durationSec` (5–86400, default 30), `sound`, `screens` (slugs or ids; omitted = all) | `{ ok, announcement, delivered }` |
 | `POST /api/hooks/reload` | `{ screens? }` | `{ ok, delivered }` |
 | `POST /api/hooks/night` | `{ mode: "on"\|"off"\|"auto", screens? }` | `{ ok, delivered }` |
+| `POST /api/hooks/identify` | `{ screens? }` (as the other two, slugs or ids of screens and carousels) | `{ ok, delivered }`: each display shows its name for a few seconds |
+| `GET /api/hooks/status` | none | the state of every screen, carousel and calendar, see [State of the screens](#state-of-the-screens) |
+| `POST /api/hooks/show` | `{ target, screen }`: slugs or ids; `screen` `null` (or the target itself) = its own content again | `{ ok, showing, delivered }` (`showing`: the id of the screen it shows, `null` = its own). `400` for one that does not exist |
 | `GET /api/hooks/privacy` | none | `{ screens: [{ screenId, slug, name, active, until, by, resumesAt, scheduled }] }` |
 | `POST /api/hooks/privacy` | `mode` (`on`/`off`/`toggle`), at most one of `hours` (0 to 744), `until` (ISO date and time) or `untilTime` (`HH:MM`, the next time it comes round in the configured time zone); none = until turned off. `screens` (slugs or ids; omitted = all) | `{ ok, changed, screens }` (`changed`: ids of the screens that turned on or off) |
 | `POST /api/hooks/doorbell` | `{ action?: "ring"\|"dismiss", seconds?, screens?, camera?, sound?, kind?: "ring"\|"motion", priority?, label? }`, see [Doorbell camera](#doorbell-camera) | `{ ok, action, delivered, screens, kind?, expiresAt?, skipped? }` |
@@ -798,6 +807,31 @@ requests per minute with the same token.
 | `POST /api/hooks/lists/clear` | `{ list }` | `{ ok, removed }` (the ticked ones) |
 
 `delivered` = number of connected displays that received it. Active announcements survive server restarts.
+
+#### State of the screens
+
+`GET /api/hooks/status` is what the Home Assistant integration polls (every 20 s). It has no address, key, token or
+calendar URL:
+
+```json
+{
+  "server": { "id": "0b1c2d3e-…", "version": "0.70.0" },
+  "targets": [{ "id": "s_kitchen", "kind": "screen", "slug": "kitchen", "name": "Kitchen", "screens": ["s_kitchen"],
+    "online": true, "displays": 1, "lastSeen": "2026-12-27T10:00:00.000Z", "night": false, "privacy": false,
+    "showing": null, "current": "s_kitchen" }],
+  "calendars": [{ "id": "c_school", "name": "School", "ok": false, "lastSuccess": null, "problem": "auth_failed" }]
+}
+```
+
+- `kind` is `screen` or `carousel`; `screens` are the screens behind it (its own id, or the carousel's).
+- `night` is `null` while no display is connected. `privacy` of a carousel is on when all of its screens are private.
+- `showing` is the screen set with `/show`, `null` = its own content; `current` is the screen on display now (for a
+  carousel, the step it is on).
+- `problem`: `null`, `auth_failed` (link the account again), `fetch_failed` or `parse_failed`.
+- `server.id` never changes for an install, whatever its address.
+
+`/show` stays until it is set back (from here, or on *Connected devices*), also after a restart. Deleting either of the
+two screens ends it. The admin's previews always show the screen itself.
 
 ```bash
 TOKEN=cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
@@ -819,18 +853,20 @@ only system it talks to on its own is the Home Assistant it is set up with.
 ### Token scopes
 
 Each token says what it may do (`scopes`, chosen in *API & webhooks* when it is created and changed later from the
-list). `*` (*Todo*, the default) allows every scope but `screen`, which has to be ticked on its own. A token made
+list). *Home Assistant* in that dialog ticks the five that its integration needs: `announce`, `commands`, `privacy`,
+`status` and `screen`. `*` (*Todo*, the default) allows every scope but `screen`, which has to be ticked on its own. A token made
 before scopes existed has no `scopes` field and keeps working exactly as before (`*`).
 
 | Scope | Endpoints |
 |---|---|
 | `announce` | `POST /api/hooks/announce` |
-| `commands` | `POST /api/hooks/reload`, `POST /api/hooks/night` |
+| `commands` | `POST /api/hooks/reload`, `POST /api/hooks/identify`, `POST /api/hooks/night` |
 | `privacy` | `GET` and `POST /api/hooks/privacy` |
 | `doorbell` | `POST /api/hooks/doorbell` |
 | `values` | `POST`, `GET` and `DELETE /api/hooks/values` |
 | `lists` | `GET /api/hooks/lists`, `POST /api/hooks/lists/add`, `/done` and `/clear` |
-| `screen` | reserved for a later version |
+| `status` | `GET /api/hooks/status` |
+| `screen` | `POST /api/hooks/show` |
 
 `GET /api/hooks/ping` needs no scope. A refused request is `403 { error: "scope", scope }` and is logged as
 `token.rejected` with `reason: "scope"` (at most once a minute per address). Changing the scopes of a token is logged
@@ -1437,7 +1473,7 @@ With `X-Member-Token: fd_…`:
 | POST | `/api/member/message` | `{ text, screens?, durationSec? }` | an announcement titled with the person's name (`via: "family"`, `by: "family:<name>"`), text up to 200 characters, `durationSec` 60, 600 (default) or 3600, `screens` among the ones allowed (`[]` = all of them) → `{ ok, delivered }`. `400 bad_screens`, `text_required`, `text_too_long`, `bad_duration`; 10 messages per person every 10 minutes. At most 3 of a person's messages are active at once (a new one retires their oldest); a message only ever retires the same person's messages, so `409 announcements_full` when the household has 50 active announcements and none is theirs |
 | POST | `/api/member/privacy` | `{ mode: "on" \| "off" }` | every screen, until turned off → `{ ok, privacy: { on, total } }` |
 | POST | `/api/member/night` | `{ mode: "on" \| "off" \| "auto", screens? }` | the `night` display command for `screens` (ids from `nightScreens` of the state; `[]` or missing = every screen the person may switch) → `{ ok, delivered }`. `400 bad_mode`, `bad_screens` (a screen the person may not switch) |
-| POST | `/api/member/todo` | `{ text }` | a typed to-do on the original list → `{ ok, id }`. `409 todo_full`. The page's lists use `/api/member/lists` ([Lists](#lists)) |
+| POST | `/api/member/todo` | `{ text, list? }` | a typed to-do on the original list → `{ ok, id }`. With `list` (an id from `todoLists` of the state: the Home Assistant lists that take new tasks) it goes to that list → `{ ok }`. `404 not_found`, `409 todo_full`, `502 list_unavailable` when Home Assistant does not take it. The page's lists use `/api/member/lists` ([Lists](#lists)) |
 | POST | `/api/member/event` | `{ title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }` | a one day event (no end time: an hour); the date within 31 days back and two years ahead → `{ ok, id }`. `calendar` is an id of `calendars` in the state (absent = `local`, Marco's own calendar), `memberId` whose it is, `repeat` as in [Changing events](#changing-events). `400 bad_date`, `bad_time`, `bad_repeat`; `403 not_allowed` (a calendar Marco may not write), `no_permission`; `409 calendar_off`, `events_full`, `reconnect`; `502 offline` |
 | POST | `/api/member/goal` | `{ rewardId \| null }` | a person linked to a kid (`stars` in the state, #53): the reward they save for → `{ ok, state }` |
 | POST | `/api/member/ask` | `{ rewardId }` | ask a grown-up for a reward (as `/api/family/ask`, `via: "member"`, the person's name kept) → `{ ok, state }` |

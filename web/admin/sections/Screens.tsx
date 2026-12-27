@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { slugify, SLUG_RE } from '../../shared/screens';
 import type { DisplayInfo, ScreenProfile } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { serverOrigin } from '../origin';
 import { openPairDialog, shareOrigin } from '../components/DisplayAccess';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
@@ -127,7 +128,7 @@ export function ScreensSection({ full, setFull, saved, screenId, setScreenId, go
       if (s) fn(s);
     });
   const move = (a: number, b: number) => setFull((d) => void (d.screens = moveItem(d.screens, a, b)));
-  const origin = openMode ? location.origin : shareOrigin(links) || location.origin;
+  const origin = openMode ? serverOrigin() : shareOrigin(links) || serverOrigin();
   const linkOf = (id: string) => links?.links.find((l) => l.screenId === id);
 
   const duplicate = (s: ScreenProfile) => {

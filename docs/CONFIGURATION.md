@@ -35,6 +35,9 @@ With the one-line installer, `.env` is in the install folder (`~/marco/.env` or 
 | `TZ` | the zone set in *Date & time* (follows changes live) | Process time zone (used for "floating" iCal times). Setting it here pins it |
 | `MARCO_UPDATE_CHECK` | on | `0` = never ask GitHub for a newer release (no update banner) |
 
+As a [Home Assistant app](INSTALL.md#home-assistant-app) there is no `.env`: the app's *Configuration* tab has the ones
+that make sense there.
+
 With Docker Compose only the variables listed in `docker-compose.yml` reach the container; `.env` next to it fills
 them in.
 
@@ -53,6 +56,7 @@ data/
 ├── activity.jsonl       # activity log
 ├── announcements.json   # active alerts + history
 ├── displays.json        # known displays
+├── showing.json         # screens set to show another one from Home Assistant
 ├── family.json          # routines ticked, rewards redeemed and star adjustments (last 90 days)
 └── update/              # last update check, update settings and the log of the last update
 ```
@@ -109,6 +113,9 @@ update check a day, see [INSTALL.md](INSTALL.md#how-the-update-button-works)).
   [Private display links & pairing](GUIDE.md#private-display-links--pairing).
 - **Protected**: the admin (`/admin/`, `/api/admin/*`) needs a session (password and/or allowed Google accounts);
   webhooks need a bearer token.
+- **As a Home Assistant app** the admin opens in the sidebar without a password, only for administrators of that Home
+  Assistant and only through it. On its own port it needs Marco's password, and does not open at all until one is set.
+  How that is checked: [ARCHITECTURE.md](ARCHITECTURE.md#home-assistant-app).
 - **Two-step sign-in** (optional, off by default): *Security → Two-step verification* adds a 6-digit code from an
   authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…) after the password, and after
   Google when Google sign-in is on. Turning it on keeps the sessions already open; you get 10 one-time recovery codes.

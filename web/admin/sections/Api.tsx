@@ -1,6 +1,8 @@
+import { INTEGRATION_SCOPES } from '../../../server/core/valuesCore.js';
 import { useEffect, useState } from 'preact/hooks';
 import type { ApiTokenCreated, ApiTokenInfo, TokenScope } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { inSidebar, serverOrigin } from '../origin';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { canCopy } from '../components/share';
@@ -25,7 +27,12 @@ export function isLanHost(host: string): boolean {
 }
 
 /** Address the examples call: this one, or a home network placeholder when the panel is open through a public domain. */
-export const hookBase = (): string => (runtime() === 'workers' || isLanHost(location.hostname) ? location.origin : `http://${t('<ip-de-la-pi>')}:3000`);
+export const hookBase = (): string => {
+  const lan = `http://${t('<ip-de-la-pi>')}:3000`;
+  // in Home Assistant's sidebar this page's address is Home Assistant's: the hooks are at the app's own
+  if (inSidebar) return serverOrigin() || lan;
+  return runtime() === 'workers' || isLanHost(location.hostname) ? location.origin : lan;
+};
 
 async function copyText(text: string) {
   try {
@@ -63,25 +70,46 @@ export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
 }
 
 /** What a token may do, as the admin reads it (Spanish t() keys), only the ones this server has. */
-function scopeList(): { id: Exclude<TokenScope, '*' | 'screen'>; label: string; hint: string }[] {
-  const out: { id: Exclude<TokenScope, '*' | 'screen'>; label: string; hint: string }[] = [
+function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: string }[] {
+  const out: { id: Exclude<TokenScope, '*'>; label: string; hint: string }[] = [
     { id: 'announce', label: 'Avisos', hint: 'POST /api/hooks/announce' },
-    { id: 'commands', label: 'Recargar y modo noche', hint: 'POST /api/hooks/reload, /night' },
+    has('haIntegration')
+      ? { id: 'commands', label: 'Recargar, identificar y modo noche', hint: 'POST /api/hooks/reload, /identify, /night' }
+      : { id: 'commands', label: 'Recargar y modo noche', hint: 'POST /api/hooks/reload, /night' },
   ];
   if (has('privacy')) out.push({ id: 'privacy', label: 'Modo privado', hint: 'GET, POST /api/hooks/privacy' });
   if (has('doorbell')) out.push({ id: 'doorbell', label: 'Timbre', hint: 'POST /api/hooks/doorbell' });
   if (has('valueHooks')) out.push({ id: 'values', label: 'Valores', hint: '/api/hooks/values' });
   if (has('ownLists')) out.push({ id: 'lists', label: 'Listas', hint: '/api/hooks/lists' });
+  if (has('haIntegration')) {
+    out.push({ id: 'status', label: 'Ver el estado de las pantallas', hint: 'GET /api/hooks/status' });
+    out.push({ id: 'screen', label: 'Cambiar qué muestra una pantalla', hint: 'POST /api/hooks/show' });
+  }
   return out;
 }
 
-/** "Todo" (the default) or some of the scopes. */
+const INTEGRATION = INTEGRATION_SCOPES as readonly TokenScope[];
+
+/** "Todo" (the default), what the Home Assistant integration needs, or some of the scopes. */
 function ScopePicker({ value, onChange }: { value: TokenScope[]; onChange: (v: TokenScope[]) => void }) {
   const all = value.includes('*');
   const list = scopeList();
   return (
     <div class="stack api-scopes">
-      <ToggleRow label={t('Todo')} hint={t('Todo lo que permite la API, también lo que se añada más adelante.')} checked={all} onChange={(on) => onChange(on ? ['*'] : list.map((x) => x.id))} />
+      <ToggleRow
+        label={t('Todo')}
+        hint={has('haIntegration') ? t('Todo lo que permite la API, también lo que se añada más adelante. Cambiar qué muestra una pantalla se marca aparte.') : t('Todo lo que permite la API, también lo que se añada más adelante.')}
+        checked={all}
+        onChange={(on) => onChange(on ? ['*'] : list.map((x) => x.id))}
+      />
+      {has('haIntegration') && (
+        <ToggleRow
+          label="Home Assistant"
+          hint={t('Lo justo para la integración de Marco en Home Assistant.')}
+          checked={!all && INTEGRATION.length === value.length && INTEGRATION.every((x) => value.includes(x))}
+          onChange={(on) => onChange(on ? [...INTEGRATION] : ['*'])}
+        />
+      )}
       {!all &&
         list.map((x) => (
           <ToggleRow
@@ -443,7 +471,7 @@ curl -X POST ${base}/api/hooks/doorbell \\
       {hooksOn && (
         <Card title={t('Ejemplos')} icon="code" id="api-examples" actions={<Segmented size="sm" value={ex} options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'curl', label: 'curl' }]} onChange={setEx} />}>
           {!fresh && <p class="muted small">{t('Sustituye cs_XXXX… por tu token (o crea uno nuevo y se rellenará solo).')}</p>}
-          {!workers && !lanPanel && (
+          {!workers && !lanPanel && !inSidebar && (
             <Callout kind="info">
               {t('Estás usando el panel desde fuera de la red local. Home Assistant debe llamar a la Pi directamente por la red local (por ejemplo http://192.168.1.50:3000): desde Internet /api/hooks está bloqueado. Sustituye <ip-de-la-pi> por su IP.')}
             </Callout>

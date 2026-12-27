@@ -128,6 +128,8 @@ export function clientBucket(req) {
  * rootless setups is what every client looks like.
  */
 export function isLanClient(req, { strict = false } = {}) {
+  // Home Assistant's sidebar (ingress.js): its listener checked who relayed it and where it started
+  if (req.ingressLan !== undefined) return req.ingressLan;
   const ip = String(req.ip || '').replace(/^::ffff:/i, '');
   if (!isPrivateIp(ip)) return false;
   if (untrustedProxy(req)) return false;
@@ -171,12 +173,18 @@ export function hostnameOf(hostHeader) {
   return h.replace(/\.$/, '');
 }
 
-export function hostAllowed(hostname) {
+/** A name that only a local network resolves (or an address, or none). */
+export function hostAllowedOnLan(hostname) {
   const h = String(hostname || '').toLowerCase().replace(/\.$/, '');
   if (!h) return true;
   if (h === 'localhost' || net.isIP(h)) return true;
   if (!h.includes('.')) return true; // single-label LAN names (raspberrypi, nas…) are never resolved by public DNS
-  if (LAN_SUFFIXES.some((s) => h.endsWith(s))) return true;
+  return LAN_SUFFIXES.some((s) => h.endsWith(s));
+}
+
+export function hostAllowed(hostname) {
+  const h = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  if (hostAllowedOnLan(h)) return true;
   for (const a of configuredHosts()) {
     if (a === '*') return true;
     if (a.startsWith('.') ? h.endsWith(a) || h === a.slice(1) : h === a) return true;
@@ -188,6 +196,8 @@ const warnedHosts = new Set();
 /** Express middleware: 421 for requests whose Host is not allowed (webhooks/health excluded: no ambient authority). */
 export function hostGuard({ exempt = ['/api/health', '/api/hooks'] } = {}) {
   return (req, res, next) => {
+    // Home Assistant's sidebar: the host is Home Assistant's, which checks its own session (ingress.js)
+    if (req.ingressLan !== undefined) return next();
     if (exempt.some((p) => req.path === p || req.path.startsWith(`${p}/`))) return next();
     const host = hostnameOf(req.get('host'));
     if (hostAllowed(host)) return next();

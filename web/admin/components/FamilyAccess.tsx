@@ -6,6 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { MAX_PEOPLE, NAME_MAX } from '../../../server/core/familyAccessCore.js';
 import type { FamilyAccessListResponse, FamilyAccessPerms, FamilyAccessPerson, StoredConfig } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { serverOrigin } from '../origin';
 import { usesPrivateLinks } from '../displayLinks';
 import { shareOrigin } from './DisplayAccess';
 import { confirmDialog, toast } from './feedback';
@@ -56,7 +57,7 @@ export function FamilyAccessCard({ saved }: { saved: StoredConfig }) {
   const [edit, setEdit] = useState<FamilyAccessPerson | 'new' | null>(null);
   /** The private link of one person, shown once after it is made. */
   const [fresh, setFresh] = useState<{ id: string; url: string } | null>(null);
-  const origin = shareOrigin(data) || location.origin;
+  const origin = shareOrigin(data) || serverOrigin();
 
   const reload = () =>
     api

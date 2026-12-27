@@ -10,8 +10,9 @@
 // Tokens and codes are kept as SHA-256 digests only. Every request reads the person again, so a change of
 // permissions, a revoked phone or a deleted person counts from the next request on.
 import crypto from 'node:crypto';
-import { getConfig, getSecrets, updateSecrets, updateConfig } from './store.js';
+import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { publish } from './pollHub.js';
+import { addListTask, listsTakingNew } from './microsoftTodo.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, isLanClient } from './lib/net.js';
 import { familyOrigin, memberStarsState, setGoal, askReward, answerRequest } from './family.js';
@@ -295,7 +296,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg) });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg), todoLists: listsTakingNew(cfg) });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -482,20 +483,23 @@ export function memberNight({ person }, body, { req } = {}) {
   return { ok: true, delivered: out.delivered };
 }
 
-/** Save a config change made from a phone (no revision guard: it adds one item to what is saved now). */
-function saveChange(fn, req) {
-  const r = updateConfig(fn, { reason: 'family', req });
-  if (r.ok) return null;
-  return r.conflict ? fail('conflict', 409) : fail('invalid', 400);
-}
-
-/** POST /api/member/todo { text }: a typed to-do on the list (config.todo.items). */
-export function memberTodo({ person }, body, { req } = {}) {
+/**
+ * POST /api/member/todo { text, list? }: a typed to-do on Marco's own list (config.todo.items), or a new one on a list
+ * of another app that takes them (`list`: its todo.lists id, from MemberState.todoLists).
+ */
+export async function memberTodo({ person }, body, { req } = {}) {
   if (!allowed(person, 'todo')) return NOT_ALLOWED;
   const r = memberTodoRequest(body);
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'todo');
   if (g) return g;
+  const list = typeof body?.list === 'string' && body.list !== LOCAL_LIST ? body.list : '';
+  if (list) {
+    const out = await addListTask(getConfig(), list, r.value.text);
+    if (out.error) return out.error === 'not_found' ? fail('not_found', 404) : fail('list_unavailable', 502);
+    logActivity('family.todo', { req, actor: actorOf(person), data: { person: person.name, text: r.value.text.slice(0, 60) } });
+    return { ok: true };
+  }
   const out = addItems(LOCAL_LIST, [r.value.text], { req, log: false });
   if (out.error) return fail(out.error, 409);
   const [item] = out.items;

@@ -27,6 +27,7 @@ import { familyAdminRouter, familyPublicRouter, familyDisplayRouter, familyPhoto
 import { familyAccessAdminRouter, familyAccessMemberRouter } from './routes/familyAccess.js';
 import { geocodeRouter } from './geocode.js';
 import { hostGuard } from './lib/net.js';
+import { ingressOf, ingressPage } from './ingress.js';
 import { redactSecrets } from './core/activityCore.js';
 import { canvasCards } from './core/canvasCore.js';
 import { displayAuth, mediaAuth } from './displayAccess.js';
@@ -55,6 +56,8 @@ export function frameGuard(req, res, next) {
   const dest = req.get('sec-fetch-dest');
   if (!dest || !FRAME_DESTS.has(dest)) return next();
   const site = req.get('sec-fetch-site');
+  // Home Assistant shows the admin in a frame of its own page, which is this same origin there (ingress.js)
+  if (ingressOf(req) && (!site || site === 'same-origin')) return next();
   const preview = req.method === 'GET' && PREVIEW_PAGE.test(req.path) && new URLSearchParams(req.url.split('?')[1] ?? '').get('preview') === '1';
   if (preview && (!site || site === 'same-origin')) return next();
   // the refusal itself runs nothing and gets an opaque origin
@@ -124,6 +127,17 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
     res.set('x-content-type-options', 'nosniff');
     res.set('x-frame-options', 'SAMEORIGIN');
     res.set('content-security-policy', "frame-ancestors 'self'");
+    next();
+  });
+  // Home Assistant's sidebar (ingress.js): Marco is served under a path of Home Assistant, so its redirects go there
+  app.use((req, res, next) => {
+    const ingress = ingressOf(req);
+    if (ingress) {
+      const redirect = res.redirect.bind(res);
+      res.redirect = (...args) => redirect(...args.map((x) => (typeof x === 'string' && /^\/(?!\/)/.test(x) ? ingress.base + x : x)));
+      // the static files below would send a page as it is: its route puts the path in
+      req.url = req.originalUrl = req.url.replace(/^\/(admin\/)?index\.html(?=$|\?)/, '/$1');
+    }
     next();
   });
   // Framing: only the admin's live preview frames this server's pages (frame-ancestors above), and only the display
@@ -236,7 +250,9 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
     const sendHtml = (file, cache = 'no-store') => (req, res) => {
       res.set('cache-control', cache);
       if (file === 'index.html') res.set('content-security-policy', displayCsp(getConfig()));
-      res.sendFile(path.join(dist, file));
+      const ingress = ingressOf(req);
+      if (ingress) res.type('html').send(ingressPage(fs.readFileSync(path.join(dist, file), 'utf8'), ingress.base));
+      else res.sendFile(path.join(dist, file));
     };
     app.get(['/admin', '/admin/', '/admin/*splat'], (req, res, next) =>
       fs.existsSync(path.join(dist, 'admin', 'index.html')) ? sendHtml('admin/index.html')(req, res) : next());
@@ -262,7 +278,8 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
       if (!boot) return sendHtml('index.html', 'private, no-store')(req, res);
       res.set('cache-control', 'private, no-store');
       res.set('content-security-policy', displayCsp(getConfig()));
-      res.type('html').send(injectBoot(displayHtml(), boot));
+      const ingress = ingressOf(req);
+      res.type('html').send(injectBoot(ingress ? ingressPage(displayHtml(), ingress.base) : displayHtml(), boot));
     });
     // Family page (/f/<key>, or /f with the key the phone remembers): the key is read from the path by the page.
     app.get(['/f', '/f/', '/f/:key'], (req, res, next) => {

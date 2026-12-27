@@ -1,0 +1,24 @@
+configuration:
+  public_url:
+    name: "Adreça pública"
+    description: "L'adreça https de Marco amb el teu propi domini, si en té. Els comptes de Google i Microsoft s'hi vinculen."
+  allowed_hosts:
+    name: "Altres noms"
+    description: "Més noms als quals respon Marco. Els noms i adreces locals funcionen sempre."
+  trust_proxy:
+    name: "Proxy de confiança"
+    description: "L'adreça des d'on es connecta el teu proxy invers, per exemple 172.30.33.0/24 si també és una app."
+  google_client_id:
+    name: "ID de client de Google"
+    description: "Del teu propi projecte de Google Cloud, per vincular calendaris i tasques de Google."
+  google_client_secret:
+    name: "Secret de client de Google"
+    description: "Va amb l'ID de client de Google."
+  microsoft_client_id:
+    name: "ID de client de Microsoft"
+    description: "De la teva pròpia app d'Entra, per vincular calendaris d'Outlook i To Do."
+  microsoft_client_secret:
+    name: "Secret de client de Microsoft"
+    description: "Va amb l'ID de client de Microsoft."
+network:
+  3000/tcp: "Pantalles: l'adreça que obren teles, tauletes i mòbils"

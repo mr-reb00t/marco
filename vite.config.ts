@@ -52,6 +52,11 @@ export default defineConfig({
     // Only read by web/admin/whatsNewNotes.ts, a chunk the admin loads on Marco Cloud only.
     __APP_NOTES__: JSON.stringify(changelogSection(pkg.version)),
   },
+  // Files that scripts and styles ask for are found next to them ("./x"), so the same build works under a path of
+  // another server: Home Assistant's sidebar (server/ingress.js). The pages name theirs from the root, as before.
+  experimental: {
+    renderBuiltUrl: (_file: string, { hostType }: { hostType: string }) => (hostType === 'html' ? undefined : { relative: true }),
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: true,

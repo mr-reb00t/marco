@@ -17,7 +17,7 @@
 //     POST   /member/message  { text, screens?, durationSec? } → { ok, delivered }
 //     POST   /member/privacy  { mode: on | off }               → { ok, privacy }
 //     POST   /member/night    { mode: on | off | auto }        → { ok, delivered }
-//     POST   /member/todo     { text }                         → { ok, id }
+//     POST   /member/todo     { text, list? }                  → { ok, id? }
 //     GET, POST /member/lists…                                  → the own lists (routes/lists.js)
 //     POST   /member/event    { title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? } → { ok, id }
 //     POST   /member/goal     { rewardId | null }               → { ok, state }  (#53, a person linked to a kid: the

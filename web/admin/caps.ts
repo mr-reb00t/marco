@@ -22,6 +22,8 @@ export interface Caps {
   limits: Limits;
   /** absolute origin of the display pages; null = same origin as the admin */
   displayOrigin: string | null;
+  /** where the admin opens outside Home Assistant's sidebar; null = this page's own origin */
+  adminOrigin: string | null;
   version: string;
   uptime: number | null;
 }
@@ -51,15 +53,15 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
   if (h.limits && typeof h.limits === 'object') {
     for (const [k, v] of Object.entries(h.limits)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) (limits as any)[k] = v;
   }
-  let displayOrigin: string | null = null;
-  if (typeof h.displayOrigin === 'string' && h.displayOrigin) {
+  const originOf = (v: unknown): string | null => {
+    if (typeof v !== 'string' || !v) return null;
     try {
-      const u = new URL(h.displayOrigin);
-      if (u.protocol === 'https:' || u.protocol === 'http:') displayOrigin = u.origin;
+      const u = new URL(v);
+      return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : null;
     } catch {
-      /* not an absolute URL: same origin */
+      return null; // not an absolute URL: same origin
     }
-  }
+  };
   return {
     edition,
     tenancy: h.tenancy === 'multi' ? 'multi' : 'single',
@@ -68,7 +70,8 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
     pairCodeLength: Number.isInteger(len) && len >= 4 && len <= 12 ? len : DEFAULT_PAIR_CODE_LENGTH,
     features,
     limits,
-    displayOrigin,
+    displayOrigin: originOf(h.displayOrigin),
+    adminOrigin: originOf(h.adminOrigin),
     version: typeof h.version === 'string' ? h.version : '',
     uptime: typeof h.uptime === 'number' && Number.isFinite(h.uptime) ? h.uptime : null,
   };
@@ -98,8 +101,10 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  without it, snapshot cameras on public https addresses only); caldav, calendarWrite, calendarFeed: CalDAV calendars,
  *  events added and changed from screens and phones, the private iCal link (servers with those routes);
  *  configHistory: the change history (servers with /api/admin/history);
- *  designGallery: the community designs in the template picker (servers with /api/admin/designs). */
-const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery'];
+ *  designGallery: the community designs in the template picker (servers with /api/admin/designs);
+ *  haIntegration: what the Home Assistant integration uses (servers with /api/hooks/status and /api/hooks/show); haApp:
+ *  the server runs as a Home Assistant app. */
+const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp'];
 
 export function hasFeature(caps: Caps, feature: FeatureName): boolean {
   if (!caps.features) return !OPT_IN.includes(feature);

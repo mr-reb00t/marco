@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 # Marco: multi-stage image (build the web UI, then a slim runtime with production deps only). Releases publish it as
 # ghcr.io/mr-reb00t/marco for amd64, arm64 and arm/v7 (.github/workflows/release.yml). Everything that runs, runs in the
-# build stages on the machine that builds (the production deps are plain JavaScript, the same on every platform), and
-# the runtime stage only copies: no emulation is needed for the other platforms.
+# build stages on the machine that builds, and the runtime stage only copies: no emulation is needed for the other
+# platforms. The production deps are plain JavaScript but one, the optional sharp (server/imageOps.js), which npm
+# downloads ready made for the platform it is told.
 
 # ---- build ---------------------------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM node:22-alpine AS build
@@ -18,11 +19,14 @@ RUN npm run build
 
 # ---- production dependencies --------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+ARG TARGETARCH
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund && mkdir /data
-# (native code would be the building machine's, not each platform's: stop here, and install per platform then)
-RUN ! find node_modules -name '*.node' | grep .
+# (there is no sharp for arm/v7 with musl: Marco runs without it there)
+RUN case "$TARGETARCH" in amd64) cpu=x64 ;; *) cpu="$TARGETARCH" ;; esac; \
+    npm ci --omit=dev --no-audit --no-fund --os=linux --libc=musl --cpu="$cpu" && mkdir /data
+# native code built here would be the building machine's: only sharp's own files may be there
+RUN ! find node_modules -name '*.node' -not -path 'node_modules/@img/*' | grep .
 
 # ---- runtime -------------------------------------------------------------------------------
 FROM node:22-alpine

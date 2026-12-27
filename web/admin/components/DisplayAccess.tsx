@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { DisplayAccessMode, DisplayLinksResponse, PairConfirm, PairedDevice, StoredConfig } from '../../shared/types';
 import { caps, has, pairCodeLength } from '../caps';
 import { claimErrorCode, cleanCode, confirmWhere, formatCode } from '../pairCode';
+import { inSidebar, serverOrigin } from '../origin';
 import { displayOriginOf, refreshDisplayLinks, useDisplayLinks, usesPrivateLinks } from '../displayLinks';
 import { api, ApiError } from '../api';
 import { fmtDateTime } from '../dates';
@@ -30,6 +31,7 @@ export function shareOrigin(data: Pick<DisplayLinksResponse, 'lanAddresses' | 'p
   // Marco Cloud serves the display pages from their own origin.
   const display = displayOriginOf(data as DisplayLinksResponse | null);
   if (display) return display;
+  if (inSidebar) return serverOrigin();
   if (!isLocalhost()) return location.origin;
   if (data?.publicUrl) return data.publicUrl;
   const ip = data?.lanAddresses?.[0];
@@ -60,7 +62,7 @@ export function PrivateLinkCard({ screenId, saved, mode, go }: { screenId: strin
   const origin = shareOrigin(data);
   // What other devices open / scan / put in KIOSK_URL ("Open" below stays on this browser's own origin, or the
   // display origin when the server has one).
-  const url = link ? `${origin || location.origin}${link.path}` : '';
+  const url = link ? `${origin || serverOrigin()}${link.path}` : '';
 
   const regenerate = async () => {
     if (!link) return;
@@ -189,7 +191,7 @@ function PrivateLinkAlt({ saved, screenId }: { saved: StoredConfig; screenId: st
   const link = links.data?.links.find((l) => l.screenId === screenId);
   if (!usesPrivateLinks(saved) || !link) return null;
   const origin = shareOrigin(links.data);
-  const url = `${origin || location.origin}${link.path}`;
+  const url = `${origin || serverOrigin()}${link.path}`;
   return (
     <details class="pair-alt">
       <summary>{t('O abre el enlace privado de la pantalla')}</summary>

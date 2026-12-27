@@ -22,7 +22,7 @@ export function TodoViewFields({ value, lists, boards = [], card = false, onChan
     if (next.length) onChange('listIds', all.filter((x) => next.includes(x)));
   };
   // two accounts may each have a "Tasks" list: the account (or "Todoist") shows under every list
-  const rows = [{ id: LOCAL_TODO_LIST, name: t('Tareas escritas en Marco'), sub: '' }, ...boards.map((b) => ({ id: b.id, name: `${b.emoji || (b.kind === 'shopping' ? '🛒' : '✅')} ${b.name}`, sub: b.kind === 'shopping' ? t('Lista de la compra') : '' })), ...lists.map((l) => ({ id: l.id, name: l.name || t('Lista sin nombre'), sub: l.type === 'google' ? l.googleAccount : l.type === 'todoist' ? 'Todoist' : l.microsoftAccount }))];
+  const rows = [{ id: LOCAL_TODO_LIST, name: t('Tareas escritas en Marco'), sub: '' }, ...boards.map((b) => ({ id: b.id, name: `${b.emoji || (b.kind === 'shopping' ? '🛒' : '✅')} ${b.name}`, sub: b.kind === 'shopping' ? t('Lista de la compra') : '' })), ...lists.map((l) => ({ id: l.id, name: l.name || t('Lista sin nombre'), sub: l.type === 'google' ? l.googleAccount : l.type === 'todoist' ? 'Todoist' : l.type === 'ha' ? 'Home Assistant' : l.microsoftAccount }))];
   const one = picked?.length === 1 ? picked[0] : null;
   const auto = one && one !== LOCAL_TODO_LIST ? [...boards, ...lists].find((l) => l.id === one)?.name || t('Tareas') : t('Tareas');
   const onlyShops = !!picked?.length && picked.every((id) => shops.has(id));

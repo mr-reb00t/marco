@@ -196,7 +196,7 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
       // picked from the account's list, never typed
     } else if (src.type === 'microsoft') {
       if (!src.microsoftAccount || !src.microsoftCalendarId) e[`${p}.url`] = 'Falta la cuenta o el calendario de Microsoft';
-    } else {
+    } else if (src.type === 'google') {
       if (!src.googleAccount || !src.googleCalendarId) e[`${p}.url`] = 'Falta la cuenta o el calendario de Google';
     }
     if (!(src.refreshMin >= 1 && src.refreshMin <= 1440)) e[`${p}.refreshMin`] = 'Entre 1 y 1440 min';
@@ -227,7 +227,8 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
   });
   if (!(c.news.rotateSec >= 3)) e['news.rotateSec'] = 'Mínimo 3 s';
   if (!(c.news.maxItems >= 1 && c.news.maxItems <= 200)) e['news.maxItems'] = 'Entre 1 y 200';
-  if (ha && c.homeassistant.enabled && !isHttpUrl(c.homeassistant.url)) e['homeassistant.url'] = 'URL no válida';
+  // (as a Home Assistant app it needs no address)
+  if (ha && c.homeassistant.enabled && !(hasFeature(caps, 'haApp') && !c.homeassistant.url.trim()) && !isHttpUrl(c.homeassistant.url)) e['homeassistant.url'] = 'URL no válida';
   if (hasFeature(caps, 'immich') && c.immich?.enabled && !isHttpUrl(c.immich.url)) e['immich.url'] = 'URL no válida';
   c.auth.allowedGoogleEmails.forEach((m, i) => {
     if (!EMAIL_RE.test(m)) e[`auth.allowedGoogleEmails.${i}`] = 'Email no válido';

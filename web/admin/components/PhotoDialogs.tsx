@@ -1,4 +1,5 @@
 // Gallery dialogs: duplicate-name resolution before an upload, and the focal-point editor.
+import { withBase } from '../../shared/base';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { coverPosition, coverWindow, hasFocus, type PhotoFrame } from '../../shared/focus';
 import type { AdminPhoto, PhotoConflictPolicy } from '../../shared/types';
@@ -178,7 +179,7 @@ export function FocusEditor(props: {
     return { left: `${(c.cx - c.sx / 2) * 100}%`, top: `${(c.cy - c.sy / 2) * 100}%`, width: `${c.sx * 100}%`, height: `${c.sy * 100}%` };
   };
   const bg = (bw: number, bh: number, ty = 0.5) => ({
-    backgroundImage: `url("${p.url}")`,
+    backgroundImage: `url("${withBase(p.url)}")`,
     backgroundPosition: coverPosition(w, h, bw, bh, focus.x, focus.y, 0.5, ty),
   });
   const panelWin = coverWindow(w, h, fr.aspect, 1, focus.x, focus.y, 0.5, fr.targetY);

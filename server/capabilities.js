@@ -5,6 +5,7 @@ import { googleConfigured, googleLoginEnabled } from './google.js';
 import { getConfig } from './store.js';
 import { microsoftConfigured } from './microsoft.js';
 import { CODE_LENGTH } from './pairing.js';
+import { runsAsHaApp } from './haApp.js';
 
 /** Every feature key, in the order docs/API.md lists them. */
 export const FEATURE_KEYS = Object.freeze([
@@ -15,7 +16,7 @@ export const FEATURE_KEYS = Object.freeze([
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
   'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists',
-  'designGallery',
+  'designGallery', 'haIntegration', 'haApp',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -55,7 +56,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
  *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one
  *  (GET /api/admin/history, history.js). `designGallery`: the screen designs of marcohome.app in the editor's template
- *  picker (GET /api/admin/designs, server/designs.js), asked for only when the owner opens that part. */
+ *  picker (GET /api/admin/designs, server/designs.js), asked for only when the owner opens that part.
+ *  `haIntegration`: what the Home Assistant integration uses (GET /api/hooks/status, POST /api/hooks/show, the `status`
+ *  and `screen` scopes). `haApp`: this server runs as a Home Assistant app (haApp.js), connected to it on its own. */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};
@@ -66,6 +69,7 @@ export function selfHostedFeatures() {
   out.accountSettings = false;
   out.feedback = false;
   out.microsoftCalendar = microsoftConfigured();
+  out.haApp = runsAsHaApp();
   return out;
 }
 
@@ -74,9 +78,11 @@ export const liveMode = (env = process.env) => (String(env.MARCO_LIVE || '').tri
 
 /**
  * Body of GET /api/health. `lanAddresses` is only passed for a client on this machine (routes/public.js): the
- * pairing screen of a kiosk opened on http://localhost shows them instead of "localhost".
+ * pairing screen of a kiosk opened on http://localhost shows them instead of "localhost". `displayOrigin`: where the
+ * screens open Marco and `adminOrigin` where the admin opens outside, for the admin in Home Assistant's sidebar (its
+ * own address is Home Assistant's).
  */
-export function healthBody({ version, env = process.env, lanAddresses }) {
+export function healthBody({ version, env = process.env, lanAddresses, displayOrigin, adminOrigin }) {
   const body = {
     ok: true,
     uptime: Math.round(process.uptime()),
@@ -88,6 +94,8 @@ export function healthBody({ version, env = process.env, lanAddresses }) {
     pairCodeLength: CODE_LENGTH,
     features: selfHostedFeatures(),
   };
+  if (displayOrigin) body.displayOrigin = displayOrigin;
+  if (adminOrigin) body.adminOrigin = adminOrigin;
   if (Array.isArray(lanAddresses) && lanAddresses.length) body.lanAddresses = lanAddresses.slice(0, 3);
   return body;
 }

@@ -9,7 +9,9 @@ import { ScopeBadge } from '../components/ui';
 import { atLimit, has, offersTasksOfGoogle } from '../caps';
 import { LimitNote } from '../components/LimitNote';
 import { TodoViewFields } from '../components/TodoViewFields';
+import { HaTodoCard } from './HaSources';
 import { TodoistCard } from './TodoistCard';
+import { connectOutside } from '../connectOutside';
 import { OwnListsCard } from './TodoLists';
 import { t } from '../i18n';
 import { isHttpUrl, moveItem, uid } from '../util';
@@ -260,6 +262,7 @@ function TaskListsCard({ cfg, set, dirty, save, provider: p }: SectionProps & { 
 
   /** Connect the same account again (preselected), or another one; its calendars and lists stay. */
   const connect = async (email: string) => {
+    if (await connectOutside('todo')) return;
     if (dirty) {
       const ok = await confirmDialog({
         title: t('Guardar cambios antes de continuar'),
@@ -432,6 +435,7 @@ export function TodoSection(props: SectionProps) {
       {own ? <OwnListsCard {...props} /> : <OneListCard {...props} />}
       {msTasks && <TaskListsCard {...props} provider={MICROSOFT_TASKS} />}
       {googleTasks && <TaskListsCard {...props} provider={GOOGLE_TASKS} />}
+      {has('homeassistant') && cfg.homeassistant.enabled && <HaTodoCard {...props} />}
       {/* the one "tick from the screen" setting of the page: it ticks every source above too */}
       <TodoistCard {...props} touchHint={msTasks && googleTasks ? TOUCH_ALL : msTasks ? TOUCH_TODOIST_MICROSOFT : googleTasks ? TOUCH_TODOIST_GOOGLE : undefined} />
       <Card scope="screen" id="todo-screen" title={t('En esta pantalla')} icon="checklist" desc={t('Qué listas y qué tareas muestra la lista de tareas de esta pantalla, con su título.')}>

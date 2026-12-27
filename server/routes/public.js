@@ -24,7 +24,9 @@ import { needsSetup } from '../auth.js';
 import { addDays, localDate, isDateStr, daysBetween } from '../core/lib/tz.js';
 import { healthBody } from '../capabilities.js';
 import { lanAddresses } from '../setup.js';
-import { hostAllowed, hostnameOf, untrustedProxy } from '../lib/net.js';
+import { ingressOf } from '../ingress.js';
+import { screensOrigin } from '../haApp.js';
+import { hostAllowed, hostnameOf, publicOrigin, untrustedProxy } from '../lib/net.js';
 import { screenPrivacy, screenPrivacyNext } from '../privacy.js';
 import { privatizeEvents } from '../core/privacy.js';
 import { hash } from '../lib/text.js';
@@ -128,7 +130,9 @@ export function publicRouter({ version }) {
 
   // A display opened on the server itself (a kiosk on http://localhost) gets this machine's LAN addresses, so its
   // pairing screen can say where other devices reach the admin. Nobody else gets them.
-  r.get('/health', (req, res) => res.json(healthBody({ version, lanAddresses: onThisMachine(req) ? lanAddresses() : undefined })));
+  r.get('/health', (req, res) => res.json(healthBody({
+    version, lanAddresses: onThisMachine(req) ? lanAddresses() : undefined, ...(ingressOf(req) ? { displayOrigin: screensOrigin(), adminOrigin: publicOrigin() || screensOrigin() } : {}),
+  })));
 
   r.get('/display/config', (req, res) => res.json(displayConfigFor(getConfig(), req)));
 
@@ -136,8 +140,8 @@ export function publicRouter({ version }) {
   // their touch setting on, not private, from a display that may tap (the rules of routines ticked on a TV, family.js),
   // and only a task this server shows right now. { id, done } → { ok, moved? } (moved: a recurring Todoist task went
   // on to its next date, it is not struck through) | 403 touch_off | 403 read_only | 404 not_found
-  // | 409 microsoft_reconnect / google_reconnect / todoist_reconnect | 429 rate_limited
-  // | 502 microsoft_unavailable / google_unavailable / todoist_unavailable
+  // | 409 microsoft_reconnect / google_reconnect / todoist_reconnect / ha_reconnect | 429 rate_limited
+  // | 502 microsoft_unavailable / google_unavailable / todoist_unavailable / ha_unavailable
   r.post('/display/todo/toggle', jsonOnly, async (req, res, next) => {
     try {
       const cfg = getConfig();
@@ -153,12 +157,12 @@ export function publicRouter({ version }) {
       const out = await toggleTask(cfg, b.id, b.done === true, { screen, req });
       if (out.ok) return res.json(out.moved ? { ok: true, moved: true } : { ok: true });
       if (out.provider === 'local') return res.status(500).json({ error: 'the change could not be saved', code: 'save_failed' });
-      const who = { google: 'Google', todoist: 'Todoist' }[out.provider] || 'Microsoft';
+      const who = { google: 'Google', todoist: 'Todoist', ha: 'Home Assistant' }[out.provider] || 'Microsoft';
       const fail = {
         not_found: [404, 'this task is not on the list any more'], read_only: [403, 'this list can only be read'],
         reconnect: [409, `the ${who} account must be connected again`], unavailable: [502, `${who} did not answer`],
       }[out.error];
-      const code = ['reconnect', 'unavailable'].includes(out.error) ? `${['google', 'todoist'].includes(out.provider) ? out.provider : 'microsoft'}_${out.error}` : out.error;
+      const code = ['reconnect', 'unavailable'].includes(out.error) ? `${['google', 'todoist', 'ha'].includes(out.provider) ? out.provider : 'microsoft'}_${out.error}` : out.error;
       res.status(fail[0]).json({ error: fail[1], code });
     } catch (err) {
       next(err);

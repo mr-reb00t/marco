@@ -1,8 +1,9 @@
 // screens & connected displays. See docs/API.md and docs/ARCHITECTURE.md.
 //   screensAdminRouter() mounted at /api/admin (session required):
 //     GET    /screens/template?name=   → ScreenProfile with defaults (fresh id/slug)
-//     GET    /displays                 → { displays: DisplayInfo[], serverVersion }
+//     GET    /displays                 → { displays: DisplayInfo[], serverVersion, showing }
 //     POST   /displays/command         → { ok, delivered }
+//     POST   /displays/show            → { ok, showing, delivered }
 //     DELETE /displays/:clientId       → { ok }
 //   displayPublicRouter() mounted at /api (no auth, LAN):
 //     POST /display/heartbeat          → { ok, now, revision }
@@ -14,6 +15,7 @@ import { defaultScreenProfile } from '../core/defaults.js';
 import { slugify } from '../core/validate.js';
 import { carouselList } from '../core/carousels.js';
 import { listDisplays, runCommand, forgetDisplay, recordHeartbeat, getServerVersion } from '../displays.js';
+import { handleShow, listShowing } from '../showing.js';
 import { logActivity } from '../activity.js';
 import { markFast } from '../pollHub.js';
 
@@ -44,7 +46,7 @@ export function screensAdminRouter() {
     res.set('cache-control', 'no-store');
     // Polling displays check in every few seconds while someone has this page open (Identify, night mode).
     markFast(60_000);
-    res.json({ displays: listDisplays(), serverVersion: getServerVersion() });
+    res.json({ displays: listDisplays(), serverVersion: getServerVersion(), showing: listShowing(getConfig()) });
   });
 
   r.post('/displays/command', (req, res) => {
@@ -61,6 +63,12 @@ export function screensAdminRouter() {
       },
     });
     res.json({ ok: true, delivered: out.delivered });
+  });
+
+  // what a screen or carousel shows instead of its own (the integration's select): the admin can set it, and set it back
+  r.post('/displays/show', (req, res) => {
+    const [status, body] = handleShow(req, 'admin');
+    res.status(status).json(body);
   });
 
   r.delete('/displays/:clientId', (req, res) => {

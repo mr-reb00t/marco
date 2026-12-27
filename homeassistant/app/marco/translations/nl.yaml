@@ -1,0 +1,24 @@
+configuration:
+  public_url:
+    name: "Openbaar adres"
+    description: "Het https-adres van Marco op je eigen domein, als dat er is. Google- en Microsoft-accounts koppel je daar."
+  allowed_hosts:
+    name: "Andere hostnamen"
+    description: "Meer namen waarop Marco antwoordt. Lokale namen en adressen werken altijd."
+  trust_proxy:
+    name: "Vertrouwde proxy"
+    description: "Het adres van waaruit je reverse proxy verbindt, bijvoorbeeld 172.30.33.0/24 als die ook een app is."
+  google_client_id:
+    name: "Google-client-ID"
+    description: "Van je eigen Google Cloud-project, om Google-agenda's en -taken te koppelen."
+  google_client_secret:
+    name: "Google-clientgeheim"
+    description: "Hoort bij de Google-client-ID."
+  microsoft_client_id:
+    name: "Microsoft-client-ID"
+    description: "Van je eigen Entra-app, om Outlook-agenda's en To Do te koppelen."
+  microsoft_client_secret:
+    name: "Microsoft-clientgeheim"
+    description: "Hoort bij de Microsoft-client-ID."
+network:
+  3000/tcp: "Schermen: het adres dat tv's, tablets en telefoons openen"

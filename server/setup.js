@@ -16,7 +16,9 @@ import { Router } from 'express';
 import os from 'node:os';
 import { getConfig, saveConfig, updateSecrets } from './store.js';
 import { isLanClient, clientBucket, inContainer } from './lib/net.js';
-import { hashPassword, needsSetup, startSession } from './auth.js';
+import { hashPassword, needsSetup, startSession, NO_PASSWORD } from './auth.js';
+import { ingressOf } from './ingress.js';
+import { runsAsHaApp, screensOrigin } from './haApp.js';
 import { googleConfigured } from './google.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { testIcs } from './calendars.js';
@@ -47,10 +49,11 @@ export const previouslyConfigured = () => (getConfig()?.revision || 1) > 1;
 
 /**
  * A token is needed when SETUP_TOKEN or SETUP_REQUIRE_TOKEN is configured, when the install was configured
- * before (lost secrets.json), or when the request does not provably come from the LAN.
+ * before (lost secrets.json), or when the request does not provably come from the LAN. Never in Home Assistant's
+ * sidebar: Home Assistant already knows it is one of its administrators (ingress.js).
  */
-export const tokenRequired = (req) => Boolean(process.env.SETUP_TOKEN?.trim()) || envFlag(process.env.SETUP_REQUIRE_TOKEN)
-  || previouslyConfigured() || !isLanClient(req, { strict: true });
+export const tokenRequired = (req) => !ingressOf(req) && (Boolean(process.env.SETUP_TOKEN?.trim()) || envFlag(process.env.SETUP_REQUIRE_TOKEN)
+  || previouslyConfigured() || !isLanClient(req, { strict: true }));
 
 const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const tokenMatches = (given) => typeof given === 'string' && given.length > 0 && given.length <= 256
@@ -149,16 +152,17 @@ const cleanText = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f
 
 /**
  * Validate the wizard payload. Returns { errors: [{ path, message }], value } (value normalised).
- * Optional sections fall back to the current settings.
+ * Optional sections fall back to the current settings. `passwordOptional`: in Home Assistant's sidebar the admin opens
+ * without one, so it may be left out (Marco's own address then cannot be used to sign in until one is set).
  */
-export function parseSetupBody(b) {
+export function parseSetupBody(b, { passwordOptional = false } = {}) {
   const errors = [];
   const err = (path, message) => errors.push({ path, message });
   if (!isObj(b)) return { errors: [{ path: '', message: 'expected a JSON object' }], value: null };
   const v = {};
-  const pw = passwordProblem(b.password, typeof b.passwordConfirm === 'string' ? b.passwordConfirm : '');
+  const pw = passwordOptional && !b.password ? null : passwordProblem(b.password, typeof b.passwordConfirm === 'string' ? b.passwordConfirm : '');
   if (pw) err(pw === 'mismatch' ? 'passwordConfirm' : 'password', PASSWORD_MESSAGES[pw]);
-  v.password = b.password;
+  v.password = pw === null && !b.password ? '' : b.password;
   v.language = LANGS.includes(b.language) ? b.language : (err('language', `expected one of ${LANGS.join(', ')}`), 'en');
   v.screenName = cleanText(b.screenName, 40) || 'Living room';
   if (b.location !== undefined) {
@@ -308,6 +312,10 @@ export function setupRouter({ version }) {
       version,
       suggestedLanguage: suggestedLanguage(req.get('accept-language')),
     };
+    if (ingressOf(req)) {
+      out.ingress = true;
+      out.displayOrigin = screensOrigin();
+    }
     if (open) {
       out.tokenRequired = tokenRequired(req);
       // Lets the wizard check a token from ?setup=… before asking for the password. Same failure counter and
@@ -344,14 +352,14 @@ export function setupRouter({ version }) {
 
   r.post('/complete', async (req, res, next) => {
     if (!openGate(res) || !tokenGate(req, res)) return;
-    const { errors, value } = parseSetupBody(req.body);
+    const { errors, value } = parseSetupBody(req.body, { passwordOptional: Boolean(ingressOf(req)) });
     if (errors.length) return res.status(400).json({ error: 'invalid setup data', details: errors });
     const nextCfg = applySetup(getConfig(), value);
     // Claim the wizard synchronously: a concurrent request now gets 409 (single-threaded; no await before this).
     if (inProgress) return res.status(409).json({ error: 'setup already in progress' });
     inProgress = true;
     try {
-      const hash = await hashPassword(value.password);
+      const hash = value.password ? await hashPassword(value.password) : NO_PASSWORD;
       if (!needsSetup()) return res.status(409).json({ error: 'setup already completed' });
       // Config first (validated as a whole): if it fails nothing has changed and the wizard can be retried.
       const saved = saveConfig(nextCfg, { reason: 'setup', req, backup: false });
@@ -364,7 +372,7 @@ export function setupRouter({ version }) {
         s.sessionEpoch = epoch;
         s.setupCompletedAt = new Date().toISOString();
       });
-      startSession(req, { email: 'admin', name: 'Admin', picture: '', method: 'password' });
+      if (!ingressOf(req)) startSession(req, { email: 'admin', name: 'Admin', picture: '', method: 'password' });
       logActivity('auth.setup_completed', {
         req,
         level: 'warn',
@@ -377,7 +385,7 @@ export function setupRouter({ version }) {
       // The Done step shows the screen's private link (+ QR) in private mode instead of the bare address.
       const key = displayKeyFor(scr.id);
       res.json({
-        ok: true, user: { email: 'admin', name: 'Admin', picture: '', method: 'password' },
+        ok: true, user: req.session.user,
         screen: { id: scr.id, slug: scr.slug, name: scr.name, displayPath: key ? `/d/${key}` : null },
         displayAccess: displayAccessMode(saved.config),
       });
@@ -396,6 +404,7 @@ export function setupRouter({ version }) {
  */
 export function logSetupHint(port) {
   if (!needsSetup()) return;
+  if (runsAsHaApp()) return console.log("[setup] Open Marco in Home Assistant's sidebar to finish the setup.");
   const token = encodeURIComponent(setupToken());
   const bases = [`http://localhost:${port}`, ...lanAddresses().slice(0, 2).map((ip) => `http://${ip}:${port}`)];
   const pub = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');

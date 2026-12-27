@@ -65,7 +65,10 @@ const iso = (ms) => new Date(ms).toISOString();
  * Start a fake Home Assistant on 127.0.0.1. `opts`: { token, states: [{ entity_id, state, attributes }], version,
  * noSubscribeEntities (HA older than 2022.4), nonAdmin (registry commands refused), areas, entityRegistry,
  * deviceRegistry, history: { entity: [[ms, value]] }, statistics: { entity: [[ms, mean]] }, statValues: { entity:
- * { change, mean, min, max } } for recorder/statistic_during_period }.
+ * { change, mean, min, max } } for recorder/statistic_during_period, calendars: { entity: [event] } (GET
+ * /api/calendars/<entity>), todos: { entity: [{ uid, summary, status, due }] } (todo/item/list, todo/item/subscribe and
+ * the todo.* services), users: [{ id, name, is_owner, is_active, group_ids }] (config/auth/list), supervisor: { network,
+ * hostname } (it answers as the Supervisor: Home Assistant is under /core, and /addons/self/info and /discovery) }.
  */
 export async function fakeHa(opts = {}) {
   const token = opts.token ?? FAKE_HA_TOKEN;
@@ -100,6 +103,14 @@ export async function fakeHa(opts = {}) {
   }
   const history = opts.history ?? {};
   const statistics = opts.statistics ?? {};
+  const calendars = opts.calendars ?? {};
+  const todos = opts.todos ?? {};
+  const users = opts.users ?? [];
+  const discovery = new Map(); // uuid → the message
+  /** Tell every subscriber of a to-do list what it holds now. */
+  const todoChanged = (id) => {
+    for (const c of sockets) for (const [sid, e] of c.todoSubs ?? []) if (e === id) c.send({ id: sid, type: 'event', event: { items: todos[id] } });
+  };
 
   const authOk = (req) => req.headers.authorization === `Bearer ${token}`;
   const json = (res, code, body) => {
@@ -117,6 +128,20 @@ export async function fakeHa(opts = {}) {
         return res.end();
       }
       if (!authOk(req)) return json(res, 401, { message: 'unauthorized' });
+      if (opts.supervisor) {
+        if (req.url === '/addons/self/info') return json(res, 200, { result: 'ok', data: { hostname: 'abc123-marco', network: { '3000/tcp': 3000 }, ...opts.supervisor } });
+        if (req.url === '/discovery' && req.method === 'POST') {
+          const uuid = crypto.randomUUID().replace(/-/g, '');
+          discovery.set(uuid, JSON.parse(body));
+          return json(res, 200, { result: 'ok', data: { uuid } });
+        }
+        if (req.url.startsWith('/discovery/') && req.method === 'DELETE') {
+          discovery.delete(req.url.slice('/discovery/'.length));
+          return json(res, 200, { result: 'ok', data: {} });
+        }
+        if (!req.url.startsWith('/core/')) return json(res, 404, { result: 'error' });
+        req.url = req.url.slice('/core'.length);
+      }
       if (state.restDown) return json(res, 500, { message: 'boom' });
       const u = new URL(req.url, 'http://x');
       const p = decodeURIComponent(u.pathname);
@@ -186,6 +211,27 @@ export async function fakeHa(opts = {}) {
         res.on('close', done);
         return;
       }
+      if (p.startsWith('/api/calendars/')) {
+        const id = p.slice('/api/calendars/'.length);
+        if (!states.has(id)) return json(res, 404, { message: 'Entity not found' });
+        const from = Date.parse(u.searchParams.get('start'));
+        const to = Date.parse(u.searchParams.get('end'));
+        const at = (x) => Date.parse(x.dateTime ?? `${x.date}T00:00:00Z`);
+        return json(res, 200, (calendars[id] ?? []).filter((e) => at(e.start) < to && at(e.end) >= from));
+      }
+      if (p === '/api/services/todo/update_item' || p === '/api/services/todo/add_item') {
+        const b = JSON.parse(body);
+        const list = todos[b.entity_id];
+        if (!list || !states.has(b.entity_id)) return json(res, 500, { message: 'no such list' });
+        if (p.endsWith('add_item')) list.push({ uid: `new-${list.length + 1}`, summary: b.item, status: 'needs_action' });
+        else {
+          const it = list.find((x) => x.uid === b.item || x.summary === b.item);
+          if (!it) return json(res, 500, { message: 'no such item' });
+          it.status = b.status;
+        }
+        todoChanged(b.entity_id);
+        return json(res, 200, []);
+      }
       if (p.startsWith('/api/services/')) return json(res, 200, []);
       json(res, 404, { message: 'not found' });
     });
@@ -194,7 +240,7 @@ export async function fakeHa(opts = {}) {
   // ---- WebSocket
   server.on('upgrade', (req, socket) => {
     hits.push({ method: 'WS', url: req.url, auth: req.headers.authorization ?? null });
-    if (state.wsDown || req.url !== '/api/websocket' || state.redirectTo) {
+    if (state.wsDown || req.url !== (opts.supervisor ? '/core/api/websocket' : '/api/websocket') || state.redirectTo) {
       if (state.redirectTo) socket.end(`HTTP/1.1 302 Found\r\nLocation: ${state.redirectTo}/api/websocket\r\nContent-Length: 0\r\n\r\n`);
       else socket.destroy();
       return;
@@ -264,7 +310,20 @@ export async function fakeHa(opts = {}) {
       case 'unsubscribe_events':
         conn.subs.delete(m.subscription);
         conn.eventSubs?.delete(m.subscription);
+        conn.todoSubs?.delete(m.subscription);
         return ok();
+      case 'todo/item/list':
+        return states.has(m.entity_id) && todos[m.entity_id] ? ok({ items: todos[m.entity_id] }) : err('not_found', 'Entity not found');
+      case 'todo/item/subscribe':
+        if (!states.has(m.entity_id) || !todos[m.entity_id]) return err('invalid_entity_id', 'To-do list entity not found');
+        (conn.todoSubs ??= new Map()).set(m.id, m.entity_id);
+        ok();
+        conn.send({ id: m.id, type: 'event', event: { items: todos[m.entity_id] } });
+        return;
+      case 'config/auth/list':
+        return state.nonAdmin ? err('unauthorized', 'Unauthorized') : ok(users);
+      case 'network/url':
+        return ok(opts.urls ?? { internal: 'http://192.168.1.50:8123', external: null, cloud: null });
       case 'camera/webrtc/get_client_config':
         return state.webrtc === 'none' ? err('webrtc_get_client_config_failed', 'Camera does not support WebRTC') : ok(state.webrtcConfig);
       case 'camera/webrtc/offer': {
@@ -311,6 +370,15 @@ export async function fakeHa(opts = {}) {
     wsLog,
     state,
     states,
+    calendars,
+    todos,
+    users,
+    discovery,
+    /** A to-do list was changed in Home Assistant itself: `fn(items)` edits it, then its subscribers hear. */
+    editTodo(id, fn) {
+      fn(todos[id]);
+      todoChanged(id);
+    },
     /** Change an entity (or add it) and tell the subscribers, the way Home Assistant does (compressed diff). */
     set(id, value, attrs = null, { at = Date.now() } = {}) {
       const old = states.get(id);

@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connecta amb Marco",
+        "description": "Cada pantalla de Marco serà un dispositiu.",
+        "data": {
+          "url": "Adreça",
+          "token": "Token d'API",
+          "verify_ssl": "Comprova el certificat"
+        },
+        "data_description": {
+          "url": "On obres Marco, per exemple `http://192.168.1.50:3000`",
+          "token": "Es crea a Marco: API i webhooks > Token nou, amb el permís Home Assistant",
+          "verify_ssl": "Desactiva-ho només si fas servir https amb un certificat propi"
+        }
+      },
+      "reconfigure": {
+        "title": "Canvia la connexió",
+        "description": "Una altra adreça o un altre token del mateix Marco.",
+        "data": {
+          "url": "Adreça",
+          "token": "Token d'API",
+          "verify_ssl": "Comprova el certificat"
+        },
+        "data_description": {
+          "url": "On obres Marco, per exemple `http://192.168.1.50:3000`",
+          "token": "Es crea a Marco: API i webhooks > Token nou, amb el permís Home Assistant",
+          "verify_ssl": "Desactiva-ho només si fas servir https amb un certificat propi"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Cal un altre token",
+        "description": "Marco ja no accepta el token. Potser s'ha revocat.",
+        "data": {
+          "token": "Token d'API"
+        },
+        "data_description": {
+          "token": "Es crea a Marco: API i webhooks > Token nou, amb el permís Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco en aquest Home Assistant",
+        "description": "Vols connectar amb l'app de Marco que funciona aquí? Cada pantalla serà un dispositiu."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco no respon en aquesta adreça, o és més antic del que necessita aquesta integració.",
+      "invalid_auth": "Marco no accepta aquest token.",
+      "missing_permission": "El token funciona, però no per a això. A Marco, dona-li el permís Home Assistant.",
+      "invalid_url": "Això no és una adreça.",
+      "unknown": "Marco ha respost amb un error. El registre de Home Assistant diu quin."
+    },
+    "abort": {
+      "already_configured": "Aquest Marco ja està connectat.",
+      "reauth_successful": "El token nou funciona.",
+      "reconfigure_successful": "La connexió ha canviat.",
+      "another_marco": "Aquest és un altre Marco. Afegeix-lo com a nou."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Recarrega"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Missatge"
+      },
+      "message_all": {
+        "name": "Missatge a totes les pantalles"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Mostra"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Calendaris amb problemes"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Mode nit"
+      },
+      "privacy": {
+        "name": "Mode privat"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco no accepta el token."
+    },
+    "update_failed": {
+      "message": "No s'ha pogut llegir Marco: {error}"
+    },
+    "command_failed": {
+      "message": "Marco no ho ha fet: {error}"
+    },
+    "not_connected": {
+      "message": "No hi ha cap Marco connectat."
+    },
+    "unknown_screen": {
+      "message": "Un dels dispositius no és una pantalla d'un Marco connectat."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Informació",
+        "success": "Bona notícia",
+        "warning": "Atenció",
+        "urgent": "Urgent"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Mostra un avís",
+      "description": "Mostra un avís a les pantalles de Marco durant una estona.",
+      "fields": {
+        "title": {
+          "name": "Títol",
+          "description": "En gran. Com a màxim, 120 caràcters."
+        },
+        "message": {
+          "name": "Missatge",
+          "description": "Sota el títol. Com a màxim, 500 caràcters. Cal un dels dos."
+        },
+        "icon": {
+          "name": "Icona",
+          "description": "Un emoji."
+        },
+        "level": {
+          "name": "Nivell",
+          "description": "El color i com destaca."
+        },
+        "duration": {
+          "name": "Temps en pantalla",
+          "description": "En segons."
+        },
+        "sound": {
+          "name": "So",
+          "description": "Sona a les pantalles que poden."
+        },
+        "device_id": {
+          "name": "Pantalles",
+          "description": "Totes, si no en tries cap."
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,8 @@ import { publish } from './pollHub.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, publicOrigin, hostnameOf, isLanClient } from './lib/net.js';
 import { lanAddresses } from './setup.js';
+import { ingressOf } from './ingress.js';
+import { screensOrigin } from './haApp.js';
 import { zonedParts, addDays, isDateStr } from './core/lib/tz.js';
 import { defaultScreen } from './core/screens.js';
 import { photoUrl } from './familyPhotos.js';
@@ -185,6 +187,8 @@ export function familyQrUrl(req) {
 export function familyOrigin(req) {
   const pub = publicOrigin();
   if (pub) return pub;
+  // opened in Home Assistant's sidebar: the address is Home Assistant's, Marco's own is another
+  if (ingressOf(req)) return screensOrigin() || null;
   const host = String(req?.get?.('host') || '');
   const name = hostnameOf(host);
   const loopback = !name || name === 'localhost' || name.endsWith('.localhost') || name.startsWith('127.') || name === '::1';

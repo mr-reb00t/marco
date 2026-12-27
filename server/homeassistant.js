@@ -4,7 +4,14 @@
 import { request } from './lib/http.js';
 import { getConfig, getSecrets } from './store.js';
 import { openHaSocket } from './haWs.js';
+import { runsAsHaApp, supervisorCore } from './haApp.js';
 import { ENTITY_RE, fromRestState, parseHistory, parseStatistics, pickAttrs } from './core/haCore.js';
+
+/**
+ * Marco runs as a Home Assistant app and no other Home Assistant was typed in: it talks to its own one through the
+ * Supervisor (haApp.js), with no address or token to set up.
+ */
+export const haManaged = () => runsAsHaApp() && !norm(getConfig().homeassistant.url);
 
 export const norm = (u) => String(u || '').trim().replace(/\/+$/, '');
 
@@ -17,6 +24,7 @@ export function haSettings(override = {}) {
   const cfg = getConfig().homeassistant;
   const saved = norm(cfg.url);
   const url = norm(override.url || cfg.url);
+  if (!url && haManaged()) return { ...supervisorCore(), enabled: cfg.enabled, managed: true };
   return {
     url,
     token: override.token || (url === saved && !tokenForOtherUrl() ? storedToken() : ''),
@@ -32,6 +40,7 @@ const storedToken = () => getSecrets().homeassistant?.token || '';
  * a URL changed in the admin or brought in by an imported file never receives it.
  */
 export function tokenForOtherUrl() {
+  if (haManaged()) return false;
   const sec = getSecrets().homeassistant ?? {};
   if (!sec.token || typeof sec.url !== 'string') return false;
   return norm(sec.url) !== norm(getConfig().homeassistant.url);
@@ -80,6 +89,12 @@ export async function testConnection(override = {}) {
 
 export async function getState(entityId) {
   return haGet(`/api/states/${encodeURIComponent(entityId)}`, haSettings());
+}
+
+/** The events of a calendar entity between two instants (Date): GET /api/calendars/<entity>. */
+export async function calendarEvents(entityId, from, to) {
+  const q = new URLSearchParams({ start: from.toISOString(), end: to.toISOString() });
+  return haGet(`/api/calendars/${encodeURIComponent(entityId)}?${q}`, haSettings(), { timeout: 30_000 });
 }
 
 // ---- WebSocket commands ------------------------------------------------------------------------------------------

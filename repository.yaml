@@ -1,0 +1,5 @@
+# Home Assistant reads this file when https://github.com/mr-reb00t/marco is added as an app repository. The app itself is
+# in homeassistant/app/marco.
+name: "Marco"
+url: "https://github.com/mr-reb00t/marco"
+maintainer: "mr-reb00t"

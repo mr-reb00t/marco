@@ -31,11 +31,13 @@ import { defaultPrivacyOf, privacyModeOptions } from './Privacy';
 import { LimitNote } from '../components/LimitNote';
 import { AgendaDaysField, EventStyleField, WeeksField } from '../components/PlannerFields';
 import { WeekdaysField } from '../components/ShownDaysField';
+import { connectOutside } from '../connectOutside';
 import { relTime, t } from '../i18n';
 import { allSourceOptions, builtinNameClashes, guessKind, HOLIDAY_PRESETS, isGoogleIcalUrl, isHttpUrl, KIND_EMOJI, moveItem, SWATCHES, uid } from '../util';
 import { setIntent } from '../intent';
 import type { SectionProps } from './common';
 import { ICloudGuide, icloudUrl } from './ICloudGuide';
+import { HaCalendarsCard } from './HaSources';
 
 /** `insecureTls` is an optional extension (self-signed HTTPS feeds on the LAN); see docs/ARCHITECTURE.md. */
 type Source = CalendarSource & { insecureTls?: boolean };
@@ -216,8 +218,8 @@ function SourceRow({
           />
           <div class="src__meta">
             <span class="src__type">
-              {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : null}
-              {src.type === 'google' ? 'Google' : src.type === 'microsoft' ? 'Microsoft' : src.type === 'caldav' ? 'CalDAV' : 'iCal'}
+              {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : src.type === 'ha' ? <Icon name="home" size={12} /> : null}
+              {src.type === 'google' ? 'Google' : src.type === 'microsoft' ? 'Microsoft' : src.type === 'caldav' ? 'CalDAV' : src.type === 'ha' ? 'Home Assistant' : 'iCal'}
             </span>
             <SourceState src={src} status={status} saved={saved} />
             {src.enabled && src.write && (write === 'needs_permission' || write === 'read_only') && <span class="src__state is-err"><StatusDot state="error" /> <span>{t('Marco no puede escribir')}</span></span>}
@@ -286,9 +288,10 @@ function SourceRow({
           ) : (
             <Field label={t('Cuenta')}>
               <div class="src__google">
-                {src.type === 'microsoft' ? <MicrosoftLogo size={14} /> : src.type === 'google' ? <GoogleG size={14} /> : <Icon name="calendar" size={14} />}
-                <span class="muted">{src.type === 'microsoft' ? src.microsoftAccount : src.type === 'google' ? src.googleAccount : URL.parse(src.caldavUrl ?? '')?.host}</span>
+                {src.type === 'microsoft' ? <MicrosoftLogo size={14} /> : src.type === 'google' ? <GoogleG size={14} /> : <Icon name={src.type === 'ha' ? 'home' : 'calendar'} size={14} />}
+                <span class="muted">{src.type === 'microsoft' ? src.microsoftAccount : src.type === 'google' ? src.googleAccount : src.type === 'ha' ? 'Home Assistant' : URL.parse(src.caldavUrl ?? '')?.host}</span>
                 {src.type === 'google' && <span class="mono small muted">{src.googleCalendarId}</span>}
+                {src.type === 'ha' && <span class="mono small muted">{src.haEntity}</span>}
               </div>
             </Field>
           )}
@@ -505,6 +508,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
   }, [configuredKey]);
 
   const go = async (p: Provider, account = '') => {
+    if (await connectOutside('calendars/cal-accounts')) return;
     if (dirty) {
       const ok = await confirmDialog({
         title: t('Guardar cambios antes de continuar'),
@@ -635,7 +639,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
       {oauth.length === 0 && (
         (offers('googleCalendar') || offers('microsoftCalendar')) && (
           <Callout kind={withCaldav ? 'info' : 'warn'}>
-            {t('Para vincular cuentas, añade GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET (Google) o MICROSOFT_CLIENT_ID y MICROSOFT_CLIENT_SECRET (Microsoft) al archivo .env y reinicia. Mientras tanto puedes usar la URL iCal secreta de tu calendario.')}
+            {has('haApp') ? t('Para vincular cuentas, añade los datos de tu app de Google o de Microsoft en la configuración de la app de Marco, en Home Assistant. Si esos calendarios ya están en Home Assistant, es más fácil añadirlos desde ahí.') : t('Para vincular cuentas, añade GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET (Google) o MICROSOFT_CLIENT_ID y MICROSOFT_CLIENT_SECRET (Microsoft) al archivo .env y reinicia. Mientras tanto puedes usar la URL iCal secreta de tu calendario.')}
           </Callout>
         )
       )}
@@ -950,6 +954,8 @@ export function CalendarsSection(props: SectionProps) {
           />
         </div>
       </Card>
+
+      {has('homeassistant') && props.cfg.homeassistant.enabled && <HaCalendarsCard {...props} colorOf={nextColor} />}
 
       <LinkedAccounts {...props} />
 

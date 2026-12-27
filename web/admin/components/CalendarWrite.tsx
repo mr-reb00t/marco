@@ -9,7 +9,7 @@ import type { SectionProps } from '../sections/common';
 import { Button, Callout, ToggleRow } from './ui';
 
 /** A calendar that can have the switch: an account's, not holidays, birthdays nor bookings. */
-export const canWrite = (s: CalendarSource): boolean => has('calendarWrite') && s.type !== 'ics' && s.kind === 'generic';
+export const canWrite = (s: CalendarSource): boolean => has('calendarWrite') && s.type !== 'ics' && s.type !== 'ha' && s.kind === 'generic';
 
 /** Whether each saved calendar with the switch on can be written now, by source id ({} until the server answers). */
 export function useWriteStates(saved: SectionProps['saved']): Record<string, CalendarWriteState> {

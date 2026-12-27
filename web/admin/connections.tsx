@@ -197,9 +197,10 @@ export const CONNECTIONS: readonly Connection[] = [
     state: ({ cfg }, st) => {
       const ha = cfg.homeassistant;
       if (!ha.enabled) return OFF;
-      if (!ha.url || !st.tokenSaved) return attention(t('Falta la URL o el token'));
+      // as a Home Assistant app Marco is connected to it with no address or token, until another one is typed
+      if (!st.managed && (!ha.url || !st.tokenSaved)) return attention(t('Falta la URL o el token'));
       if (st.tokenForOtherUrl) return attention(t('El token guardado es de otra dirección. Guárdalo otra vez.'));
-      return st.state === 'error' ? attention(t(HA_REASONS[st.reason ?? ''] ?? 'No se puede conectar con Home Assistant.')) : connected([ha.url]);
+      return st.state === 'error' ? attention(t(HA_REASONS[st.reason ?? ''] ?? 'No se puede conectar con Home Assistant.')) : connected(st.managed ? [] : [ha.url]);
     },
   }),
   defineConnection({

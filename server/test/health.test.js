@@ -51,11 +51,11 @@ test('health has the capability block', async () => {
   for (const k of FEATURE_KEYS) assert.equal(typeof j.features[k], 'boolean', k);
 });
 
-test('self-hosted features default to on, except Google without credentials, the account menu, Microsoft calendars and the feedback form', async () => {
+test('self-hosted features default to on, except Google without credentials, the account menu, Microsoft calendars, the feedback form and the Home Assistant app', async () => {
   await withEnv({ GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined }, async () => {
     const { features } = await getHealth();
     for (const k of FEATURE_KEYS) {
-      const expected = !['googleCalendar', 'googleLogin', 'accountMenu', 'accountSettings', 'microsoftCalendar', 'feedback'].includes(k);
+      const expected = !['googleCalendar', 'googleLogin', 'accountMenu', 'accountSettings', 'microsoftCalendar', 'feedback', 'haApp'].includes(k);
       assert.equal(features[k], expected, k);
     }
   });

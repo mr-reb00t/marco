@@ -4,9 +4,17 @@ import { getConfig, events as storeEvents } from './store.js';
 import * as ha from './homeassistant.js';
 import { broadcast } from './sse.js';
 import { screenPrivacy } from './privacy.js';
-import { startHaLive, stopHaLive, haConfigChanged, haLive, haRestart } from './haLive.js';
+import { startHaLive, stopHaLive, haConfigChanged, haLive, haRestart, onHaConnection } from './haLive.js';
+import { followHaLists } from './haLists.js';
+import { expireTodo, refreshTodo } from './microsoftTodo.js';
 
 let listening = false;
+
+/** A to-do list changed in Home Assistant: read it again now. */
+function listChanged(entity) {
+  expireTodo('ha', entity);
+  refreshTodo().catch(() => {});
+}
 
 /** Start the mirror (and follow config saves). `opts` overrides deps for tests (timing, WebSocketImpl, coalesceMs). */
 export function startHomeAssistantLive(opts = {}) {
@@ -22,6 +30,13 @@ export function startHomeAssistantLive(opts = {}) {
   ha.setLiveSubscribe((msg, onEvent) => haLive()?.subscribe(msg, onEvent));
   if (!listening) {
     listening = true;
+    onHaConnection((state) => {
+      if (state !== 'connected') return;
+      followHaLists(listChanged, { fresh: true });
+      // what changed while the connection was down
+      expireTodo('ha');
+      refreshTodo().catch(() => {});
+    });
     storeEvents.on('config', (cfg, prev) => {
       const h = cfg.homeassistant;
       const p = prev?.homeassistant;
@@ -31,6 +46,7 @@ export function startHomeAssistantLive(opts = {}) {
         haRestart();
       }
       haConfigChanged(cfg);
+      if (haLive()?.status().state === 'connected') followHaLists(listChanged);
     });
   }
   return live;

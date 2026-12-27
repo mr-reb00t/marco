@@ -17,7 +17,7 @@ export type LayoutPreset =
 /** Corner of the clock card in the 'photoFrame' layout: top-left, top-right, bottom-left, bottom-right. */
 export type FrameCorner = 'tl' | 'tr' | 'bl' | 'br';
 export type SourceKind = 'generic' | 'airbnb' | 'birthdays' | 'holidays';
-export type SourceType = 'ics' | 'google' | 'microsoft' | 'caldav';
+export type SourceType = 'ics' | 'google' | 'microsoft' | 'caldav' | 'ha';
 export type DateFormat = 'weekday_month_d' | 'weekday_d_month' | 'weekday_d_dot_month' | 'weekday_month_d_y' | 'weekday_mdy' | 'weekday_dmy' | 'weekday_iso' | 'custom';
 /** Every date format, in the order the admin offers them. */
 export const DATE_FORMATS: DateFormat[] = ['weekday_d_month', 'weekday_month_d', 'weekday_d_dot_month', 'weekday_month_d_y', 'weekday_mdy', 'weekday_dmy', 'weekday_iso', 'custom'];
@@ -535,6 +535,8 @@ export interface CalendarSource {
   /** Microsoft Graph calendar id (Outlook.com, Hotmail, Microsoft 365). Marco Cloud only for now. */
   microsoftCalendarId?: string; // microsoft only
   microsoftAccount?: string; // microsoft only
+  /** calendar.* entity of the household's Home Assistant (self-hosted). Never sent to a display. */
+  haEntity?: string; // ha only
   /** CalDAV (C4): the linked account (an opaque id, GET /api/admin/caldav/accounts) and the calendar's own address */
   caldavAccount?: string; // caldav only
   caldavUrl?: string; // caldav only
@@ -989,7 +991,7 @@ export interface TodoView {
 }
 
 /** A Microsoft To Do, Google Tasks or Todoist list shown on the to-do list (config todo.lists). Its tasks are read by the server. */
-export type TodoList = MicrosoftTodoList | GoogleTaskList | TodoistList;
+export type TodoList = MicrosoftTodoList | GoogleTaskList | TodoistList | HaTodoList;
 
 export interface MicrosoftTodoList {
   id: string; // tl_...
@@ -1015,6 +1017,15 @@ export interface TodoistList {
   id: string; // tl_...
   type: 'todoist';
   todoistProjectId: string;
+  name: string;
+  enabled: boolean;
+}
+
+/** A to-do list of the household's Home Assistant (a todo.* entity). Self-hosted only. */
+export interface HaTodoList {
+  id: string; // tl_...
+  type: 'ha';
+  haEntity: string;
   name: string;
   enabled: boolean;
 }
@@ -1953,6 +1964,8 @@ export interface HaLiveStatus {
   tokenSaved?: boolean;
   /** the saved token belongs to another Home Assistant address than the saved one: it is not used until saved again */
   tokenForOtherUrl?: boolean;
+  /** Marco runs as a Home Assistant app and is connected through it: no address or token to set up */
+  managed?: boolean;
 }
 
 /** GET /api/display/config[?screen=<slug|id>] */
@@ -2291,6 +2304,8 @@ export interface MemberState {
   nightScreens: { id: string; name: string }[];
   /** screens private now, out of all of them (privacy allowed), else null */
   privacy: { on: number; total: number } | null;
+  /** lists of other apps that take new to-dos, besides Marco's own (absent: none) */
+  todoLists?: { id: string; name: string }[];
   /** the local calendar is on (events are shown) */
   calendarOn: boolean;
   /** where a new event may go (B1), Marco's own first ('local'); older servers: absent (= Marco's own) */
@@ -2807,6 +2822,10 @@ export interface Features {
   ownLists: boolean;
   /** The screen designs of marcohome.app in the editor's template picker (GET /api/admin/designs*). Absent = off. */
   designGallery: boolean;
+  /** What the Home Assistant integration uses: GET /api/hooks/status, POST /api/hooks/show and their token scopes. */
+  haIntegration: boolean;
+  /** The server runs as a Home Assistant app: connected to Home Assistant on its own. */
+  haApp: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -2988,7 +3007,7 @@ export interface AuthUser {
   email: string;
   name: string;
   picture?: string;
-  method: 'password' | 'google' | 'account';
+  method: 'password' | 'google' | 'account' | 'ingress';
   /** Marco Cloud accounts: the account's language (emails), whether it has a password, and when it was made (epoch ms) */
   lang?: Lang;
   hasPassword?: boolean;
@@ -3029,6 +3048,9 @@ export interface AuthMeResponse {
   googleTasks?: boolean;
   /** Two-step sign-in: the password (or Google) was right and this browser still has to send the code (POST /api/auth/2fa). */
   twoFactorPending?: boolean;
+  /** Only in Home Assistant's sidebar: signed in by Home Assistant, and whether Marco has a password for its own address. */
+  ingress?: boolean;
+  passwordSet?: boolean;
 }
 
 /** GET /api/admin/2fa */
@@ -3107,6 +3129,9 @@ export interface SetupStatus {
   /** only while needsSetup, for LAN clients: this machine's LAN IPv4 addresses (kiosk / wizard opened on localhost → QR code).
    *  Empty in a container unless LAN_ADDRESS is set. */
   lanAddresses?: string[];
+  /** only in Home Assistant's sidebar: no setup code, the password may be left out, and where the screens open Marco */
+  ingress?: boolean;
+  displayOrigin?: string;
 }
 
 /** POST /api/setup/complete */
@@ -3409,6 +3434,8 @@ export interface SourceStatus {
   ok: boolean;
   count: number;
   error?: string | null;
+  /** a short code of the last failure: auth_failed, fetch_failed or parse_failed */
+  errorCode?: string;
   /** ISO time when a manual refresh is allowed again; null or absent = now (absent on Marco Cloud). */
   refreshAfter?: string | null;
   /** Seconds until then (0 = now), counted from the server's clock so a device with another time waits right. */
@@ -3879,6 +3906,14 @@ export interface DisplayInfo {
 export interface DisplaysResponse {
   displays: DisplayInfo[];
   serverVersion: string;
+  /** screens and carousels that show another screen instead of their own (POST /api/hooks/show); absent on Marco Cloud */
+  showing?: { id: string; name: string; screenId: string; screenName: string }[];
+}
+
+/** POST /api/admin/displays/show (and /api/hooks/show): `screen` null = back to its own. Ids or slugs. */
+export interface DisplayShowRequest {
+  target: string;
+  screen: string | null;
 }
 
 export interface DisplayCommandRequest {
@@ -4090,7 +4125,7 @@ export interface ApiTokenInfo {
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'screen';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'status' | 'screen';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
@@ -4312,6 +4347,7 @@ export type ActivityType =
   | 'token.rejected'
   | 'display.connected'
   | 'display.command'
+  | 'display.show'
   | 'privacy.changed'
   | 'display.link_regenerated'
   | 'display.paired'

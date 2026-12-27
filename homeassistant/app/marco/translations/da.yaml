@@ -1,0 +1,24 @@
+configuration:
+  public_url:
+    name: "Offentlig adresse"
+    description: "Marcos https-adresse på dit eget domæne, hvis der er en. Google- og Microsoft-konti tilknyttes der."
+  allowed_hosts:
+    name: "Andre værtsnavne"
+    description: "Flere navne, som Marco svarer på. Lokale navne og adresser virker altid."
+  trust_proxy:
+    name: "Betroet proxy"
+    description: "Adressen, som din reverse proxy forbinder fra, for eksempel 172.30.33.0/24, hvis den også er en app."
+  google_client_id:
+    name: "Google-klient-id"
+    description: "Fra dit eget Google Cloud-projekt, til at tilknytte Google-kalendere og -opgaver."
+  google_client_secret:
+    name: "Google-klienthemmelighed"
+    description: "Hører til Google-klient-id'et."
+  microsoft_client_id:
+    name: "Microsoft-klient-id"
+    description: "Fra din egen Entra-app, til at tilknytte Outlook-kalendere og To Do."
+  microsoft_client_secret:
+    name: "Microsoft-klienthemmelighed"
+    description: "Hører til Microsoft-klient-id'et."
+network:
+  3000/tcp: "Skærme: adressen, som tv'er, tablets og telefoner åbner"

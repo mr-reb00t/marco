@@ -1,0 +1,157 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit Marco verbinden",
+        "description": "Jeder Bildschirm von Marco wird ein Gerät.",
+        "data": {
+          "url": "Adresse",
+          "token": "API-Token",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Wo du Marco öffnest, zum Beispiel `http://192.168.1.50:3000`",
+          "token": "In Marco erstellen: API und Webhooks > Neues Token, mit der Berechtigung Home Assistant",
+          "verify_ssl": "Nur ausschalten bei einer https-Adresse mit eigenem Zertifikat"
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Eine neue Adresse oder ein neues Token desselben Marco.",
+        "data": {
+          "url": "Adresse",
+          "token": "API-Token",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Wo du Marco öffnest, zum Beispiel `http://192.168.1.50:3000`",
+          "token": "In Marco erstellen: API und Webhooks > Neues Token, mit der Berechtigung Home Assistant",
+          "verify_ssl": "Nur ausschalten bei einer https-Adresse mit eigenem Zertifikat"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neues Token nötig",
+        "description": "Marco nimmt das Token nicht mehr an. Vielleicht wurde es widerrufen.",
+        "data": {
+          "token": "API-Token"
+        },
+        "data_description": {
+          "token": "In Marco erstellen: API und Webhooks > Neues Token, mit der Berechtigung Home Assistant"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Marco auf diesem Home Assistant",
+        "description": "Mit der Marco-App verbinden, die hier läuft? Jeder ihrer Bildschirme wird ein Gerät."
+      }
+    },
+    "error": {
+      "cannot_connect": "Marco antwortet unter dieser Adresse nicht oder ist älter, als diese Integration braucht.",
+      "invalid_auth": "Marco nimmt dieses Token nicht an.",
+      "missing_permission": "Das Token funktioniert, aber nicht dafür. Gib ihm in Marco die Berechtigung Home Assistant.",
+      "invalid_url": "Das ist keine Adresse.",
+      "unknown": "Marco hat mit einem Fehler geantwortet. Welcher, steht im Protokoll von Home Assistant."
+    },
+    "abort": {
+      "already_configured": "Dieses Marco ist schon verbunden.",
+      "reauth_successful": "Das neue Token funktioniert.",
+      "reconfigure_successful": "Die Verbindung wurde geändert.",
+      "another_marco": "Das ist ein anderes Marco. Füge es neu hinzu."
+    }
+  },
+  "entity": {
+    "button": {
+      "reload": {
+        "name": "Neu laden"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Nachricht"
+      },
+      "message_all": {
+        "name": "Nachricht auf allen Bildschirmen"
+      }
+    },
+    "select": {
+      "showing": {
+        "name": "Zeigt"
+      }
+    },
+    "sensor": {
+      "calendar_problems": {
+        "name": "Kalender mit Problemen"
+      }
+    },
+    "switch": {
+      "night": {
+        "name": "Nachtmodus"
+      },
+      "privacy": {
+        "name": "Privatmodus"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_token": {
+      "message": "Marco nimmt das Token nicht an."
+    },
+    "update_failed": {
+      "message": "Marco konnte nicht gelesen werden: {error}"
+    },
+    "command_failed": {
+      "message": "Marco hat es nicht getan: {error}"
+    },
+    "not_connected": {
+      "message": "Kein Marco ist verbunden."
+    },
+    "unknown_screen": {
+      "message": "Eines der Geräte ist kein Bildschirm eines verbundenen Marco."
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "info": "Information",
+        "success": "Gute Nachricht",
+        "warning": "Warnung",
+        "urgent": "Dringend"
+      }
+    }
+  },
+  "services": {
+    "announce": {
+      "name": "Nachricht anzeigen",
+      "description": "Zeigt eine Zeit lang eine Nachricht auf den Bildschirmen von Marco.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "In großer Schrift. Höchstens 120 Zeichen."
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Unter dem Titel. Höchstens 500 Zeichen. Eines von beiden ist nötig."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Ein Emoji."
+        },
+        "level": {
+          "name": "Stufe",
+          "description": "Die Farbe und wie sehr sie auffällt."
+        },
+        "duration": {
+          "name": "Zeit auf dem Bildschirm",
+          "description": "In Sekunden."
+        },
+        "sound": {
+          "name": "Ton",
+          "description": "Spielt einen Ton auf Bildschirmen, die das können."
+        },
+        "device_id": {
+          "name": "Bildschirme",
+          "description": "Alle Bildschirme, wenn keiner gewählt ist."
+        }
+      }
+    }
+  }
+}
