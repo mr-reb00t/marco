@@ -60,7 +60,7 @@ export function parseChallenge(header) {
   const m = /^\s*(\w+)\s*(.*)$/s.exec(h);
   if (!m) return null;
   const out = { scheme: m[1].toLowerCase() };
-  const re = /(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^\s,]+))/g;
+  const re = /\b(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^\s,]+))/g;
   let x;
   while ((x = re.exec(m[2]))) out[x[1].toLowerCase()] = x[2] !== undefined ? x[2].replace(/\\(.)/g, '$1') : x[3];
   return out;

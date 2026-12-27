@@ -45,10 +45,25 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.timers = path.join(paths.data, 'timers.json'); // kitchen timers (server/timers.js)
   migratedOnLoad = null;
   for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
+  closeFolder(paths.data);
   config = loadConfig(version);
   secrets = loadSecrets();
   bindImmichKey();
   return { config, secrets };
+}
+
+/**
+ * The data folder is for the user Marco runs as and nobody else on the computer: calendars, photos and private addresses
+ * are in it. Installs from before get it at their next start. A folder of somebody else (a shared volume), or a disk
+ * without permissions, stays as it is.
+ */
+function closeFolder(dir) {
+  try {
+    const st = fs.statSync(dir);
+    if (st.uid === process.getuid?.() && st.mode & 0o077) fs.chmodSync(dir, 0o700);
+  } catch (err) {
+    console.warn('[store] the data folder stays readable by other users:', err.message);
+  }
 }
 
 export function writeFileAtomic(file, data, mode) {

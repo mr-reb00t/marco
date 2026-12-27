@@ -241,3 +241,49 @@ test('the stored password is not sent to another broker, and orders can be off',
     }, { mut: twoScreens });
   } finally { await b.close(); }
 });
+
+/** A server that takes the sign-in and then does what `then(socket)` says with what comes. */
+async function oddBroker(then) {
+  const sockets = new Set();
+  const srv = net.createServer((s) => {
+    sockets.add(s);
+    s.on('error', () => {});
+    s.once('data', () => { s.write(packet(TYPE.CONNACK, 0, Buffer.from([0, 0]))); then(s); });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  return { port: srv.address().port, close: () => { for (const s of sockets) s.destroy(); return new Promise((r) => srv.close(r)); } };
+}
+
+test('client: a broker that never confirms is given up instead of running out of message ids', async () => {
+  const b = await oddBroker((s) => s.resume());
+  try {
+    const c = client({ port: b.port, reconnect: false, maxQueued: 64 * 1024 * 1024 });
+    c.start();
+    await once(c, 'connect');
+    const over = once(c, 'offline');
+    let n = 0;
+    while (n < 70_000 && c.publish('marco/x', '1', { qos: 1 })) n++;
+    assert.deepEqual(await over, ['timeout']);
+    assert.equal(n, 10_000);
+    assert.equal(c.acks.size, 0);
+  } finally { await b.close(); }
+});
+
+test('client: a broker that sends and never reads does not fill the memory with confirmations', async () => {
+  const flood = Buffer.concat(Array.from({ length: 5000 }, (_, i) => publishPacket({ topic: 'a', payload: 'x', qos: 1, id: i + 1 })));
+  const b = await oddBroker((s) => {
+    s.pause();
+    const more = () => { while (!s.destroyed && s.write(flood)); };
+    s.on('drain', more);
+    more();
+  });
+  try {
+    const c = client({ port: b.port, reconnect: false, maxQueued: 100_000 });
+    let most = 0;
+    c.on('message', () => { most = Math.max(most, c.socket?.writableLength ?? 0); });
+    c.start();
+    await once(c, 'connect');
+    assert.deepEqual(await once(c, 'offline'), ['timeout']);
+    assert.ok(most <= 101_000, `${most} bytes waiting`);
+  } finally { await b.close(); }
+});

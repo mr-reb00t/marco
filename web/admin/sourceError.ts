@@ -21,6 +21,7 @@ const RULES: [RegExp, string][] = [
   [/timeout|ETIMEDOUT/i, FETCH_ERROR_MESSAGES.timeout],
   [/too large/i, FETCH_ERROR_MESSAGES.too_large],
   [/address not allowed/i, FETCH_ERROR_MESSAGES.blocked_url],
+  [/address in your home network/i, 'La dirección lleva a otra de tu red local. Escribe esa.'],
   [/redirect/i, FETCH_ERROR_MESSAGES.too_many_redirects],
   [/certificate|self.signed|CERT_|\bSSL\b|\bTLS\b/i, 'El certificado de esa dirección no es de confianza. Si es de tu red local, activa «Certificado autofirmado».'],
   [/ENOTFOUND|EAI_AGAIN/, 'No existe ninguna dirección con ese nombre, o no hay conexión a Internet.'],

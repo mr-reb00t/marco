@@ -250,6 +250,7 @@ function SourceRow({
               {failed.detail && <div class="src__detail mono small">{failed.detail}</div>}
             </Callout>
           )}
+          {!failed && src.enabled && saved && status?.limited && <Callout kind="warn">{t('Es demasiado grande o tiene eventos que Marco no puede leer: se muestra una parte.')}</Callout>}
           {src.type === 'ics' ? (
             <Field
               label={t('Dirección')}

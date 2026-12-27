@@ -364,6 +364,7 @@ export function BackupsSection({ dirty, replaceConfig, full, saved }: SectionPro
             </label>
           )}
           {secretsOn && secrets && <Callout kind="warn">{t('Con secretos, quien tenga el archivo podría acceder a tus calendarios de Google y a Home Assistant. Guárdalo en un lugar seguro.')}</Callout>}
+          {secretsOn && !secrets && <p class="muted small">{t('Contiene las direcciones de tus calendarios: guárdalo en un lugar seguro.')}</p>}
           {hasPhotos && <p class="muted small">{t('El archivo incluye las fotos de perfil de los miembros de Familia.')}</p>}
           {!secretsOn && !isSelfHosted() && (
             <p class="muted small">

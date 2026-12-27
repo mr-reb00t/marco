@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { paths, writeFileAtomic } from './store.js';
+import { gate } from './lib/gate.js';
+import { clientBucket } from './lib/net.js';
 import { TONE_H, TONE_W, sampleStats } from './core/photoTone.js';
 
 let sharpLoad = null;
@@ -75,18 +77,71 @@ export const sizedLimitBytes = (env = process.env) => {
 };
 
 // one photo is cut at a time per request burst: a TV asks for a few at once, a Pi has little memory
-const MAX_JOBS = 2;
-let jobs = 0;
-const queue = [];
-async function limited(fn) {
-  while (jobs >= MAX_JOBS) await new Promise((r) => queue.push(r));
-  jobs++;
+const limited = gate(2);
+/** Photos waiting to be cut before the next one is told to come back, in all and of one screen's link. */
+const MAX_WAITING = 40;
+const MAX_WAITING_EACH = 12;
+/** Photos cut for one link in 10 minutes (those in the cache are free): nine cards with a new photo every 10 seconds. */
+const CUTS_EACH = 600;
+const CUTS_MS = 10 * 60_000;
+/** link → { from, cuts, waiting } */
+const askers = new Map();
+
+/** Too many photos to cut: 503, and come back. */
+class Busy extends Error {}
+
+/** Runs `cut` in its turn for `who` (a credential or an address), or refuses it. */
+async function inTurn(who, cut) {
+  const now = Date.now();
+  let a = askers.get(who);
+  if (!a || (now - a.from >= CUTS_MS && !a.waiting)) {
+    if (askers.size > 500) for (const [k, x] of askers) if (!x.waiting && now - x.from >= CUTS_MS) askers.delete(k);
+    askers.set(who, a = { from: now, cuts: 0, waiting: 0 });
+  } else if (now - a.from >= CUTS_MS) Object.assign(a, { from: now, cuts: 0 });
+  if (a.cuts >= CUTS_EACH || a.waiting >= MAX_WAITING_EACH || limited.waiting() >= MAX_WAITING) throw new Busy('too many photos to cut');
+  a.cuts++;
+  a.waiting++;
   try {
-    return await fn();
+    return await limited(cut);
   } finally {
-    jobs--;
-    queue.shift()?.();
+    a.waiting--;
   }
+}
+
+/** Sizes made to the pixel at the same time: every box of every screen of a home. Others get the next of STEPS. */
+const SIZES_KEPT = 64;
+const SIZE_FORGET_MS = 24 * 3600_000;
+const STEPS = [64, 96, 128, 192, 256, 320, 400, 480, 640, 800, 960, 1080, 1280, 1440, 1600, 1920, 2160, 2560, 3200, 3840];
+const sizes = new Map(); // `${w}x${h}` → last asked
+
+/** The size to make for one that is asked: the same, or a little larger once too many different ones were asked. */
+export function sizeToMake(w, h, now = Date.now()) {
+  const k = `${w}x${h}`;
+  if (!sizes.has(k) && sizes.size >= SIZES_KEPT) for (const [x, at] of sizes) if (now - at > SIZE_FORGET_MS) sizes.delete(x);
+  if (sizes.has(k) || sizes.size < SIZES_KEPT) {
+    sizes.set(k, now);
+    return { w, h };
+  }
+  const up = (v) => STEPS.find((x) => x >= v);
+  return { w: up(w), h: up(h) };
+}
+
+/** Pixels of a picture that has to be whole in memory (3 to 4 bytes each, and more for a progressive JPEG). */
+export const WHOLE_MAX_PIXELS = 60_000_000;
+const WHOLE_ALONE_PIXELS = 24_000_000;
+const alone = gate(1);
+
+/**
+ * Runs `work(info)` on a picture (a path or its bytes) once its header says it fits in memory: a file of a few MB may
+ * be a picture of 800 MB. The usual JPEG of a camera is read in rows, up to the 268 million pixels sharp takes.
+ */
+export async function withPicture(sharp, src, work) {
+  const info = await sharp(src, { failOn: 'none' }).metadata();
+  const pixels = info.width * info.height;
+  const inRows = !info.isProgressive && (info.format === 'jpeg' || (['png', 'tiff'].includes(info.format) && (info.orientation ?? 1) === 1));
+  if (inRows) return work(info);
+  if (pixels > WHOLE_MAX_PIXELS) throw new Error(`picture too large (${info.width}x${info.height})`);
+  return pixels > WHOLE_ALONE_PIXELS ? alone(() => work(info)) : work(info);
 }
 
 const inflight = new Map();
@@ -94,9 +149,9 @@ let pruneTimer = null;
 
 /**
  * The JPEG of `src` cut to w×h around (fx, fy), from the disk cache or made now. `id` names the photo and its version
- * (a new file, a new focal point: another id). Returns the cached file, or null without sharp.
+ * (a new file, a new focal point: another id); `who`: whose turn it takes. Returns the cached file, or null without sharp.
  */
-export async function sizedImage(src, id, w, h, fx = 0.5, fy = 0.5) {
+export async function sizedImage(src, id, w, h, fx = 0.5, fy = 0.5, who = '') {
   const key = crypto.createHash('sha256').update(`${id}|${w}x${h}|${fx},${fy}`).digest('hex').slice(0, 32);
   const file = path.join(sizedDir(), `${key}.jpg`);
   if (fs.existsSync(file)) {
@@ -108,13 +163,18 @@ export async function sizedImage(src, id, w, h, fx = 0.5, fy = 0.5) {
   const p = (async () => {
     const sharp = await loadSharp();
     if (!sharp) return null;
-    return limited(async () => {
-      const meta = await sharp(src, { failOn: 'none' }).metadata();
-      const W = meta.autoOrient?.width ?? meta.width, H = meta.autoOrient?.height ?? meta.height;
-      if (!W || !H) throw new Error('no image size');
-      const { crop, out } = coverCrop(W, H, w, h, fx, fy);
-      const buf = await sharp(src, { failOn: 'none' }).rotate().extract(crop).resize(out.w, out.h, { fit: 'fill' })
-        .jpeg({ quality: SIZED_QUALITY, progressive: true }).toBuffer();
+    return inTurn(who, async () => {
+      const buf = await withPicture(sharp, src, async (meta) => {
+        const W = meta.autoOrient?.width ?? meta.width, H = meta.autoOrient?.height ?? meta.height;
+        if (!W || !H) throw new Error('no image size');
+        const { crop, out } = coverCrop(W, H, w, h, fx, fy);
+        // the whole photo made smaller first and cut afterwards, in two steps: a large JPEG is never opened at its full size
+        const all = { w: Math.max(out.w, Math.round((W * out.w) / crop.width)), h: Math.max(out.h, Math.round((H * out.h) / crop.height)) };
+        const { data, info } = await sharp(src, { failOn: 'none' }).rotate().resize(all.w, all.h, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+        const left = Math.min(all.w - out.w, Math.round((crop.left * out.w) / crop.width)), top = Math.min(all.h - out.h, Math.round((crop.top * out.h) / crop.height));
+        return sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } }).extract({ left, top, width: out.w, height: out.h })
+          .jpeg({ quality: SIZED_QUALITY, progressive: true }).toBuffer();
+      });
       fs.mkdirSync(sizedDir(), { recursive: true });
       writeFileAtomic(file, buf);
       if (!pruneTimer) {
@@ -174,9 +234,11 @@ export async function sendSized(res, src, id, size, focus, plain) {
   const unit = (v) => typeof v === 'number' && v >= 0 && v <= 1;
   const f = focus && unit(focus.focusX) && unit(focus.focusY) ? focus : { focusX: 0.5, focusY: 0.5 };
   let file = null;
+  const { w, h } = sizeToMake(size.w, size.h);
   try {
-    file = await sizedImage(src, id, size.w, size.h, f.focusX, f.focusY);
+    file = await sizedImage(src, id, w, h, f.focusX, f.focusY, res.req?.displayAccess?.credHash?.toString('hex') || (res.req ? clientBucket(res.req) : ''));
   } catch (err) {
+    if (err instanceof Busy) return void res.status(503).set({ 'cache-control': 'no-store', 'retry-after': '5' }).type('text/plain').send('too many photos to cut, try again');
     console.warn('[images] cut to size failed:', err.message);
   }
   if (!file) return plain();
@@ -191,8 +253,8 @@ export async function toneStatsOf(src) {
   const sharp = await loadSharp();
   if (!sharp) return null;
   try {
-    const { data, info } = await limited(() => sharp(src, { failOn: 'none' }).rotate().resize(TONE_W, TONE_H, { fit: 'fill' })
-      .removeAlpha().raw().toBuffer({ resolveWithObject: true }));
+    const { data, info } = await limited(() => withPicture(sharp, src, () => sharp(src, { failOn: 'none' }).rotate().resize(TONE_W, TONE_H, { fit: 'fill' })
+      .removeAlpha().raw().toBuffer({ resolveWithObject: true })));
     const s = sampleStats(data, info.width, info.height, info.channels);
     const r3 = (v) => Math.round(v * 1000) / 1000;
     return { tone: r3(s.tone), toneTop: r3(s.toneTop), rgb: s.rgb };
@@ -200,3 +262,6 @@ export async function toneStatsOf(src) {
     return null;
   }
 }
+
+/** Tests only: forget the sizes and who asked for them. */
+export const _resetSizes = () => { sizes.clear(); askers.clear(); };

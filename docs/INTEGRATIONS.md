@@ -27,6 +27,13 @@ events were read. If the feed uses a **self-signed certificate**, turn on *Self-
 your CA with `NODE_EXTRA_CA_CERTS`). A calendar that fails never breaks the others: its row says why, its last events stay on the
 screens, and *Home*, *System → Status* and *Activity* show it too.
 
+A server that asks for a user and password takes them in the address: `https://user:password@cloud.example.com/cal.ics`. If the
+address sends Marco on to another one in your home network, enter that one: a server on the internet cannot send it there.
+
+Marco reads up to 10 MB and 30,000 events of a calendar; a calendar of 5 MB with 12 years of events is far from that. From a larger
+one, or one with events it cannot read, it shows what fits, and *Status* and the calendar's *More options* say so. An event
+that repeats more than 96 times a day (every 15 minutes, day and night) is shown once.
+
 ### Vacation rentals
 
 In the calendar's *More options*, set the *Type* to *Vacation rental*. Airbnb's "Reserved" / "Not available" entries become "Reservation · Guest" bars
@@ -815,7 +822,8 @@ background. Marco only reads: it never writes, renames or deletes anything there
   | QNAP | `https://nas.lan:8081/Multimedia/`, with WebDAV on in *Web Server* and on the shared folder |
 
   *Self-signed certificate* is for a NAS with its own. The password stays on this server and only goes to the address it was
-  saved for.
+  saved for. A subfolder with so many files together that their list is over 24 MB (tens of thousands) is left out, and
+  the rest shows.
 
 Press *Test*, save, and choose *Folders* as the source of the photos in *This screen → Background* (or in the card), with one or more
 folders or subfolders.

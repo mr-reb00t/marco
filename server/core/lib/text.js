@@ -32,15 +32,35 @@ export function decodeEntities(s) {
   });
 }
 
+/**
+ * `s` without its blocks: from each match of `open` (a global expression) to the end of the next match of `close(match)`,
+ * with `by` in its place. A block that is never closed stays. The text comes from outside: an expression that looks for
+ * the end from every start takes hours on a long run of starts.
+ */
+export function dropBlocks(s, open, close, by = '') {
+  let out = '';
+  let last = 0;
+  const unclosed = new Set();
+  for (const m of s.matchAll(open)) {
+    if (m.index < last) continue;
+    const re = close(m);
+    if (unclosed.has(re.source)) continue;
+    re.lastIndex = m.index + m[0].length;
+    if (!re.test(s)) { unclosed.add(re.source); continue; }
+    out += s.slice(last, m.index) + by;
+    last = re.lastIndex;
+  }
+  return last ? out + s.slice(last) : s;
+}
+
 /** Strip HTML tags → plain text, entities decoded, whitespace collapsed. */
 export function stripHtml(html) {
   let s = String(html ?? '');
-  s = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
-  s = s.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
-  s = s.replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>/gi, ' ');
-  s = s.replace(/<[^>]*>/g, ' ');
+  s = s.replace(/<!\[CDATA\[|\]\]>/g, '');
+  s = dropBlocks(s, /<(script|style)/gi, (m) => new RegExp(`</${m[1]}>`, 'gi'), ' ');
+  s = s.replace(/<[^<>]*>/g, ' ');
   s = decodeEntities(decodeEntities(s)); // some feeds double-encode
-  s = s.replace(/<[^>]*>/g, ' '); // tags that were entity-encoded
+  s = s.replace(/<[^<>]*>/g, ' '); // tags that were entity-encoded
   return s.replace(/\s+/g, ' ').trim();
 }
 
@@ -51,6 +71,12 @@ export function truncate(s, max) {
   const sp = cut.lastIndexOf(' ');
   return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:\u2013\u2014-]+$/, '') + '…';
 }
+
+/**
+ * A copy of `s` on its own: a piece cut out of a long text keeps all of that text in memory (V8), so what is kept of an
+ * answer from outside is copied.
+ */
+export const ownText = (s) => new TextDecoder().decode(new TextEncoder().encode(s));
 
 /** Stable JSON stringify (sorted keys) for hashing. */
 export function stableStringify(v) {

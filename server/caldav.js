@@ -11,15 +11,18 @@
 // purpose, as for iCal links. Every request has a timeout and a size cap (lib/http.js requestBuffer).
 import { originOf } from './core/lib/url.js';
 import crypto from 'node:crypto';
+import { ownText } from './core/lib/text.js';
 import { headerText, requestBuffer } from './lib/http.js';
 import { getSecrets, updateSecrets } from './store.js';
 import {
-  CALENDAR_STATE, FIND_HOME, FIND_PRINCIPAL, LIST_CALENDARS, MAX_CALDAV_ACCOUNTS, MAX_OBJECTS, MULTIGET, caldavAddress, getEvents, listEvents,
+  CALENDAR_STATE, FIND_HOME, FIND_PRINCIPAL, LIST_CALENDARS, MAX_CALDAV_ACCOUNTS, MAX_OBJECTS, MAX_TEXT, MULTIGET, caldavAddress, getEvents, listEvents,
   mayFollow, readCalendars, readEvents, readMultistatus, readPrincipal, readState,
 } from './core/caldavCore.js';
 
 const TIMEOUT = 20_000;
 const MAX_BYTES = 16 * 1024 * 1024;
+/** Received for one reading of a calendar. */
+const MAX_READ = 128 * 1024 * 1024;
 
 /**
  * A CalDAV request that failed. code: 'auth_failed' (user or password), 'forbidden', 'not_found', 'conflict' (it
@@ -76,7 +79,7 @@ function readChallenge(header) {
   const m = /(?:^|,\s*)Digest\s+(.*)$/is.exec(String(header || ''));
   if (!m) return null;
   const p = {};
-  for (const [, k, q, v] of m[1].matchAll(/([a-z]+)=(?:"([^"]*)"|([^\s,]+))/gi)) p[k.toLowerCase()] ??= q ?? v;
+  for (const [, k, q, v] of m[1].matchAll(/\b([a-z]+)=(?:"([^"]*)"|([^\s,]+))/gi)) p[k.toLowerCase()] ??= q ?? v;
   return p.nonce ? { ...p, nc: 0 } : null;
 }
 
@@ -117,7 +120,7 @@ async function dav(acc, method, url, { body, depth, headers = {} } = {}) {
         authorization: authorization(acc, method, at), 'user-agent': 'Marco', accept: 'text/xml, application/xml, text/calendar, */*',
         ...(body !== undefined ? { 'content-type': 'application/xml; charset=utf-8' } : {}), ...(depth !== undefined ? { depth: String(depth) } : {}), ...headers,
       },
-    }).catch((err) => { throw new CaldavError('offline', err.message); });
+    }).catch((err) => { throw new CaldavError('offline', err.message, /too large/i.test(err.message) ? { tooLarge: true } : {}); });
     let res = await send();
     if (res.status === 401) {
       const c = readChallenge(res.headers['www-authenticate']);
@@ -144,7 +147,7 @@ function check(res) {
 async function multistatus(acc, method, url, body, depth) {
   const res = check(await dav(acc, method, url, { body, depth }));
   try {
-    return { url: res.url, responses: readMultistatus(res.text) };
+    return { url: res.url, responses: readMultistatus(res.text), size: res.text.length };
   } catch (err) {
     throw new CaldavError('not_caldav', err.message);
   }
@@ -209,17 +212,42 @@ function accountOf(source) {
   return acc;
 }
 
-async function fetchObjects(acc, url, hrefs) {
-  const out = [];
-  for (let i = 0; i < hrefs.length; i += MULTIGET) {
-    const r = await multistatus(acc, 'REPORT', url, getEvents(hrefs.slice(i, i + MULTIGET)), 1);
-    out.push(...readEvents(r.responses).filter((o) => o.text));
+/** The objects at `hrefs` that fit in `room` characters: { list, limited }. */
+async function fetchObjects(acc, url, hrefs, room = MAX_TEXT) {
+  const list = [];
+  let limited = false;
+  let received = 0;
+  const batches = [];
+  for (let i = 0; i < hrefs.length; i += MULTIGET) batches.push(hrefs.slice(i, i + MULTIGET));
+  while (batches.length) {
+    if (room <= 0 || received >= MAX_READ) return { list, limited: true };
+    const batch = batches.shift();
+    let r;
+    try {
+      r = await multistatus(acc, 'REPORT', url, getEvents(batch), 1);
+    } catch (err) {
+      if (!err.tooLarge) throw err;
+      // events with files in them: half as many, and one that is too large on its own is left out
+      received += MAX_BYTES;
+      if (batch.length > 1) batches.unshift(batch.slice(0, batch.length >> 1), batch.slice(batch.length >> 1));
+      else limited = true;
+      continue;
+    }
+    received += r.size;
+    for (const o of readEvents(r.responses)) {
+      if (!o.text) continue;
+      if (o.text.length > room) { limited = true; continue; }
+      room -= o.text.length;
+      // (copies: these are pieces of the whole answer)
+      list.push({ href: ownText(o.href), etag: ownText(o.etag), text: ownText(o.text) });
+    }
   }
-  return out;
+  return { list, limited };
 }
 
 /**
- * The calendar's objects in [from, to) (Dates): { objects: Map(href → { etag, text }), tag, writable, changed }.
+ * The calendar's objects in [from, to) (Dates): { objects: Map(href → { etag, text }), tag, writable, changed, limited }.
+ * `limited`: there are more than Marco keeps.
  * `prev`: what the last call returned; with `covered` it was for a window that holds this one, so a calendar whose
  * version is the same costs one request and gives `prev` back with changed false.
  */
@@ -228,18 +256,23 @@ export async function readCalendar(source, prev, { from, to, covered = false }) 
   const url = source.caldavUrl;
   const state = readState((await multistatus(acc, 'PROPFIND', url, CALENDAR_STATE, 0)).responses);
   if (prev && covered && state.tag && state.tag === prev.tag) return { ...prev, writable: state.writable, changed: false };
-  const list = readEvents((await multistatus(acc, 'REPORT', url, listEvents(from, to), 1)).responses).slice(0, MAX_OBJECTS);
+  const all = readEvents((await multistatus(acc, 'REPORT', url, listEvents(from, to), 1)).responses);
+  const list = all.slice(0, MAX_OBJECTS).map((o) => ({ href: ownText(o.href), etag: o.etag }));
   const old = prev?.objects ?? new Map();
   const want = list.filter((o) => !o.etag || old.get(o.href)?.etag !== o.etag);
-  const got = new Map((await fetchObjects(acc, url, want.map((o) => o.href))).map((o) => [o.href, o]));
+  const wanted = new Set(want.map((o) => o.href));
+  let kept = 0;
+  for (const { href } of list) if (!wanted.has(href)) kept += old.get(href)?.text.length ?? 0;
+  const fetched = await fetchObjects(acc, url, [...wanted], MAX_TEXT - kept);
+  const got = new Map(fetched.list.map((o) => [o.href, o]));
   const objects = new Map();
   for (const { href } of list) {
     const o = got.get(href);
     if (o) objects.set(href, { etag: o.etag, text: o.text });
-    else if (old.has(href)) objects.set(href, old.get(href));
+    else if (old.has(href) && !(fetched.limited && wanted.has(href))) objects.set(href, old.get(href));
   }
   const changed = !prev || want.length > 0 || objects.size !== old.size;
-  return { objects, tag: state.tag, writable: state.writable, changed };
+  return { objects, tag: state.tag, writable: state.writable, changed, limited: fetched.limited || all.length > MAX_OBJECTS };
 }
 
 // ---------------------------------------------------------------- writing
@@ -248,7 +281,7 @@ const ICS = { 'content-type': 'text/calendar; charset=utf-8' };
 
 /** One object now: { href, etag, text }, or a not_found error. */
 export async function getObject(source, href) {
-  const [o] = await fetchObjects(accountOf(source), source.caldavUrl, [href]);
+  const { list: [o] } = await fetchObjects(accountOf(source), source.caldavUrl, [href]);
   if (!o) throw new CaldavError('not_found', 'the event is gone');
   return o;
 }
