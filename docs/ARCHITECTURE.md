@@ -138,10 +138,11 @@ The stored config has **global** sections shared by every screen and a list of *
                   // overlays: [{ "name": "", "html": "", "when": { "type": "always" } }] up to 4 of the owner's HTML over the
                   //   whole screen; when may be { "type": "range", "from": "12-01", "to": "01-06" } (MM-DD, every year).
                   //   0.21 had one, "overlay": { "html", "when" }, which becomes the first. See "Overlay and decorations".
+                  // highContrast, easyReading, lessMotion: true or missing (core/legibleCore.js). See "Easier screens".
                   // decoration: { "mode": "none", "snow": true, "seasons": { "christmas": { "from": "12-01", "to": "01-06" }, … } }
                   //   mode none | auto | christmas | halloween | newyear; seasons: the days of each for auto.
   "layout":     { "preset": "bigCalendar", "sidePanel": "left", "sideWidth": 0.36, "people": null, "corner": "br", "plannerBar": "side" },
-                  // preset: bigCalendar | leftRight | topBottom | bigTime | agenda | today | people | photoFrame | twoWeeks | board | bedside | planner
+                  // preset: bigCalendar | leftRight | topBottom | bigTime | agenda | today | people | photoFrame | twoWeeks | board | bedside | planner | simpleDay
                   //   | kidsRoutines | kidsFamily | kidsMeals (Modern style only; with Classic the display shows bigCalendar)
                   // people: calendar ids shown as columns by 'people' (max 5; null = the first five without holidays / birthdays)
                   // corner: where 'photoFrame' puts its clock card (tl | tr | bl | br)
@@ -154,6 +155,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   //   .preset-topBottom or .preset-bigCalendar too); its own rules are in styles-planner.css. Picking it in
                   //   the admin or the setup wizard sets calendar.weeks = "auto" and eventStyle = "cards"
                   //   (PLANNER_CALENDAR in server/core/defaults.js); the display itself never forces them.
+                  // simpleDay: { "face": true, "later": true, "forId": "<family member id>" }, each stored only when used: a clock
+                  //   face, up to three more things of today, and the person the screen is for (their events need no name).
                   // plannerBar: side | top | bottom, where a landscape planner puts the clock and the weather. top / bottom use
                   //   the top / bottom frame with a low strip (#app gets .pbar .pbar-top|bottom): the weather is one row and
                   //   the month at most 4 weeks. Portrait screens ignore it. ?bar= overrides it.
@@ -513,6 +516,26 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   there after 350 ms, the clock and the date from the device's time show on the screen's background
   (`web/display/bootShell.ts`), with only the language, time zone, clock format and theme of the config it has or
   had last time. Nothing else kept from an earlier visit is drawn before the server answered.
+
+### Easier screens
+
+Three switches per screen, all off by default, set classes on `<html>` (`web/display/legible.ts`, `styles-legible.css`,
+loaded last). `?contrast=`, `?easy=` and `?still=` override them.
+
+- `.hc` (`highContrast`): every text takes the ink of the surface it is on, in one rule, and the surfaces are solid. A new
+  card is covered as long as its text sits in `#app`, `#alerts` or `#cal-sheet`; if it brings a surface of its own colour,
+  add it to the list in `styles-legible.css`. Colours stay on what is not text (bars, dots, rings, chart lines).
+- `.easy` (`easyReading`): Atkinson Hyperlegible Next (`web/shared/legible-font.css`, downloaded only then), events as
+  cards with two-line titles, no moving titles and fewer weeks. `adaptRules()` walks the style sheets once and gives every
+  `font-size` a floor (`--fs-min`), so a rule added later has it too.
+- `.less-motion` (`lessMotion`, or the device's `prefers-reduced-motion`): no CSS animation or transition. What the display
+  moves by script asks `lessMotion()` first.
+
+`node scripts/contrast.mjs` measures every text of every layout and card in high contrast, in both themes, over real
+screenshots, and lists what is under `--min` (4.5).
+
+The *Simple day* layout is `web/display/simpleDay.ts` (the words, no DOM, tested in the eight languages) and
+`widgets/simpleDayView.ts`. Its phrases are the `sd*` strings of `web/shared/i18n.ts`.
 
 ## Carousels
 

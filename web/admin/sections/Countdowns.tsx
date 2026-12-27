@@ -116,7 +116,7 @@ export function CountdownsSection({ full, setFull, cfg, set, errors }: SectionPr
         <form class="cd-add" onSubmit={add}>
           <EmojiPicker value={emoji} onChange={setEmoji} />
           <TextInput class="cd-add__title" value={title} onValue={setTitle} maxLength={80} placeholder={t('Ej.: Viaje a Madeira')} autoFocus={focusAdd} />
-          <input class="input cd-add__date" type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+          <input class="input cd-add__date" type="date" aria-label={t('Fecha')} value={date} onInput={(e) => setDate(e.currentTarget.value)} />
           <label class="mini-toggle" title={t('Se repite cada año')}>
             <Toggle size="sm" checked={yearly} onChange={setYearly} />
             <span>{t('Anual')}</span>
@@ -151,8 +151,8 @@ export function CountdownsSection({ full, setFull, cfg, set, errors }: SectionPr
               return (
                 <li class={`cd-row ${past ? 'is-past' : ''} ${err ? 'has-err' : ''}`} key={c.id}>
                   <EmojiPicker value={c.emoji} allowNone onChange={(v) => upd(c.id, (x) => void (x.emoji = v))} />
-                  <input class={`input input--bare cd-row__title ${errors[`cd.${c.id}.title`] ? 'is-invalid' : ''}`} value={c.title} maxLength={80} onInput={(e) => upd(c.id, (x) => void (x.title = e.currentTarget.value))} />
-                  <input class={`input cd-row__date ${errors[`cd.${c.id}.date`] ? 'is-invalid' : ''}`} type="date" value={c.date} onInput={(e) => upd(c.id, (x) => void (x.date = e.currentTarget.value))} />
+                  <input class={`input input--bare cd-row__title ${errors[`cd.${c.id}.title`] ? 'is-invalid' : ''}`} value={c.title} aria-label={t('Título')} maxLength={80} onInput={(e) => upd(c.id, (x) => void (x.title = e.currentTarget.value))} />
+                  <input class={`input cd-row__date ${errors[`cd.${c.id}.date`] ? 'is-invalid' : ''}`} type="date" aria-label={t('Fecha')} value={c.date} onInput={(e) => upd(c.id, (x) => void (x.date = e.currentTarget.value))} />
                   <label class="mini-toggle" title={t('Se repite cada año')}>
                     <Toggle size="sm" checked={c.yearly} onChange={(v) => upd(c.id, (x) => void (x.yearly = v))} />
                     <span class="hide-xs">{t('Anual')}</span>

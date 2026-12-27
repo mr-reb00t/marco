@@ -80,6 +80,9 @@ test('bootEventWindows: the screen as saved, and the four-row window of small la
   assert.deepEqual(bootEventWindows(base({ weeks: 5 }), now), [eventsWindow('2026-10-18', { weeks: 5 }), eventsWindow('2026-10-18', { weeks: 4 })]);
   assert.deepEqual(bootEventWindows(base({ weeks: 'auto' }), now), [eventsWindow('2026-10-18', { weeks: 'auto' })]);
   assert.deepEqual(bootEventWindows(base({ weeks: 3 }), now), [eventsWindow('2026-10-18', { weeks: 3 })]);
+  // easier reading shows fewer rows: three, or four in portrait
+  assert.deepEqual(bootEventWindows(base({ weeks: 5 }, undefined, { style: 'modern', easyReading: true }), now),
+    [5, 4, 3].map((weeks) => eventsWindow('2026-10-18', { weeks })));
   // two weeks: two rows, the month view
   assert.deepEqual(bootEventWindows(base({ weeks: 6, view: 'agenda' }, { preset: 'twoWeeks' }), now), [eventsWindow('2026-10-18', { weeks: 2 })]);
   // the agenda layout or view looks further ahead

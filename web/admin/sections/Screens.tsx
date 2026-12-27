@@ -247,7 +247,7 @@ export function ScreensSection({ full, setFull, saved, screenId, setScreenId, go
               </div>
               <div class="screen-card__body">
                 <div class="screen-card__head">
-                  <TextInput class="screen-card__name" value={s.name} maxLength={60} onValue={(v) => upd(s.id, (x) => void (x.name = v))} error={!s.name.trim()} />
+                  <TextInput class="screen-card__name" aria-label={t('Nombre')} value={s.name} maxLength={60} onValue={(v) => upd(s.id, (x) => void (x.name = v))} error={!s.name.trim()} />
                   {isDefault ? (
                     <span class="badge badge--accent" title={t('Se muestra cuando la URL no indica pantalla')}>
                       ★ {t('Predeterminada')}

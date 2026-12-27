@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
+import { useFocusTrap } from '../focusTrap';
 import { Icon, type IconName } from './icons';
 
 /* ------------------------------------------------------------------ toasts */
@@ -122,6 +123,8 @@ export function confirmDialog(opts: ConfirmOpts): Promise<boolean> {
 export function DialogHost() {
   const [, force] = useState(0);
   const okRef = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(box, !!pending);
   useEffect(() => {
     const l = () => force((n) => n + 1);
     dlgListeners.add(l);
@@ -140,7 +143,7 @@ export function DialogHost() {
   const last = p.choices.length - 1;
   return (
     <div class="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close(null)} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), close(null))}>
-      <div class={`modal ${p.closeX ? 'modal--picker' : ''}`} role="alertdialog" aria-modal="true" aria-labelledby="dlg-title">
+      <div ref={box} class={`modal ${p.closeX ? 'modal--picker' : ''}`} role="alertdialog" aria-modal="true" aria-labelledby="dlg-title">
         {p.closeX && (
           <button type="button" class="icon-btn modal__x" onClick={() => close(null)} aria-label={t('Cerrar')} title={t('Cerrar')}>
             <Icon name="x" size={16} />

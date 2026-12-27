@@ -6,7 +6,6 @@
 //   first turned on;
 // - .less-motion (screen.lessMotion, or the device asks for reduced motion): nothing moves by itself.
 import type { DisplayConfig } from '../shared/types';
-import { ctx } from './ctx';
 
 const reduceQuery = (() => {
   try {
@@ -15,8 +14,9 @@ const reduceQuery = (() => {
     return null;
   }
 })();
-const has = (cls: string): boolean => document.documentElement.classList.contains(cls);
-// before the config comes (the first screen); the tests load this in Node, without a page
+// (the tests load this in Node, without a page)
+const has = (cls: string): boolean => typeof document !== 'undefined' && document.documentElement.classList.contains(cls);
+// before the config comes (the first screen)
 if (typeof document !== 'undefined') document.documentElement.classList.toggle('less-motion', !!reduceQuery?.matches);
 
 /** The device's own "reduce motion" setting changed. */
@@ -35,16 +35,16 @@ export const highContrast = (): boolean => has('hc');
 const HC_PAST = '0.72';
 
 /** ?contrast=0|1, ?easy=0|1 and ?still=0|1 try them on any screen. */
-const flag = (name: string, saved: boolean | undefined): boolean => {
-  const q = ctx.params.get(name);
+const flag = (params: URLSearchParams, name: string, saved: boolean | undefined): boolean => {
+  const q = params.get(name);
   return q === '1' || (q !== '0' && saved === true);
 };
 
 /** Classes and settings of this screen's reading options. Changes `cfg` (the display's own copy) before it is used. */
-export function applyLegible(cfg: DisplayConfig): void {
-  const hc = flag('contrast', cfg.screen.highContrast);
-  const easy = flag('easy', cfg.screen.easyReading);
-  const less = flag('still', cfg.screen.lessMotion) || !!reduceQuery?.matches;
+export function applyLegible(cfg: DisplayConfig, params: URLSearchParams): void {
+  const hc = flag(params, 'contrast', cfg.screen.highContrast);
+  const easy = flag(params, 'easy', cfg.screen.easyReading);
+  const less = flag(params, 'still', cfg.screen.lessMotion) || !!reduceQuery?.matches;
   const root = document.documentElement;
   root.classList.toggle('hc', hc);
   root.classList.toggle('easy', easy);

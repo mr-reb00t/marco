@@ -530,7 +530,7 @@ export function BirthdaysSection({ full, setFull, errors, cfg }: SectionProps) {
               return (
                 <div class={`bday-row ${next.days === 0 ? 'is-today' : ''} ${err ? 'has-err' : ''}`} key={b.id}>
                   <EmojiPicker value={b.emoji} allowNone onChange={(v) => upd(b.id, (x) => void (x.emoji = v))} />
-                  <input class={`input input--bare bday-row__name ${errors[`bday.${b.id}.name`] ? 'is-invalid' : ''}`} value={b.name} maxLength={80} onInput={(e) => upd(b.id, (x) => void (x.name = e.currentTarget.value))} />
+                  <input class={`input input--bare bday-row__name ${errors[`bday.${b.id}.name`] ? 'is-invalid' : ''}`} value={b.name} aria-label={t('Nombre')} maxLength={80} onInput={(e) => upd(b.id, (x) => void (x.name = e.currentTarget.value))} />
                   <DayMonth day={b.day} month={b.month} onChange={(d, m) => upd(b.id, (x) => ((x.day = d), (x.month = m)))} />
                   <input
                     class={`input bday-row__year ${errors[`bday.${b.id}.year`] ? 'is-invalid' : ''}`}

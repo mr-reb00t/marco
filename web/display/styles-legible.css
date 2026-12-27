@@ -163,9 +163,9 @@
 .easy #app :is(.pp-tm, .bd-meta, .hl-lead, .cd-when, .pf-when, .kf-ev-tm) { white-space: nowrap; }
 
 /* ------------------------------------------------------------------------------- less motion
-   (also on a device that asks for reduced motion). Ends at once instead of "none", so what waits for an animation to
-   end still goes on; what the display draws by script asks lessMotion(). */
+   (also on a device that asks for reduced motion). Animations end at once instead of "none", so one that leaves
+   something shown or hidden still does; what the display draws by script asks lessMotion(). */
 .less-motion *, .less-motion *::before, .less-motion *::after {
-  animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important;
 }
 .less-motion .ph { animation: none !important; }

@@ -1,6 +1,7 @@
 import type { ComponentChildren, HTMLAttributes } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useFocusTrap } from '../focusTrap';
 import { EMOJI_CATEGORIES } from '../emoji-data';
 import { buildEmojiIndex, emojiName, looksLikeEmoji, searchEmoji, type EmojiEntry, type EmojiIndex } from '../emojiSearch';
 import { getLang, t } from '../i18n';
@@ -71,10 +72,19 @@ export function Field(props: {
   class?: string;
   htmlFor?: string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const labelId = useId();
+  // the control under a label takes its name from it (one control that says nothing itself; several are a group)
+  const named = !!props.label && !props.htmlFor;
+  useEffect(() => {
+    if (!named) return;
+    const all = Array.from(box.current!.querySelectorAll<HTMLElement>('input:not([type=hidden]), select, textarea, [role=radiogroup], [role=switch]'));
+    if (all.length === 1 && !all[0].hasAttribute('aria-label') && !all[0].closest('label')) all[0].setAttribute('aria-labelledby', labelId);
+  });
   return (
-    <div class={`field ${props.error ? 'field--error' : ''} ${props.class ?? ''}`}>
+    <div ref={box} class={`field ${props.error ? 'field--error' : ''} ${props.class ?? ''}`} role={named ? 'group' : undefined} aria-labelledby={named ? labelId : undefined}>
       {props.label && (
-        <label class="field__label" for={props.htmlFor}>
+        <label class="field__label" id={labelId} for={props.htmlFor}>
           {props.label}
         </label>
       )}
@@ -96,13 +106,14 @@ export function Grid({ children, cols = 2 }: { children: ComponentChildren; cols
 
 /* ------------------------------------------------------------------ inputs */
 
-export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string; size?: 'sm' }) {
+export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string; labelledBy?: string; size?: 'sm' }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={props.checked}
       aria-label={props.label}
+      aria-labelledby={props.labelledBy}
       disabled={props.disabled}
       class={`toggle ${props.checked ? 'is-on' : ''} ${props.size === 'sm' ? 'toggle--sm' : ''}`}
       onClick={() => props.onChange(!props.checked)}
@@ -120,14 +131,15 @@ export function ToggleRow(props: {
   disabled?: boolean;
   icon?: string;
 }) {
+  const labelId = useId();
   return (
     <div class={`toggle-row ${props.disabled ? 'is-disabled' : ''}`}>
       {props.icon && <span class="toggle-row__emoji">{props.icon}</span>}
       <div class="toggle-row__text" onClick={() => !props.disabled && props.onChange(!props.checked)}>
-        <div class="toggle-row__label">{props.label}</div>
+        <div class="toggle-row__label" id={labelId}>{props.label}</div>
         {props.hint && <div class="toggle-row__hint">{props.hint}</div>}
       </div>
-      <Toggle checked={props.checked} onChange={props.onChange} disabled={props.disabled} label={typeof props.label === 'string' ? props.label : undefined} />
+      <Toggle checked={props.checked} onChange={props.onChange} disabled={props.disabled} labelledBy={labelId} />
     </div>
   );
 }
@@ -980,6 +992,8 @@ export function Modal(props: {
   const live = useRef(props);
   live.current = props;
   const asking = useRef(false);
+  const titleId = useId();
+  useFocusTrap(ref);
   const requestClose = async () => {
     if (asking.current) return;
     if (live.current.dirty) {
@@ -1009,14 +1023,14 @@ export function Modal(props: {
   }, []);
   return (
     <div class="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && void requestClose()}>
-      <div class={`modal modal--form modal--${props.size ?? 'md'}`} role="dialog" aria-modal="true" ref={ref}>
+      <div class={`modal modal--form modal--${props.size ?? 'md'}`} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
         <header class="modal__head">
           {props.icon && (
             <span class="card__icon">
               <Icon name={props.icon} size={18} />
             </span>
           )}
-          <h3>{props.title}</h3>
+          <h3 id={titleId}>{props.title}</h3>
           <button type="button" class="icon-btn" onClick={() => void requestClose()} aria-label={t('Cerrar')}>
             <Icon name="x" size={16} />
           </button>

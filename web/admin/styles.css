@@ -26,14 +26,16 @@
   --border-strong: rgba(255, 255, 255, 0.13);
   --text: #e9ecf2;
   --text-2: #b7bdca;
-  --muted: #7f8899;
+  --muted: #939cad;
   --ok: #34d399;
   --warn: #fbbf24;
   --err: #f87171;
   --info: #60a5fa;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   --shadow-pop: 0 20px 50px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border-strong);
-  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  /* the ring of a field being typed in, whose border changes too; what the keyboard is on has --focus
+     (styles-legible.css) */
+  --focus-soft: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
   --schem-block: #2a3040;
     --schem-line: #6d7690;
   color-scheme: dark;
@@ -51,10 +53,10 @@
     --border-strong: rgba(16, 24, 40, 0.16);
     --text: #141821;
     --text-2: #3b4352;
-    --muted: #6b7385;
-    --ok: #059669;
-    --warn: #b45309;
-    --err: #dc2626;
+    --muted: #596172;
+    --ok: #046c4e;
+    --warn: #9a4708;
+    --err: #c81e1e;
     --info: #2563eb;
     --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px -10px rgba(16, 24, 40, 0.12);
     --shadow-pop: 0 20px 50px -12px rgba(16, 24, 40, 0.28), 0 0 0 1px var(--border);
@@ -74,10 +76,10 @@
   --border-strong: rgba(16, 24, 40, 0.16);
   --text: #141821;
   --text-2: #3b4352;
-  --muted: #6b7385;
-  --ok: #059669;
-  --warn: #b45309;
-  --err: #dc2626;
+  --muted: #596172;
+  --ok: #046c4e;
+  --warn: #9a4708;
+  --err: #c81e1e;
   --info: #2563eb;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px -10px rgba(16, 24, 40, 0.12);
   --shadow-pop: 0 20px 50px -12px rgba(16, 24, 40, 0.28), 0 0 0 1px var(--border);
@@ -482,7 +484,7 @@ button {
   min-width: 0;
 }
 .input::placeholder {
-  color: color-mix(in srgb, var(--muted) 75%, transparent);
+  color: var(--muted);
 }
 .input:hover,
 .select select:hover {
@@ -492,7 +494,7 @@ button {
 .select select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: var(--focus);
+  box-shadow: var(--focus-soft);
   background: var(--surface);
 }
 .input.is-invalid,
@@ -547,7 +549,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .input-group:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--focus);
+  box-shadow: var(--focus-soft);
   background: var(--surface);
 }
 .input-group.is-invalid {
@@ -1029,7 +1031,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .chips:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--focus);
+  box-shadow: var(--focus-soft);
 }
 .chips.is-invalid {
   border-color: var(--err);

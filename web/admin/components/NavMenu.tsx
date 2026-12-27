@@ -150,7 +150,8 @@ export function BottomBar({ groups, route, menuOpen, onMenu }: { groups: NavGrou
 
 /** The menu as a drawer: focus goes in when it opens and back to its button when it closes; Escape closes it. */
 export function useDrawer(open: boolean, close: () => void) {
-  useEffect(() => {
+  // before the browser paints: the bar's button is inert by then, and an inert button loses the focus to go back to
+  useLayoutEffect(() => {
     if (!open) return;
     const from = document.activeElement as HTMLElement | null;
     const menu = document.getElementById('side-menu');

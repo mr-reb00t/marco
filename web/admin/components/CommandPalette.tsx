@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useFocusTrap } from '../focusTrap';
 import { t } from '../i18n';
 import { normalize } from '../util';
 import { Icon, type IconName } from './icons';
@@ -44,6 +45,8 @@ export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClo
   const [idx, setIdx] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(box);
 
   const results = useMemo(() => {
     const tokens = normalize(q).split(/\s+/).filter(Boolean);
@@ -87,7 +90,7 @@ export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClo
   let lastGroup = '';
   return (
     <div class="cmdk-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div class="cmdk" role="dialog" aria-modal="true" aria-label={t('Buscar')}>
+      <div class="cmdk" ref={box} role="dialog" aria-modal="true" aria-label={t('Buscar')}>
         <div class="cmdk__search">
           <Icon name="search" size={18} />
           <input

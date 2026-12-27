@@ -379,7 +379,7 @@ test('templates: data only, valid, no overlap, the Home Assistant one is offered
 });
 
 test('design templates: one per existing design, valid with no overlap, and "Copiar mi diseño actual" follows the screen', () => {
-  const presets = ['bigCalendar', 'twoWeeks', 'leftRight', 'topBottom', 'agenda', 'today', 'people', 'board', 'bigTime', 'photoFrame', 'bedside', 'planner', 'kidsRoutines', 'kidsFamily', 'kidsMeals'];
+  const presets = ['bigCalendar', 'twoWeeks', 'leftRight', 'topBottom', 'agenda', 'today', 'people', 'board', 'bigTime', 'photoFrame', 'bedside', 'planner', 'kidsRoutines', 'kidsFamily', 'kidsMeals', 'simpleDay'];
   assert.deepEqual(Object.keys(DESIGN_TEMPLATES).sort(), [...presets].sort());
   for (const p of presets) {
     const id = DESIGN_TEMPLATES[p];

@@ -303,7 +303,7 @@ test('plannerBar on the display: a landscape planner with top / bottom uses the 
   // ?bar=top|bottom|side for screenshots and tests
   assert.match(main, /params\.get\('bar'\) \|\| cfg\.layout\.plannerBar/);
   // a shorter grid: at most four rows, like the top / bottom layout; the weather row drops what does not fit
-  assert.match(main, /if \(plannerBar\(cfg, effectivePreset\(cfg\), isPortrait\(cfg\)\) !== 'side'\) capWeeks\(4\);/);
+  assert.match(main, /if \(plannerBar\(cfg, effectivePreset\(cfg\), isPortrait\(cfg\)\) !== 'side'\) capWeeks\(easyReading\(\) \? 2 : 4\);/);
   assert.match(main, /fitStrip\(\);\s*fitPlannerBar\(\);/);
   const css = read('web/display/styles-planner.css').replace(/\/\*[\s\S]*?\*\//g, '');
   // a low strip (18% of the height, more with a bigger font scale)

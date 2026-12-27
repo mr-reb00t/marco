@@ -762,7 +762,7 @@ function applyConfig(raw: DisplayConfig): void {
   const pfx = params.get('wxfx');
   if (pfx === 'off' || pfx === 'simple' || pfx === 'rich') cfg.background.weatherFx = pfx;
   // high contrast, easier reading, less motion (legible.ts): classes on <html>, and the settings they take over
-  applyLegible(cfg);
+  applyLegible(cfg, params);
   // easier reading: fewer weeks, so the days have room for titles on two lines in a large type
   if (easyReading()) capWeeks(isPortrait(cfg) ? 4 : 3);
   // the top-bottom preset has a shorter calendar: cap the number of week rows so chips stay readable

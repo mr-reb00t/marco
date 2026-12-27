@@ -71,6 +71,8 @@ everything.
 | `?lang=en\|es\|pt\|nl\|da\|pl\|de` | Override the language |
 | `?preset=…` `?view=month\|agenda\|week` `?theme=dark\|light` `?style=classic\|modern` `?side=left\|right` `?clock=analog` | Override layout options (handy for testing) |
 | `?preset=today\|people\|photoFrame\|twoWeeks\|board\|bedside` `?people=<calendar ids, comma separated>` `?corner=tl\|tr\|bl\|br` | Preview the newer layouts, the *Per person* columns and the *Photo frame* corner |
+| `?contrast=0\|1` `?easy=0\|1` `?still=0\|1` | High contrast, easier reading and less motion (*Layout → Appearance*) |
+| `?preset=simpleDay` `?dayFace=0\|1` `?dayLater=0\|1` | The *Simple day* layout, with a clock face and the other things of today |
 | `?glass=clear\|tinted\|auto` `?glassOpacity=0..1` `?glassBlur=0..40` `?glassTint=dark\|light\|photo` `?glassEdge=0\|1` | Override the glass options of the Modern style |
 | `?glass=liquid` `?lqmode=auto\|full\|plain\|lite` `?refr=0..145` `?disp=0..250` `?gblur=0..24` `?hl=0..200` `?rad=0..100` | Turn on the liquid glass of the Modern style whatever the screen says, and tune it (`rad=0`: each card's own corners) |
 | `?highlights=0\|1` | Hide (or show) the pills under the date: the next event, birthdays and today's check-ins and check-outs (*Layout → Appearance*) |
