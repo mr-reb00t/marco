@@ -357,7 +357,8 @@ test('every action is checked against the permissions of now', async () => {
     const todo = await call('POST', '/api/member/todo', { headers: h, body: { text: 'Comprar pan' } });
     assert.equal(todo.status, 200, todo.text);
     assert.deepEqual(store.getConfig().todo.items.at(-1), { id: todo.json.id, text: 'Comprar pan', done: false });
-    assert.equal(store.getConfig().revision, rev + 1);
+    // the lists are not a config save: an open admin keeps its revision
+    assert.equal(store.getConfig().revision, rev);
     const soon = addDays(localDate(new Date(), store.getConfig().datetime.timezone), 10);
     const evr = await call('POST', '/api/member/event', { headers: h, body: { title: 'Dentista', date: soon, allDay: false, startTime: '17:00', endTime: '18:00' } });
     assert.equal(evr.status, 200, evr.text);
@@ -489,14 +490,17 @@ test('the phone page, the display overlay and the texts are wired up', async () 
 test('the phone page needs only its own tables: every text it shows has all eight languages', async (t) => {
   let mod;
   let goals;
+  let events;
   try {
     mod = await import('../../web/admin/i18n-dict-access.ts');
     // a kid's stars (#53) come from the goals table
     goals = await import('../../web/admin/i18n-dict-goals.ts');
+    // the calendars, whose it is and the repeats of a new event (B1)
+    events = await import('../../web/admin/i18n-dict-caledit.ts');
   } catch {
     return t.skip('TypeScript imports need Node >= 22.18');
   }
-  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL];
+  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL, ...events.ROWS_CALEDIT_PHONE];
   const rows = new Map(all.map((r) => [r[0], r]));
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
   for (const r of all) {

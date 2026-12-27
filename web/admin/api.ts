@@ -34,7 +34,16 @@ import type {
   AccountSessionsResponse,
   AccountGoogleStatus,
   BackupInfo,
+  HistoryChanges,
+  HistoryResponse,
+  RestorePreview,
   BirthdayCsvResult,
+  CaldavAccount,
+  CaldavCalendarItem,
+  CaldavConnectRequest,
+  CaldavConnectResponse,
+  CalendarFeedInfo,
+  CalendarWriteState,
   DashboardResponse,
   DisplayCommandRequest,
   DisplaysResponse,
@@ -76,7 +85,14 @@ import type {
   SpotifyRemoveResponse,
   SpotifyStatus,
   MicrosoftCalendarListItem,
+  ListKind,
+  ListOp,
+  ListOpsResponse,
+  ListsState,
+  MealChoice,
+  MealIngredients,
   MicrosoftTodoListItem,
+  OwnList,
   TodoistProjectItem,
   TodoistStatus,
   TodoistTokenRequest,
@@ -126,7 +142,7 @@ export const UNAUTHORIZED_EVENT = 'admin:unauthorized';
 
 /** `stepUp401`: a 401 with code 'reauth' asks for a recent sign-in for this one change (Marco Cloud's account
  *  settings); the session itself is fine, so the admin stays where it is and the caller shows the message. */
-async function request<T>(method: string, url: string, body?: unknown, opts: { silent401?: boolean; stepUp401?: boolean; headers?: Record<string, string> } = {}): Promise<T> {
+async function request<T>(method: string, url: string, body?: unknown, opts: { silent401?: boolean; stepUp401?: boolean; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'fetch', ...(opts.headers ?? {}) };
   let payload: string | undefined;
   if (method !== 'GET') {
@@ -136,7 +152,7 @@ async function request<T>(method: string, url: string, body?: unknown, opts: { s
   }
   let res: Response;
   try {
-    res = await fetch(url, { method, headers, body: payload, credentials: 'same-origin' });
+    res = await fetch(url, { method, headers, body: payload, credentials: 'same-origin', signal: opts.signal });
   } catch (e) {
     throw new ApiError(0, 'network');
   }
@@ -247,6 +263,36 @@ export const api = {
   // Microsoft To Do lists of a linked account (the To-do page). 409 microsoft_tasks_reconnect: connect it again.
   microsoftTodoLists: (account: string) =>
     request<MicrosoftTodoListItem[]>('GET', `/api/admin/microsoft/todo-lists?account=${encodeURIComponent(account)}`),
+
+  // CalDAV accounts (features.caldav, C4): iCloud, Fastmail, Nextcloud… The password is write-only. 400 caldav_credentials,
+  // caldav_address, caldav_redirected { to }, caldav_not_found, caldav_too_many; 502 caldav_unavailable
+  caldavAccounts: () => request<CaldavAccount[]>('GET', '/api/admin/caldav/accounts'),
+  caldavConnect: (body: CaldavConnectRequest) => request<CaldavConnectResponse>('POST', '/api/admin/caldav/connect', body),
+  caldavCalendars: (account: string) => request<CaldavCalendarItem[]>('GET', `/api/admin/caldav/calendars?account=${encodeURIComponent(account)}`),
+  removeCaldavAccount: (id: string) => request<unknown>('DELETE', `/api/admin/caldav/accounts/${encodeURIComponent(id)}`),
+  /** B1: can each saved calendar with `write` on be written now, by source id */
+  calendarWrite: () => request<Record<string, CalendarWriteState>>('GET', '/api/admin/calendar-write'),
+  // the private iCal link of Marco's own calendar (features.calendarFeed, B6)
+  calendarFeed: () => request<CalendarFeedInfo>('GET', '/api/admin/calendar-feed'),
+  /** makes the link, or a new one (the old one stops) */
+  newCalendarFeed: () => request<CalendarFeedInfo>('POST', '/api/admin/calendar-feed', {}),
+  setCalendarFeed: (include: CalendarFeedInfo['include']) => request<CalendarFeedInfo>('PATCH', '/api/admin/calendar-feed', { include }),
+  removeCalendarFeed: () => request<unknown>('DELETE', '/api/admin/calendar-feed'),
+
+  // The household's own lists (features.ownLists): saved at once, never with the config (web/admin/lists.ts). With `rev`
+  // the server answers when they change (at most 25 s).
+  lists: (rev = '', signal?: AbortSignal) => request<ListsState>('GET', `/api/admin/lists${q({ rev })}`, undefined, { signal }),
+  listOps: (body: { ops: ListOp[] }, signal?: AbortSignal) => request<ListOpsResponse>('POST', '/api/admin/lists/ops', body, { signal }),
+  listMeals: () => request<{ meals: MealChoice[] }>('GET', '/api/admin/lists/meals'),
+  listMealItems: (body: { list: string; meals: string[] }) => request<{ meals: MealIngredients[] }>('POST', '/api/admin/lists/meals/items', body),
+  // 409 already_added: some of these meals are on a list already; `again` adds them anyway
+  addListMeals: (body: { list: string; meals: { key: string; items: { text: string; qty?: number; unit?: string }[] }[]; again?: boolean }) =>
+    request<{ ok: true; n: number; full?: boolean; state: ListsState }>('POST', '/api/admin/lists/meals/add', body),
+  createList: (body: { name: string; kind: ListKind; emoji: string; family: boolean }) =>
+    request<{ board: OwnList; state: ListsState }>('POST', '/api/admin/lists/boards', body),
+  updateList: (id: string, body: { name?: string; emoji?: string; family?: boolean }) =>
+    request<{ ok: true; state: ListsState }>('PATCH', `/api/admin/lists/boards/${encodeURIComponent(id)}`, body),
+  deleteList: (id: string) => request<{ ok: true; state: ListsState }>('DELETE', `/api/admin/lists/boards/${encodeURIComponent(id)}`),
 
   // Todoist (#56): one account per household, linked with its API token (write-only: tried at Todoist, then stored)
   todoist: () => request<TodoistStatus>('GET', '/api/admin/todoist'),
@@ -428,6 +474,10 @@ export const api = {
   /** A backup file's content (a 401 here, as for every call, sends the admin through sign in again first). */
   backupFile: (id: string) => request<unknown>('GET', `/api/admin/backups/${encodeURIComponent(id)}`),
   restoreBackup: (id: string) => request<{ ok: true; config: StoredConfig; repaired?: string[] }>('POST', `/api/admin/backups/${encodeURIComponent(id)}/restore`, {}),
+  /** What restoring that backup would change. */
+  backupPreview: (id: string) => request<RestorePreview>('GET', `/api/admin/backups/${encodeURIComponent(id)}/preview`),
+  history: () => request<HistoryResponse>('GET', '/api/admin/history'),
+  historyChanges: (id: string) => request<HistoryChanges>('GET', `/api/admin/history/${encodeURIComponent(id)}`),
   deleteBackup: (id: string) => request<{ ok: true }>('DELETE', `/api/admin/backups/${encodeURIComponent(id)}`),
   exportConfig: (includeSecrets: boolean, password?: string) => request<ExportBundle>('POST', '/api/admin/export', { includeSecrets, ...(password ? { password } : {}) }),
   importPreview: (bundle: unknown) => request<ImportPreview>('POST', '/api/admin/import/preview', { bundle, lang: getLang() }),

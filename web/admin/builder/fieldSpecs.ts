@@ -17,7 +17,7 @@ export type Spec =
   | { k: 'icon'; type: 'navIcon'; label: string; hint?: string }
   /** a Home Assistant icon (canvasCore HA_ICONS) or '' for the automatic one */
   | { k: 'icon'; type: 'haIcon'; label: string }
-  | { k: string; type: 'num'; label: string; min: number; max: number; step?: number; unit?: 'days' | 'sec' | 'n' | 'min' | 'pct' }
+  | { k: string; type: 'num'; label: string; min: number; max: number; step?: number; unit?: 'days' | 'sec' | 'n' | 'min' | 'pct'; hint?: string }
   /** how often a photo changes: the steps of the screen's Fondo (intervals.ts), a value saved between them kept */
   | { k: string; type: 'interval'; label: string }
   /** any number, typed (the ends of a bar); `show`: only while it applies */
@@ -284,7 +284,7 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
   ],
   todo: [
     { type: 'todoView' },
-    { k: 'maxRows', type: 'num', label: 'Filas como mucho', min: 1, max: 12, unit: 'n' },
+    { k: 'maxRows', type: 'num', label: 'Filas como mucho', min: 1, max: 12, unit: 'n', hint: 'Una lista de la compra por pasillos enseña todo lo que cabe.' },
     { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' },
     { type: 'note', text: 'Las tareas se escriben en la sección Tareas.', go: { label: 'Ir a Tareas', route: 'todo' } },
   ],

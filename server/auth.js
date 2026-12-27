@@ -603,9 +603,12 @@ function oauthRedirect(req, res, purpose) {
   // the account in Google's chooser.
   const tasks = purpose === 'connect' && req.query?.tasks === '1';
   req.session.oauthTasks = tasks;
-  const account = tasks && typeof req.query?.account === 'string' && /^[^\s@]{1,64}@[^\s@]{1,255}$/.test(req.query.account.trim())
+  // `?write=1`: from a calendar's "Marco can write in this calendar" switch, for permission to change events
+  const write = purpose === 'connect' && req.query?.write === '1';
+  req.session.oauthWrite = write;
+  const account = (tasks || write) && typeof req.query?.account === 'string' && /^[^\s@]{1,64}@[^\s@]{1,255}$/.test(req.query.account.trim())
     ? req.query.account.trim().toLowerCase() : '';
-  res.redirect(google.authUrl(req, purpose, nonce, { tasks, account }));
+  res.redirect(google.authUrl(req, purpose, nonce, { tasks, write, account }));
 }
 
 export const googleLoginHandler = (req, res) =>
@@ -632,7 +635,8 @@ export async function googleCallbackHandler(req, res) {
   const nonce = req.session?.oauthNonce;
   const purpose = req.session?.oauthPurpose;
   const tasks = req.session?.oauthTasks === true;
-  if (req.session) { delete req.session.oauthNonce; delete req.session.oauthPurpose; delete req.session.oauthTasks; }
+  const write = req.session?.oauthWrite === true;
+  if (req.session) for (const k of ['oauthNonce', 'oauthPurpose', 'oauthTasks', 'oauthWrite']) delete req.session[k];
   if (req.query.error) {
     const e = String(req.query.error);
     return failEarly(GOOGLE_ERRORS.has(e) ? `google_${e}` : 'google_error');
@@ -659,7 +663,9 @@ export async function googleCallbackHandler(req, res) {
     if (!granted.includes(google.CAL_SCOPE) && !(tasks && googleTasksGranted(granted))) return fail('calendar_scope_denied');
     google.storeAccount(profile, tokens);
     logActivity('google.connected', { req, data: { email: profile.email } });
-    return res.redirect(`/admin/?connected=${encodeURIComponent(profile.email)}${tasks ? '#/todo/todo-google' : ''}`);
+    // asked to change events and the box was left unticked at Google: the account still reads as before
+    if (write && !google.accountWritesCalendars(profile.email)) return res.redirect('/admin/?error=google_write_denied#/calendars/cal-sources');
+    return res.redirect(`/admin/?connected=${encodeURIComponent(profile.email)}${tasks ? '#/todo/todo-google' : write ? '#/calendars/cal-sources' : ''}`);
   }
 
   // login
@@ -697,7 +703,8 @@ export function microsoftConnectHandler(req, res) {
   const lang = LANGS.includes(getConfig().screens?.[0]?.screen?.language) ? getConfig().screens[0].screen.language : '';
   const account = typeof req.query?.account === 'string' ? req.query.account.trim().toLowerCase().slice(0, 320) : '';
   const back = typeof req.query?.back === 'string' && Object.hasOwn(CONNECT_BACK, req.query.back) ? req.query.back : '';
-  res.redirect(microsoft.startConnect(req, lang, { account, back }));
+  // `?write=1`: from a calendar's "Marco can write in this calendar" switch, for permission to change events
+  res.redirect(microsoft.startConnect(req, lang, { account, back, write: req.query?.write === '1' }));
 }
 
 /** GET /auth/microsoft/callback: the redirect URI registered in the Entra app (PUBLIC_URL + this path). */
@@ -721,7 +728,7 @@ export async function microsoftCallbackHandler(req, res) {
   if (typeof req.query.code !== 'string' || !req.query.code || req.query.code.length > 4096) return failEarly('microsoft_missing_code');
   let result;
   try {
-    result = await microsoft.exchangeCode(req, req.query.code, pendingConnect.verifier);
+    result = await microsoft.exchangeCode(req, req.query.code, pendingConnect.verifier, { write: pendingConnect.write === true });
   } catch (err) {
     const known = { scope_denied: 'microsoft_scope_denied', no_refresh_token: 'microsoft_no_refresh_token', no_email: 'microsoft_no_email' };
     console.warn('[auth] microsoft connect failed:', err.code || err.status || 'error');
@@ -733,5 +740,6 @@ export async function microsoftCallbackHandler(req, res) {
   }
   microsoft.storeAccount(result.email, result.tokens);
   logActivity('microsoft.connected', { req, data: { email: result.email } });
+  if (pendingConnect.write && !microsoft.accountWritesCalendars(result.email)) return back('error=microsoft_write_denied');
   return back(`microsoft=${encodeURIComponent(result.email)}`);
 }

@@ -5,9 +5,12 @@
 // worker, no clipboard, no crypto API). The server checks every action again, so what the page shows is only a guide.
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { MemberAuthResponse, MemberState } from '../shared/types';
+import type { EventDraftRepeat, MemberAuthResponse, MemberState } from '../shared/types';
 import { chipColors } from '../display/color';
-import { initialLang, locale, setLang, t } from './i18n';
+import { getLang, initialLang, locale, setLang, t } from './i18n';
+import { ListsClient } from '../lists/client';
+import { listTexts } from '../lists/i18n';
+import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
 import '../shared/emoji-font.css';
 import './styles.css';
 
@@ -54,13 +57,13 @@ class ApiError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers['X-Member-Token'] = token;
   if (body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
   try {
-    res = await fetch(path, { method, headers, cache: 'no-store', credentials: 'omit', body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(path, { method, headers, cache: 'no-store', credentials: 'omit', signal, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, 'network');
   }
@@ -82,13 +85,17 @@ const api = {
   privacy: (mode: 'on' | 'off') => call<{ ok: true; privacy: { on: number; total: number } }>('POST', '/api/member/privacy', { mode }),
   night: (mode: 'on' | 'off' | 'auto', screens: string[]) => call<{ ok: true; delivered: number }>('POST', '/api/member/night', { mode, screens }),
   todo: (text: string, list?: string) => call<{ ok: true }>('POST', '/api/member/todo', list ? { text, list } : { text }),
-  event: (b: { title: string; date: string; allDay: boolean; startTime?: string; endTime?: string }) => call<{ ok: true }>('POST', '/api/member/event', b),
+  event: (b: { title: string; date: string; allDay: boolean; startTime?: string; endTime?: string; calendar?: string; memberId?: string | null; repeat?: EventDraftRepeat }) => call<{ ok: true }>('POST', '/api/member/event', b),
   forget: () => call<{ ok: true }>('POST', '/api/member/forget', {}),
   // #53: a kid's stars (their own member only: the server never takes a member from here)
   goal: (rewardId: string | null) => call<{ ok: true; state: MemberState }>('POST', '/api/member/goal', { rewardId }),
   ask: (rewardId: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/ask', { rewardId }),
   unask: (id: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/unask', { id }),
 };
+
+/** The household's own lists (web/lists), for a person with the to-do permission. */
+const LISTS = '/api/member/lists';
+const newLists = () => new ListsClient({ base: LISTS, call, storage: 'marco.member.lists' });
 
 /** The text of an error, in the person's language. */
 function errorText(e: unknown): string {
@@ -109,6 +116,12 @@ function errorText(e: unknown): string {
     todo_full: 'La lista de tareas está llena.',
     events_full: 'El calendario local está lleno.',
     calendar_off: 'El calendario local está apagado.',
+    // an event for a Google, Microsoft or CalDAV calendar (B1)
+    offline: 'El calendario no responde. No se ha añadido: prueba dentro de un rato.',
+    no_permission: 'La cuenta no deja escribir en ese calendario.',
+    read_only: 'La cuenta no deja escribir en ese calendario.',
+    reconnect: 'Hay que volver a vincular la cuenta de ese calendario en el panel de Marco.',
+    bad_repeat: 'Revisa la fecha y la hora.',
     announcements_full: 'Ya hay demasiados avisos en las pantallas. Prueba dentro de un rato.',
     not_enough: 'Todavía te faltan estrellas.',
     too_many_requests: 'Hay demasiados premios pedidos. Espera a que un adulto responda.',
@@ -365,12 +378,26 @@ function TodoCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => boo
   );
 }
 
+type Repeat = 'none' | 'daily' | 'weekly' | 'fortnight' | 'monthly' | 'yearly';
+const REPEATS: [Repeat, string][] = [['none', 'Nunca'], ['daily', 'Cada día'], ['weekly', 'Cada semana'], ['fortnight', 'Cada 2 semanas'], ['monthly', 'Cada mes'], ['yearly', 'Cada año']];
+/** What the server stores: every day is every week on its seven days. */
+const repeatOf = (r: Repeat): EventDraftRepeat => ({
+  freq: r === 'daily' || r === 'fortnight' ? 'weekly' : r, interval: r === 'fortnight' ? 2 : 1, until: null, weekdays: r === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [],
+});
+
 function EventCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => boolean }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(todayStr());
   const [allDay, setAllDay] = useState(true);
   const [start, setStart] = useState('18:00');
   const [end, setEnd] = useState('19:00');
+  // an older server only has its own calendar
+  const calendars = st.calendars ?? [];
+  const members = st.members ?? [];
+  const [calendar, setCalendar] = useState('');
+  const [who, setWho] = useState(st.memberId ?? '');
+  const [repeat, setRepeat] = useState<Repeat>('none');
+  const canAdd = st.calendars ? calendars.length > 0 : st.calendarOn;
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useFlash();
   const add = async (e: Event) => {
@@ -378,8 +405,10 @@ function EventCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => bo
     if (!title.trim() || busy) return;
     setBusy(true);
     try {
-      await api.event({ title: title.trim(), date, allDay, ...(allDay ? {} : { startTime: start, endTime: end }) });
+      const to = calendars.some((c) => c.id === calendar) ? calendar : calendars[0]?.id;
+      await api.event({ title: title.trim(), date, allDay, ...(allDay ? {} : { startTime: start, endTime: end }), ...(to ? { calendar: to, memberId: who || null, repeat: repeatOf(repeat) } : {}) });
       setTitle('');
+      setRepeat('none');
       const when = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
       setFlash({ kind: 'ok', text: t('Evento añadido: {when}', { when }) });
     } catch (err) {
@@ -390,7 +419,7 @@ function EventCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => bo
   };
   return (
     <Card id="m-event" emoji="📅" title={t('Nuevo evento')}>
-      {!st.calendarOn && <p class="m-muted">{t('El calendario local está apagado.')}</p>}
+      {!canAdd && <p class="m-muted">{t('El calendario local está apagado.')}</p>}
       <form onSubmit={add} class="m-form">
         <input class="m-input" maxLength={120} value={title} placeholder={t('Por ejemplo: dentista')} aria-label={t('Título')} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
         <label class="m-field">
@@ -413,7 +442,32 @@ function EventCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => bo
             </label>
           </div>
         )}
-        <button type="submit" class="m-btn m-btn-primary" disabled={busy || !title.trim() || !date || !st.calendarOn}>
+        {calendars.length > 0 && (
+          <label class="m-field">
+            <span>{t('Se repite')}</span>
+            <select class="m-input" value={repeat} onChange={(e) => setRepeat(e.currentTarget.value as Repeat)}>
+              {REPEATS.map(([v, label]) => <option key={v} value={v}>{t(label)}</option>)}
+            </select>
+          </label>
+        )}
+        {calendars.length > 0 && members.length > 0 && (
+          <label class="m-field">
+            <span>{t('De quién es')}</span>
+            <select class="m-input" value={who} onChange={(e) => setWho(e.currentTarget.value)}>
+              <option value="">{t('De todos')}</option>
+              {members.map((m) => <option key={m.id} value={m.id}>{`${m.avatar} ${m.name}`.trim()}</option>)}
+            </select>
+          </label>
+        )}
+        {calendars.length > 1 && (
+          <label class="m-field">
+            <span>{t('Calendario')}</span>
+            <select class="m-input" value={calendars.some((c) => c.id === calendar) ? calendar : calendars[0].id} onChange={(e) => setCalendar(e.currentTarget.value)}>
+              {calendars.map((c) => <option key={c.id} value={c.id}>{`${c.emoji} ${c.name}`.trim()}</option>)}
+            </select>
+          </label>
+        )}
+        <button type="submit" class="m-btn m-btn-primary" disabled={busy || !title.trim() || !date || !canAdd}>
           {t('Añadir al calendario')}
         </button>
       </form>
@@ -557,7 +611,7 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
   );
 }
 
-function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void }) {
+function Dashboard({ st, setSt, onLost, onForget, children }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void; children?: preact.ComponentChildren }) {
   const c = st.color ? chipColors(st.color) : null;
   const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.events;
   return (
@@ -570,6 +624,7 @@ function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s
       </header>
       {st.stars && <StarsCard s={st.stars} setSt={setSt} onLost={onLost} />}
       {!any && !st.stars && <p class="m-card m-muted">{t('Todavía no tienes nada que controlar desde aquí. Pide que te den permisos en el panel.')}</p>}
+      {children}
       {st.can.message && st.screens.length > 0 && <MessageCard st={st} onLost={onLost} />}
       {st.can.privacy && <PrivacyCard st={st} onLost={onLost} onChange={(p) => setSt({ ...st, privacy: p })} />}
       {st.can.night && <NightCard st={st} onLost={onLost} />}
@@ -647,6 +702,23 @@ function App() {
     };
   }, [phase]);
 
+  // the lists: from the first moment this phone is in with the to-do permission until it is out
+  const mayList = phase === 'ready' && !!st?.can.todo;
+  const [lists, setLists] = useState<ListsClient | null>(null);
+  const [listId, openList] = useListRoute();
+  const listsView = useLists(lists);
+  useEffect(() => {
+    if (!mayList) return;
+    const c = newLists();
+    setLists(c);
+    c.start();
+    return () => {
+      // out for good (no permission, no access): what this phone kept of the lists goes too
+      c.forget();
+      setLists(null);
+    };
+  }, [mayList]);
+
   const forget = async () => {
     if (!confirm(t('¿Salir en este móvil? Para volver a entrar necesitarás tu enlace o un código nuevo.'))) return;
     try {
@@ -663,7 +735,17 @@ function App() {
 
   if (phase === 'loading') return <main class="m-page m-center" aria-busy="true"><div class="m-spinner" /></main>;
   if (phase === 'code' || !st) return <CodeEntry onIn={signedIn} notice={notice} />;
-  return <Dashboard st={st} setSt={setSt} onLost={lost} onForget={() => void forget()} />;
+  const tl = listTexts(getLang());
+  if (lists && listsView && listId) return <ListPage client={lists} view={listsView} call={call} base={LISTS} id={listId} tr={tl} lang={getLang()} onBack={() => openList('')} onOpen={openList} />;
+  return (
+    <Dashboard st={st} setSt={setSt} onLost={lost} onForget={() => void forget()}>
+      {listsView && listsView.lists.length > 0 && (
+        <Card id="m-lists" emoji="📝" title={tl('Listas')}>
+          <ListLinks view={listsView} tr={tl} onOpen={openList} />
+        </Card>
+      )}
+    </Dashboard>
+  );
 }
 
 setLang(initialLang());

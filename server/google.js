@@ -6,6 +6,7 @@ import {
   GOOGLE_TASKS_SCOPE, MAX_TASK_LIST_PAGES, MAX_TASK_PAGES, googleTaskItems, googleTasksGranted, googleTasksWritable, taskListItem,
   taskListsUrl, taskStatusBody, taskUrl, tasksUrl,
 } from './core/googleTasks.js';
+import { CAL_WRITE_SCOPE, calendarWriteGranted } from './core/googleEvents.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -24,9 +25,10 @@ export const redirectUri = (req) => `${publicUrl(req)}/auth/google/callback`;
 
 /**
  * Build the consent URL. purpose: 'login' | 'connect'. State = base64url JSON {p, n} with CSRF nonce n. A connect from
- * the To-do page (`tasks`) asks for Google Tasks too; `account` preselects that account in Google's chooser.
+ * the To-do page (`tasks`) asks for Google Tasks too, one from a calendar's "Marco can write" switch (`write`) for changing events;
+ * `account` preselects that account in Google's chooser.
  */
-export function authUrl(req, purpose, nonce, { tasks = false, account = '' } = {}) {
+export function authUrl(req, purpose, nonce, { tasks = false, write = false, account = '' } = {}) {
   const state = Buffer.from(JSON.stringify({ p: purpose, n: nonce })).toString('base64url');
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID,
@@ -36,7 +38,7 @@ export function authUrl(req, purpose, nonce, { tasks = false, account = '' } = {
     include_granted_scopes: 'true',
   });
   if (purpose === 'connect') {
-    params.set('scope', `openid email profile ${CAL_SCOPE}${tasks ? ` ${GOOGLE_TASKS_SCOPE}` : ''}`);
+    params.set('scope', `openid email profile ${CAL_SCOPE}${tasks ? ` ${GOOGLE_TASKS_SCOPE}` : ''}${write ? ` ${CAL_WRITE_SCOPE}` : ''}`);
     params.set('access_type', 'offline');
     // the account chooser every time, so a second (or third) Google account can be linked too
     params.set('prompt', 'consent select_account');
@@ -107,9 +109,12 @@ export function storeAccount(profile, tokens) {
 export function listAccounts() {
   return Object.entries(getSecrets().google.accounts).map(([email, a]) => ({
     email, name: a.name || email, picture: a.picture || '', tasks: googleTasksGranted(a.scope), tasksWrite: googleTasksWritable(a.scope),
+    calendarWrite: calendarWriteGranted(a.scope),
   }));
 }
 
+/** The account lets Marco create and change events (asked for by a calendar's own switch). */
+export const accountWritesCalendars = (email) => calendarWriteGranted(getSecrets().google.accounts[email]?.scope);
 /** The account lets Marco read its Google Tasks lists. */
 export const accountHasGoogleTasks = (email) => googleTasksGranted(getSecrets().google.accounts[email]?.scope);
 /** The account lets Marco mark its Google tasks done. */
@@ -154,11 +159,11 @@ export async function getAccessToken(email) {
   return refreshing.get(email);
 }
 
-async function api(email, url, { method = 'GET', body } = {}) {
+async function api(email, url, { method = 'GET', body, headers = {} } = {}) {
   const token = await getAccessToken(email);
   const res = await request(url, {
     method,
-    headers: { authorization: `Bearer ${token}`, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+    headers: { authorization: `Bearer ${token}`, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     throwOnError: false,
   });
@@ -168,6 +173,7 @@ async function api(email, url, { method = 'GET', body } = {}) {
     const err = new HttpError(`Google API: ${json.error?.message || `HTTP ${res.status}`}`, res.status);
     // the Google Tasks API is off in the server's own Google Cloud project (docs/INTEGRATIONS.md, Connecting Google Calendar)
     const reasons = [json.error?.status, ...(json.error?.errors ?? []).map((e) => e?.reason), ...(json.error?.details ?? []).map((d) => d?.reason)];
+    err.reasons = reasons.filter(Boolean);
     if (res.status === 403 && reasons.some((r) => r === 'accessNotConfigured' || r === 'SERVICE_DISABLED')) err.code = 'tasks_api_off';
     else if (res.status === 401) err.code = 'auth_failed';
     else if (res.status === 403 && reasons.some((r) => r === 'insufficientPermissions' || r === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT')) err.code = 'tasks_scope';
@@ -243,15 +249,16 @@ export async function listCalendars(email) {
     const q = new URLSearchParams({ maxResults: '250', ...(pageToken && { pageToken }) });
     const j = await api(email, `${CAL_API}/users/me/calendarList?${q}`);
     for (const c of j.items || []) {
-      out.push({ id: c.id, summary: c.summaryOverride || c.summary, backgroundColor: c.backgroundColor || null, primary: Boolean(c.primary) });
+      out.push({ id: c.id, summary: c.summaryOverride || c.summary, backgroundColor: c.backgroundColor || null, primary: Boolean(c.primary), accessRole: c.accessRole || '' });
     }
     if (!(pageToken = j.nextPageToken)) break;
   }
   return out;
 }
 
-/** events.list with singleEvents=true (recurrences expanded by Google). timeMin/timeMax are Date. */
-export async function listEvents(email, calendarId, timeMin, timeMax) {
+/** events.list with singleEvents=true (recurrences expanded by Google). timeMin/timeMax are Date. `meta.accessRole`: what
+ * the account may do with the calendar, filled in from the answer. */
+export async function listEvents(email, calendarId, timeMin, timeMax, meta = {}) {
   const items = [];
   let pageToken = '';
   for (let i = 0; i < 10; i++) {
@@ -263,10 +270,33 @@ export async function listEvents(email, calendarId, timeMin, timeMax) {
     const j = await api(email, `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
     // Google Workspace "working location" entries ("Home", "Office") are not events: leave them out
     items.push(...(j.items || []).filter((it) => it?.eventType !== 'workingLocation'));
+    if (j.accessRole) meta.accessRole = j.accessRole;
     if (!(pageToken = j.nextPageToken)) break;
   }
   return items;
 }
+
+// ---- writing events (B1, core/googleEvents.js; server/calendarRemote.js decides what may be written) ----
+
+const eventUrl = (calendarId, id = '') => `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events${id ? `/${encodeURIComponent(id)}` : ''}`;
+/** Guests outside Google hear about a change (Google's own guests see it anyway); nobody else is written to. */
+const guests = (it) => (Array.isArray(it?.attendees) && it.attendees.length ? '?sendUpdates=externalOnly' : '');
+
+/** One more try with a new token when Google says the one in hand is not good any more. */
+async function eventApi(email, url, opts) {
+  try {
+    return await api(email, url, opts);
+  } catch (err) {
+    if (err.status !== 401) throw err;
+    updateSecrets((s) => { const a = s.google.accounts[email]; if (a) a.expiry = 0; });
+    return api(email, url, opts);
+  }
+}
+export const getEvent = (email, calendarId, id) => eventApi(email, eventUrl(calendarId, id));
+export const insertEvent = (email, calendarId, body) => eventApi(email, eventUrl(calendarId), { method: 'POST', body });
+/** Changes an event that is still the one in `it` (If-Match): a change made elsewhere meanwhile answers 412. */
+export const patchEvent = (email, calendarId, it, body) => eventApi(email, `${eventUrl(calendarId, it.id)}${guests(it)}`, { method: 'PATCH', body, headers: it.etag ? { 'if-match': it.etag } : {} });
+export const deleteEvent = (email, calendarId, it) => eventApi(email, `${eventUrl(calendarId, it.id)}${guests(it)}`, { method: 'DELETE', headers: it.etag ? { 'if-match': it.etag } : {} });
 
 /**
  * "Sign in with Google" on a self-hosted server. Off by default: people sign in to their home server with its

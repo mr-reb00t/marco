@@ -21,7 +21,7 @@
 // them open, but its Tasks app counts them done with their parent: so does Marco (core googleTasks.js), without
 // telling Google.
 import crypto from 'node:crypto';
-import { getConfig, updateConfig } from './store.js';
+import { getConfig } from './store.js';
 import * as microsoft from './microsoft.js';
 import * as google from './google.js';
 import { publish } from './pollHub.js';
@@ -35,6 +35,8 @@ import { haUsable } from './homeassistant.js';
 import * as haLists from './haLists.js';
 import { enabledHaLists } from './core/haLists.js';
 import { todoAncestors, todoDescendants } from './core/todoCore.js';
+import { listName, setDone } from './lists.js';
+import { boardOf, LOCAL_LIST } from './core/listsCore.js';
 
 /**
  * Where each kind of list lives: its account and list id in the config entry, the prefix of its tasks' opaque ids,
@@ -206,19 +208,18 @@ export function refreshTodo() {
  * @returns {Promise<{ ok: true, moved?: true } | { error: 'not_found' | 'read_only' | 'reconnect' | 'unavailable', provider?: string }>}
  */
 export async function toggleTask(cfg, id, done, { screen = null, req = null } = {}) {
-  // one of Marco's own to-dos (#51): ticked in the config, like a phone adding one (no revision guard, no backup)
+  // one of Marco's own to-dos (#51), on any of the own lists (lists.js)
   const own = typeof id === 'string' ? cfg.todo.items.find((i) => i.id === id) : null;
   if (own) {
-    if (own.done !== done) {
-      const r = updateConfig((c) => {
-        const it = c.todo.items.find((i) => i.id === id);
-        if (it) it.done = done;
-      }, { reason: 'display', req, backup: false });
-      if (!r.ok) return { error: 'unavailable', provider: 'local' };
+    try {
+      setDone(id, done, { req, by: `display:${screen?.slug || ''}`, log: false });
+    } catch (err) {
+      console.warn('[todo] own task not saved:', err.message);
+      return { error: 'unavailable', provider: 'local' };
     }
     logActivity('todo.task', {
       req, actor: `display:${screen?.slug || ''}`,
-      data: { task: own.text, list: '', done, ...(screen ? { screen: screen.slug } : {}) },
+      data: { task: own.text, list: boardOf(own) === LOCAL_LIST ? '' : listName(boardOf(own)), done, ...(screen ? { screen: screen.slug } : {}) },
     });
     return { ok: true };
   }

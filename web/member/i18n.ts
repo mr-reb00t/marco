@@ -1,9 +1,10 @@
 import type { Lang } from '../shared/types';
 import { ROWS_ACCESS_ALL } from '../admin/i18n-dict-access';
+import { ROWS_CALEDIT_PHONE } from '../admin/i18n-dict-caledit';
 import { ROWS_GOALS_ALL } from '../admin/i18n-dict-goals';
 
 /**
- * The phone dashboard's texts: only the family access rows (keeps the page small). Same rules as the admin's t():
+ * The phone dashboard's texts: only the rows of its own tables (keeps the page small). Same rules as the admin's t():
  * the Spanish string is the key and `{name}` placeholders come from `vars`. A missing key falls back to English (a
  * Catalan one to Spanish, the closer language).
  */
@@ -15,8 +16,8 @@ const DICTS: Partial<Record<Lang, Record<string, string>>> = {};
 for (const l of LANGS) {
   if (l === 'es') continue;
   const d: Record<string, string> = {};
-  // a kid's stars (#53) come from the goals table
-  for (const row of [...ROWS_ACCESS_ALL, ...ROWS_GOALS_ALL]) if (row[COLUMN[l]]) d[row[0]] ??= row[COLUMN[l]];
+  // a kid's stars (#53) come from the goals table, the event form's calendars (B1) from the calendar editing one
+  for (const row of [...ROWS_ACCESS_ALL, ...ROWS_GOALS_ALL, ...ROWS_CALEDIT_PHONE]) if (row[COLUMN[l]]) d[row[0]] ??= row[COLUMN[l]];
   DICTS[l] = d;
 }
 

@@ -403,8 +403,7 @@ test('display: containers, z-order, sandbox, same-origin refusal, privacy, prese
 test('admin: section, nav entry, Diseño card, contract mirrors and every string translated', () => {
   assert.match(read('web/admin/App.tsx'), /\n {2}widgets: WidgetsSection,/);
   const nav = read('web/admin/navFilter.ts');
-  assert.match(nav, /\{ id: 'widgets', label: 'Widgets', icon: 'widget', group: 'Contenido', feature: 'widgets'/);
-  assert.ok(nav.indexOf("id: 'news'") < nav.indexOf("id: 'widgets'") && nav.indexOf("id: 'widgets'") < nav.indexOf("id: 'todo'"));
+  assert.match(nav, /\{ id: 'widgets', label: 'Widgets', [^}]*feature: 'widgets'/);
   // Marco Cloud: no web pages, no refresh below its minimum, https only, its own image route in the preview
   const sec = read('web/admin/sections/Widgets.tsx');
   assert.match(sec, /has\('webWidgets'\)/);

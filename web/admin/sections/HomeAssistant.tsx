@@ -56,7 +56,6 @@ export function HomeAssistantSection(props: SectionProps) {
       <HomeAssistantMain {...props} />
       {props.cfg.homeassistant.enabled && <LiveCard {...props} />}
       {props.cfg.homeassistant.enabled && <HaMoreCard />}
-      {has('doorbell') && has('doorbellLive') && <DoorbellCard {...props} />}
     </>
   );
 }
@@ -254,7 +253,7 @@ function entitiesOf(it: { kind: string; props: Record<string, unknown>; when?: {
   return [...new Set(list.filter((e): e is string => typeof e === 'string' && !!e))];
 }
 
-const REASONS: Record<string, string> = {
+export const HA_REASONS: Record<string, string> = {
   no_websocket: 'Esta versión de Node no tiene WebSocket: Marco pregunta cada 15 segundos.',
   old_version: 'Tu Home Assistant es anterior a 2022.4: Marco pregunta cada 15 segundos.',
   auth: 'Home Assistant no acepta el token.',
@@ -303,7 +302,7 @@ function LiveCard({ full, cfg, set }: SectionProps) {
           </span>
         )}
       </div>
-      {st?.reason && REASONS[st.reason] && <p class="muted small">{t(REASONS[st.reason])}</p>}
+      {st?.reason && HA_REASONS[st.reason] && <p class="muted small">{t(HA_REASONS[st.reason])}</p>}
       <p class="muted small">{t('Marco sigue en directo solo las entidades que muestran tus pantallas Personalizado y el tiempo, nunca toda la casa. Las pantallas no ven nunca el token ni los nombres internos de las entidades.')}</p>
       <Field label={t('Usado en pantallas')}>
         {used.length ? (
@@ -371,7 +370,7 @@ function DoorbellCameraField({ haOn, cams, value, error, onChange }: { haOn: boo
  * Doorbell camera: which camera, how long, which screens, sound, and a test button that rings with these values.
  * `snapshot`: a server without a live camera (features.doorbellLive off, Marco Cloud) shows the picture Home Assistant
  * sends with the ring. There is no camera to pick; the test can send a sample picture, and `example` (the Home
- * Assistant setup) goes at the end. That server has no Home Assistant page: the API page shows this card.
+ * Assistant setup) goes at the end. Its page is sections/Doorbell.tsx.
  */
 export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example }: SectionProps & { snapshot?: boolean; example?: ComponentChildren }) {
   const ha = cfg.homeassistant;

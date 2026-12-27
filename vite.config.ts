@@ -79,6 +79,7 @@ export default defineConfig({
       '/api': { target: 'http://localhost:3000', changeOrigin: false },
       '/auth': { target: 'http://localhost:3000', changeOrigin: false },
       '/media': { target: 'http://localhost:3000', changeOrigin: false },
+      '/ical': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
 });

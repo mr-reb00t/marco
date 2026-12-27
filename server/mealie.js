@@ -16,6 +16,7 @@ import {
   MEALIE_ID_RE, MEALPLAN_PATH, mealieOverlay, mealieTokenStatus, mealieUrlOk, normalizeMealieUrl, overlayMealCount,
   overlayPhotoIds, parseMealieVersion,
 } from './core/mealieCore.js';
+import { mealieDishes, recipeItems } from './core/mealListCore.js';
 
 export const TTL = 15 * 60_000;
 export const FAIL_TTL = 60_000;
@@ -24,6 +25,8 @@ export const PER_PAGE = 100;
 /** Pages of the plan read at most (500 entries for three weeks is far more than a household plans). */
 export const MAX_PAGES = 5;
 const PLAN_MAX_BYTES = 4 * 1024 * 1024;
+const RECIPE_MAX_BYTES = 1024 * 1024;
+const RECIPE_CACHE_MAX = 60;
 const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
 const IMAGE_CACHE_MAX = 40;
 const IMAGE_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png', 'image/gif', 'image/avif']);
@@ -156,7 +159,7 @@ export async function testMealie(override = {}) {
 // ---------------------------------------------------------------------------------------------------------------
 // The plan in memory
 
-const cache = { overlay: null, count: null, from: null, to: null, at: 0, error: null, errorAt: 0, inflight: null, gen: 0, sig: '' };
+const cache = { overlay: null, dishes: null, count: null, from: null, to: null, at: 0, error: null, errorAt: 0, inflight: null, gen: 0, sig: '' };
 
 /** Read the plan again now (one read at a time). Resolves when it is done; never rejects. */
 export function refreshMealie() {
@@ -173,7 +176,7 @@ export function refreshMealie() {
     const { overlay, count } = mealieOverlay(items, w);
     const sig = JSON.stringify(overlay);
     const changed = sig !== cache.sig;
-    Object.assign(cache, { overlay, count, from: w.from, to: w.to, at: Date.now(), error: null, errorAt: 0, sig });
+    Object.assign(cache, { overlay, dishes: mealieDishes(items), count, from: w.from, to: w.to, at: Date.now(), error: null, errorAt: 0, sig });
     if (changed) publish('family', {});
   }).catch((err) => {
     if (gen !== cache.gen) return;
@@ -216,8 +219,9 @@ export function mealieStatus() {
 /** Forget the plan and the photos (another server, another token, Mealie turned off). */
 export function clearMealie() {
   const had = cache.overlay !== null;
-  Object.assign(cache, { overlay: null, count: null, from: null, to: null, at: 0, error: null, errorAt: 0, inflight: null, sig: '' });
+  Object.assign(cache, { overlay: null, dishes: null, count: null, from: null, to: null, at: 0, error: null, errorAt: 0, inflight: null, sig: '' });
   cache.gen++;
+  recipes.clear();
   images.clear();
   imageInflight.clear();
   return had;
@@ -248,6 +252,30 @@ export function startMealie() {
 export function stopMealie() {
   if (timer) clearInterval(timer);
   timer = null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ingredients (server/lists.js puts them on a shopping list)
+
+/** The dishes of the cached plan per 'date|meal' (core/mealListCore.js mealieDishes), or null when Mealie is not in use. */
+export const mealieDishesNow = () => (mealieUsable() ? cache.dishes : null);
+
+const recipes = new Map(); // recipe id → { at, items }
+
+/** The ingredients of a recipe of the cached plan, as shopping items. Throws MealieError. Kept for TTL. */
+export async function recipeIngredients(id, now = Date.now()) {
+  const known = Object.values(mealieDishesNow() ?? {}).some((l) => l.some((d) => d.id === id));
+  if (!known || !MEALIE_ID_RE.test(id)) throw new MealieError('not_found', 404);
+  const hit = recipes.get(id);
+  if (hit && now - hit.at < TTL) return hit.items;
+  const gen = cache.gen;
+  const items = recipeItems(await callJson(mealieSettings(), `/api/recipes/${id}`, { maxBytes: RECIPE_MAX_BYTES }));
+  if (gen === cache.gen) {
+    recipes.delete(id);
+    recipes.set(id, { at: now, items });
+    while (recipes.size > RECIPE_CACHE_MAX) recipes.delete(recipes.keys().next().value);
+  }
+  return items;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

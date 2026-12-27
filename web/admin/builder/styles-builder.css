@@ -25,6 +25,7 @@
 .bld-bar__group { display: inline-flex; gap: 2px; }
 .bld-bar__end { margin-left: auto; display: inline-flex; gap: 6px; }
 .bld-bar .btn--sm { white-space: nowrap; }
+.bld-bar .seg { flex: none; }
 /* the screen's orientation (screen.orientation), a small select with its label */
 .bld-bar__orient { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .bld-bar__label { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -134,22 +135,37 @@
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 600;
   padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / 0.55);
 }
-.bld-badge {
-  position: absolute; left: calc(8px / var(--s, 1)); bottom: calc(8px / var(--s, 1));
+.bld-badges {
+  position: absolute; left: calc(6px / var(--s, 1)); bottom: calc(6px / var(--s, 1));
   transform: scale(calc(1 / var(--s, 1))); transform-origin: 0 100%;
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 4px; pointer-events: none;
 }
+.bld-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+/* why the screen does not show a card: only its icon, so the card stays readable, until it is hovered or selected */
+.bld-badge--mark { padding: 4px; min-width: 22px; justify-content: center; }
+.bld-badge__text { display: none; }
+.bld-ov:not(.is-busy) .bld-it:not(.is-sel):hover .bld-badge--mark { padding: 3px 8px; }
+.bld-ov:not(.is-busy) .bld-it:not(.is-sel):hover .bld-badge__text { display: inline; }
+.bld-it__name ~ .bld-badges .bld-badge--mark { display: none; }
+.bld-ov:not(.is-busy) .bld-it:not(.is-sel):hover .bld-badge--mark.bld-badge--mark { display: inline-flex; }
+.bld-it.is-sel .bld-badge--mark { display: none; }
+/* over its neighbours, as the words may be wider than a small card, and always under the handles and the ghost
+   (never a photo behind other cards: it would cover them) */
+.bld-ov:not(.is-busy) .bld-it:hover:has(.bld-badge--mark):not(.is-behind) { z-index: 1; }
+.bld-selection, .bld-ghost { z-index: 2; }
 .bld-badge--warn { background: #f59e0b; color: #1b1300; }
 .bld-badge.is-tap { pointer-events: auto; cursor: pointer; }
-.bld-badge--muted { background: rgb(0 0 0 / 0.65); color: #fff; }
+.bld-badge--muted { background: rgb(0 0 0 / 0.8); color: #fff; }
 .bld-badge--schedule { background: rgb(30 58 110 / 0.85); }
 .bld-badge--edition { background: rgb(110 30 40 / 0.85); }
 /* an imported card that still has to choose something: at the top, so it never covers the other badges */
-.bld-badge--top { bottom: auto; top: calc(8px / var(--s, 1)); transform-origin: 0 0; }
+.bld-badge--top { position: absolute; left: calc(8px / var(--s, 1)); top: calc(8px / var(--s, 1)); transform: scale(calc(1 / var(--s, 1))); transform-origin: 0 0; }
 /* below the size tag of the selection */
 .bld-it.is-sel .bld-badge--top { top: calc(44px / var(--s, 1)); }
 /* the same badge as a word at the start of an inspector line */
-.bld-badge--inline { position: static; transform: none; margin-right: 4px; vertical-align: 1px; }
+.bld-badge--inline { margin-right: 4px; vertical-align: 1px; }
 .bld-selection {
   position: absolute; pointer-events: none; border-radius: calc(14px / var(--s, 1));
   box-shadow: 0 0 0 calc(3px / var(--s, 1)) var(--accent), 0 0 0 calc(6px / var(--s, 1)) color-mix(in srgb, var(--accent) 30%, transparent);
@@ -158,6 +174,8 @@
   position: absolute; left: calc(8px / var(--s, 1)); top: calc(8px / var(--s, 1)); transform: scale(calc(1 / var(--s, 1))); transform-origin: 0 0;
   white-space: nowrap; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent);
 }
+.bld-selection__why { position: absolute; left: 0; top: calc(-6px / var(--s, 1)); transform: translateY(-100%) scale(calc(1 / var(--s, 1))); transform-origin: 0 100%; }
+.bld-selection__why.is-under { top: calc(100% + 6px / var(--s, 1)); transform: scale(calc(1 / var(--s, 1))); transform-origin: 0 0; }
 .bld-handle, .bld-more {
   position: absolute; pointer-events: auto; touch-action: none;
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
@@ -197,7 +215,17 @@
 .bld-placing--auto { background: var(--surface); border-color: var(--border-strong); }
 .bld-status { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); padding: 0 4px; }
 .bld-status__warn { color: var(--warn); display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
-/* the grid of the screen ("Cuadrícula fina · 24×16"): a click opens Página */
+/* the cards of the screen as a list, under the stage on a phone (CardList.tsx) */
+.bld-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+.bld-list li { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.bld-list li:last-child { border-bottom: 0; }
+.bld-list__card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 4px 6px 12px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.bld-list__card > .ico { flex: none; color: var(--accent); }
+.bld-list__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.bld-list__note { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.bld-list__note.is-warn { color: var(--warn); font-weight: 600; }
+.bld-list .icon-btn { width: 44px; height: 44px; flex: none; }
+.bld-list__empty { margin: auto; padding: 24px; text-align: center; }
 /* a Rotativa's cards in the inspector (RotatorFields.tsx) */
 .bld-rot__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .bld-rot__card { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2, transparent); }
@@ -311,10 +339,13 @@
 @media (max-width: 679px) {
   .modal--full .modal__head { padding: 6px 6px 6px 12px; }
   .bld-bar { gap: 4px; }
-  .bld-bar__title { display: none; }
-  .bld-bar__orient select { max-width: 112px; }
+  /* the landscape / portrait switch takes the title's place; with a fixed orientation there is no switch */
+  .bld-bar:not(.has-title) .bld-bar__title { display: none; }
+  .bld-bar .seg button { padding: 6px 10px; font-size: 13px; }
   .bld-center { padding: 8px; gap: 6px; }
   .bld-stage { place-items: start center; }
+  /* landscape: the screen as wide as the phone, and the list of its cards in the space under it */
+  .bld-center.has-list .bld-stage { flex: none; aspect-ratio: var(--frame); max-height: 46%; }
   .bld-left { width: 100%; }
   .bld-sheet {
     left: 0; right: 0; top: auto; bottom: calc(52px + env(safe-area-inset-bottom)); width: auto; height: 50%; max-height: calc(100% - 60px);
@@ -324,7 +355,9 @@
   .bld-sheet__grip::after { content: ''; width: 44px; height: 5px; border-radius: 3px; background: var(--border-strong); }
   .bld-inspector { padding-top: 4px; }
   .bld-bottom { flex-wrap: nowrap; gap: 4px; padding-left: 6px; padding-right: 6px; }
-  .bld-bottom .btn { flex: 1; justify-content: center; padding-left: 4px; padding-right: 4px; min-width: 0; }
+  .bld-bottom .btn { flex: 1 1 auto; justify-content: center; padding-left: 4px; padding-right: 4px; min-width: 0; }
+  .bld-bottom .bld-bar__group { flex: none; }
+  .bld-bottom .icon-btn { width: 38px; height: 34px; }
   .bld-status { font-size: 11.5px; }
   .bld-tpls-wrap { padding: 0; }
   .bld-tpls { border-radius: 0; height: 100%; }

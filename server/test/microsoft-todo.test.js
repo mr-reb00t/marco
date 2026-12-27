@@ -223,9 +223,9 @@ test('admin: accounts say which ones need a new connect; the list picker needs a
     const cookie = await login();
     const accounts = (await call('GET', '/api/admin/microsoft/accounts', { cookie })).json;
     assert.deepEqual(accounts.sort((a, b) => a.email.localeCompare(b.email)), [
-      { email: NEW, tasks: true, tasksWrite: true },
-      { email: OLD, tasks: false, tasksWrite: false },
-      { email: READ, tasks: true, tasksWrite: false },
+      { email: NEW, tasks: true, tasksWrite: true, calendarWrite: false },
+      { email: OLD, tasks: false, tasksWrite: false, calendarWrite: false },
+      { email: READ, tasks: true, tasksWrite: false, calendarWrite: false },
     ]);
     const lists = await call('GET', `/api/admin/microsoft/todo-lists?account=${encodeURIComponent(NEW)}`, { cookie });
     assert.equal(lists.status, 200, lists.text);
@@ -363,14 +363,13 @@ test('Touch screen alone lets the screen tick, Marco\'s own to-dos too (#51): sa
     const ok = await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: true } });
     assert.equal(ok.status, 200, ok.text);
     assert.equal(typed().done, true);
-    assert.equal(store.getConfig().revision, rev + 1);
+    assert.equal(store.getConfig().revision, rev, 'not a config save');
     assert.equal((await cfgOf('living-room')).todo.items.find((i) => i.id === 't_typed').done, true);
     const log = listActivity({}).items;
     assert.deepEqual(log.filter((e) => e.type === 'todo.task')[0].data, { task: 'Typed here', list: '', done: true, screen: 'living-room' });
-    assert.equal(log.filter((e) => e.type === 'config.saved' && e.data?.revision === rev + 1).length, 0, 'not logged as an admin save');
+    assert.equal(log.filter((e) => e.type === 'config.saved').length, 0, 'not logged as an admin save');
     // the same again changes nothing; back to not done
     assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: true } })).status, 200);
-    assert.equal(store.getConfig().revision, rev + 1);
     assert.equal((await call('POST', '/api/display/todo/toggle?screen=living-room', { body: { id: 't_typed', done: false } })).status, 200);
     assert.equal(typed().done, false);
     // the Microsoft tasks follow the same switch

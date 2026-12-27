@@ -254,6 +254,9 @@ function peopleColumns(cfg: DisplayConfig, columns?: string[] | null): PublicCal
   return srcs.filter((s) => s.kind !== 'holidays' && s.kind !== 'birthdays').slice(0, 5);
 }
 
+/** Is the event in this person's column: it is in their calendar, or it says whose it is (events added by touch). */
+const isOf = (e: NEvent, sourceId: string): boolean => e.ev.sourceId === sourceId || e.ev.who?.calendarId === sourceId;
+
 /**
  * The Per person view (one column per calendar, today and the next days) into `root`, which holds SKELETON.people.
  * `cfg`: the settings it reads (default: the screen's); `opts.columns`: the calendars to show (default: the layout's);
@@ -275,7 +278,7 @@ export function renderPeopleView(root: HTMLElement, d: ViewData, tick: Tick, cfg
   // shared things (holidays, birthdays, calendars without a column): one line above the columns
   const shared = dayKeys.slice(0, 2).flatMap((key) =>
     d.events
-      .filter((e) => !inCols.has(e.ev.sourceId) && e.startKey === key && (e.allDay || e.ev.kind === 'holidays' || e.ev.kind === 'birthdays'))
+      .filter((e) => !inCols.has(e.ev.sourceId) && !inCols.has(e.ev.who?.calendarId ?? '') && e.startKey === key && (e.allDay || e.ev.kind === 'holidays' || e.ev.kind === 'birthdays'))
       .map((e) => `<span class="pp-chip"${eidAttr(e, touch)} style="${colStyle(e.color)}">${e.emoji ? `<i>${esc(e.emoji)}</i>` : ''}<b>${esc(e.title)}</b><em>${esc(relativeDayLabel(ctx.lang, key, today))}</em></span>`),
   );
   const sharedEl = root.querySelector<HTMLElement>('.pp-shared')!;
@@ -291,7 +294,7 @@ export function renderPeopleView(root: HTMLElement, d: ViewData, tick: Tick, cfg
     return `<div class="pp-ev${past ? ' past' : ''}${on ? ' ongoing' : ''}"${eidAttr(e, touch)} style="${colStyle(e.color)}"><b class="pp-tm">${esc(hm(e.startMs, cfg))}</b>${e.emoji ? `<i>${esc(e.emoji)}</i>` : ''}<span class="pp-tt">${esc(e.title)}</span></div>`;
   };
   const section = (s: PublicCalendarSource, key: string) => {
-    const list = [...allDayOn(d.events, key), ...timedOn(d.events, key)].filter((e) => e.ev.sourceId === s.id);
+    const list = [...allDayOn(d.events, key), ...timedOn(d.events, key)].filter((e) => isOf(e, s.id));
     const body = list.length ? list.map((e) => row(e, key)).join('') : `<div class="pp-none">${esc(t('nothingPlanned'))}</div>`;
     return `<div class="pp-sec${key === today ? ' is-today' : ''}"><div class="pp-day"${tdayAttr(key, touch)}>${esc(relativeDayLabel(ctx.lang, key, today, false))}</div><div class="pp-list">${body}</div><div class="pp-more"></div></div>`;
   };
@@ -384,7 +387,7 @@ export function renderMiniPeople(root: HTMLElement, d: ViewData, tick: Tick, cfg
     // what is on now or later today (an all-day one of today first), else the first thing of the next days
     let next = '';
     for (const key of days) {
-      const mine = (e: NEvent) => e.ev.sourceId === s.id;
+      const mine = (e: NEvent) => isOf(e, s.id);
       const all = allDayOn(d.events, key).filter(mine);
       const timed = timedOn(d.events, key).filter((e) => mine(e) && e.endMs > nowMs);
       const e = all[0] ?? timed[0];

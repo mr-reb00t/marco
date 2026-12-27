@@ -17,7 +17,7 @@ export type LayoutPreset =
 /** Corner of the clock card in the 'photoFrame' layout: top-left, top-right, bottom-left, bottom-right. */
 export type FrameCorner = 'tl' | 'tr' | 'bl' | 'br';
 export type SourceKind = 'generic' | 'airbnb' | 'birthdays' | 'holidays';
-export type SourceType = 'ics' | 'google' | 'microsoft' | 'ha';
+export type SourceType = 'ics' | 'google' | 'microsoft' | 'caldav' | 'ha';
 export type DateFormat = 'weekday_month_d' | 'weekday_d_month' | 'weekday_d_dot_month' | 'weekday_month_d_y' | 'weekday_mdy' | 'weekday_dmy' | 'weekday_iso' | 'custom';
 /** Every date format, in the order the admin offers them. */
 export const DATE_FORMATS: DateFormat[] = ['weekday_d_month', 'weekday_month_d', 'weekday_d_dot_month', 'weekday_month_d_y', 'weekday_mdy', 'weekday_dmy', 'weekday_iso', 'custom'];
@@ -133,6 +133,9 @@ export interface ScreenConfig {
   /** "Volver solo tras" (#51): minutes without a touch before what is open closes and lists and calendars go back
    *  (1, 2, 5 or 10). Stored only when not 2. Since 0.56. */
   touchBack?: 1 | 5 | 10;
+  /** "Añadir y editar eventos en esta pantalla" (B1): with touch on, a day offers a new event and the events Marco may
+   *  change offer Edit and Delete. Stored only when on. */
+  touchEdit?: boolean;
 }
 
 /** When the HTML overlay shows: always, or every year from one day to another (MM-DD, may run over New Year). */
@@ -534,6 +537,12 @@ export interface CalendarSource {
   microsoftAccount?: string; // microsoft only
   /** calendar.* entity of the household's Home Assistant (self-hosted). Never sent to a display. */
   haEntity?: string; // ha only
+  /** CalDAV (C4): the linked account (an opaque id, GET /api/admin/caldav/accounts) and the calendar's own address */
+  caldavAccount?: string; // caldav only
+  caldavUrl?: string; // caldav only
+  /** "Marco puede escribir en este calendario" (B1): events may be created, changed and deleted in it from the touch
+   *  screens and phones the owner allows. Stored only when on; never for iCal, holidays, birthdays or bookings. */
+  write?: boolean;
   color: string;
   emoji?: string;
   kind: SourceKind;
@@ -862,7 +871,14 @@ export interface TodoItem {
   important?: boolean;
   /** Display config only: a touch screen may tick it (POST /api/display/todo/toggle) */
   tick?: boolean;
-  /** Display config only: the list it comes from, 'local' (typed in Marco) or a todo.lists id (tl_...) */
+  /** Stored: the own list it is on, a todo.boards id (tb_...); absent = the original list */
+  board?: string;
+  /** Shopping lists: how many or how much (absent = one of it) and its unit (g, kg, ml, cl, dl, l) */
+  qty?: number;
+  unit?: string;
+  /** Display config only, items of a shopping list: the aisle its words say (server/core/listsCore.js) */
+  aisle?: AisleId;
+  /** Display config only: the list it comes from, 'local' (typed in Marco), a todo.boards id (tb_...) or a todo.lists id (tl_...) */
   list?: string;
   /**
    * Display config only (#60): a subtask of a Todoist or Google Tasks task, the opaque id of its parent (another item of
@@ -874,6 +890,85 @@ export interface TodoItem {
   depth?: number;
 }
 
+/** Where an item of a shopping list is in the shop (server/core/aisleWords.js AISLES, in this order). */
+export type AisleId = 'produce' | 'bakery' | 'meat' | 'dairy' | 'frozen' | 'pantry' | 'drinks' | 'cleaning' | 'care' | 'baby' | 'pets' | 'other';
+export type ListKind = 'todo' | 'shopping';
+/** One of the household's own lists besides the original one (config todo.boards; server/lists.js). */
+export interface OwnList {
+  id: string; // tb_...
+  name: string;
+  kind: ListKind;
+  emoji: string;
+}
+/** An item of an own list as the phone and the admin get it. */
+export interface ListItem {
+  id: string;
+  text: string;
+  done: boolean;
+  qty?: number;
+  unit?: string;
+  /** shopping lists only */
+  aisle?: AisleId;
+}
+/** A list with its items; `suggest`: things often bought that are not on it now (shopping lists). */
+export interface ListWithItems extends OwnList {
+  items: ListItem[];
+  suggest?: string[];
+}
+/** GET /api/{admin,member,family}/lists. With ?rev= it waits for a change, and answers only `rev` when there was none. */
+export interface ListsState {
+  rev: string;
+  lang: Lang;
+  /** the original list first (id 'local') */
+  lists: ListWithItems[];
+  /** the aisle the owner chose for an item */
+  aisles: Record<string, AisleId>;
+  /** adds the server already has: the id each one was sent with and the item it is on */
+  applied: Record<string, string>;
+  /** the household has menus: their ingredients can go on a shopping list */
+  meals: boolean;
+  /** the admin only: what its copy of config.todo must follow */
+  config?: Pick<TodoConfig, 'items' | 'boards' | 'aisles' | 'familyLists'>;
+}
+/** One change of an own list (POST .../lists/ops, server/core/listsCore.js applyListOp). `id` (t_...) of an add makes sending it twice harmless. */
+export type ListOp =
+  | { op: 'add'; id?: string; list: string; text: string; qty?: number; unit?: string }
+  | { op: 'done'; item: string; done: boolean }
+  | { op: 'edit'; item: string; text?: string; qty?: number | null; unit?: string; aisle?: AisleId }
+  | { op: 'move'; item: string; before: string | null }
+  | { op: 'remove'; item: string }
+  | { op: 'clear'; list: string; ids?: string[] };
+export interface ListOpResult {
+  ok?: true;
+  error?: string;
+  item?: string;
+  list?: string;
+  text?: string;
+  /** an add that raised the quantity of an item already there */
+  merged?: boolean;
+  same?: boolean;
+  n?: number;
+}
+export interface ListOpsResponse {
+  ok: true;
+  results: ListOpResult[];
+  state: ListsState;
+}
+/** A meal of the coming days whose ingredients can go on a list (GET .../lists/meals). `added`: when they already did. */
+export interface MealChoice {
+  key: string;
+  date: string;
+  slot: MealSlot;
+  text: string;
+  added: string | null;
+}
+/** POST .../lists/meals/items: `own` = typed in Marco (no recipe); `have` = the list already has it; `error` = Mealie did not answer. */
+export interface MealIngredients extends MealChoice {
+  own: boolean;
+  items: { text: string; qty?: number; unit?: string; have: boolean }[];
+  error?: string;
+}
+
 /** Which tasks a to-do surface shows (server/core/todoCore.js): all, the starred ones, the ones due today or before. */
 export type TodoFilter = 'all' | 'important' | 'due';
 
@@ -882,13 +977,17 @@ export type TodoFilter = 'all' | 'important' | 'due';
  * screen (its props). server/core/todoCore.js validates and applies it.
  */
 export interface TodoView {
-  /** 'local' (the typed tasks) and todo.lists ids; null = every list */
+  /** 'local' (the typed tasks), todo.boards ids and todo.lists ids; null = every list of tasks (no shopping list) */
   listIds: string[] | null;
   /** '' = "Tareas", or the list's name when there is one list */
   title: string;
   /** an emoji before the title ('' = the usual one) */
   icon: string;
   filter: TodoFilter;
+  /** a touch screen may add to its lists of tasks too (a shopping list always has the button) */
+  add?: boolean;
+  /** 'plain': a shopping list without aisles, as a list of tasks */
+  look?: 'plain';
 }
 
 /** A Microsoft To Do, Google Tasks or Todoist list shown on the to-do list (config todo.lists). Its tasks are read by the server. */
@@ -936,8 +1035,19 @@ export interface TodoConfig extends Partial<TodoView> {
   items: TodoItem[];
   /** Microsoft To Do lists (admin config; never in the display config, which gets their tasks in `items`) */
   lists?: TodoList[];
+  /** The household's own lists besides the original one, at most 11 (server/lists.js changes them, never a config save) */
+  boards?: OwnList[];
+  /** the aisle the owner chose for an item, by its words */
+  aisles?: Record<string, AisleId>;
+  /** own lists the family page shows ('local' or todo.boards ids) */
+  familyLists?: string[];
   /** Display config only: tasks with `tick` may be ticked by touching this screen */
   touch?: boolean;
+  /** Display config only: own lists a tap may add to, the shopping ones on this screen, their emojis, and the version of the own lists */
+  addTo?: string[];
+  shopping?: string[];
+  listIcons?: Record<string, string>;
+  rev?: string;
   /** Display config only: the names of the lists this screen's headings use (todo.lists id → name) */
   listNames?: Record<string, string>;
 }
@@ -1848,6 +1958,8 @@ export interface DisplayConfig {
   layout: LayoutConfig;
   background: BackgroundConfig;
   calendar: CalendarConfig<PublicCalendarSource>;
+  /** events may be added and changed on this screen now (B1, screen.touchEdit): absent on every other screen */
+  calendarEdit?: DisplayCalendarEdit;
   datetime: DateTimeConfig;
   weather: WeatherConfig;
   news: { enabled: boolean; rotateSec: number };
@@ -2172,6 +2284,11 @@ export interface MemberState {
   todoLists?: { id: string; name: string }[];
   /** the local calendar is on (events are shown) */
   calendarOn: boolean;
+  /** where a new event may go (B1), Marco's own first ('local'); older servers: absent (= Marco's own) */
+  calendars?: { id: string; name: string; color: string; emoji: string }[];
+  /** whose a new event may be, and the member this person is linked to */
+  members?: { id: string; name: string; avatar: string; color: string }[];
+  memberId?: string | null;
   /** seconds a message may stay on the screens */
   durations: number[];
   /** a person linked to a kid, with the family and its stars on (#53): their stars, goal and requests */
@@ -2298,6 +2415,8 @@ export interface FamilyDisplayState {
 
 /** GET /api/family/state (the family page on a phone). */
 export interface FamilyPhoneState {
+  /** the page shows own lists too (config.todo.familyLists): GET /api/family/lists */
+  lists?: boolean;
   today: string;
   slotNow: Exclude<ChoreSlot, 'any'>;
   lang: Lang;
@@ -2340,7 +2459,50 @@ export interface CalEvent {
   age?: number | null;
   /** privacy mode: a "Busy" block (title already in the screen's language, no location, emoji or description) */
   busy?: boolean;
+  /** whose it is (B1), when the event says so: a family member and the calendar they are linked to */
+  who?: { id: string; name: string; avatar: string; color: string; calendarId?: string };
+  /** this screen may change and delete it (screen.touchEdit): 'series' = it repeats, so the screen asks "only this one
+   *  or all". Never sent to other screens. */
+  edit?: 'single' | 'series';
 }
+
+/** What a person types for an event (server/core/eventDraft.js). Dates and times are the household's. */
+export interface EventDraft {
+  title: string;
+  allDay: boolean;
+  date: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD, inclusive
+  startTime: string; // 'HH:MM', '' when all day
+  endTime: string;
+  /** 'custom': a rule another app made that Marco cannot write; it stays as it is */
+  repeat: EventDraftRepeat;
+  memberId: string | null;
+}
+export type EventDraftRepeat = LocalEvent['repeat'] | { freq: 'custom' };
+
+/** DisplayConfig.calendarEdit (B1): only on a screen that may add and change events now. */
+export interface DisplayCalendarEdit {
+  /** the calendars a new event may go to, Marco's own first ('local') */
+  calendars: { id: string; name: string; color: string; emoji: string }[];
+  members: { id: string; name: string; avatar: string; color: string; /** their own calendar, when it is one of `calendars` */ calendarId?: string }[];
+}
+
+/** GET /api/display/calendar/event: an event to change. */
+export interface DisplayEventDetail {
+  sourceId: string;
+  /** this day only */
+  one: EventDraft;
+  /** the whole series (null: it does not repeat) */
+  all: EventDraft | null;
+  /** its version, sent back with the change: a change made elsewhere meanwhile is never written over */
+  v: string;
+}
+
+/** Why a calendar change was not saved (server/calendarWrite.js; the display and the phone say it in words). */
+export type EventWriteError =
+  | 'title_required' | 'title_too_long' | 'bad_date' | 'bad_time' | 'bad_repeat' | 'text_too_long' | 'invalid'
+  | 'not_allowed' | 'not_found' | 'conflict' | 'read_only' | 'no_permission' | 'reconnect' | 'offline' | 'rate_limited'
+  | 'events_full' | 'calendar_off';
 
 export interface EventsResponse {
   generatedAt: string;
@@ -2622,6 +2784,18 @@ export interface Features {
   /** Every camera type (MJPEG, go2rtc) and home network addresses. Absent = off: snapshot cameras on public https
    *  addresses only (Marco Cloud). */
   camerasLan: boolean;
+  /** CalDAV calendars (C4): /api/admin/caldav/*, source type 'caldav'. Self-hosted; absent = off. */
+  caldav: boolean;
+  /** Adding and changing events from touch screens (screen.touchEdit) and phones, also in the Google, Microsoft and
+   *  CalDAV calendars with `write` on (/api/display/calendar/*, GET /api/admin/calendar-write). Absent = off. */
+  calendarWrite: boolean;
+  /** The private iCal link of Marco's own calendar (B6): /api/admin/calendar-feed, GET /ical/<key>.ics. Absent = off. */
+  calendarFeed: boolean;
+  /** The change history (GET /api/admin/history) and the preview before a restore. Absent = off. */
+  configHistory: boolean;
+  /** Several own lists, shopping lists with aisles and their own API (/api/{admin,member,family}/lists, hooks, adding from
+   *  a touch screen). Absent = off: the admin edits the one original list with the rest of the config. */
+  ownLists: boolean;
   /** What the Home Assistant integration uses: GET /api/hooks/status, POST /api/hooks/show and their token scopes. */
   haIntegration: boolean;
   /** The server runs as a Home Assistant app: connected to Home Assistant on its own. */
@@ -2970,6 +3144,8 @@ export interface GoogleAccount {
   tasks?: boolean;
   /** the account lets Marco tick its Google tasks from a touch screen */
   tasksWrite?: boolean;
+  /** the account lets Marco create and change events (B1; asked for by a calendar's own switch) */
+  calendarWrite?: boolean;
 }
 
 /** One Google Tasks list of a linked account (GET /api/admin/google/task-lists). */
@@ -2991,6 +3167,55 @@ export interface MicrosoftAccount {
   tasks?: boolean;
   /** the account lets Marco tick its To Do tasks from a touch screen (Tasks.ReadWrite) */
   tasksWrite?: boolean;
+  /** the account lets Marco create and change events (Calendars.ReadWrite, B1) */
+  calendarWrite?: boolean;
+}
+
+/** GET /api/admin/caldav/accounts (C4). The password is never sent. */
+export interface CaldavAccount {
+  id: string;
+  user: string;
+  /** the server, without the path */
+  host: string;
+  url: string;
+  insecureTls?: boolean;
+}
+
+/** One calendar of a CalDAV account (GET /api/admin/caldav/calendars?account=). */
+export interface CaldavCalendarItem {
+  url: string;
+  name: string;
+  color?: string;
+  readOnly?: boolean;
+}
+
+/** POST /api/admin/caldav/connect */
+export interface CaldavConnectRequest {
+  url: string;
+  user: string;
+  password: string;
+  insecureTls?: boolean;
+  /** the account whose password this renews */
+  id?: string;
+}
+export interface CaldavConnectResponse {
+  account: CaldavAccount;
+  calendars: CaldavCalendarItem[];
+}
+
+/** GET /api/admin/calendar-write (B1): can each calendar with `write` on be written now? */
+export type CalendarWriteState = 'ok' | 'needs_permission' | 'read_only' | 'unknown';
+
+/** GET /api/admin/calendar-feed (B6): the private iCal link of Marco's own calendar. */
+export interface CalendarFeedInfo {
+  /** '/ical/ic_….ics', null while there is no link */
+  path: string | null;
+  createdAt: string | null;
+  include: { events: boolean; birthdays: boolean; meals: boolean };
+  /** the meals page is on, so meals can go in */
+  mealsOn: boolean;
+  lanAddresses: string[];
+  publicUrl: string | null;
 }
 
 /** One Spotify account linked for "now playing" (GET /api/admin/spotify). No email, no token: a name and an opaque id. */
@@ -3323,6 +3548,8 @@ export interface LocalEvent {
   exceptions: string[];
   /** also show as a countdown chip (F4) */
   countdown: boolean;
+  /** whose it is (family.members[].id); absent = nobody in particular */
+  memberId?: string;
 }
 
 export interface LocalEventsConfig {
@@ -3439,7 +3666,7 @@ export interface StoredConfig {
   datetime: { timezone: string };
   weather: Omit<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place'>;
   news: { feeds: NewsFeed[]; maxItems: number };
-  todo: { items: TodoItem[]; lists: TodoList[] };
+  todo: { items: TodoItem[]; lists: TodoList[]; boards?: OwnList[]; aisles?: Record<string, AisleId>; familyLists?: string[] };
   localEvents: LocalEventsConfig;
   birthdays: BirthdaysConfig;
   eventRules: { items: EventRule[] };
@@ -3470,9 +3697,13 @@ export interface HomeCard {
   /** the Shortcuts card: admin pages (nav ids), at most 12 */
   sections?: string[];
 }
-/** config.admin: the Home page's cards (every known card once, in order). */
+/** The steps of "Primeros pasos" on the admin's Home (server/core/homeCore.js FIRST_STEPS). */
+export type FirstStepId = 'calendar' | 'screen' | 'layout' | 'family';
+/** config.admin: the Home page's cards (every known card once, in order) and its "first steps". */
 export interface AdminPrefs {
   home?: { cards: HomeCard[] };
+  /** present once the list was started (the setup wizard does); done: settled elsewhere, skip: dismissed */
+  firstSteps?: { done?: FirstStepId[]; skip?: FirstStepId[] };
 }
 
 /** PUT /api/admin/config body: the whole config plus the revision the admin loaded it at. A stale `baseRevision`
@@ -3671,6 +3902,8 @@ export interface DisplayCommandRequest {
 
 export interface StreamHello {
   revision: number;
+  /** version of the household's own lists (DisplayConfig todo.rev): they change without a new revision */
+  listsRev?: string;
   /** the screen, or the carousel id for a display on a carousel */
   screenId: string;
   targetKind?: DisplayTargetKind;
@@ -3717,6 +3950,8 @@ export type DisplayCommand =
 export interface PollResponse {
   /** config revision; a different one makes the display refetch its config, events and countdowns */
   revision: number;
+  /** with a reset: version of the own lists, as StreamHello.listsRev */
+  listsRev?: string;
   /** screen (or carousel) bound to this display now; a different one (device moved) reloads the page */
   screenId: string;
   /** absent on servers without carousels (= 'screen') */
@@ -3864,7 +4099,7 @@ export interface ApiTokenInfo {
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'status' | 'screen';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'status' | 'screen';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
@@ -3912,6 +4147,57 @@ export interface BackupInfo {
   size: number;
   screens: number;
   sources: number;
+}
+
+/** A save in the change history (GET /api/admin/history, server/history.js). */
+export interface HistoryEntry {
+  /** the backup made just before the save */
+  id: string;
+  at: string;
+  reason: Exclude<BackupReason, 'manual'>;
+  /** saves joined in this entry (several within two minutes) */
+  saves: number;
+  /** who saved, as in the activity log; [] = not known */
+  actors: string[];
+  /** the backup with the version this save left; null = the version in use */
+  restoreId: string | null;
+}
+export interface HistoryResponse {
+  /** newest first */
+  entries: HistoryEntry[];
+  /** the oldest version kept, from before every entry */
+  first: { restoreId: string } | null;
+}
+export type HistoryValue = string | number | boolean | null;
+/** A line of a change. Fields and lists are config paths ('*.color': of a thing in a list). */
+export type HistoryItem =
+  | { op: 'value'; field: string; from: HistoryValue; to: HistoryValue }
+  | { op: 'set'; field: string }
+  | { op: 'added' | 'removed' | 'changed'; list: string; name: string; kind?: string; fields?: { field: string; from?: HistoryValue; to?: HistoryValue }[] }
+  | { op: 'order'; list: string };
+/** What changed in a section, in a section of a screen, or a screen that came or went (server/core/historyCore.js). */
+export interface HistoryChange {
+  area: string;
+  screen?: string;
+  /** area 'screens': the screen's section ('' = its name or address) */
+  section?: string;
+  what: 'added' | 'removed' | 'changed';
+  items?: HistoryItem[];
+  /** other settings that changed */
+  more?: number;
+}
+/** GET /api/admin/history/:id */
+export interface HistoryChanges {
+  changes: HistoryChange[];
+  /** changes left out of a very long list */
+  more: number;
+  /** the backup could not be read */
+  unreadable?: boolean;
+}
+/** GET /api/admin/backups/:id/preview: from the config in use to that backup's */
+export interface RestorePreview extends HistoryChanges {
+  /** old values that are no longer valid and go back to the default */
+  repaired: number;
 }
 
 export interface ExportSecrets {
@@ -4021,6 +4307,10 @@ export type ActivityType =
   | 'backup.created'
   | 'backup.deleted'
   | 'source.error'
+  | 'calendar.event'
+  | 'calendar.feed'
+  | 'caldav.connected'
+  | 'caldav.removed'
   | 'source.recovered'
   | 'announce.sent'
   | 'announce.cleared'
@@ -4061,6 +4351,7 @@ export type ActivityType =
   | 'family.todo'
   | 'family.event'
   | 'todo.task'
+  | 'list.changed'
   | 'ha.action'
   | 'activity.cleared'
   | 'update.requested'
@@ -4101,7 +4392,7 @@ export interface DashboardResponse {
   activity: ActivityEntry[];
   /**
    * codes: default_password | source_errors | no_displays | outdated_displays | google_auth_failed | microsoft_auth_failed
-   * | spotify_auth_failed | spotify_app_refused
+   * | caldav_auth_failed | spotify_auth_failed | spotify_app_refused
    */
   warnings: string[];
 }

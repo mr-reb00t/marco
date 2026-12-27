@@ -10,7 +10,10 @@ import { noPhotoFade } from '../../pageAway';
 import { reducedMotion } from '../../dom';
 import { state } from '../../store';
 import { renderMessage, renderTodo, todoDue, todoHeadOf, todoItemsOf } from '../extras';
-import type { BigView } from '../../cardSheetCore';
+import { fitShopping, isShopping, renderShopping, shoppingGroups } from '../shopping';
+import { AISLE_EMOJI, aisleName } from '../../../shared/aisles';
+import { qtyLabel } from '../../../../server/core/listsCore.js';
+import type { BigRow, BigView } from '../../cardSheetCore';
 import { BIG_MAX } from './big';
 import { calTouchOn } from '../../calTouch';
 import { markEnds, touchScroll } from '../../touchScroll';
@@ -88,8 +91,18 @@ function todo(): CanvasAdapter {
   let env: AdapterEnv;
   let root: HTMLElement;
   let box: HTMLElement;
+  let shop = false;
   const render = () => {
     const p = env.item().props as Props;
+    // only shopping lists: by aisle, in type of its own (shopping.ts), never grown by the card
+    shop = isShopping(env.cfg());
+    root.classList.toggle('own-fit', shop);
+    box.classList.toggle('is-shop', shop);
+    if (shop) {
+      renderShopping(box, env.cfg(), { showDone: p.showDone !== false });
+      touchScroll(box, calTouchOn(env.cfg()));
+      return;
+    }
     renderTodo(box, env.cfg(), { max: Math.min(12, Math.max(1, Number(p.maxRows) || 6)), showDone: p.showDone !== false });
     // a touch screen (#51): every row, the list scrolls
     touchScroll(box, calTouchOn(env.cfg()));
@@ -108,6 +121,11 @@ function todo(): CanvasAdapter {
     // a small box (the compact look): smaller rows on one line each, the heading only when there is room, and as many
     // rows as fit whole (the open ones come first)
     layout(b) {
+      if (shop) {
+        root.classList.remove('no-head');
+        fitShopping(box, root, b.rem, { mini: root.dataset.mini !== undefined, scroll: box.classList.contains('t-scroll') });
+        return markEnds(box);
+      }
       const rows = [...box.querySelectorAll<HTMLElement>('li')];
       for (const li of rows) li.hidden = false;
       root.classList.remove('no-head');
@@ -134,13 +152,21 @@ function todo(): CanvasAdapter {
       const items = todoItemsOf(cfg, undefined, { showDone: p.showDone !== false });
       if (!items.length) return null;
       const head = todoHeadOf(cfg);
+      if (shop) {
+        const row = (i: (typeof items)[number]): BigRow => ({ text: i.text, done: i.done, meta: qtyLabel(i, ctx.lang) || undefined });
+        const g = shoppingGroups(items);
+        return {
+          em: head.icon, title: head.title,
+          rows: [...g.open.flatMap((x) => [{ head: true, text: `${AISLE_EMOJI[x.aisle]} ${aisleName(x.aisle, ctx.lang)}` }, ...x.items.map(row)]), ...g.done.map(row)].slice(0, BIG_MAX),
+        };
+      }
       const max = Math.min(12, Math.max(1, Number(p.maxRows) || 6));
       return {
         em: head.icon,
         title: head.title,
         rows: items.slice(0, BIG_MAX).map((i) => {
           const due = todoDue(i);
-          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label, tone: due?.late ? 'late' as const : undefined, depth: i.depth };
+          return { text: i.text, done: i.done, em: i.important ? '★' : undefined, meta: due?.label ?? (qtyLabel(i, ctx.lang) || undefined), tone: due?.late ? 'late' as const : undefined, depth: i.depth };
         }),
         more: items.length > max,
       };

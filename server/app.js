@@ -39,6 +39,9 @@ import { galleryMedia, gallerySized, thumbMedia } from './photos.js';
 import { videoMedia, videoPosterMedia } from './videos.js';
 import { videosAdminRouter, videosDisplayRouter } from './routes/videos.js';
 import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
+import { calendarsAdminRouter, calendarsDisplayRouter } from './routes/calendars.js';
+import { feedHandler } from './calendarFeed.js';
+import { listsAdminRouter } from './routes/lists.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -150,9 +153,11 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.use('/api/pair', express.json({ limit: '2kb' }));
   app.use('/api/hooks/values', express.json({ limit: '8kb' })); // core/valuesCore.js VALUES_LIMITS.bodyBytes
   app.use('/api/hooks', express.json({ limit: '16kb' }));
+  app.use(['/api/family/lists', '/api/member/lists'], express.json({ limit: '64kb' })); // changes queued on a phone, a week's ingredients
   app.use(['/api/family', '/api/display/family', '/api/member'], express.json({ limit: '4kb' }));
   app.use('/api/display/todo', express.json({ limit: '2kb' }));
   app.use('/api/display/power', express.json({ limit: '1kb' }));
+  app.use('/api/display/calendar', express.json({ limit: '4kb' }));
   app.use(express.json({ limit: '1mb' }));
   app.use(['/api/admin', '/api/auth', '/api/setup'], csrfGuard({ multipartPaths: ['/photos', /^\/photos\/[^/]+\/thumb$/, '/videos', /^\/videos\/[^/]+\/poster$/] }));
   // The phone dashboards of family access (/my): same origin only, JSON only, the token in a header.
@@ -186,18 +191,20 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));
   // Pairing (unauthenticated, rate-limited), the family page (its own key, rate-limited), the phone dashboards of
   // family access (their own tokens, rate-limited) and the public (display) routers.
   app.use('/api', pairPublicRouter(), familyPublicRouter(), familyAccessMemberRouter());
-  app.use('/api', displayPublicRouter(), eventsPublicRouter(), doorbellPublicRouter(), familyDisplayRouter(), haDisplayRouter(), valuesDisplayRouter(), dataDisplayRouter(), spotifyDisplayRouter(), videosDisplayRouter(), camerasDisplayRouter());
+  app.use('/api', displayPublicRouter(), eventsPublicRouter(), doorbellPublicRouter(), familyDisplayRouter(), haDisplayRouter(), valuesDisplayRouter(), dataDisplayRouter(), spotifyDisplayRouter(), videosDisplayRouter(), camerasDisplayRouter(), calendarsDisplayRouter());
   // "Salir del kiosko" and "Apagar": only from a browser on this computer (routes/power.js)
   app.use('/api', powerRouter(power));
   app.use('/api', publicRouter({ version }));
   app.use('/api', (req, res) => res.status(404).json({ error: 'not found' }));
+  // The private iCal link of Marco's own calendar: its key is the credential (server/calendarFeed.js)
+  app.get('/ical/:file', feedHandler);
 
   // --- media ---
   // Profile photos of the family members: their own rules (family key, admin session, or a display that shows that

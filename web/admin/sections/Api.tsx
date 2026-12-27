@@ -13,7 +13,6 @@ import { LimitNote } from '../components/LimitNote';
 import { relTime, t } from '../i18n';
 import { takeIntent } from '../intent';
 import type { SectionProps } from './common';
-import { DoorbellCard } from './HomeAssistant';
 import { ValuesHelper } from './ApiValues';
 
 /** True for hosts that are only reachable on the local network (private IPs, localhost, .local/.lan). */
@@ -26,6 +25,14 @@ export function isLanHost(host: string): boolean {
   const [a, b] = [Number(m[1]), Number(m[2])];
   return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
 }
+
+/** Address the examples call: this one, or a home network placeholder when the panel is open through a public domain. */
+export const hookBase = (): string => {
+  const lan = `http://${t('<ip-de-la-pi>')}:3000`;
+  // in Home Assistant's sidebar this page's address is Home Assistant's: the hooks are at the app's own
+  if (inSidebar) return serverOrigin() || lan;
+  return runtime() === 'workers' || isLanHost(location.hostname) ? location.origin : lan;
+};
 
 async function copyText(text: string) {
   try {
@@ -73,6 +80,7 @@ function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: strin
   if (has('privacy')) out.push({ id: 'privacy', label: 'Modo privado', hint: 'GET, POST /api/hooks/privacy' });
   if (has('doorbell')) out.push({ id: 'doorbell', label: 'Timbre', hint: 'POST /api/hooks/doorbell' });
   if (has('valueHooks')) out.push({ id: 'values', label: 'Valores', hint: '/api/hooks/values' });
+  if (has('ownLists')) out.push({ id: 'lists', label: 'Listas', hint: '/api/hooks/lists' });
   if (has('haIntegration')) {
     out.push({ id: 'status', label: 'Ver el estado de las pantallas', hint: 'GET /api/hooks/status' });
     out.push({ id: 'screen', label: 'Cambiar qué muestra una pantalla', hint: 'POST /api/hooks/show' });
@@ -281,12 +289,12 @@ export function ApiSection(props: SectionProps) {
   // On Workers (Marco Cloud) the hooks live on the panel's own public origin.
   const workers = runtime() === 'workers';
   const lanPanel = workers || isLanHost(location.hostname);
-  const base = inSidebar && serverOrigin() ? serverOrigin() : lanPanel && !inSidebar ? location.origin : `http://${t('<ip-de-la-pi>')}:3000`;
+  const base = hookBase();
   const token = fresh || 'cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
   const slugs = full.screens.map((s) => s.slug);
   const washer = t('La lavadora ha terminado');
   const priv = has('privacy');
-  // servers without a live camera (Marco Cloud): the ring carries a snapshot, and the doorbell card lives here
+  // servers without a live camera (Marco Cloud): the ring carries a snapshot
   const snapshotBell = hooksOn && has('doorbell') && !has('doorbellLive');
   // a server with a live doorbell camera: the ring names its camera (the one chosen for the doorbell, by its real id)
   const liveBell = hooksOn && has('doorbell') && has('doorbellLive');
@@ -379,31 +387,6 @@ curl -X POST ${base}/api/hooks/doorbell \\
 curl -X POST ${base}/api/hooks/doorbell \\
   -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" \\
   -d '{"action":"dismiss"}'` : ''}`;
-  // Home Assistant takes a snapshot of the camera and sends it with the ring; the file is removed right after, since
-  // Home Assistant serves www/ at /local/ without a sign in.
-  const bellYaml = `# ${t('configuration.yaml de Home Assistant')}
-shell_command:
-  marco_doorbell: >-
-    curl -s -X POST -H "Authorization: Bearer ${token}"
-    -F image=@/config/www/doorbell.jpg -F action=ring -F seconds=60
-    ${base}/api/hooks/doorbell
-  marco_doorbell_clean: rm -f /config/www/doorbell.jpg
-
-automation:
-  - alias: "${t('Timbre en las pantallas de Marco')}"
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.front_door_doorbell
-        to: "on"
-    actions:
-      - action: camera.snapshot
-        target:
-          entity_id: camera.front_door
-        data:
-          filename: /config/www/doorbell.jpg
-      - action: shell_command.marco_doorbell
-      - action: shell_command.marco_doorbell_clean
-    mode: single`;
 
   return (
     <>
@@ -488,7 +471,7 @@ automation:
       {hooksOn && (
         <Card title={t('Ejemplos')} icon="code" id="api-examples" actions={<Segmented size="sm" value={ex} options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'curl', label: 'curl' }]} onChange={setEx} />}>
           {!fresh && <p class="muted small">{t('Sustituye cs_XXXX… por tu token (o crea uno nuevo y se rellenará solo).')}</p>}
-          {!workers && !lanPanel && (
+          {!workers && !lanPanel && !inSidebar && (
             <Callout kind="info">
               {t('Estás usando el panel desde fuera de la red local. Home Assistant debe llamar a la Pi directamente por la red local (por ejemplo http://192.168.1.50:3000): desde Internet /api/hooks está bloqueado. Sustituye <ip-de-la-pi> por su IP.')}
             </Callout>
@@ -541,8 +524,6 @@ automation:
       )}
 
       {valuesOn && <ValuesHelper full={full} me={props.me} base={base} token={token} code={(y) => <CodeBlock lang="yaml" code={y} />} />}
-
-      {snapshotBell && <DoorbellCard {...props} snapshot example={<CodeBlock lang="yaml" code={bellYaml} />} />}
 
       {editing && <ScopesDialog token={editing} onClose={() => setEditing(null)} onSaved={load} />}
 

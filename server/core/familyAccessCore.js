@@ -210,10 +210,12 @@ export function normalizeAccessCode(v) {
  * account, no other person.
  * @param {object} cfg config
  * @param {object} person stored person
- * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null }} o  `privacy`: screens private now / all
- *   screens; `todoLists`: [{ id, name }] of microsoftTodo.js listsTakingNew(); `stars`: familyCore.js memberStars() of the person's member (#53)
+ * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null, calendars?: object[], todoLists?: object[] }} o  `privacy`: screens private now / all
+ *   screens; `stars`: familyCore.js memberStars() of the person's member (#53); `calendars`: where a new event may go
+ *   (server/calendarWrite.js writableSources: Marco's own and those the admin lets Marco write to), only when given;
+ *   `todoLists`: [{ id, name }] of microsoftTodo.js listsTakingNew()
  */
-export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, todoLists = [] } = {}) {
+export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, calendars = null, todoLists = [] } = {}) {
   const p = effectivePerms(person, cfg);
   const member = person.memberId ? (cfg.family?.members ?? []).find((m) => m.id === person.memberId) : null;
   return {
@@ -231,6 +233,11 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
     durations: [...MESSAGE_DURATIONS],
     // a person linked to a kid sees their stars and rewards (#53, familyCore.js memberStars), only when given
     ...(stars ? { stars } : {}),
+    ...(calendars && p.events ? {
+      calendars: calendars.map(({ id, name, color, emoji }) => ({ id, name, color, emoji })),
+      members: (cfg.family?.enabled ? cfg.family.members ?? [] : []).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar || '', color: m.color })),
+      memberId: member?.id ?? null,
+    } : {}),
   };
 }
 
@@ -335,9 +342,6 @@ export function memberEventRequest(body, today) {
   }
   return { value: { title, date: b.date, allDay: false, startTime: b.startTime, endTime } };
 }
-
-/** The to-do item stored in config.todo.items. */
-export const newTodoItem = (value, id) => ({ id, text: value.text, done: false });
 
 /** The local event stored in config.localEvents.items (one day, no repeat). */
 export const newLocalEvent = (value, id) => ({

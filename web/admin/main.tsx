@@ -7,5 +7,7 @@ import '../shared/emoji-font.css';
 import './styles.css';
 import './styles2.css';
 import './styles-family.css';
+import './styles-shell.css';
+import './styles-pages.css';
 
 render(<App />, document.getElementById('app')!);

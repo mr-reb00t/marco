@@ -120,6 +120,9 @@ always get *Light*.
   *Chores* side by side; classic screens set the same on the To-do page. Lists can also come from Microsoft To Do,
   Google Tasks, Todoist ([Todoist](INTEGRATIONS.md#todoist): paste its API token on the To-do page) or
   [Home Assistant](INTEGRATIONS.md#home-assistant-calendars-and-to-do-lists).
+- **Your own lists, and the shopping:** up to 12 lists, of tasks or shopping. A shopping list groups by aisle, understands
+  *2 milk* and *500 g flour*, offers what you buy often and adds up what is typed twice. See
+  [Lists and shopping](#lists-and-shopping).
 - **Electricity price:** a widget with the day-ahead price of your bidding zone (most of Europe): a chart of today
   and tomorrow, the price now, the cheapest hours ahead or the next 24 hours, with your own grid fees and VAT (in
   Denmark, your grid company's tariff hour by hour; in any country, your own time bands). See
@@ -139,6 +142,21 @@ always get *Light*.
 - **Built for the Pi:** 30 fps cap, pauses when hidden, `?lite=1` turns off WebGL entirely.
 
 <br clear="right">
+
+### Lists and shopping
+
+*To-do* > *Your lists* > *New list*. Changes are saved at once and show on every screen and phone.
+
+- **On a screen:** choose the list in a *To-do list* card of a Custom screen, or under *On this screen* on the To-do page.
+  A card with only shopping lists is drawn by aisle, in the largest type that fits, in columns when it is wide.
+- **On the phone:** a person with the to-do permission sees every list on their own page (`/my`). The family page shows
+  the lists with *On the family page* on. In a shop without signal the page keeps working and sends the changes later.
+- **On a touch screen:** a tap ticks, and "+" offers what you often buy and a keyboard.
+- **An item in the wrong aisle:** the three dots next to it, then the right aisle. It is remembered for that item.
+- **From the menu:** *Menus* > *Add ingredients to the shopping*, also on the phone. Choose the days, untick what you have
+  at home and add the rest. Mealie recipes bring their ingredients; for a meal typed in Marco you complete them once and
+  they are offered the next time.
+- **From Home Assistant or a script:** [`/api/hooks/lists`](API.md#lists-from-home-assistant-or-a-script).
 
 ### Touch screens
 
@@ -186,6 +204,26 @@ the other lists of events work like this:
   lists are back at the top. *Back by itself after*, under *Touch screen*, changes the 2 minutes to 1, 5 or 10. A carousel holds the screen while an event is open, the calendar shows another month or
   a list is scrolled.
 
+#### Add and change events
+
+With *Add and change events* on, under *Touch screen*, the calendar can also be changed on the screen (off by default):
+
+- **Add:** tap a day (its number or an empty part of it) and then *Add event*. Type the title, and tap a line to pick the
+  day, the time, whether it repeats, whose it is and which calendar it goes in. A new event is for the day you tapped.
+- **Change or delete:** tap an event, then *Edit* or *Delete*. For one that repeats, Marco asks: *Only this day* or *All of
+  them*.
+- **Whose it is:** with the people of *Family* set up, an event can be for one of them. It shows with their avatar and
+  colour, and in their column of the *Per person* views.
+- **The keyboard** is on the screen, with the letters of the screen's language: keep a letter pressed for its accents. A
+  keyboard plugged into the screen works too, and the key with a small keyboard uses the device's own instead.
+- **If you leave it half done,** the form closes by itself like everything else, and *Continue with…* brings back what you
+  had typed for a minute.
+
+Events go in Marco's own calendar (*Local events*) or in a Google, Outlook or CalDAV calendar where you let Marco write:
+see [Letting Marco write](INTEGRATIONS.md#letting-marco-write-to-a-calendar). The change shows on every screen at once. If
+the calendar does not take it, it is undone and the screen says why, with *Try again*. A private screen offers none of
+this, nor does a screen opened without a private link from outside your home. Every change is in *Activity*.
+
 A swipe still moves a carousel and never opens an event. A swipe on a Custom *Rotating card* changes its card
 instead (see [Custom screens](#custom-screens)). The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not
@@ -223,6 +261,14 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
 | ![Photo gallery: upload area, rotation counter, filters and per-photo eye toggles](screenshots/admin-photos.webp) | ![Focal point editor with previews for the photo panel and full screen](screenshots/admin-photos-focus.webp) |
 | ![Connected devices with browser, resolution, heartbeat and night mode controls](screenshots/admin-displays.webp) | ![API tokens and a Home Assistant example for the webhook](screenshots/admin-api.webp) |
 
+- **Menu:** *Home*, *This screen* (layout, background, settings, date and time and message of the screen picked at the
+  top) and, for the whole house, *Screens*, *Calendar*, *Family*, *Photos and videos*, *Alerts*, *Weather and news*,
+  *Connections* and *System*. Entries with several pages show them as tabs, and what is switched off is dimmed. On a
+  phone, a bar at the bottom has *Home*, *Alerts*, *Family* and *More* (the whole menu).
+- **First steps:** a new install shows a short list on Home (connect a calendar, put Marco on a screen, choose a layout,
+  add your family). Each step ticks itself when it is done, can be skipped, and the list goes away at the end.
+- **Connections:** every service Marco can connect, what it gives and how it is now (connected, not connected, or what
+  is wrong), with one button to connect it, fix it or open its settings.
 - **Home dashboard:** connected screens, next events, calendar health, weather, active alerts, recent activity and
   quick actions (refresh, identify, night mode, send an alert).
   **Customize** (at the bottom of Home) changes it: drag the cards by their handle (mouse or finger) or move them
@@ -232,10 +278,14 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
   is on. **Done** saves it on the server, so Home looks the same on your phone and your computer; **Reset** brings
   back the usual Home.
 - **Calendars:** iCal/ICS URLs (including `webcal://` and self-signed HTTPS), **Google Calendar** through OAuth,
-  **Outlook / Microsoft 365**, **Apple iCloud** (a guide to get the calendar's public link), public holiday presets,
+  **Outlook / Microsoft 365**, **CalDAV** (iCloud, Fastmail, Nextcloud…), **Apple iCloud** by its public link too, public holiday presets,
   per-calendar colour, emoji, type (general / vacation rental / birthdays / holidays) and refresh rate. How to connect
   each one: [INTEGRATIONS.md](INTEGRATIONS.md).
 - **Local events** (one-off or repeating weekly / monthly / yearly, with exceptions) and **birthdays** (with CSV and contacts-file import).
+  Both can be read from a phone or Google Calendar with a [private link](INTEGRATIONS.md#marcos-own-calendar-on-your-phone).
+- **Changing the calendar from the screen or a phone:** add, change and delete events on a
+  [touch screen](#add-and-change-events), and add them from the family's phones, in Marco's own calendar and in the
+  Google, Outlook and CalDAV calendars where you let Marco write.
 - **Filters and overrides:** hide ("Not available"), rename, or force emoji/colour for a series, with a live preview of
   the next 14 days. **Icon rules** with a tester. **Countdowns**.
 - **Photo gallery:** drag and drop, in-browser optimisation (EXIF rotation, resize, thumbnails), iPhone **HEIC**
@@ -548,7 +598,7 @@ makes Marco safe on shared networks (flat-share Wi-Fi, office) and lets you reac
 | ![Screen settings with the private link, QR code, regenerate button and Raspberry Pi command](screenshots/admin-private-link.webp) | ![Pairing a screen: code, screen to show and device name](screenshots/admin-pairing-dialog.webp) |
 | ![A new screen without a key shows a pairing code and a QR code](screenshots/display-pairing.webp) | ![Regenerated link or revoked device: the screen says the link is no longer valid and shows a new pairing code](screenshots/display-invalid-link.webp) |
 
-- **Private link:** *Screen → Settings → Private link* shows the selected screen's link, e.g.
+- **Private link:** *This screen → Settings → Private link* shows the selected screen's link, e.g.
   `http://homeserver.lan:3000/d/3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37`, with **Copy**, a **QR code**, **Open**,
   **Regenerate link** and the ready-to-paste Raspberry Pi command. Bookmark it on a tablet, use it as the kiosk URL, or
   scan the QR with the device. The link is the key: whoever has it sees that screen (and only that one, since
@@ -629,7 +679,7 @@ than the server waits for one request (30 minutes).
 
 ## Screens and connected devices
 
-Create several **screens** in *System → Screens* ("Living room", "Kitchen", "Hallway"). Each has its own layout,
+Create several **screens** in *Screens* ("Living room", "Kitchen", "Hallway"). Each has its own layout,
 theme, background, widgets and set of calendars; calendars, rules and integrations are shared. A device shows a screen
 through that screen's [private link](#private-display-links--pairing) or by being paired to it (in open mode also
 `http://<server-ip>:3000/?screen=<slug>`; without `?screen` the default one ★, but only on the server itself, such as

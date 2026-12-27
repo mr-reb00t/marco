@@ -955,7 +955,7 @@ export class Kids {
     // today: all-day pills, what is left of the timed events, then tomorrow's first two
     const byCal = new Map((f?.members ?? []).filter((m) => m.calendarId).map((m) => [m.calendarId as string, m]));
     const evRow = (e: NEvent, extra = '') => {
-      const m = byCal.get(e.ev.sourceId);
+      const m = e.ev.who ?? byCal.get(e.ev.sourceId);
       const on = e.startMs <= nowMs && e.endMs > nowMs;
       const who = m ? `<span class="kf-ev-who" style="${memberStyle(m.color)}">${avatar(m)}</span>` : '';
       return `<div class="kf-ev${on ? ' is-now' : ''}${extra}" style="--ec:${esc(e.color)}"><b class="kf-ev-tm">${esc(on ? t('happeningNow') : hm(e.startMs))}</b><span class="kf-ev-tt">${e.emoji ? `<i>${esc(e.emoji)}</i>` : ''}${esc(e.title)}</span>${who}</div>`;

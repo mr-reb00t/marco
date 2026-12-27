@@ -2,6 +2,7 @@
 //   GET /api/app/about                          { version } (no token needed)
 //   GET /api/users/self                         the token's user (401 without the right Bearer token)
 //   GET /api/households/mealplans?start_date&end_date&perPage&page   paged entries within the dates
+//   GET /api/recipes/<id>                       { id, name, recipeIngredient } of `state.recipes` (401 without the token)
 //   GET /api/media/recipes/<id>/images/min-original.webp            a tiny WebP for recipes with a picture
 // `state` can be changed while it runs: version, token, items, down (500), malformed (bad JSON), redirect (302 to
 // another host), households (false = Mealie 1.x, 404), pages (force total_pages), images ({ id: Buffer }).
@@ -29,6 +30,7 @@ export async function fakeMealie(opts = {}) {
     households: true,
     pages: null,
     images: opts.images || {},
+    recipes: opts.recipes || {},
   };
   const hits = [];
   const json = (res, status, body) => {
@@ -57,6 +59,12 @@ export async function fakeMealie(opts = {}) {
       const all = state.items.filter((e) => e.date >= from && e.date <= to);
       const pages = state.pages ?? Math.max(1, Math.ceil(all.length / per));
       return json(res, 200, { page, per_page: per, total: all.length, total_pages: pages, items: all.slice((page - 1) * per, page * per), next: null, previous: null });
+    }
+    const rec = /^\/api\/recipes\/([^/]+)$/.exec(u.pathname);
+    if (rec) {
+      if (!authed) return json(res, 401, { detail: 'Could not validate credentials' });
+      const recipeIngredient = state.recipes[rec[1]];
+      return recipeIngredient ? json(res, 200, { id: rec[1], name: 'x', recipeIngredient }) : json(res, 404, { detail: 'Not Found' });
     }
     const m = /^\/api\/media\/recipes\/([^/]+)\/images\/min-original\.webp$/.exec(u.pathname);
     if (m) {

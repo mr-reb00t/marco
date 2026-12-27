@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
-import type { AppConfig, CalendarSource, GridLines, GoogleCalendarListItem, EventFill, MicrosoftCalendarListItem, PastEvents, SourceKind, TestIcsResponse } from '../../shared/types';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { AppConfig, CaldavAccount, CalendarSource, CalendarWriteState, GridLines, GoogleCalendarListItem, EventFill, MicrosoftCalendarListItem, PastEvents, SourceKind, SourceStatus, TestIcsResponse } from '../../shared/types';
 import { api, ApiError, UNAUTHORIZED_EVENT } from '../api';
-import { fetchErrorText } from '../apiErrors';
+import { sourceErrorText } from '../sourceError';
+import { CalDavDialog, type CaldavPreset } from '../components/CalDavDialog';
+import { canWrite, useWriteStates, WriteRow } from '../components/CalendarWrite';
 import { choiceDialog, confirmDialog, toast } from '../components/feedback';
 import { GoogleG, Icon, MicrosoftLogo } from '../components/icons';
 import {
@@ -18,6 +20,7 @@ import {
   Segmented,
   Select,
   Slider,
+  StatusDot,
   TextInput,
   Toggle,
   ToggleRow,
@@ -29,7 +32,7 @@ import { LimitNote } from '../components/LimitNote';
 import { AgendaDaysField, EventStyleField, WeeksField } from '../components/PlannerFields';
 import { WeekdaysField } from '../components/ShownDaysField';
 import { connectOutside } from '../connectOutside';
-import { t } from '../i18n';
+import { relTime, t } from '../i18n';
 import { allSourceOptions, builtinNameClashes, guessKind, HOLIDAY_PRESETS, isGoogleIcalUrl, isHttpUrl, KIND_EMOJI, moveItem, SWATCHES, uid } from '../util';
 import { setIntent } from '../intent';
 import type { SectionProps } from './common';
@@ -123,28 +126,62 @@ function pushIcs(d: { calendar: { sources: CalendarSource[] } }, name = '', url 
   });
 }
 
+/** How a calendar is doing, in a few words: its last read, or why it could not be read. */
+function SourceState({ src, status, saved }: { src: Source; status: SourceStatus | undefined; saved: boolean }) {
+  if (!src.enabled) return <span class="src__state">{t('Desactivado')}</span>;
+  if (!saved) return <span class="src__state">{t('Se leerá al guardar')}</span>;
+  if (!status) return null;
+  if (!status.ok && status.error)
+    return (
+      <span class="src__state is-err">
+        <StatusDot state="error" /> <span>{sourceErrorText(status.error).text}</span>
+      </span>
+    );
+  if (!status.lastFetch) return <span class="src__state">{t('Pendiente de leer')}</span>;
+  return (
+    <span class="src__state">
+      <StatusDot state="ok" /> <span>{t('Leído {when} · {n} eventos', { when: relTime(status.lastFetch), n: status.count })}</span>
+    </span>
+  );
+}
+
 function SourceRow({
   src,
   index,
   count,
   errors,
+  status,
+  saved,
+  open,
+  onToggle,
   update,
   remove,
   move,
   reorder,
   googleCanConnect,
+  write,
+  dirty,
+  save,
 }: {
   src: Source;
   index: number;
   count: number;
   errors: Record<string, string>;
+  /** the server's last read of it (undefined: not known yet) */
+  status: SourceStatus | undefined;
+  /** it is in the saved config, so the server reads it */
+  saved: boolean;
+  open: boolean;
+  onToggle: () => void;
   update: (fn: (s: Source) => void) => void;
   remove: () => void;
   move: (from: number, to: number) => void;
   reorder: ReturnType<typeof useReorder>;
   /** this server can link a Google account (the hint for Google's secret address says so) */
   googleCanConnect: boolean;
-}) {
+  /** whether Marco can write to it now (calendars with `write` on) */
+  write: CalendarWriteState | undefined;
+} & Pick<SectionProps, 'dirty' | 'save'>) {
   const [test, setTest] = useState<{ loading: boolean; res?: TestIcsResponse }>({ loading: false });
   const p = `source.${src.id}`;
   const urlValid = src.type === 'ics' && !!src.url && isHttpUrl(src.url, true);
@@ -160,160 +197,178 @@ function SourceRow({
       setTest({ loading: false, res: { ok: false, error: (e as ApiError).message } });
     }
   };
+  const failed = src.enabled && saved && status && !status.ok && status.error ? sourceErrorText(status.error) : null;
+  const tested = test.res && !test.res.ok ? sourceErrorText(test.res.error) : null;
   return (
-    <div class={`src ${src.enabled ? '' : 'is-off'}`} {...(reorder.rowProps(index) as any)} style={{ '--src-color': src.color } as any}>
+    <div class={`src ${src.enabled ? '' : 'is-off'} ${open ? 'is-open' : ''}`} {...(reorder.rowProps(index) as any)} style={{ '--src-color': src.color } as any}>
       <div class="src__head">
         <span class="grip" title={t('Arrastra para reordenar')} {...reorder.handleProps(index)}>
           <Icon name="grip" size={16} />
         </span>
         <EmojiPicker value={src.emoji ?? ''} allowNone onChange={(v) => update((s) => void (s.emoji = v))} />
         <ColorPicker compact value={src.color} error={!!errors[`${p}.color`]} onChange={(v) => update((s) => void (s.color = v ?? s.color))} />
-        <TextInput
-          class="src__name"
-          value={src.name}
-          error={!!errors[`${p}.name`]}
-          placeholder={t('Nombre')}
-          onValue={(v) => update((s) => void (s.name = v))}
-        />
-        <span class={`badge ${src.type !== 'ics' ? 'badge--google' : ''}`}>
-          {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : src.type === 'ha' ? <Icon name="home" size={12} /> : 'ICS'}
-        </span>
-        <Toggle checked={src.enabled} onChange={(v) => update((s) => void (s.enabled = v))} label={t('Activo')} />
+        <div class="src__main">
+          <TextInput
+            class="src__name"
+            value={src.name}
+            error={!!errors[`${p}.name`]}
+            placeholder={t('Nombre')}
+            aria-label={t('Nombre')}
+            onValue={(v) => update((s) => void (s.name = v))}
+          />
+          <div class="src__meta">
+            <span class="src__type">
+              {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : src.type === 'ha' ? <Icon name="home" size={12} /> : null}
+              {src.type === 'google' ? 'Google' : src.type === 'microsoft' ? 'Microsoft' : src.type === 'caldav' ? 'CalDAV' : src.type === 'ha' ? 'Home Assistant' : 'iCal'}
+            </span>
+            <SourceState src={src} status={status} saved={saved} />
+            {src.enabled && src.write && (write === 'needs_permission' || write === 'read_only') && <span class="src__state is-err"><StatusDot state="error" /> <span>{t('Marco no puede escribir')}</span></span>}
+          </div>
+        </div>
+        <Toggle checked={src.enabled} onChange={(v) => update((s) => void (s.enabled = v))} label={`${t('Activo')}: ${src.name}`} />
         <ReorderButtons index={index} count={count} onMove={move} />
-        <button type="button" class="icon-btn icon-btn--danger" onClick={remove} aria-label={t('Eliminar')} title={t('Eliminar')}>
-          <Icon name="trash" size={16} />
+        <button type="button" class="src__toggle" aria-expanded={open} aria-controls={`src-${src.id}`} aria-label={`${t('Más opciones')}: ${src.name}`} onClick={onToggle}>
+          <span class="src__toggle-text">{t('Más opciones')}</span>
+          <Icon name="chevron" size={16} class={open ? 'rot-180' : ''} />
         </button>
       </div>
-      <div class="src__body">
-        {src.type === 'ics' ? (
-          <Field
-            error={errors[`${p}.url`]}
-            class="src__url"
-            hint={
-              hidden ? (
-                <>
-                  {t('Por seguridad, la dirección solo se muestra si has iniciado sesión hace poco.')}{' '}
-                  <button type="button" class="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))}>
-                    {t('Volver a iniciar sesión')}
-                  </button>
-                </>
-              ) : undefined
-            }
-          >
-            <TextInput
-              mono
-              value={src.url ?? ''}
-              placeholder={hidden ? t('Dirección guardada (oculta)') : 'https://…/calendar.ics'}
-              error={!!errors[`${p}.url`]}
-              onValue={(v) => {
-                update((s) => {
-                  s.url = v;
-                  if (s.kind === 'generic' && /airbnb|booking|reservations/i.test(v)) s.kind = 'airbnb';
-                });
-                setTest({ loading: false });
-              }}
-              prefix={<Icon name="link" size={14} />}
-              suffix={
-                src.url ? (
-                  <span class={urlValid ? 'ok-text' : 'err-text'} title={urlValid ? t('URL válida') : t('URL no válida')}>
-                    <Icon name={urlValid ? 'check' : 'x'} size={14} />
-                  </span>
+      {open && (
+        <div class="src__body" id={`src-${src.id}`}>
+          {failed && (
+            <Callout kind="error">
+              {failed.text}
+              {status?.lastSuccess && ` ${t('Se siguen mostrando los eventos de la última lectura buena ({when}).', { when: relTime(status.lastSuccess) })}`}
+              {failed.detail && <div class="src__detail mono small">{failed.detail}</div>}
+            </Callout>
+          )}
+          {src.type === 'ics' ? (
+            <Field
+              label={t('Dirección')}
+              error={errors[`${p}.url`]}
+              class="src__url"
+              hint={
+                hidden ? (
+                  <>
+                    {t('Por seguridad, la dirección solo se muestra si has iniciado sesión hace poco.')}{' '}
+                    <button type="button" class="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))}>
+                      {t('Volver a iniciar sesión')}
+                    </button>
+                  </>
                 ) : undefined
               }
-            />
-          </Field>
-        ) : src.type === 'microsoft' ? (
-          <div class="src__google">
-            <MicrosoftLogo size={14} />
-            <span class="muted">{src.microsoftAccount}</span>
-          </div>
-        ) : src.type === 'ha' ? (
-          <div class="src__google">
-            <Icon name="home" size={14} />
-            <span class="muted">Home Assistant</span>
-            <span class="mono small muted">{src.haEntity}</span>
-          </div>
-        ) : (
-          <div class="src__google">
-            <GoogleG size={14} />
-            <span class="muted">{src.googleAccount}</span>
-            <span class="mono small muted">{src.googleCalendarId}</span>
-          </div>
-        )}
-        {src.type === 'ics' && isGoogleIcalUrl(src.url ?? '') && (
-          <Callout kind="info">
-            {t('La dirección secreta de Google no incluye los cumpleaños de Google Contactos. Para verlos:')}{' '}
-            {googleCanConnect && (
-              <>
-                <a href="#/calendars/cal-accounts">{t('Vincular tu cuenta de Google')}</a>
-                {' · '}
-              </>
-            )}
-            <a href="#/birthdays" onClick={() => setIntent('birthdays', 'vcard')}>
-              {t('Importar contactos')}
-            </a>
-          </Callout>
-        )}
-        <div class="src__opts">
-          <label class="mini-field">
-            <span>{t('Tipo')}</span>
-            <div class="src__kind">
-              <Select value={src.kind} options={KINDS.map((k) => ({ ...k, label: `${KIND_EMOJI[k.value] || '📅'} ${t(k.label)}` }))} onChange={(v) => update((s) => void (s.kind = v))} />
-            </div>
-          </label>
-          {has('privacy') && (
-            <label class="mini-field" title={t('Qué se ve de este calendario en las pantallas en modo privado')}>
-              <span>{t('En modo privado')}</span>
-              <div class="src__kind">
-                <Select value={src.privacy ?? defaultPrivacyOf(src.kind)} options={privacyModeOptions()} onChange={(v) => update((s) => void (s.privacy = v))} />
+            >
+              <div class="src__addr">
+                <TextInput
+                  mono
+                  value={src.url ?? ''}
+                  placeholder={hidden ? t('Dirección guardada (oculta)') : 'https://…/calendar.ics'}
+                  aria-label={t('Dirección')}
+                  error={!!errors[`${p}.url`]}
+                  onValue={(v) => {
+                    update((s) => {
+                      s.url = v;
+                      if (s.kind === 'generic' && /airbnb|booking|reservations/i.test(v)) s.kind = 'airbnb';
+                    });
+                    setTest({ loading: false });
+                  }}
+                  prefix={<Icon name="link" size={14} />}
+                  suffix={
+                    src.url ? (
+                      <span class={urlValid ? 'ok-text' : 'err-text'} title={urlValid ? t('URL válida') : t('URL no válida')}>
+                        <Icon name={urlValid ? 'check' : 'x'} size={14} />
+                      </span>
+                    ) : undefined
+                  }
+                />
+                <Button icon="play" loading={test.loading} disabled={!urlValid} onClick={runTest}>
+                  {t('Probar')}
+                </Button>
               </div>
-            </label>
+            </Field>
+          ) : (
+            <Field label={t('Cuenta')}>
+              <div class="src__google">
+                {src.type === 'microsoft' ? <MicrosoftLogo size={14} /> : src.type === 'google' ? <GoogleG size={14} /> : <Icon name={src.type === 'ha' ? 'home' : 'calendar'} size={14} />}
+                <span class="muted">{src.type === 'microsoft' ? src.microsoftAccount : src.type === 'google' ? src.googleAccount : src.type === 'ha' ? 'Home Assistant' : URL.parse(src.caldavUrl ?? '')?.host}</span>
+                {src.type === 'google' && <span class="mono small muted">{src.googleCalendarId}</span>}
+                {src.type === 'ha' && <span class="mono small muted">{src.haEntity}</span>}
+              </div>
+            </Field>
           )}
-          <label class="mini-field" title={t('Cada cuántos minutos se vuelve a descargar')}>
-            <span>{t('Actualizar cada')}</span>
-            <NumberInput value={src.refreshMin} min={1} max={1440} suffix="min" error={!!errors[`${p}.refreshMin`]} onValue={(v) => update((s) => void (s.refreshMin = v))} />
-          </label>
+          {test.res && (
+            <div class={`test-result ${tested ? 'is-err' : 'is-ok'}`}>
+              {tested ? (
+                <span>
+                  <Icon name="alert" size={14} /> {tested.text}
+                </span>
+              ) : (
+                <>
+                  <strong>
+                    <Icon name="check" size={14} /> {t('{n} eventos encontrados', { n: test.res.count ?? 0 })}
+                  </strong>
+                  {!!test.res.sample?.length && (
+                    <ul>
+                      {test.res.sample.slice(0, 5).map((s) => (
+                        <li>{s}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {src.type === 'ics' && isGoogleIcalUrl(src.url ?? '') && (
+            <Callout kind="info">
+              {t('La dirección secreta de Google no incluye los cumpleaños de Google Contactos. Para verlos:')}{' '}
+              {googleCanConnect && (
+                <>
+                  <a href="#/calendars/cal-accounts">{t('Vincular tu cuenta de Google')}</a>
+                  {' · '}
+                </>
+              )}
+              <a href="#/birthdays" onClick={() => setIntent('birthdays', 'vcard')}>
+                {t('Importar contactos')}
+              </a>
+            </Callout>
+          )}
+          <div class="src__opts">
+            <Field label={t('Tipo')}>
+              <Select value={src.kind} options={KINDS.map((k) => ({ ...k, label: `${KIND_EMOJI[k.value] || '📅'} ${t(k.label)}` }))} onChange={(v) => update((s) => void (s.kind = v))} />
+            </Field>
+            {has('privacy') && (
+              <Field label={t('En modo privado')}>
+                <Select value={src.privacy ?? defaultPrivacyOf(src.kind)} options={privacyModeOptions()} onChange={(v) => update((s) => void (s.privacy = v))} />
+              </Field>
+            )}
+            <Field label={t('Actualizar cada')} error={errors[`${p}.refreshMin`]}>
+              <NumberInput value={src.refreshMin} min={1} max={1440} suffix="min" error={!!errors[`${p}.refreshMin`]} onValue={(v) => update((s) => void (s.refreshMin = v))} />
+            </Field>
+          </div>
           {src.type === 'ics' && (has('insecureTls') || !!src.insecureTls) && (
-            <label class="mini-toggle" title={t('Acepta certificados HTTPS autofirmados (solo en tu red local)')}>
-              <Toggle size="sm" checked={!!src.insecureTls} onChange={(v) => update((s) => void (s.insecureTls = v))} />
-              <span>{t('Certificado autofirmado')}</span>
-            </label>
+            <ToggleRow
+              label={t('Certificado autofirmado')}
+              hint={t('Acepta certificados HTTPS autofirmados (solo en tu red local)')}
+              checked={!!src.insecureTls}
+              onChange={(v) => update((s) => void (s.insecureTls = v))}
+            />
           )}
           {has('eventNotes') && (
-            <label class="mini-toggle" title={t('Al tocar un evento en una pantalla táctil se ven sus notas. Nunca en modo privado.')}>
-              <Toggle size="sm" checked={src.notes !== false} onChange={(v) => update((s) => void (s.notes = v ? undefined : false))} />
-              <span>{t('Mostrar notas en pantallas táctiles')}</span>
-            </label>
+            <ToggleRow
+              label={t('Mostrar notas en pantallas táctiles')}
+              hint={t('Al tocar un evento en una pantalla táctil se ven sus notas. Nunca en modo privado.')}
+              checked={src.notes !== false}
+              onChange={(v) => update((s) => void (s.notes = v ? undefined : false))}
+            />
           )}
-          {src.type === 'ics' && (
-            <Button size="sm" icon="play" loading={test.loading} disabled={!urlValid} onClick={runTest}>
-              {t('Probar')}
+          {canWrite(src) && <WriteRow src={src} state={write} update={update} dirty={dirty} save={save} />}
+          <div class="row-foot">
+            <ReorderButtons index={index} count={count} onMove={move} />
+            <Button size="sm" variant="ghost" icon="trash" class="btn--remove" onClick={remove}>
+              {t('Eliminar calendario')}
             </Button>
-          )}
-        </div>
-        {test.res && (
-          <div class={`test-result ${test.res.ok ? 'is-ok' : 'is-err'}`}>
-            {test.res.ok ? (
-              <>
-                <strong>
-                  <Icon name="check" size={14} /> {t('{n} eventos encontrados', { n: test.res.count ?? 0 })}
-                </strong>
-                {!!test.res.sample?.length && (
-                  <ul>
-                    {test.res.sample.slice(0, 5).map((s) => (
-                      <li>{s}</li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            ) : (
-              <span>
-                <Icon name="alert" size={14} /> {fetchErrorText(test.res.error) || t('No se pudo leer el calendario')}
-              </span>
-            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -325,6 +380,8 @@ interface LinkedAccount {
   picture?: string;
   /** Microsoft: false when it was linked before Marco asked for To Do access (it can be reconnected in place) */
   tasks?: boolean;
+  /** CalDAV: the server; `email` is the account's id there and `name` its user */
+  caldav?: CaldavAccount;
 }
 interface LinkedCalendar {
   id: string;
@@ -335,9 +392,9 @@ interface LinkedCalendar {
   owner?: string;
 }
 
-type ProviderId = 'google' | 'microsoft';
+type ProviderId = 'google' | 'microsoft' | 'caldav';
 
-/** What differs between Google and Microsoft in the linked accounts card. Strings are Spanish keys for t(). */
+/** What differs between Google, Microsoft and CalDAV in the linked accounts card. Strings are Spanish keys for t(). */
 interface Provider {
   id: ProviderId;
   label: string;
@@ -391,6 +448,22 @@ function microsoftProvider(me: SectionProps['me']): Provider {
   };
 }
 
+/** CalDAV (C4): no redirect, the account is linked in a dialog (CalDavDialog). */
+const caldavProvider = (): Provider => ({
+  id: 'caldav',
+  label: 'CalDAV',
+  configured: has('caldav'),
+  leaveBody: '',
+  disconnectBody: 'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará la contraseña.',
+  connectPath: '',
+  accounts: async () => (await api.caldavAccounts()).map((a) => ({ email: a.id, name: a.user, caldav: a })),
+  calendars: async (id) => (await api.caldavCalendars(id)).map((c) => ({ id: c.url, name: c.name, color: c.color })),
+  remove: (id) => api.removeCaldavAccount(id),
+  accountOf: (s) => (s.type === 'caldav' ? s.caldavAccount : undefined),
+  calendarOf: (s) => (s.type === 'caldav' ? s.caldavUrl : undefined),
+  newSource: (id, c) => ({ type: 'caldav', caldavAccount: id, caldavUrl: c.id }),
+});
+
 /** One linked account of any provider, as listed in the card. */
 interface Linked extends LinkedAccount {
   provider: ProviderId;
@@ -398,19 +471,23 @@ interface Linked extends LinkedAccount {
 const linkKey = (a: { provider: ProviderId; email: string }) => `${a.provider}:${a.email}`;
 
 /**
- * Linked accounts (Google and Microsoft) in one card: "Link account" asks which provider, and every linked account is
- * listed one below the other with its calendars to pick from. Apple iCloud is always in the chooser: it opens a guide
- * to add the calendar's public link as an iCal source (no account to link, no server credentials).
+ * Linked accounts (Google, Microsoft and CalDAV) in one card: "Link account" asks which provider, and every linked
+ * account is listed one below the other with its calendars to pick from. Apple iCloud is always in the chooser: a CalDAV
+ * account, or the guide to add a calendar's public link as an iCal source (no account to link, no server credentials).
  */
 function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
-  const all = [googleProvider(me), microsoftProvider(me)];
+  const all = [googleProvider(me), microsoftProvider(me), caldavProvider()];
   const providers = all.filter((p) => p.configured);
+  /** Google and Microsoft need an app of their own on the server; CalDAV does not */
+  const oauth = providers.filter((p) => p.id !== 'caldav');
+  const withCaldav = providers.length > oauth.length;
   const byId = (id: ProviderId) => all.find((p) => p.id === id)!;
   const configuredKey = providers.map((p) => p.id).join(',');
   const [accounts, setAccounts] = useState<Linked[] | null>(null);
   const [cals, setCals] = useState<Record<string, LinkedCalendar[] | 'error' | undefined>>({});
   const [err, setErr] = useState('');
   const [icloud, setIcloud] = useState(false);
+  const [caldav, setCaldav] = useState<{ preset?: CaldavPreset; account?: CaldavAccount } | null>(null);
 
   const load = async () => {
     const lists = await Promise.allSettled(providers.map(async (p) => (await p.accounts()).map((a) => ({ ...a, provider: p.id }) as Linked)));
@@ -447,17 +524,20 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
   /** Ask which provider (Apple iCloud is always there); with no account provider set up, straight to the iCloud guide. */
   const connect = async () => {
     if (!providers.length) return setIcloud(true);
+    if (!oauth.length) return setCaldav({});
     const choice = await choiceDialog<ProviderId | 'apple'>({
       title: t('Vincular cuenta'),
       body: t('¿Qué cuenta quieres vincular?'),
       choices: [
-        ...providers.map((p) => ({ value: p.id, label: p.label, kind: 'default' as const, icon: p.id })),
+        ...oauth.map((p) => ({ value: p.id, label: p.label, kind: 'default' as const, icon: p.id as 'google' | 'microsoft' })),
         { value: 'apple' as const, label: 'Apple iCloud', kind: 'default' as const, icon: 'apple' as const },
+        ...(withCaldav ? [{ value: 'caldav' as const, label: t('Fastmail, Nextcloud y otros (CalDAV)'), kind: 'default' as const, icon: 'calendar' as const }] : []),
       ],
       closeX: true,
     });
-    if (choice === 'apple') setIcloud(true);
-    else if (choice) await go(byId(choice));
+    if (choice === 'apple') return withCaldav ? setCaldav({ preset: 'icloud' }) : setIcloud(true);
+    if (choice === 'caldav') return setCaldav({ preset: 'fastmail' });
+    if (choice) await go(byId(choice));
   };
 
   const ofAccount = (s: CalendarSource, a: Linked) => byId(a.provider).accountOf(s) === a.email;
@@ -466,7 +546,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
   const disconnect = async (a: Linked) => {
     const p = byId(a.provider);
     const ok = await confirmDialog({
-      title: t('Desvincular {email}', { email: a.email }),
+      title: t('Desvincular {email}', { email: a.caldav ? a.caldav.user : a.email }),
       body: t(p.disconnectBody),
       confirm: t('Desvincular'),
       danger: true,
@@ -508,8 +588,9 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
       }
     });
 
-  const desc =
-    providers.length > 1
+  const desc = withCaldav
+    ? t('Vincula una cuenta y elige qué calendarios mostrar: {list}…', { list: [...oauth.map((p) => p.label), 'iCloud', 'Fastmail', 'Nextcloud'].join(', ') })
+    : providers.length > 1
       ? t('Vincula cuentas de Google o de Microsoft (Outlook.com, Hotmail, Microsoft 365) y elige qué calendarios mostrar.')
       : providers[0]?.id === 'microsoft'
         ? t('Vincula una cuenta de Outlook.com, Hotmail o Microsoft 365 y elige qué calendarios mostrar.')
@@ -540,13 +621,29 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
           note={<LimitNote name="sources" count={cfg.calendar.sources.length} />}
         />
       )}
-      {providers.length === 0 ? (
+      {caldav && (
+        <CalDavDialog
+          {...caldav}
+          onClose={() => setCaldav(null)}
+          onDone={() => {
+            setCaldav(null);
+            toast(t('Cuenta vinculada. Elige qué calendarios mostrar.'));
+            void load();
+          }}
+          onPublicLink={() => {
+            setCaldav(null);
+            setIcloud(true);
+          }}
+        />
+      )}
+      {oauth.length === 0 && (
         (offers('googleCalendar') || offers('microsoftCalendar')) && (
-          <Callout kind="warn">
+          <Callout kind={withCaldav ? 'info' : 'warn'}>
             {has('haApp') ? t('Para vincular cuentas, añade los datos de tu app de Google o de Microsoft en la configuración de la app de Marco, en Home Assistant. Si esos calendarios ya están en Home Assistant, es más fácil añadirlos desde ahí.') : t('Para vincular cuentas, añade GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET (Google) o MICROSOFT_CLIENT_ID y MICROSOFT_CLIENT_SECRET (Microsoft) al archivo .env y reinicia. Mientras tanto puedes usar la URL iCal secreta de tu calendario.')}
           </Callout>
         )
-      ) : accounts === null ? (
+      )}
+      {!providers.length ? null : accounts === null ? (
         <div class="skeleton-list">
           <div class="skeleton" />
           <div class="skeleton" />
@@ -554,7 +651,9 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
       ) : accounts.length === 0 ? (
         <Empty icon="calendar" title={err ? t('No se pudieron cargar las cuentas') : t('Ninguna cuenta vinculada')}>
           {err ||
-            (providers.length > 1
+            (withCaldav
+              ? t('Pulsa “Vincular cuenta” para elegir los calendarios de una cuenta. Marco solo los lee, salvo que le dejes escribir en uno.')
+              : providers.length > 1
               ? t('Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Google o de Outlook.')
               : providers[0].id === 'microsoft'
                 ? t('Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.')
@@ -571,8 +670,8 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
                   <div class="gaccount__who">
                     <strong>{a.name || a.email}</strong>
                     <span class="muted small">
-                      {a.provider === 'microsoft' ? <MicrosoftLogo size={12} /> : <GoogleG size={12} />} {byId(a.provider).label}
-                      {a.name && a.name !== a.email ? ` · ${a.email}` : ''}
+                      {a.provider === 'microsoft' ? <MicrosoftLogo size={12} /> : a.provider === 'google' ? <GoogleG size={12} /> : null} {byId(a.provider).label}
+                      {a.caldav ? ` · ${a.caldav.host}` : a.name && a.name !== a.email ? ` · ${a.email}` : ''}
                     </span>
                   </div>
                   <Button size="sm" variant="ghost" icon="x" onClick={() => disconnect(a)}>
@@ -589,6 +688,13 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
                 )}
                 {list === undefined ? (
                   <div class="skeleton" />
+                ) : list === 'error' && a.caldav ? (
+                  <Callout kind="error">
+                    {t('No se pudo leer la lista de calendarios. Si has cambiado la contraseña, escríbela otra vez.')}{' '}
+                    <Button size="sm" variant="ghost" icon="key" onClick={() => setCaldav({ account: a.caldav })}>
+                      {t('Volver a conectar')}
+                    </Button>
+                  </Callout>
                 ) : list === 'error' ? (
                   <Callout kind="error">{t('No se pudo leer la lista de calendarios. Vuelve a vincular la cuenta.')}</Callout>
                 ) : (
@@ -619,7 +725,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
       )}
       {hasMicrosoft && (
         <p class="muted small">
-          {t('Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:')}{' '}
+          {t('Para retirar el permiso también en Microsoft:')}{' '}
           <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">
             {t('cuenta personal')}
           </a>
@@ -705,6 +811,55 @@ export function CalendarsSection(props: SectionProps) {
   const googleCanConnect = googleProvider(props.me).configured;
   const addIcs = (name = '', url = '', kind: SourceKind = 'generic') => set((d) => pushIcs(d, name, url, kind));
 
+  // ---- each calendar's last read, and which rows are open
+  const savedIds = new Set(props.saved.calendar.sources.map((s) => s.id));
+  const [status, setStatus] = useState<Map<string, SourceStatus>>(() => new Map());
+  // a calendar with an address to fill in opens by itself; so does one that fails, once, when that is first known
+  const isNew = (s: Source) => s.type === 'ics' && !savedIds.has(s.id);
+  const [open, setOpen] = useState<Set<string>>(() => new Set(sources.filter(isNew).map((s) => s.id)));
+  const openAlso = (ids: string[]) => ids.length && setOpen((o) => new Set([...o, ...ids]));
+  const known = useRef(new Set(sources.map((s) => s.id)));
+  const failedOnce = useRef(new Set<string>());
+  const revision = props.saved.revision;
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      api.status().then(
+        (st) => {
+          if (!live) return;
+          setStatus(new Map(st.sources.map((s) => [s.id, s])));
+          const failed = st.sources.filter((s) => s.enabled !== false && !s.ok && s.error && !failedOnce.current.has(s.id)).map((s) => s.id);
+          failed.forEach((id) => failedOnce.current.add(id));
+          openAlso(failed);
+        },
+        () => undefined,
+      );
+    void load();
+    // a save starts a download: its result is there a moment later
+    const soon = window.setTimeout(load, 3000);
+    const id = window.setInterval(load, 30_000);
+    return () => {
+      live = false;
+      clearTimeout(soon);
+      clearInterval(id);
+    };
+  }, [revision]);
+  useEffect(() => {
+    const added = sources.filter((s) => !known.current.has(s.id));
+    added.forEach((s) => known.current.add(s.id));
+    openAlso(added.filter(isNew).map((s) => s.id));
+  }, [sources]);
+  // an error opens the row it belongs to, and the row stays open once it is fixed
+  const wrong = sources.filter((s) => ['name', 'color', 'url', 'refreshMin'].some((k) => errors[`source.${s.id}.${k}`])).map((s) => s.id);
+  useEffect(() => void openAlso(wrong), [wrong.join()]);
+  const writes = useWriteStates(props.saved);
+  const toggle = (id: string) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+
   const removeSource = async (s: Source) => {
     const ok = await confirmDialog({ title: t('Eliminar “{name}”', { name: s.name || 'calendario' }), body: t('Sus eventos dejarán de mostrarse.'), confirm: t('Eliminar'), danger: true });
     if (ok) set((d) => void (d.calendar.sources = d.calendar.sources.filter((x) => x.id !== s.id)));
@@ -756,9 +911,16 @@ export function CalendarsSection(props: SectionProps) {
                 index={i}
                 count={sources.length}
                 errors={errors}
+                status={status.get(s.id)}
+                saved={savedIds.has(s.id)}
+                open={open.has(s.id)}
+                onToggle={() => toggle(s.id)}
                 reorder={reorder}
                 move={move}
                 googleCanConnect={googleCanConnect}
+                write={writes[s.id]}
+                dirty={props.dirty}
+                save={props.save}
                 remove={() => removeSource(s)}
                 update={(fn) =>
                   set((d) => {

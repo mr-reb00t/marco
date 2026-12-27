@@ -15,7 +15,7 @@ import { allCoolingSecs, coolOf, refreshErrorText, rowRefreshable, waitSecs } fr
 const TODO_SOURCE: Record<TodoList['type'], string> = { microsoft: 'Microsoft To Do', google: 'Google Tasks', todoist: 'Todoist', ha: 'Home Assistant' };
 
 /** A to-do list's last error code (server/microsoftTodo.js) in words. The tasks read before keep showing. */
-function todoErrorText(code: string): string {
+export function todoErrorText(code: string): string {
   if (code === 'auth_failed' || code === 'tasks_scope') return t('Vuelve a vincular la cuenta');
   if (code === 'rate_limited') return t('Demasiadas peticiones: se reintenta sola');
   if (code === 'not_found') return t('La lista ya no existe');

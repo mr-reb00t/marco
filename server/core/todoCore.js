@@ -4,16 +4,18 @@
 // tap on a task behave the same on every card. Plain JS: the server, Marco Cloud and both browser pages import it.
 //
 // Every to-do item of a display config says where it comes from (`list`): 'local' for the tasks typed in Marco, the
-// id of its todo.lists entry (tl_...) for a Microsoft To Do task. Never a Graph id or an account.
+// id of its todo.boards entry (tb_...) for another own list, the id of its todo.lists entry (tl_...) for a Microsoft To
+// Do task. Never a Graph id or an account. An item of a shopping list also says its aisle (core/listsCore.js); a surface
+// that shows every list leaves those out: a shopping list is only where it was picked.
 
 /** The tasks typed in Marco (todo.items), as a list of their own. */
 export const LOCAL_TODO_LIST = 'local';
 /** Which tasks a surface shows: all, the starred ones, or the ones due today or before. */
 export const TODO_FILTERS = ['all', 'important', 'due'];
 export const TODO_TITLE_MAX = 40;
-/** Lists one surface may pick: the typed tasks and every Microsoft list (validate.js MAX_TODO_LISTS). */
-export const TODO_PICK_MAX = 11;
-const LIST_ID = /^(?:local|tl_[A-Za-z0-9_-]{1,60})$/;
+/** Lists one surface may pick: the own lists (listsCore.js MAX_LISTS) and every Microsoft list (validate.js MAX_TODO_LISTS). */
+export const TODO_PICK_MAX = 22;
+const LIST_ID = /^(?:local|t[bl]_[A-Za-z0-9_-]{1,60})$/;
 
 /** The settings of a surface that shows everything, as before (screen.todo, the props of a new to-do card). */
 export const defaultTodoView = () => ({ listIds: null, title: '', icon: '', filter: 'all' });
@@ -55,11 +57,16 @@ export function sanitizeTodoView(raw, err = () => {}, path = 'todo', known = nul
     if (TODO_FILTERS.includes(x.filter)) filter = x.filter;
     else err(`${path}.filter`, `must be one of ${TODO_FILTERS.join(', ')}`);
   }
-  return { listIds, title: text('title', TODO_TITLE_MAX), icon: text('icon', 12, true), filter };
+  const out = { listIds, title: text('title', TODO_TITLE_MAX), icon: text('icon', 12, true), filter };
+  // only when they are not the usual: `add` draws the add button on a touch screen for a list of tasks too (a shopping
+  // list always has it), `look: 'plain'` draws a shopping list as a plain list
+  if (x.add === true) out.add = true;
+  if (x.look === 'plain') out.look = 'plain';
+  return out;
 }
 
-/** The ids a surface may pick in a config: the typed tasks and every entry of todo.lists (on or off). */
-export const todoListIds = (cfg) => new Set([LOCAL_TODO_LIST, ...(Array.isArray(cfg?.todo?.lists) ? cfg.todo.lists : []).map((l) => l?.id).filter((v) => typeof v === 'string')]);
+/** The ids a surface may pick in a config: the own lists and every entry of todo.lists (on or off). */
+export const todoListIds = (cfg) => new Set([LOCAL_TODO_LIST, ...['boards', 'lists'].flatMap((k) => (Array.isArray(cfg?.todo?.[k]) ? cfg.todo[k] : [])).map((l) => l?.id).filter((v) => typeof v === 'string')]);
 
 /** The list an item comes from (an item with none is a typed one). */
 export const todoListOf = (item) => (typeof item?.list === 'string' && item.list ? item.list : LOCAL_TODO_LIST);
@@ -72,7 +79,7 @@ export function todoShown(items, view, today) {
   const ids = Array.isArray(view?.listIds) && view.listIds.length ? new Set(view.listIds) : null;
   const f = view?.filter;
   return (Array.isArray(items) ? items : []).filter((i) => {
-    if (!i || (ids && !ids.has(todoListOf(i)))) return false;
+    if (!i || (ids ? !ids.has(todoListOf(i)) : typeof i.aisle === 'string')) return false;
     if (f === 'important') return i.important === true;
     if (f === 'due') return typeof i.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.due) && i.due <= today;
     return true;
@@ -106,13 +113,38 @@ export function todoViews(screen, cards = []) {
  * in todo.lists. The other names stay on the server.
  */
 export function todoListNames(cfg, views) {
-  const lists = new Map((Array.isArray(cfg?.todo?.lists) ? cfg.todo.lists : []).filter((l) => l && l.enabled !== false).map((l) => [l.id, l.name || '']));
+  const lists = new Map(['boards', 'lists'].flatMap((k) => (Array.isArray(cfg?.todo?.[k]) ? cfg.todo[k] : [])).filter((l) => l && l.enabled !== false).map((l) => [l.id, l.name || '']));
   const out = {};
   for (const v of views) {
     const ids = Array.isArray(v?.listIds) ? v.listIds : [];
     if (ids.length === 1 && lists.get(ids[0])) out[ids[0]] = lists.get(ids[0]);
   }
   return out;
+}
+
+/** The to-do surfaces a screen really draws: the to-do cards of a Personalizado screen, else its own to-do part when on. */
+export function shownTodoViews(screen, cards = []) {
+  if (screen?.layout?.preset === 'canvas') return cards.filter((it) => it?.kind === 'todo' && !it.hidden).map((it) => it.props ?? {});
+  return screen?.todo?.enabled ? [screen.todo] : [];
+}
+
+/**
+ * The own lists a screen with these surfaces shows (`show`), and the ones of those a touch screen may add to (`add`):
+ * a shopping list picked by a surface, and the lists of tasks of a surface with its add button on. `lists`: listsCore.js
+ * listsOf(). Lists of Microsoft, Google and Todoist are not own lists.
+ */
+export function ownListsOf(views, lists) {
+  const show = new Set();
+  const add = new Set();
+  for (const v of views) {
+    const ids = Array.isArray(v?.listIds) && v.listIds.length ? new Set(v.listIds) : null;
+    for (const b of lists) {
+      if (ids ? !ids.has(b.id) : b.kind === 'shopping') continue;
+      show.add(b.id);
+      if (b.kind === 'shopping' || v?.add === true) add.add(b.id);
+    }
+  }
+  return { show, add };
 }
 
 /** How deep a subtask is drawn (#60): one deeper still follows its parent, at this depth. */

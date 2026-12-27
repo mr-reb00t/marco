@@ -363,7 +363,7 @@ export function ScreensSection({ full, setFull, saved, screenId, setScreenId, go
             <li>
               {t('Abre en el dispositivo el enlace privado de su pantalla (botón copiar de arriba, o')}{' '}
               <button type="button" class="link-btn" onClick={() => go('screen/scr-link')}>
-                {t('Pantalla → Ajustes → Enlace privado')}
+                {t('Esta pantalla → Ajustes → Enlace privado')}
               </button>
               {t(', con su código QR).')}
             </li>

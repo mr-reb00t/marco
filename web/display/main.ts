@@ -15,12 +15,15 @@ import './styles-ha.css';
 import './styles-data.css';
 import './styles-canvas-room.css';
 import './styles-canvas-mini.css';
+import './styles-edit.css';
 import type {
   Announcement, CountdownsResponse, DisplayConfig, EventsResponse, FamilyDisplayState, Lang, NewsResponse, NightCommand, Photo, PhotosResponse, PlannerBar, StreamHello, WeatherResponse,
 } from '../shared/types';
 import { addDays, LANGS } from '../shared/i18n';
 import { api, ApiError, paths, prefetchJSON } from './api';
 import { initTodoTaps, isListTask } from './todoTaps';
+import { initListAdd } from './listAdd';
+import { closeKeyboard } from './keyboard';
 import { parseColor, toHex } from './color';
 import { ctx, setCtxConfig } from './ctx';
 import { normalizeAgendaDays, normalizeConfig, normalizeWeekdays, pastOpacity } from './defaults';
@@ -45,7 +48,7 @@ import type { WeatherFxLayer } from './gl/weatherFxLayer';
 import { weatherFxOf } from './icons';
 import { GL_IDLE_FPS_LOW, GL_SCALE_LOW, GL_TIER_NAMES, GlTuner, parseGlScale, tierFx, type GlTier } from './glTune';
 import {
-  mockAnnouncements, mockCarouselConfigs, mockConfig, mockCountdowns, mockEvents, mockFamily, mockNavScreens, mockNews, mockPhotos, mockWeather, mockPlaceWeather,
+  mockAnnouncements, mockCarouselConfigs, mockConfig, mockCountdowns, mockEvents, mockFamily, mockNavScreens, mockNews, mockPhotos, mockWeather, mockPlaceWeather, DEMO_SUGGEST,
 } from './mock';
 import { loadCache, loadScreenCache, on, saveCache, saveScreenCache, set, setConfigOverlay, state } from './store';
 import { detectLiveMode, startConfigPoll, startPoll, type StreamHandlers } from './live';
@@ -99,13 +102,16 @@ import { CANVAS_KINDS, canvasCards, SIDEBAR_SHARE } from '../../server/core/canv
 import { eventsWindow, nightViewOf } from '../../server/core/bootstrap.js';
 import { rotatorPins, rotatorTakes } from './widgets/canvas/rotator';
 import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calTouch';
+import { eventEditSync, setEventEditHost } from './eventEdit';
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { isTap } from './taps';
+import { watchPointer } from './pointer';
 
 const params = ctx.params;
 if (isWidgetOnly) document.documentElement.classList.add('widget-only');
 const forceDemo = params.get('demo') === '1';
+watchPointer(() => calTouchOn(), forceDemo && !params.has('shot') && !params.has('now'));
 const lite = ctx.lite;
 if (lite) document.documentElement.classList.add('lite');
 
@@ -790,6 +796,7 @@ function applyConfig(raw: DisplayConfig): void {
   setCtxConfig(cfg);
   lastFrameKey = frameKey();
   calTouchSync(cfg);
+  eventEditSync();
   setTimezone(ctx.tz);
   const root = document.documentElement;
   root.lang = ctx.lang;
@@ -1080,6 +1087,17 @@ initTodoTaps({
     const r = await api.todoToggle(id, done);
     void fetchConfig();
     return r;
+  },
+});
+
+// Adding to the household's own lists (listAdd.ts); the answer comes as the `todo` event, asked for at once too.
+initListAdd({
+  allowed: () => (state.online || state.demo) && !isPreview && !state.config?.privacy?.active,
+  suggest: async (list) => (state.demo ? DEMO_SUGGEST : (await api.todoSuggest(list)).items),
+  add: async (list, text) => {
+    if (state.demo) return;
+    await api.todoAdd(list, text);
+    void fetchConfig();
   },
 });
 
@@ -2628,6 +2646,18 @@ setCalTouchHost({
   wakes: () => navWakes(),
 });
 
+// Adding and changing events on this screen (B1, eventEdit.ts): never in the admin's preview nor the demo.
+setEventEditHost({
+  edit: () => {
+    const e = ctx.cfg.calendarEdit;
+    return e?.calendars.length && calTouchOn() && !isPreview && !state.demo && !state.config?.privacy?.active ? e : null;
+  },
+  now: () => ({ today: current().dayKey, hour: current().parts.hour }),
+  detail: (id, start) => api.calendarEvent(id, start),
+  send: (c) => api.calendarChange(c),
+  refresh: () => void fetchEvents(),
+});
+
 // ---------------------------------------------------------------------------------------------
 // Privacy mode: the server already filtered the events; the display shows a small lock and asks again when the
 // period ends (or a schedule rule starts) in case the live event is missed (offline, poll delay).
@@ -2636,6 +2666,7 @@ const privacyLock = $('#privacy-lock');
 let privacyTimer: ReturnType<typeof setTimeout> | null = null;
 function applyPrivacy(p: DisplayConfig['privacy']): void {
   const on = !!p?.active;
+  if (on) closeKeyboard();
   document.documentElement.classList.toggle('is-private', on);
   privacyLock.classList.toggle('show', on && p?.lock !== false);
   privacyLock.title = on ? ctx.t('privateMode') : '';
@@ -3041,7 +3072,8 @@ function onHello(d: Partial<StreamHello>): void {
   setServerNow(d.now);
   if (Array.isArray(d.activeAnnouncementIds)) announcements.sync(d.activeAnnouncementIds);
   doorbell.sync(d.doorbellId);
-  if (typeof d.revision === 'number' && d.revision !== state.config?.revision) void fetchConfig();
+  // the own lists change without a new revision: what was ticked while this display was away
+  if ((typeof d.revision === 'number' && d.revision !== state.config?.revision) || (d.listsRev && d.listsRev !== state.config?.todo?.rev)) void fetchConfig();
   void fetchEvents();
   void fetchCountdowns();
   void fetchFamily();

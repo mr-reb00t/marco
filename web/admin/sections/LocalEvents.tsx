@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { LocalEvent, RepeatFreq } from '../../shared/types';
+import type { FamilyMember, LocalEvent, RepeatFreq } from '../../shared/types';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
-import { Button, Card, ColorPicker, EmojiPicker, Empty, Field, Modal, NumberInput, PageHeader, SearchInput, Segmented, Textarea, TextInput, Toggle, ToggleRow, WeekdayPicker } from '../components/ui';
+import { CalendarFeedCard } from '../components/CalendarFeedCard';
+import { Button, Card, ColorPicker, EmojiPicker, Empty, Field, Modal, NumberInput, PageHeader, SearchInput, Segmented, Select, Textarea, TextInput, Toggle, ToggleRow, WeekdayPicker } from '../components/ui';
 import { addDays, daysBetween, fmtDay, relDays, todayIn, weekdayNames, weekdayOf } from '../dates';
 import { t } from '../i18n';
 import { atLimit, has, limit } from '../caps';
@@ -12,7 +13,7 @@ import { takeIntent } from '../intent';
 import { clone, HEX_RE, isValidDate, normalize, TIME_RE, uid } from '../util';
 import type { SectionProps } from './common';
 
-/* ---------------------------------------------------------------- recurrence (mirror of server/localEvents.js rules) */
+/* ---------------------------------------------------------------- recurrence (mirror of server/core/localEvents.js rules) */
 
 const mondayIndex = (iso: string) => {
   // days since epoch of the Monday of that week
@@ -120,7 +121,7 @@ export function newLocalEvent(today: string): LocalEvent {
   };
 }
 
-function EventEditor({ initial, isNew, defaultColor, onSave, onClose, onDelete }: { initial: LocalEvent; isNew: boolean; defaultColor: string; onSave: (e: LocalEvent) => void; onClose: () => void; onDelete?: () => void }) {
+function EventEditor({ initial, isNew, defaultColor, members, onSave, onClose, onDelete }: { initial: LocalEvent; isNew: boolean; defaultColor: string; members: readonly FamilyMember[]; onSave: (e: LocalEvent) => void; onClose: () => void; onDelete?: () => void }) {
   const [ev, setEv] = useState<LocalEvent>(() => clone(initial));
   const [tried, setTried] = useState(false);
   const [exc, setExc] = useState('');
@@ -298,6 +299,15 @@ function EventEditor({ initial, isNew, defaultColor, onSave, onClose, onDelete }
           </div>
         )}
 
+        {members.length > 0 && (
+          <Field label={t('De quién es')} hint={t('Sale con su avatar y su color, y en su columna de las vistas por persona.')}>
+            <Select
+              value={members.some((m) => m.id === ev.memberId) ? ev.memberId! : ''}
+              options={[{ value: '', label: t('De todos') }, ...members.map((m) => ({ value: m.id, label: `${m.avatar ? `${m.avatar} ` : ''}${m.name}` }))]}
+              onChange={(v) => upd((x) => { if (v) x.memberId = v; else delete x.memberId; })}
+            />
+          </Field>
+        )}
         <div class="grid grid--2">
           <Field label={t('Ubicación')}>
             <TextInput value={ev.location} maxLength={120} placeholder={t('Opcional')} onValue={(v) => upd((x) => void (x.location = v))} />
@@ -333,6 +343,7 @@ export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps)
   const [q, setQ] = useState('');
   const [showPast, setShowPast] = useState(false);
   const wd = weekdayNames('short');
+  const members = has('family') && full.family.enabled ? full.family.members : [];
 
   const groups = useMemo(() => {
     const nq = normalize(q);
@@ -377,6 +388,7 @@ export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps)
     const color = ev.color || le.color;
     const hasErr = Object.keys(errors).some((k) => k.startsWith(`local.${ev.id}.`));
     const n = next ? daysBetween(today, next) : null;
+    const who = members.find((m) => m.id === ev.memberId);
     return (
       <li class={`lev ${hasErr ? 'has-err' : ''}`} style={{ '--ev': color } as any}>
         <button type="button" class="lev__main" onClick={() => setEditing({ ev, isNew: false })}>
@@ -398,6 +410,7 @@ export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps)
               {' · '}
               {whenSummary(ev)}
               {ev.location && ` · 📍 ${ev.location}`}
+              {who && ` · ${who.avatar} ${who.name}`}
             </span>
           </span>
           {n != null && n >= 0 && n <= 30 && <span class="badge badge--soft">{relDays(n)}</span>}
@@ -510,11 +523,14 @@ export function LocalEventsSection({ full, setFull, errors, cfg }: SectionProps)
         )}
       </Card>
 
+      {has('calendarFeed') && <CalendarFeedCard />}
+
       {editing && (
         <EventEditor
           initial={editing.ev}
           isNew={editing.isNew}
           defaultColor={le.color}
+          members={members}
           onClose={() => setEditing(null)}
           onSave={saveEv}
           onDelete={editing.isNew ? undefined : () => remove(editing.ev)}

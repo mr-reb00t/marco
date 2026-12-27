@@ -18,7 +18,7 @@ import { DE_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DE_SINGULAR_VCARD, DE_VCARD } from './i18n-dict-vcard';
 import { DE_MEALIE } from './i18n-dict-mealie';
 import { DE_SHELL } from './i18n-dict-shell';
-import { DE_PAGES } from './i18n-dict-pages';
+import { DE_PAGES, DE_SINGULAR_PAGES } from './i18n-dict-pages';
 import { DE_CALEDIT } from './i18n-dict-caledit';
 import { DE_LISTS } from './i18n-dict-lists';
 import { DE_CARDS } from './i18n-dict-cards';
@@ -249,7 +249,6 @@ export const DE: Record<string, string> = {
   'Idioma del panel': 'Sprache des Admin-Bereichs',
   'Inicia sesión primero.': 'Melde dich zuerst an.',
   'Inicio de sesión con Google': 'Anmeldung mit Google',
-  'Integraciones': 'Integrationen',
   'Izquierda': 'Links',
   'Izquierda / Derecha': 'Links / Rechts',
   'JPG, PNG o WebP · hasta 100 MB cada una · se recomiendan 1920×1080 o más': 'JPG, PNG oder WebP · bis 100 MB pro Foto · empfohlen: 1920×1080 oder mehr',
@@ -1355,7 +1354,6 @@ export const DE: Record<string, string> = {
   'Sesión del panel': 'Admin-Sitzung',
   'Entra sin clave (modo abierto)': 'Ohne Schlüssel (offener Modus)',
   'Sin clave': 'Ohne Schlüssel',
-  'Abre en el dispositivo el enlace privado de la pantalla (Pantalla → Ajustes) o vincúlalo con un código y aparecerá aquí.': 'Öffne auf dem Gerät den privaten Link des Bildschirms (Bildschirm → Einstellungen) oder kopple es mit einem Code, dann erscheint es hier.',
   'Las URLs de los calendarios, los tokens y las claves de las pantallas nunca se envían a otras pantallas ni aparecen en el registro de actividad.': 'Kalender-URLs, Tokens und Bildschirmschlüssel werden nie an andere Bildschirme gesendet und erscheinen nie im Aktivitätsprotokoll.',
   'Recomendado': 'Empfohlen',
   'Cada pantalla entra con su enlace privado (/d/…) o vinculándola con un código. Sin clave no se ve nada: seguro en redes compartidas o si Marco es accesible desde Internet.': 'Jeder Bildschirm meldet sich mit seinem privaten Link (/d/…) oder per Kopplungscode an. Ohne Schlüssel ist nichts zu sehen: sicher in geteilten Netzwerken oder wenn Marco aus dem Internet erreichbar ist.',
@@ -1363,14 +1361,11 @@ export const DE: Record<string, string> = {
   'Como antes de la versión 0.3: cualquiera que llegue a la dirección del servidor ve el calendario sin clave. Úsalo solo en una red doméstica de confianza.': 'Wie vor Version 0.3: jeder, der die Serveradresse erreicht, sieht den Kalender ohne Schlüssel. Nutze das nur in einem Heimnetzwerk, dem du vertraust.',
   'Acceso a las pantallas': 'Zugriff auf die Bildschirme',
   'Quién puede ver el calendario familiar en una pantalla.': 'Wer den Familienkalender auf einem Bildschirm sehen kann.',
-  'Al guardar, las pantallas que ahora entran sin clave mostrarán un código de vinculación. Abre en cada una su enlace privado (Pantalla → Ajustes) o vincúlala desde Dispositivos conectados. En un kiosco Raspberry Pi pon el enlace privado en KIOSK_URL (~/.config/marco/kiosk.env): allí la vinculación se pierde al reiniciarse.': 'Nach dem Speichern zeigen Bildschirme, die jetzt ohne Schlüssel zugreifen, einen Kopplungscode. Öffne auf jedem seinen privaten Link (Bildschirm → Einstellungen) oder kopple ihn unter Verbundene Geräte. Bei einem Raspberry-Pi-Kiosk gehört der private Link in KIOSK_URL (~/.config/marco/kiosk.env): dort geht die Kopplung beim Neustart verloren.',
   'Al guardar, cualquiera que llegue a la dirección del servidor podrá ver el calendario sin clave. Las pantallas que muestran un código de vinculación vuelven solas en menos de un minuto.': 'Nach dem Speichern kann jeder, der die Serveradresse erreicht, den Kalender ohne Schlüssel sehen. Bildschirme, die einen Kopplungscode zeigen, kommen in weniger als einer Minute von selbst zurück.',
-  'Los enlaces privados están en Pantalla → Ajustes; los dispositivos vinculados, en Dispositivos conectados.': 'Private Links findest du unter Bildschirm → Einstellungen, gekoppelte Geräte unter Verbundene Geräte.',
   'Ver el enlace de esta pantalla': 'Link dieses Bildschirms anzeigen',
   'Cada pantalla (salón, cocina, entrada…) tiene su propio diseño y widgets. Cada dispositivo abre el enlace privado de su pantalla o se vincula con un código.': 'Jeder Bildschirm (Wohnzimmer, Küche, Flur…) hat sein eigenes Layout und eigene Widgets. Jedes Gerät öffnet den privaten Link seines Bildschirms oder wird per Code gekoppelt.',
   'Copiar enlace privado': 'Privaten Link kopieren',
   'Abre en el dispositivo el enlace privado de su pantalla (botón copiar de arriba, o': 'Öffne auf dem Gerät den privaten Link seines Bildschirms (Kopieren-Button oben, oder',
-  'Pantalla → Ajustes → Enlace privado': 'Bildschirm → Einstellungen → Privater Link',
   ', con su código QR).': ', mit dem QR-Code).',
   'O abre': 'Oder öffne',
   'en el dispositivo y vincúlalo con el código que muestra:': 'auf dem Gerät und kopple es mit dem angezeigten Code:',
@@ -1619,7 +1614,6 @@ export const DE: Record<string, string> = {
   'Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.': 'Wähle „Konto verknüpfen“, um Lesezugriff auf deinen Outlook-Kalender zu geben.',
   'Vas a salir a Microsoft para vincular la cuenta. ¿Guardamos primero los cambios pendientes?': 'Du wirst zum Verknüpfen zu Microsoft weitergeleitet. Sollen wir deine offenen Änderungen zuerst speichern?',
   'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará su acceso. Para retirar también el permiso en Microsoft, entra en account.live.com/consent/Manage (cuenta personal) o en myapps.microsoft.com (cuenta del trabajo o del centro educativo).': 'Die Kalender dieses Kontos werden nicht mehr auf dem Bildschirm angezeigt und Marco löscht den Zugriff. Um die Berechtigung auch bei Microsoft zu entziehen, geh zu account.live.com/consent/Manage (privates Konto) oder myapps.microsoft.com (Arbeits- oder Schulkonto).',
-  'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:': 'Marco liest deine Kalender nur. So entziehst du die Berechtigung auch bei Microsoft:',
   'cuenta personal': 'privates Konto',
   'cuenta del trabajo o del centro educativo': 'Arbeits- oder Schulkonto',
   'Conecta calendarios iCal, Google y Microsoft, y decide cómo se muestran.': 'Verbinde iCal-, Google- und Microsoft-Kalender und lege fest, wie sie angezeigt werden.',
@@ -1709,11 +1703,6 @@ export const DE: Record<string, string> = {
   'Marco ha vuelto a la versión {v}': 'Marco ist zu Version {v} zurückgekehrt',
   'Actualizaciones automáticas activadas ({from}–{to})': 'Automatische Updates eingeschaltet ({from} bis {to})',
   'Ajustes de actualización guardados': 'Update-Einstellungen gespeichert',
-  'Tu pantalla está lista': 'Dein Bildschirm ist bereit',
-  'Ahora ponla en la tele y añade tus calendarios.': 'Öffne ihn jetzt auf dem Fernseher und füge deine Kalender hinzu.',
-  'Poner en la tele': 'Auf dem Fernseher öffnen',
-  'Añadir calendarios': 'Kalender hinzufügen',
-  'Todo se puede cambiar después y puedes crear más pantallas.': 'Du kannst alles später ändern und weitere Bildschirme erstellen.',
   'O abre el enlace privado de la pantalla': 'Oder öffne den privaten Link des Bildschirms',
   'Ábrelo en el navegador de la tele o la tablet, o escanea el QR. Quien tenga el enlace ve esta pantalla: compártelo solo con tus dispositivos.': 'Öffne ihn im Browser des Fernsehers oder Tablets oder scanne den QR-Code. Wer den Link hat, sieht diesen Bildschirm: Teile ihn nur mit deinen Geräten.',
   'En la tele, abre {url}: mostrará un código de {n} caracteres. Escríbelo aquí.': 'Öffne auf dem Fernseher {url}: Dort erscheint ein Code mit {n} Zeichen. Gib ihn hier ein.',
@@ -1949,7 +1938,6 @@ export const DE: Record<string, string> = {
   'Las fotos se guardan en este servidor para no pedirlas otra vez a Immich.': 'Die Fotos werden auf diesem Server gespeichert, damit sie nicht erneut von Immich geladen werden müssen.',
   'Vaciar caché de Immich': 'Immich-Cache leeren',
   'Caché vaciada': 'Cache geleert',
-  'Configura Immich en Integraciones': 'Richte Immich unter Integrationen ein',
   'Elige uno o más álbumes': 'Wähle ein oder mehrere Alben',
   'Solo se muestran fotos.': 'Es werden nur Fotos angezeigt.',
   'Sin álbumes elegidos: se muestran fotos de stock': 'Keine Alben gewählt: Es werden Stockfotos angezeigt',
@@ -2254,6 +2242,7 @@ export const DE: Record<string, string> = {
 export const DE_SINGULAR: Record<string, string> = {
   ...DE_SINGULAR_BUILDER,
   ...DE_SINGULAR_VCARD,
+  ...DE_SINGULAR_PAGES,
   'Funciona: {n} eventos en los próximos meses': 'Funktioniert: 1 Termin in den nächsten Monaten',
   'Timbre enviado a {n} pantallas': 'Türklingel an 1 Bildschirm gesendet',
   '{n} fotos': '1 Foto',

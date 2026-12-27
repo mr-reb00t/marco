@@ -84,7 +84,7 @@ Pass options after `bash -s --`, for example
 | Option | Meaning |
 |---|---|
 | `--mode all\|server\|kiosk` | What to install (asked when omitted and a terminal is available) |
-| `--url <link>` | The screen's private link for the kiosk (*Admin → Screen → Settings → Private link*) |
+| `--url <link>` | The screen's private link for the kiosk (*Admin → This screen → Settings → Private link*) |
 | `--port <n>` | Server port (default `3000`) |
 | `--dir <path>` | Install folder (default `~/marco`, or `/opt/marco` when run as root) |
 | `--user <name>` | User that runs the server and the desktop session (default: you, or `$SUDO_USER`) |
@@ -516,7 +516,7 @@ Pairings alone do not survive a restart there, because the kiosk browser runs in
 ### B. Server elsewhere, the Pi only shows it (kiosk only)
 
 Run the server on a home server, NAS or Docker host ([Ways to install](#ways-to-install)), then copy the command from
-*Screen → Settings → Private link* (or `marco url` on the server) and run it on the Pi:
+*This screen → Settings → Private link* (or `marco url` on the server) and run it on the Pi:
 
 ```bash
 curl -fsSL https://marcohome.app/install | bash -s -- --mode kiosk --url http://homeserver.lan:3000/d/3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37

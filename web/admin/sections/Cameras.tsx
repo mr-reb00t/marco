@@ -13,7 +13,6 @@ import { has } from '../caps';
 import { t } from '../i18n';
 import { formatBytes } from '../util';
 import { CodeBlock } from './Api';
-import { DoorbellCard } from './HomeAssistant';
 import type { SectionProps } from './common';
 import { go2rtcBase } from '../../../server/core/cameraCore.js';
 import { go2rtcWsUrl } from '../../display/widgets/canvas/go2rtc';
@@ -104,8 +103,7 @@ const errorCode = (e: unknown): string => {
   return typeof b?.error === 'string' ? b.error : '';
 };
 
-export function CamerasSection(props: SectionProps) {
-  const { full, setFull, saved, errors, cfg } = props;
+export function CamerasSection({ full, setFull, saved, errors, cfg }: SectionProps) {
   const cams = full.cameras ?? [];
   const lan = has('camerasLan');
   const [open, setOpen] = useState<string | null>(null);
@@ -221,8 +219,6 @@ export function CamerasSection(props: SectionProps) {
           <p class="muted small">{t('Las cámaras nunca se ven en una pantalla en modo privado.')}</p>
         </Card>
       )}
-      {/* without Home Assistant there is no Home Assistant page: the doorbell is set up here */}
-      {has('doorbell') && has('doorbellLive') && !cfg.homeassistant.enabled && <DoorbellCard {...props} />}
     </>
   );
 }

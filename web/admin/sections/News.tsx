@@ -12,6 +12,7 @@ import { TodoViewFields } from '../components/TodoViewFields';
 import { HaTodoCard } from './HaSources';
 import { TodoistCard } from './TodoistCard';
 import { connectOutside } from '../connectOutside';
+import { OwnListsCard } from './TodoLists';
 import { t } from '../i18n';
 import { isHttpUrl, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
@@ -371,12 +372,9 @@ function TaskListsCard({ cfg, set, dirty, save, provider: p }: SectionProps & { 
   );
 }
 
-export function TodoSection(props: SectionProps) {
-  const { cfg, set, me } = props;
+/** The one original list, edited with the rest of the config: a server without own lists (Marco Cloud). */
+function OneListCard({ cfg, set }: SectionProps) {
   const td = cfg.todo;
-  const msTasks = has('microsoftCalendar') && !!me.microsoftConfigured;
-  // self-hosted: with Google Calendar, as always; Marco Cloud: only when it says features.googleTasks for this account
-  const googleTasks = offersTasksOfGoogle(!!me.googleConfigured);
   const [text, setText] = useState('');
   const add = (e: Event) => {
     e.preventDefault();
@@ -386,8 +384,6 @@ export function TodoSection(props: SectionProps) {
   };
   const move = (a: number, b: number) => set((d) => void (d.todo.items = moveItem(d.todo.items, a, b)));
   return (
-    <>
-      <PageHeader title={t('Tareas')} desc={t('Una lista sencilla de pendientes visible en la pantalla.')} />
       <Card title={t('Lista de tareas')} icon="checklist">
         <ToggleRow label={<>{t('Mostrar tareas')} <ScopeBadge scope="screen" /></>} checked={td.enabled} onChange={(v) => set((d) => void (d.todo.enabled = v))} />
         <form class="search-row" onSubmit={add}>
@@ -423,6 +419,20 @@ export function TodoSection(props: SectionProps) {
           </Button>
         )}
       </Card>
+  );
+}
+
+export function TodoSection(props: SectionProps) {
+  const { cfg, set, me } = props;
+  const td = cfg.todo;
+  const msTasks = has('microsoftCalendar') && !!me.microsoftConfigured;
+  // self-hosted: with Google Calendar, as always; Marco Cloud: only when it says features.googleTasks for this account
+  const googleTasks = offersTasksOfGoogle(!!me.googleConfigured);
+  const own = has('ownLists');
+  return (
+    <>
+      <PageHeader title={t('Tareas')} desc={own ? t('Las listas de casa: tareas, la compra y las que ya tengas en otras aplicaciones.') : t('Una lista sencilla de pendientes visible en la pantalla.')} />
+      {own ? <OwnListsCard {...props} /> : <OneListCard {...props} />}
       {msTasks && <TaskListsCard {...props} provider={MICROSOFT_TASKS} />}
       {googleTasks && <TaskListsCard {...props} provider={GOOGLE_TASKS} />}
       {has('homeassistant') && cfg.homeassistant.enabled && <HaTodoCard {...props} />}
@@ -432,7 +442,7 @@ export function TodoSection(props: SectionProps) {
         {cfg.layout.preset === 'canvas' ? (
           <p class="muted small">{t('En una pantalla Personalizado, cada tarjeta de tareas tiene estos ajustes en el editor. Puedes poner varias, por ejemplo «Compra» y «Casa».')}</p>
         ) : (
-          <TodoViewFields value={td} lists={td.lists ?? []} onChange={(k, v) => set((d) => void Object.assign(d.todo, { [k]: v }))} />
+          <TodoViewFields value={td} lists={td.lists ?? []} boards={td.boards ?? []} onChange={(k, v) => set((d) => void Object.assign(d.todo, { [k]: v }))} />
         )}
       </Card>
     </>

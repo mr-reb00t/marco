@@ -13,6 +13,7 @@
 //   POST /values      → { ok, stored, waiting }                         (routes/values.js)
 //   GET  /values      → { values }
 //   DELETE /values/:key → { ok }
+//   GET  /lists, POST /lists/add | done | clear                        (routes/lists.js)
 // Every route but /ping needs its scope on the token (core/valuesCore.js TOKEN_SCOPES): 403 { error: 'scope' }.
 import { Router } from 'express';
 import { findToken, checkRate, recordUse, recordRejection } from '../tokens.js';
@@ -24,6 +25,7 @@ import { handleDoorbell } from './doorbell.js';
 import { valuesHooks } from './values.js';
 import { integrationStatus } from '../integration.js';
 import { handleShow } from '../showing.js';
+import { listsHooks } from './lists.js';
 import { hasScope } from '../core/valuesCore.js';
 
 /** Bearer-token middleware: 401 (logged, throttled), 429 over 30 req/min, usage bookkeeping. */
@@ -104,6 +106,7 @@ export function hooksRouter() {
     res.status(status).json(body);
   });
   valuesHooks(r, { scope: requireScope('values'), jsonOnly });
+  listsHooks(r, { scope: requireScope('lists'), jsonOnly });
   r.use((req, res) => res.status(404).json({ error: 'not found' }));
   return r;
 }

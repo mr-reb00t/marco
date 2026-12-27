@@ -141,9 +141,9 @@
 #app.preset-canvas .cv-msg.is-mline[data-mini] .msg-tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Lista de tareas: smaller rows on one line each, as many as fit; the heading only when there is room */
-#app.preset-canvas .cv-todo[data-mini] .todo li { font-size: var(--mfs, 1.6rem); padding: 0.3em 0; gap: 0.6em; }
+#app.preset-canvas .cv-todo[data-mini] .todo:not(.is-shop) li { font-size: var(--mfs, 1.6rem); padding: 0.3em 0; gap: 0.6em; }
 #app.preset-canvas .cv-todo[data-mini] .todo li[hidden], #app.preset-canvas .cv-todo.no-head[data-mini] .todo .card-h { display: none; }
-#app.preset-canvas .cv-todo[data-mini] .todo li > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app.preset-canvas .cv-todo[data-mini] .todo:not(.is-shop) li > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app.preset-canvas .cv-todo[data-mini] .todo li .ico { width: 1em; height: 1em; }
 #app.preset-canvas .cv-todo[data-mini] .todo .card-h { font-size: 1.4rem; margin-bottom: 0.2rem; }
 

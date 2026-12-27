@@ -499,7 +499,7 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
         localStorage.setItem('calendar-admin.lang', 'es');
         // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
         if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
-        location.hash = '#/cameras';
+        location.hash = '#/doorbell';
         location.reload();
       })()`).catch(() => {});
       const probar = `[...document.querySelectorAll('#ha-doorbell button')].find((b) => /^\\s*Probar\\s*$/.test(b.textContent))`;

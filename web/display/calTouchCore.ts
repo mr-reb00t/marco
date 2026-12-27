@@ -145,6 +145,8 @@ export interface SheetOpts {
   privateNow?: boolean;
   /** the calendar's name and emoji by source id */
   sourceName?: (id: string) => string;
+  /** events may be added and changed here (B1): a day offers a new one, an event that may change its buttons */
+  edits?: boolean;
 }
 
 const YEAR_FORMATS = new Set(['weekday_month_d_y', 'weekday_mdy', 'weekday_dmy', 'weekday_iso', 'custom']);
@@ -187,11 +189,16 @@ export function eventSheetHtml(e: NEvent, color: string, o: SheetOpts): string {
   html += `<div class="cs-when">${eventWhen(e, o).map((l) => `<div>${escH(l)}</div>`).join('')}</div>`;
   const name = !e.ev.busy && o.sourceName ? o.sourceName(e.ev.sourceId) : '';
   html += `<div class="cs-cal"><i></i>${name ? `<span>${escH(name)}</span>` : ''}</div>`;
+  const who = detail ? e.ev.who : undefined;
+  if (who) html += `<div class="cs-who"><span class="em">${escH(who.avatar || '👤')}</span><span>${escH(who.name)}</span></div>`;
   if (detail && e.ev.location) {
     html += `<div class="cs-loc" aria-label="${escH(t(o.lang, 'touchLocation'))}">${PIN}<span>${escH(e.ev.location)}</span></div>`;
   }
   const notes = detail && e.ev.description ? plainText(e.ev.description) : '';
   if (notes) html += `<div class="cs-desc">${escH(notes)}</div>`;
+  if (o.edits && e.ev.edit) {
+    html += `<div class="cs-acts"><button type="button" class="cs-act" data-cs-act="edit">${escH(t(o.lang, 'eeEdit'))}</button><button type="button" class="cs-act is-del" data-cs-act="delete">${escH(t(o.lang, 'eeDelete'))}</button></div>`;
+  }
   return `${html}</div>`;
 }
 
@@ -208,7 +215,8 @@ export function daySheetHtml(key: string, list: NEvent[], colorOf: (e: NEvent) =
     return `<button type="button" class="cs-row" data-eid="${escH(e.id)}" style="--c:${colorOf(e)}"><i></i>${em}<span class="cs-rt">${escH(e.title)}</span><span class="cs-rm">${escH(tm)}</span></button>`;
   });
   const body = rows.length ? `<div class="cs-list">${rows.join('')}</div>` : `<p class="cs-none">${escH(t(o.lang, 'nothingPlanned'))}</p>`;
-  return `<div class="cs-day"><h2 class="cs-title">${escH(dayLine(key, o))}</h2>${body}</div>`;
+  const add = o.edits ? `<button type="button" class="cs-act is-add" data-cs-act="add"><b aria-hidden="true">+</b>${escH(t(o.lang, 'eeAdd'))}</button>` : '';
+  return `<div class="cs-day"><h2 class="cs-title">${escH(dayLine(key, o))}</h2>${body}${add}</div>`;
 }
 
 /** "Today!", "Tomorrow!", "In 12 days": the days left as the countdown chips write them. */

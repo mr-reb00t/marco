@@ -13,6 +13,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 
 export const paths = {};
 // 'config' (config, prev, { reason, req }) after every save. reason: 'admin' | 'server' | 'restore' | 'import' | …
+// 'lists' ({ req }) after a change of the household's own lists (updateLists), which is not a 'config' save
 export const events = new EventEmitter();
 
 let config = null;
@@ -35,6 +36,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.privacy = path.join(paths.data, 'privacy.json'); // privacy mode state per screen (server/privacy.js)
   paths.family = path.join(paths.data, 'family.json'); // routines done, rewards redeemed, stars (server/family.js)
   paths.values = path.join(paths.data, 'values.json'); // values pushed by POST /api/hooks/values (server/values.js)
+  paths.lists = path.join(paths.data, 'lists.json'); // what the shopping lists learnt (server/lists.js)
   migratedOnLoad = null;
   for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
   config = loadConfig();
@@ -212,6 +214,7 @@ export function saveConfig(input, { reason = 'server', req = null, backup = true
   if (input && typeof input === 'object' && !Array.isArray(input) && input.security === undefined && config?.security) {
     input = { ...input, security: structuredClone(config.security) };
   }
+  if (reason === 'admin') input = keepLists(input, config);
   const { ok, errors, value } = validateConfig(input, checks);
   if (!ok) return { ok, errors, config };
   // a screen saved from the admin as Personalizado for the first time, glass untouched: the Personalizado card glass
@@ -234,6 +237,43 @@ export function updateConfig(fn, opts = {}) {
   const next = structuredClone(config);
   fn(next);
   return saveConfig(next, opts);
+}
+
+/** The parts of config.todo that only updateLists() changes. */
+const LIST_KEYS = ['items', 'boards', 'aisles', 'familyLists'];
+
+/**
+ * The admin saves the whole config it loaded, which may be minutes old, while phones and screens add and tick items.
+ * Those have their own path (server/lists.js), so the lists of an admin save are always the ones stored now.
+ */
+function keepLists(input, now) {
+  const todo = input?.todo;
+  if (!now || !todo || typeof todo !== 'object' || Array.isArray(todo)) return input;
+  const next = { ...todo };
+  for (const k of LIST_KEYS) {
+    if (now.todo[k] === undefined) delete next[k];
+    else next[k] = now.todo[k];
+  }
+  return { ...input, todo: next };
+}
+
+/**
+ * Change the household's own lists (config.todo items, boards, aisles, familyLists) and nothing else: `fn` gets a copy
+ * of config.todo. Not a config save: the revision stays (an open admin never hears of a conflict because someone
+ * ticked the milk), no backup is made and nothing is fetched again; listeners of 'lists' tell the screens and phones.
+ * `prune` (a list was deleted) checks the whole config again, which takes the list off every screen that showed it.
+ */
+export function updateLists(fn, { req = null, prune = false } = {}) {
+  const todo = structuredClone(config.todo);
+  fn(todo);
+  let next = { ...config, todo };
+  if (prune) {
+    const { ok, value } = validateConfig(next);
+    if (ok) next = { ...value, revision: config.revision };
+  }
+  writeFileAtomic(paths.config, JSON.stringify(next, null, 2));
+  config = next;
+  events.emit('lists', { req });
 }
 
 const haUrl = (c) => String(c?.homeassistant?.url || '').trim().replace(/\/+$/, '');

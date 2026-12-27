@@ -26,6 +26,7 @@ import { sanitizePhotoPick } from './photoSource.js';
 import { sanitizeVideoSettings } from './videoCore.js';
 import { migrateOverlay, overlaysBytes, sanitizeDecoration, sanitizeOverlays } from './decorCore.js';
 import { sanitizeTodoView, todoListIds } from './todoCore.js';
+import { MAX_ITEMS, sanitizeAisles, sanitizeBoards, sanitizeFamilyLists, sanitizeItemExtras } from './listsCore.js';
 import { TODOIST_ID_RE } from './todoist.js';
 import { HA_CALENDAR_RE, HA_TODO_RE } from './haLists.js';
 import {
@@ -34,6 +35,7 @@ import {
 import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
 import { sanitizeAdminPrefs } from './homeCore.js';
+import { CALDAV_ACCOUNT_RE, caldavAddress } from './caldavCore.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -151,7 +153,7 @@ function obj(ctx, path, v) {
 
 function sanitizeSource(ctx, path, s, seen) {
   if (!isObj(s)) { ctx.err(path, 'expected object'); return null; }
-  const type = oneOf(ctx, `${path}.type`, s.type, 'ics', ['ics', 'google', 'microsoft', 'ha']);
+  const type = oneOf(ctx, `${path}.type`, s.type, 'ics', ['ics', 'google', 'microsoft', 'caldav', 'ha']);
   const out = {
     id: id(ctx, `${path}.id`, s.id, 'c_', seen),
     type,
@@ -166,6 +168,9 @@ function sanitizeSource(ctx, path, s, seen) {
   out.privacy = oneOf(ctx, `${path}.privacy`, s.privacy, defaultSourcePrivacy(out.kind), PRIVACY_MODES);
   // "Mostrar notas en pantallas táctiles" (#51): on unless turned off, stored only when off
   if (!bool(ctx, `${path}.notes`, s.notes, true)) out.notes = false;
+  // "Marco puede escribir en este calendario" (B1): stored only when on, and only for calendars that can be written
+  // (never an iCal link, nor holidays, birthdays or bookings)
+  if (bool(ctx, `${path}.write`, s.write, false) && type !== 'ics' && type !== 'ha' && out.kind === 'generic') out.write = true;
   if (type === 'ics') {
     const url = str(ctx, `${path}.url`, s.url, '', 2048).trim();
     if (!isHttpUrl(url, ['http:', 'https:', 'webcal:', 'webcals:'])) ctx.err(`${path}.url`, 'invalid URL');
@@ -181,6 +186,14 @@ function sanitizeSource(ctx, path, s, seen) {
     const entity = str(ctx, `${path}.haEntity`, s.haEntity, '', 140).trim();
     if (!HA_CALENDAR_RE.test(entity)) ctx.err(`${path}.haEntity`, 'Home Assistant calendar entity required');
     out.haEntity = entity;
+  } else if (type === 'caldav') {
+    // the calendar's own address on the server; the account (address, user, password) is in secrets.json (caldav.js)
+    const url = caldavAddress(str(ctx, `${path}.caldavUrl`, s.caldavUrl, '', 2048));
+    if (!url) ctx.err(`${path}.caldavUrl`, 'invalid URL');
+    out.caldavUrl = url ?? '';
+    const acct = str(ctx, `${path}.caldavAccount`, s.caldavAccount, '', 64);
+    if (!CALDAV_ACCOUNT_RE.test(acct)) ctx.err(`${path}.caldavAccount`, 'CalDAV account required');
+    out.caldavAccount = acct;
   } else {
     // Microsoft (Outlook.com, Hotmail, Microsoft 365) calendars, read through Microsoft Graph (server/microsoft.js, or
     // Marco Cloud). A server without a Microsoft app keeps them in the config and reports them as not available.
@@ -367,6 +380,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     const back = oneOf(ctx, `${p}.screen.touchBack`, sc.touchBack, TOUCH_BACK_DEFAULT, TOUCH_BACK_MIN);
     if (back !== TOUCH_BACK_DEFAULT) screen.touchBack = back;
   }
+  // "Añadir y editar eventos en esta pantalla" (B1): only with touch on, stored only when on
+  if (bool(ctx, `${p}.screen.touchEdit`, sc.touchEdit, false) && screen.touch) screen.touchEdit = true;
   // "Cuidado de la pantalla" (core/careCore.js): only the parts that are on, and no key at all when none is
   const care = sanitizeCare(sc.care, (path, m) => ctx.err(path, m), `${p}.screen.care`);
   if (care) screen.care = care;
@@ -826,6 +841,8 @@ function sanitizeLocalEvent(ctx, p, x, seen) {
     exceptions: arr(ctx, `${p}.exceptions`, x.exceptions, [], 200).filter(isValidDate),
     countdown: bool(ctx, `${p}.countdown`, x.countdown, false),
   };
+  // whose it is (family.members[].id), stored only when somebody is chosen; a person who is gone is dropped below
+  if (typeof x.memberId === 'string' && ID.test(x.memberId)) out.memberId = x.memberId;
   if (!allDay && endDate === start && out.endTime <= out.startTime) ctx.err(`${p}.endTime`, 'must be after startTime');
   return out;
 }
@@ -1065,10 +1082,14 @@ export function validateConfig(input, opts = {}) {
   };
 
   const td = obj(ctx, 'todo', c.todo);
+  // the household's own lists besides the one of always (core/listsCore.js); an item of a list that is gone goes with it
+  const boards = sanitizeBoards(td.boards, (path, m) => ctx.err(path, m), () => randomId('tb_', 6));
+  const boardIds = new Set(boards.map((b) => b.id));
   const todo = {
-    items: list(ctx, 'todo.items', td.items, [], 100, (cx, p, it, seen) => {
+    items: list(ctx, 'todo.items', td.items, [], MAX_ITEMS, (cx, p, it, seen) => {
       if (!isObj(it)) { cx.err(p, 'expected object'); return null; }
-      return { id: id(cx, `${p}.id`, it.id, 't_', seen), text: str(cx, `${p}.text`, it.text, '', 200), done: bool(cx, `${p}.done`, it.done, false) };
+      if (typeof it.board === 'string' && it.board && !boardIds.has(it.board)) return null;
+      return { id: id(cx, `${p}.id`, it.id, 't_', seen), text: str(cx, `${p}.text`, it.text, '', 200), done: bool(cx, `${p}.done`, it.done, false), ...sanitizeItemExtras(it, boardIds) };
     }),
     // Microsoft To Do, Google Tasks, Todoist and Home Assistant lists (server/microsoftTodo.js, or Marco Cloud): shown with the
     // items on every screen with the to-do list. A server without that app keeps them and shows no tasks.
@@ -1126,6 +1147,12 @@ export function validateConfig(input, opts = {}) {
       };
     }),
   };
+  // kept only when there is something to keep, so a config without own lists stays as it was
+  if (boards.length) todo.boards = boards;
+  const aisles = sanitizeAisles(td.aisles);
+  if (Object.keys(aisles).length) todo.aisles = aisles;
+  const familyLists = sanitizeFamilyLists(td.familyLists, boardIds);
+  if (familyLists.length) todo.familyLists = familyLists;
 
   // ---- F2 local events + birthdays
   const le = obj(ctx, 'localEvents', c.localEvents);
@@ -1216,6 +1243,7 @@ export function validateConfig(input, opts = {}) {
   // ---- Familia (familyCore.js): members may be linked to any calendar, built-in ones included
   const family = sanitizeFamily(c.family, (path, m) => ctx.err(path, m), [...RESERVED_SOURCE_IDS, ...calendar.sources.map((s) => s.id)]);
   const familyMemberIds = family.members.map((m) => m.id);
+  for (const ev of localEvents.items) if (ev.memberId && !familyMemberIds.includes(ev.memberId)) delete ev.memberId;
 
   // ---- Marco's own cameras (#57, core/cameraCore.js): before the screens, whose Cámara cards pick them.
   // `opts.cameras` false: none at all on this server; `opts.camerasLan` false (Marco Cloud): snapshots from public

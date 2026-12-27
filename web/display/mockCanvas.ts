@@ -7,6 +7,7 @@ import type { CanvasConfig, CanvasItem, DisplayCanvas, DisplayConfig, DisplayVal
 import { CANVAS_KINDS, gridDims, boxAllowed, kindFor, canvasDefaults, defaultCanvas, defaultItemStyle, itemAliases, lookSize, projectCanvas, sanitizeCanvas, sizeCells, canvasCards } from '../../server/core/canvasCore.js';
 import { cardSnippets } from '../shared/cardSnippets';
 import { SHOWCASES } from './showcase';
+import { showName } from './showcase/names';
 import { DEMO_NOW_PLAYING_ACCOUNT } from './nowPlayingFeed';
 
 /**
@@ -73,6 +74,16 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'nav.poweroff', pos: B(14, 0, 6, 2), props: { icon: 'i:power' }, style: { surface: 'solid' } },
       { kind: 'nav.button', pos: B(20, 0, 4, 2), props: { target: 's_agenda', icon: 'i:calendar' }, style: { surface: 'none' } },
       { kind: 'calendar.agenda', pos: M(0, 6, 't'), props: { days: 4 } },
+    ],
+  },
+  // a shopping list in cards of several shapes (mock.ts addDemoShopping): wide, tall, small, and as a plain list
+  shopping: {
+    canvas: { background: 'ambient' },
+    items: [
+      { kind: 'todo', pos: B(0, 0, 13, 10), props: { listIds: ['tb_demo'] } },
+      { kind: 'todo', pos: B(13, 0, 6, 16), props: { listIds: ['tb_demo'] }, style: { surface: 'solid', color: '#123a2a', accent: '#4cd98a' } },
+      { kind: 'todo', pos: B(19, 0, 5, 7), props: { listIds: ['tb_demo'], showDone: false } },
+      { kind: 'todo', pos: B(19, 7, 5, 9), props: { listIds: ['tb_demo'], look: 'plain', maxRows: 8 } },
     ],
   },
   // four to-do cards, each with its own lists, title, icon and filter (core todoCore.js; mock.ts adds the demo To Do
@@ -1170,6 +1181,14 @@ function sizeFixture(name: string): (typeof CANVAS_FIXTURES)[string] | null {
   return { canvas: { ...back, touch: true, ...(sidebar ? { sidebar } : {}), ...(compact ? { density: 'compact' as const } : {}) }, items, orientation: o };
 }
 
+/** Card props with the names of the showcase in the demo's language (showcase/names.ts). */
+function named(props: Record<string, unknown> = {}): Record<string, unknown> {
+  const out = { ...props };
+  for (const k of ['name', 'title', 'label']) if (typeof out[k] === 'string') out[k] = showName(out[k] as string);
+  if (Array.isArray(out.series)) out.series = out.series.map((s) => named(s as Record<string, unknown>));
+  return out;
+}
+
 /** The demo canvas of `name` (unknown: starter), as the server would send it; `screens`: the household's (names of the "Ir a pantalla" targets). */
 export function mockCanvas(name: string | null, screens?: { id: string; name: string }[]): { canvas: DisplayCanvas; orientation?: 'portrait' | 'landscape' } {
   const fx = (name?.startsWith('size:') ? sizeFixture(name) : null) ?? CANVAS_FIXTURES[name ?? ''] ?? CANVAS_FIXTURES.starter;
@@ -1184,9 +1203,11 @@ export function mockCanvas(name: string | null, screens?: { id: string; name: st
       pos: it.pos,
       ...(it.portrait ? { portrait: it.portrait } : {}),
       style: { ...defaultItemStyle(), ...(it.style ?? {}) },
-      props: { ...canvasDefaults(it.kind), ...(it.props ?? {}) },
+      props: { ...canvasDefaults(it.kind), ...named(it.props) },
     })),
   };
+  // &touch=1: any demo screen answers to taps, its Home Assistant controls too (the website's demo)
+  if (new URLSearchParams(location.search).get('touch') === '1') raw.touch = true;
   const canvas = sanitizeCanvas({ err: (p: string, m: string) => console.warn('[demo canvas]', p, m) }, 'canvas', raw, { widgets: new Map([[DEMO_WIDGET, {}]]) }, {});
   // what a server keeps to itself: the entities behind the aliases and the conditions (mockHa.ts reads them)
   DEMO_SAVED.entities.clear();

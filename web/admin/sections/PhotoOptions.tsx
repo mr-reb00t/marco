@@ -195,7 +195,7 @@ function ImmichPicker({ sel, edit, privacy }: { sel: ImmichSel; edit: (fn: (im: 
         <Callout kind="warn">
           {t('Immich no está configurado')}.{' '}
           <a href="#/immich">
-            <strong>{t('Configura Immich en Integraciones')}</strong>
+            <strong>{t('Configura Immich')}</strong>
           </a>
         </Callout>
       ) : error ? (

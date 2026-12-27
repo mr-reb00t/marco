@@ -2,18 +2,17 @@
 // the codes shown on a screen, and the actions those phones may run. The rules (permissions, requests, what the phone
 // sees) are core/familyAccessCore.js; this file stores the people in secrets.json (`familyAccess`, never sent to a
 // display), keeps the codes and the rate limits in memory, and runs each action through the server's own paths:
-// announcements (announce.js), privacy mode (privacy.js), display commands (displays.js) and the config (to-dos and
-// local events). See docs/API.md ("Family access") and docs/ARCHITECTURE.md.
+// announcements (announce.js), privacy mode (privacy.js), display commands (displays.js) and the config (to-dos) and
+// calendarWrite.js (events). See docs/API.md ("Family access") and docs/ARCHITECTURE.md.
 //
 // secrets.familyAccess: [{ id, name, memberId, perms, createdAt, lastUsedAt,
 //   link: { hash, createdAt } | null, devices: [{ id, name, via, hash, createdAt, lastSeenAt, lastIp }] }]
 // Tokens and codes are kept as SHA-256 digests only. Every request reads the person again, so a change of
 // permissions, a revoked phone or a deleted person counts from the next request on.
 import crypto from 'node:crypto';
-import { getConfig, getSecrets, updateSecrets, updateConfig } from './store.js';
+import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { publish } from './pollHub.js';
 import { addListTask, listsTakingNew } from './microsoftTodo.js';
-import { LOCAL_TODO_LIST } from './core/todoCore.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, isLanClient } from './lib/net.js';
 import { familyOrigin, memberStarsState, setGoal, askReward, answerRequest } from './family.js';
@@ -23,10 +22,13 @@ import { applyPrivacy, screenPrivacy } from './privacy.js';
 import { localDate } from './core/lib/tz.js';
 import { randomCode } from './core/pairCore.js';
 import { newId } from './core/familyCore.js';
+import { LOCAL_SOURCE_ID } from './core/defaults.js';
+import { createEvent, writableSources } from './calendarWrite.js';
+import { addItems, LOCAL_LIST } from './lists.js';
 import {
   CODE_LENGTH, CODE_TTL_MS, DEVICE_TOKEN_RE, LINK_TOKEN_RE, MAX_DEVICES_PER_PERSON, MAX_PEOPLE,
   deviceLabel, effectivePerms, emptyPerms, householdLang, memberEventRequest, memberMessageRequest, memberPath, memberNightRequest, memberPrivacyMode,
-  memberState, memberTodoRequest, newLocalEvent, newTodoItem, normalizeAccessCode, sanitizePersonInput,
+  memberState, memberTodoRequest, normalizeAccessCode, sanitizePersonInput,
 } from './core/familyAccessCore.js';
 
 export const TOKEN_HEADER = 'x-member-token';
@@ -294,7 +296,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), todoLists: listsTakingNew(cfg) });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg), todoLists: listsTakingNew(cfg) });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -481,13 +483,6 @@ export function memberNight({ person }, body, { req } = {}) {
   return { ok: true, delivered: out.delivered };
 }
 
-/** Save a config change made from a phone (no revision guard: it adds one item to what is saved now). */
-function saveChange(fn, req) {
-  const r = updateConfig(fn, { reason: 'family', req });
-  if (r.ok) return null;
-  return r.conflict ? fail('conflict', 409) : fail('invalid', 400);
-}
-
 /**
  * POST /api/member/todo { text, list? }: a typed to-do on Marco's own list (config.todo.items), or a new one on a list
  * of another app that takes them (`list`: its todo.lists id, from MemberState.todoLists).
@@ -498,38 +493,36 @@ export async function memberTodo({ person }, body, { req } = {}) {
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'todo');
   if (g) return g;
-  const list = typeof body?.list === 'string' && body.list !== LOCAL_TODO_LIST ? body.list : '';
+  const list = typeof body?.list === 'string' && body.list !== LOCAL_LIST ? body.list : '';
   if (list) {
     const out = await addListTask(getConfig(), list, r.value.text);
     if (out.error) return out.error === 'not_found' ? fail('not_found', 404) : fail('list_unavailable', 502);
     logActivity('family.todo', { req, actor: actorOf(person), data: { person: person.name, text: r.value.text.slice(0, 60) } });
     return { ok: true };
   }
-  if (getConfig().todo.items.length >= 100) return fail('todo_full', 409);
-  const item = newTodoItem(r.value, newId('t_'));
-  const err = saveChange((c) => { c.todo.items.push(item); }, req);
-  if (err) return err;
+  const out = addItems(LOCAL_LIST, [r.value.text], { req, log: false });
+  if (out.error) return fail(out.error, 409);
+  const [item] = out.items;
   logActivity('family.todo', { req, actor: actorOf(person), data: { person: person.name, text: item.text.slice(0, 60) } });
   return { ok: true, id: item.id };
 }
 
-/** POST /api/member/event { title, date, allDay, startTime?, endTime? }: an event on the local calendar. */
-export function memberEvent({ person }, body, { req } = {}) {
+/** The own lists (routes/lists.js) for this phone: the person and the phone are still allowed in, with the to-do permission. */
+export const memberMayList = ({ person, device }) => Boolean(findPerson(person.id)?.devices?.some((d) => d.id === device.id) && allowed(person, 'todo'));
+
+/**
+ * POST /api/member/event { title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }: an event on
+ * Marco's own calendar, or on one of the calendars the admin lets Marco write to (calendarWrite.js).
+ */
+export async function memberEvent({ person }, body, { req } = {}) {
   if (!allowed(person, 'events')) return NOT_ALLOWED;
-  const cfg = getConfig();
-  const r = memberEventRequest(body, localDate(new Date(), cfg.datetime.timezone));
+  const r = memberEventRequest(body, localDate(new Date(), getConfig().datetime.timezone));
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'events');
   if (g) return g;
-  if (cfg.localEvents.enabled === false) return fail('calendar_off', 409);
-  if (cfg.localEvents.items.length >= 1000) return fail('events_full', 409);
-  const ev = newLocalEvent(r.value, newId('l_'));
-  const err = saveChange((c) => { c.localEvents.items.push(ev); }, req);
-  if (err) return err;
-  logActivity('family.event', {
-    req, actor: actorOf(person), data: { person: person.name, title: ev.title.slice(0, 60), date: ev.date, ...(ev.allDay ? {} : { time: ev.startTime }) },
-  });
-  return { ok: true, id: ev.id };
+  const calendar = typeof body.calendar === 'string' && body.calendar ? body.calendar : LOCAL_SOURCE_ID;
+  const out = await createEvent(calendar, { ...r.value, repeat: body.repeat, memberId: body.memberId }, { by: actorOf(person), req, log: { type: 'family.event', data: { person: person.name } } });
+  return out.error ? out : { ok: true, id: out.id };
 }
 
 // ---------------------------------------------------------------- a kid's stars (#53)

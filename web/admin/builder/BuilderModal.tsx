@@ -34,6 +34,7 @@ import { allSourceOptions } from '../util';
 import { clearDraft, loadDraft, pruneDrafts, saveDraft, tenantOf, type CanvasDraft } from './draftStore';
 import { push, redo, startHistory, undo, type History } from './history';
 import { Inspector, type InspectorTab } from './Inspector';
+import { CardList } from './CardList';
 import { itemKindName } from './kinds';
 import {
   addItem, autoPortrait, boxCells, cardCount, maxCards, duplicateItem, fitContent, editPortrait, itemOf, nudge, omittedInPortrait, placeInPortrait, placements, readOnly, removeItem,
@@ -190,6 +191,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       screenId,
       members: cfg.family?.members ?? [],
       todoLists: cfg.todo?.lists ?? [],
+      ownLists: cfg.todo?.boards ?? [],
       widgets: (full.widgets ?? []).filter((w) => !(cloud && w.type === 'web')),
       go: (r: string) => goRef.current(r),
       ha: !cloud && !!full.homeassistant?.enabled,
@@ -646,6 +648,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       glass={st.glass}
       orient={orient}
       screenOrientation={fixed}
+      onScreenOrientation={narrow ? setScreenOrientation : undefined}
       photoSource={{ source: cfg.background.source, stockTopic: cfg.background.stockTopic }}
       photoInterval={cfg.background.intervalSec}
       selected={selected}
@@ -701,26 +704,42 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const frame = frameKey === 'std' ? null : (frames.find((f) => f.key === frameKey) ?? frames[0] ?? null);
   // a window of the 16:9 shape draws as the standard frame does (everything scales with the window)
   const frameSize = frame && Math.abs(frame.w / frame.h - std.w / std.h) > 0.01 ? { w: frame.w, h: frame.h } : null;
+  // a landscape screen leaves half of a phone empty under it: the list of its cards goes there
+  const cardList = phone && orient === 'landscape' && !preview;
+  // one place for both: the top bar, and on a phone the bottom one, by the thumb
+  const undoRedo = (
+    <span class="bld-bar__group">
+      <button type="button" class="icon-btn" disabled={!hist.past.length} onClick={doUndo} title={t('Deshacer')} aria-label={t('Deshacer')}>
+        <Icon name="undo" size={16} />
+      </button>
+      <button type="button" class="icon-btn" disabled={!hist.future.length} onClick={doRedo} title={t('Rehacer')} aria-label={t('Rehacer')}>
+        <Icon name="redo" size={16} />
+      </button>
+    </span>
+  );
   const title = (
-    <div class="bld-bar">
+    <div class={`bld-bar ${fixed === 'auto' ? '' : 'has-title'}`}>
       <span class="bld-bar__title">
         {t('Editor')}
         {screenName && <span class="muted"> · {screenName}</span>}
       </span>
-      <label class="bld-bar__orient">
-        <span class="bld-bar__label">{t('Orientación de la pantalla')}</span>
-        <select
-          class="input input--sm"
-          value={fixed}
-          aria-label={t('Orientación de la pantalla')}
-          title={t('Lo mismo que Orientación en los ajustes de la pantalla.')}
-          onChange={(e) => setScreenOrientation(orientationOf((e.currentTarget as HTMLSelectElement).value))}
-        >
-          <option value="auto">{t('Automática')}</option>
-          <option value="landscape">{t('Siempre horizontal')}</option>
-          <option value="portrait">{t('Siempre vertical')}</option>
-        </select>
-      </label>
+      {/* on a phone or a tablet it is in Página: the bar keeps only the view being edited */}
+      {!narrow && (
+        <label class="bld-bar__orient">
+          <span class="bld-bar__label">{t('Orientación de la pantalla')}</span>
+          <select
+            class="input input--sm"
+            value={fixed}
+            aria-label={t('Orientación de la pantalla')}
+            title={t('Lo mismo que Orientación en los ajustes de la pantalla.')}
+            onChange={(e) => setScreenOrientation(orientationOf((e.currentTarget as HTMLSelectElement).value))}
+          >
+            <option value="auto">{t('Automática')}</option>
+            <option value="landscape">{t('Siempre horizontal')}</option>
+            <option value="portrait">{t('Siempre vertical')}</option>
+          </select>
+        </label>
+      )}
       {frames.length > 0 && !phone && (
         <label class="bld-bar__orient">
           <span class="bld-bar__label">{t('Ver como')}</span>
@@ -745,43 +764,35 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
           size="sm"
           value={orient}
           options={[
-            { value: 'landscape' as Orient, label: phone ? '▭' : t('Horizontal'), title: t('Horizontal') },
-            { value: 'portrait' as Orient, label: phone ? '▯' : t('Vertical'), title: t('Vertical') },
+            { value: 'landscape' as Orient, label: t('Horizontal') },
+            { value: 'portrait' as Orient, label: t('Vertical') },
           ]}
           onChange={(v) => (setOrient(v), setSelected(null))}
         />
       )}
-      <span class="bld-bar__group">
-        <button type="button" class="icon-btn" disabled={!hist.past.length} onClick={doUndo} title={t('Deshacer')} aria-label={t('Deshacer')}>
-          <Icon name="undo" size={16} />
-        </button>
-        <button type="button" class="icon-btn" disabled={!hist.future.length} onClick={doRedo} title={t('Rehacer')} aria-label={t('Rehacer')}>
-          <Icon name="redo" size={16} />
-        </button>
-      </span>
+      {!phone && undoRedo}
       {!phone && (
         <Button size="sm" variant="ghost" icon="layout" onClick={() => setTemplates(true)}>
           {t('Plantillas')}
         </Button>
       )}
-      {!phone && (
+      {!narrow && (
         <Button
           size="sm"
-          variant={!preview && !selected && (!narrow || panel === 'inspector') ? 'primary' : 'ghost'}
+          variant={!preview && !selected ? 'primary' : 'ghost'}
           icon="settings"
-          aria-pressed={!preview && !selected && (!narrow || panel === 'inspector')}
+          aria-pressed={!preview && !selected}
           title={t('Ajustes de la página')}
           onClick={() => {
             setPreview(false);
             setSelected(null);
             setPlacing(null);
-            if (narrow) setPanel('inspector');
           }}
         >
           {t('Página')}
         </Button>
       )}
-      <Button size="sm" variant={preview ? 'primary' : 'ghost'} icon="eye" onClick={() => (setPreview(!preview), setSelected(null))} aria-pressed={preview}>
+      <Button size="sm" variant={preview ? 'primary' : 'ghost'} icon="eye" onClick={() => (setPreview(!preview), setSelected(null))} aria-pressed={preview} aria-label={t('Vista previa')}>
         {phone ? '' : t('Vista previa')}
       </Button>
       <span class="bld-bar__end">
@@ -841,7 +852,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
             />
           </aside>
         )}
-        <section class="bld-center">
+        <section class={`bld-center ${cardList ? 'has-list' : ''}`} style={cardList ? ({ '--frame': `${frameSize?.w ?? std.w} / ${frameSize?.h ?? std.h}` } as Record<string, string>) : undefined}>
           <SupportNotice
             displays={displays}
             cfg={{ screens: [{ id: screenId, layout: { preset: 'canvas' }, canvas: cv }], carousels: full.carousels }}
@@ -939,6 +950,17 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
               setMenu(null);
             }}
           />
+          {cardList && (
+            <CardList
+              cv={cv}
+              orient={orient}
+              widgets={fieldEnv.widgets}
+              why={why}
+              cramped={rects.cramped}
+              onSelect={select}
+              onMenu={(id, at) => setMenu({ id, ...at })}
+            />
+          )}
           <div class="bld-status" role="status">
             {crampedN > 0 && (
               <span class="bld-status__warn">
@@ -970,9 +992,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
                 {t('Plantillas')}
               </Button>
             )}
-            <Button size="sm" icon="undo" disabled={!hist.past.length} onClick={doUndo}>
-              {t('Deshacer')}
-            </Button>
+            {phone && undoRedo}
           </nav>
         )}
         {templates && (

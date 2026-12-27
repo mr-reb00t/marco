@@ -159,7 +159,7 @@ const LICENCE: Record<string, { name: string; site: string; url: string; licence
   'pirate-weather': { name: 'Pirate Weather', site: 'pirateweather.net', url: 'https://pirateweather.net/' },
 };
 
-const WX_ERRORS: Record<string, string> = {
+export const WX_ERRORS: Record<string, string> = {
   key_missing: 'Falta la clave de la fuente del tiempo.',
   key_invalid: 'La fuente del tiempo no acepta la clave guardada. Revísala.',
   rate_limited: 'La fuente del tiempo ha recibido demasiadas consultas. Marco lo intentará de nuevo en unos minutos.',

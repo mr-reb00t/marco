@@ -9,6 +9,7 @@ import { SHOW_BENTO, SHOW_BENTO_PHOTO, SHOW_BENTO_TODO } from './bento';
 import { CINEMATIC, CINEMATIC_KEY } from './cinematic';
 import { DATA_SHOWCASE } from './data';
 import { EVERYDAY, EVERYDAY_MESSAGE } from './everyday';
+import { showName } from './names';
 import { FAMILY_CHORES, FAMILY_COUNTDOWNS_FILTER, SHOW_FAMILY } from './family';
 import { SHOW_HOME, SHOW_HOME_PHOTO, showHomeArt, showHomeCameraFrame, showHomeHistory, showHomeState, showHomeStatistic } from './home';
 import { LIGHT_HA, LIGHT_TODO, SHOW_LIGHT } from './light';
@@ -55,7 +56,7 @@ export const SHOWCASES: Record<string, Showcase> = {
     fixture: SHOW_FAMILY, theme: 'light', members6: true, chores: FAMILY_CHORES, countdowns: FAMILY_COUNTDOWNS_FILTER, now: '2026-10-27T07:40Z',
   },
   'show.data': { fixture: DATA_SHOWCASE, now: '2026-10-15T17:42Z' },
-  'show.everyday': { fixture: EVERYDAY, message: EVERYDAY_MESSAGE, now: '2026-10-15T07:20Z' },
+  'show.everyday': { fixture: EVERYDAY, message: { ...EVERYDAY_MESSAGE, text: showName(EVERYDAY_MESSAGE.text) }, now: '2026-10-15T07:20Z' },
   'show.bento': { fixture: SHOW_BENTO, todo: SHOW_BENTO_TODO, photo: SHOW_BENTO_PHOTO, now: '2026-10-15T17:42Z' },
   [CINEMATIC_KEY]: { fixture: CINEMATIC, now: '2026-10-15T17:42Z' },
   'show.portrait': { fixture: PORTRAIT_LAYOUT, ha: byMap(PORTRAIT_HA), todo: PORTRAIT_TODO, now: '2026-10-15T16:12Z' },

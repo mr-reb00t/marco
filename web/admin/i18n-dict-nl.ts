@@ -18,7 +18,7 @@ import { NL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { NL_SINGULAR_VCARD, NL_VCARD } from './i18n-dict-vcard';
 import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_SHELL } from './i18n-dict-shell';
-import { NL_PAGES } from './i18n-dict-pages';
+import { NL_PAGES, NL_SINGULAR_PAGES } from './i18n-dict-pages';
 import { NL_CALEDIT } from './i18n-dict-caledit';
 import { NL_LISTS } from './i18n-dict-lists';
 import { NL_CARDS } from './i18n-dict-cards';
@@ -249,7 +249,6 @@ export const NL: Record<string, string> = {
   'Idioma del panel': 'Taal van het beheer',
   'Inicia sesión primero.': 'Log eerst in.',
   'Inicio de sesión con Google': 'Inloggen met Google',
-  'Integraciones': 'Integraties',
   'Izquierda': 'Links',
   'Izquierda / Derecha': 'Links / Rechts',
   'JPG, PNG o WebP · hasta 100 MB cada una · se recomiendan 1920×1080 o más': 'JPG, PNG of WebP · tot 100 MB per stuk · 1920×1080 of groter aanbevolen',
@@ -1355,7 +1354,6 @@ export const NL: Record<string, string> = {
   'Sesión del panel': 'Beheersessie',
   'Entra sin clave (modo abierto)': 'Geen sleutel (open modus)',
   'Sin clave': 'Geen sleutel',
-  'Abre en el dispositivo el enlace privado de la pantalla (Pantalla → Ajustes) o vincúlalo con un código y aparecerá aquí.': 'Open de privélink van het scherm op het apparaat (Scherm → Instellingen) of koppel het met een code, dan verschijnt het hier.',
   'Las URLs de los calendarios, los tokens y las claves de las pantallas nunca se envían a otras pantallas ni aparecen en el registro de actividad.': 'Agenda-URL\'s, tokens en sleutels van schermen worden nooit naar andere schermen gestuurd en staan nooit in het activiteitenlogboek.',
   'Recomendado': 'Aanbevolen',
   'Cada pantalla entra con su enlace privado (/d/…) o vinculándola con un código. Sin clave no se ve nada: seguro en redes compartidas o si Marco es accesible desde Internet.': 'Elk scherm komt binnen met zijn privélink (/d/…) of door het met een code te koppelen. Zonder sleutel is er niets te zien: veilig op gedeelde netwerken of als Marco vanaf internet bereikbaar is.',
@@ -1363,14 +1361,11 @@ export const NL: Record<string, string> = {
   'Como antes de la versión 0.3: cualquiera que llegue a la dirección del servidor ve el calendario sin clave. Úsalo solo en una red doméstica de confianza.': 'Zoals vóór versie 0.3: iedereen die het adres van de server bereikt ziet de agenda zonder sleutel. Gebruik dit alleen op een vertrouwd thuisnetwerk.',
   'Acceso a las pantallas': 'Toegang tot de schermen',
   'Quién puede ver el calendario familiar en una pantalla.': 'Wie de gezinsagenda op een scherm kan zien.',
-  'Al guardar, las pantallas que ahora entran sin clave mostrarán un código de vinculación. Abre en cada una su enlace privado (Pantalla → Ajustes) o vincúlala desde Dispositivos conectados. En un kiosco Raspberry Pi pon el enlace privado en KIOSK_URL (~/.config/marco/kiosk.env): allí la vinculación se pierde al reiniciarse.': 'Na het opslaan tonen schermen die zonder sleutel binnenkomen een koppelcode. Open op elk scherm zijn privélink (Scherm → Instellingen) of koppel het via Verbonden apparaten. Zet op een Raspberry Pi-kiosk de privélink in KIOSK_URL (~/.config/marco/kiosk.env): daar gaat een koppeling verloren bij het herstarten.',
   'Al guardar, cualquiera que llegue a la dirección del servidor podrá ver el calendario sin clave. Las pantallas que muestran un código de vinculación vuelven solas en menos de un minuto.': 'Na het opslaan kan iedereen die het adres van de server bereikt de agenda zien zonder sleutel. Schermen met een koppelcode komen binnen een minuut vanzelf terug.',
-  'Los enlaces privados están en Pantalla → Ajustes; los dispositivos vinculados, en Dispositivos conectados.': 'Privélinks staan bij Scherm → Instellingen; gekoppelde apparaten bij Verbonden apparaten.',
   'Ver el enlace de esta pantalla': 'Link van dit scherm bekijken',
   'Cada pantalla (salón, cocina, entrada…) tiene su propio diseño y widgets. Cada dispositivo abre el enlace privado de su pantalla o se vincula con un código.': 'Elk scherm (woonkamer, keuken, hal…) heeft een eigen indeling en eigen widgets. Elk apparaat opent de privélink van zijn scherm of wordt gekoppeld met een code.',
   'Copiar enlace privado': 'Privélink kopiëren',
   'Abre en el dispositivo el enlace privado de su pantalla (botón copiar de arriba, o': 'Open op het apparaat de privélink van zijn scherm (kopieerknop hierboven, of',
-  'Pantalla → Ajustes → Enlace privado': 'Scherm → Instellingen → Privélink',
   ', con su código QR).': ', met de QR-code).',
   'O abre': 'Of open',
   'en el dispositivo y vincúlalo con el código que muestra:': 'op het apparaat en koppel het met de code die het toont:',
@@ -1619,7 +1614,6 @@ export const NL: Record<string, string> = {
   'Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.': 'Druk op “Account koppelen” om alleen-lezen toegang te geven tot je Outlook-agenda.',
   'Vas a salir a Microsoft para vincular la cuenta. ¿Guardamos primero los cambios pendientes?': 'Je gaat naar Microsoft om het account te koppelen. Eerst je openstaande wijzigingen opslaan?',
   'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará su acceso. Para retirar también el permiso en Microsoft, entra en account.live.com/consent/Manage (cuenta personal) o en myapps.microsoft.com (cuenta del trabajo o del centro educativo).': 'De agenda\'s ervan worden niet meer op het scherm getoond en Marco verwijdert de toegang. Wil je de toestemming ook bij Microsoft intrekken, ga dan naar account.live.com/consent/Manage (persoonlijk account) of myapps.microsoft.com (werk- of schoolaccount).',
-  'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:': 'Marco leest je agenda\'s alleen. Om de toestemming ook bij Microsoft in te trekken:',
   'cuenta personal': 'persoonlijk account',
   'cuenta del trabajo o del centro educativo': 'werk- of schoolaccount',
   'Conecta calendarios iCal, Google y Microsoft, y decide cómo se muestran.': 'Koppel iCal-, Google- en Microsoft-agenda\'s en bepaal hoe ze eruitzien.',
@@ -1709,11 +1703,6 @@ export const NL: Record<string, string> = {
   'Marco ha vuelto a la versión {v}': 'Marco is teruggegaan naar versie {v}',
   'Actualizaciones automáticas activadas ({from}–{to})': 'Automatische updates aan ({from}-{to})',
   'Ajustes de actualización guardados': 'Update-instellingen opgeslagen',
-  'Tu pantalla está lista': 'Je scherm is klaar',
-  'Ahora ponla en la tele y añade tus calendarios.': 'Zet het nu op de tv en voeg je agenda\'s toe.',
-  'Poner en la tele': 'Op de tv zetten',
-  'Añadir calendarios': 'Agenda\'s toevoegen',
-  'Todo se puede cambiar después y puedes crear más pantallas.': 'Je kunt later alles wijzigen en meer schermen maken.',
   'O abre el enlace privado de la pantalla': 'Of open de privélink van het scherm',
   'Ábrelo en el navegador de la tele o la tablet, o escanea el QR. Quien tenga el enlace ve esta pantalla: compártelo solo con tus dispositivos.': 'Open hem in de browser van de tv of tablet, of scan de QR-code. Iedereen met de link kan dit scherm zien, dus deel hem alleen met je eigen apparaten.',
   'En la tele, abre {url}: mostrará un código de {n} caracteres. Escríbelo aquí.': 'Open op de tv {url}. Daar staat een code van {n} tekens. Typ die hier.',
@@ -1949,7 +1938,6 @@ export const NL: Record<string, string> = {
   'Las fotos se guardan en este servidor para no pedirlas otra vez a Immich.': 'Foto\'s worden op deze server bewaard, zodat ze niet opnieuw bij Immich worden opgevraagd.',
   'Vaciar caché de Immich': 'Immich-cache legen',
   'Caché vaciada': 'Cache geleegd',
-  'Configura Immich en Integraciones': 'Stel Immich in bij Integraties',
   'Elige uno o más álbumes': 'Kies een of meer albums',
   'Solo se muestran fotos.': 'Alleen foto\'s worden getoond.',
   'Sin álbumes elegidos: se muestran fotos de stock': 'Geen albums gekozen: er worden standaardfoto\'s getoond',
@@ -2254,6 +2242,7 @@ export const NL: Record<string, string> = {
 export const NL_SINGULAR: Record<string, string> = {
   ...NL_SINGULAR_BUILDER,
   ...NL_SINGULAR_VCARD,
+  ...NL_SINGULAR_PAGES,
   'Funciona: {n} eventos en los próximos meses': 'Werkt: 1 afspraak in de komende maanden',
   'Timbre enviado a {n} pantallas': 'Deurbel naar 1 scherm gestuurd',
   '{n} fotos': '1 foto',

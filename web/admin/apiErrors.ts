@@ -12,6 +12,12 @@ export const API_ERROR_MESSAGES = {
   conflict: 'La configuración se ha guardado en otro sitio mientras editabas. Recarga la página para ver la versión actual.',
   photo_quota: 'No queda espacio para más fotos. Borra alguna y vuelve a intentarlo.',
   readonly: 'Tu cuenta solo puede ver la configuración, no cambiarla.',
+  caldav_credentials: 'El servidor no acepta ese usuario o esa contraseña. iCloud, Fastmail y Nextcloud piden una contraseña de aplicación.',
+  caldav_address: 'La dirección no es válida.',
+  caldav_redirected: 'Esa dirección lleva a otro servidor.',
+  caldav_not_found: 'En esa dirección no hay calendarios CalDAV.',
+  caldav_too_many: 'Has llegado al máximo de cuentas CalDAV.',
+  caldav_unavailable: 'El servidor no responde. Comprueba la dirección y prueba otra vez.',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERROR_MESSAGES;

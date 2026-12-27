@@ -73,11 +73,6 @@ export const ROWS15: [string, string, string][] = [
   ['Actualizaciones automáticas activadas ({from}–{to})', 'Automatic updates on ({from}–{to})', 'Atualizações automáticas ativadas ({from}–{to})'],
   ['Ajustes de actualización guardados', 'Update settings saved', 'Definições de atualização guardadas'],
   // First-run welcome card on Inicio (Marco Cloud) and the pairing dialog's private link option.
-  ['Tu pantalla está lista', 'Your screen is ready', 'O teu ecrã está pronto'],
-  ['Ahora ponla en la tele y añade tus calendarios.', 'Now put it on the TV and add your calendars.', 'Agora põe-no na televisão e adiciona os teus calendários.'],
-  ['Poner en la tele', 'Put it on the TV', 'Pôr na televisão'],
-  ['Añadir calendarios', 'Add calendars', 'Adicionar calendários'],
-  ['Todo se puede cambiar después y puedes crear más pantallas.', 'You can change everything later and create more screens.', 'Podes mudar tudo depois e criar mais ecrãs.'],
   ['O abre el enlace privado de la pantalla', 'Or open the screen’s private link', 'Ou abre a ligação privada do ecrã'],
   [
     'Ábrelo en el navegador de la tele o la tablet, o escanea el QR. Quien tenga el enlace ve esta pantalla: compártelo solo con tus dispositivos.',

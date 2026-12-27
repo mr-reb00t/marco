@@ -24,10 +24,10 @@ display and the server guarantee. The HTTP endpoints and event formats are in [A
 |---|---|
 | `server/` | API and logic: ICS + recurrences (`node-ical`, `rrule`), Google Calendar, weather, RSS, photos, auth, SSE and the poll channel (`pollHub.js`), backups, activity |
 | `server/app.js` | `createApp()`: the whole Express stack (host guard, sessions, CSRF, display access, routers, static files); `server/index.js` adds the store, listen and shutdown |
-| `server/core/` | Pure logic shared with Marco Cloud, which copies the folder as it is: config schema and validation (`validate.js`, `defaults.js`, `screens.js`, `iconRules.js`), backups and import (`backupsCore.js`), announcements (`announceCore.js`), doorbell rings (`doorbellCore.js`), feed parsing (`newsParse.js`), image headers and photo names (`imageInfo.js`), activity helpers (`activityCore.js`), pairing codes (`pairCore.js`), privacy mode (`privacy.js`), family access rules (`familyAccessCore.js`), special background rules (`bgRules.js`), CSV, schedules and `lib/` (text, time zones, server strings). No Node built-ins, no store, SSE or HTTP modules (checked by `server/test/core-lint.test.js`); the files next to it (`backups.js`, `announce.js`, `photos.js`, `news.js`, `activity.js`, `pairing.js`, `doorbell.js`) add the files, network and SSE |
+| `server/core/` | Pure logic shared with Marco Cloud, which copies the folder as it is: config schema and validation (`validate.js`, `defaults.js`, `screens.js`, `iconRules.js`), backups and import (`backupsCore.js`), what changed between two configs (`historyCore.js`, for `server/history.js`), announcements (`announceCore.js`), doorbell rings (`doorbellCore.js`), feed parsing (`newsParse.js`), image headers and photo names (`imageInfo.js`), activity helpers (`activityCore.js`), pairing codes (`pairCore.js`), privacy mode (`privacy.js`), family access rules (`familyAccessCore.js`), special background rules (`bgRules.js`), CSV, schedules and `lib/` (text, time zones, server strings). No Node built-ins, no store, SSE or HTTP modules (checked by `server/test/core-lint.test.js`); the files next to it (`backups.js`, `announce.js`, `photos.js`, `news.js`, `activity.js`, `pairing.js`, `doorbell.js`) add the files, network and SSE |
 | `server/displayAccess.js`, `server/pairing.js` | Private display links, paired devices and pairing codes (see *Display access* below) |
 | `server/familyAccess.js` | Family access: each person's phone dashboard, its links, codes and device tokens, and the actions it may run (see *Familia* below) |
-| `server/routes/` | Express routers: `public.js` (display API), `admin.js`, `screens.js`, `announce.js`, `hooks.js`, `doorbell.js`, `system.js`, `localEvents.js`, `access.js` (links, devices, pairing), `updates.js` |
+| `server/routes/` | Express routers: `public.js` (display API), `admin.js`, `screens.js`, `announce.js`, `hooks.js`, `doorbell.js`, `system.js`, `localEvents.js`, `calendars.js` (CalDAV accounts, changing events, the private iCal link), `access.js` (links, devices, pairing), `updates.js` |
 | `server/updates.js` | Daily check for a newer release, update settings, the request read by `marco-update.path` (see *Updates* below) |
 | `server/test/` | `node --test` suites and fixtures |
 | `web/index.html`, `web/display/` | The display (vanilla TypeScript + three.js) |
@@ -49,7 +49,7 @@ failing source never breaks the others.
 | Path | Content |
 |---|---|
 | `config.json` | The whole configuration (schema v2 below). Bumped `revision` on every save. The admin sends the revision it loaded (`baseRevision`) and a stale one gets `409 conflict`, so only real saves may bump it: background work (calendar refresh, pairing, display links, commands) never writes `config.json`. |
-| `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token). Mode 600. Never sent to displays. |
+| `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token), `caldav.accounts` (address, user and password of each CalDAV account), `calendarFeed` (the key of the private iCal link and what goes in it). Mode 600. Never sent to displays. |
 | `photos/` | Gallery images; `photos/.thumbs/` thumbnails (480 px); `photos/.meta.json` size, focal point and tone (`stats`) per file |
 | `immich/` | Immich source (`server/immich.js`): `albums/<albumId>[-fav].json` (last good asset list per album, used for up to 24 h while Immich is down) and `cache/` (preview images, 500 MB LRU, `MARCO_IMMICH_CACHE_MB`), `stats.json` (the tone of each preview). Not in backups |
 | `cache/` | Source and feed caches; `cache/sized/` photos cut to a size for `?w=&h=` (`server/imageOps.js`, 300 MB LRU, `MARCO_SIZED_CACHE_MB`) |
@@ -78,8 +78,10 @@ The stored config has **global** sections shared by every screen and a list of *
   "weather":    { "provider": "open-meteo", "model": "best_match", "locationName": "Lisbon, Portugal", "lat": 38.7223, "lon": -9.1393,
                   "units": "metric", "haWeatherEntity": "", "haIndoorTempEntity": "", "haIndoorHumidityEntity": "" },
   "news":       { "feeds": [{ "id", "name", "url", "enabled" }], "maxItems": 30 },
-  "todo":       { "items": [{ "id", "text", "done" }], "lists": [TodoList] },
+  "todo":       { "items": [{ "id", "text", "done", "board"?, "qty"?, "unit"? }], "lists": [TodoList],
+                  "boards"?: [{ "id": "tb_", "name", "kind": "todo|shopping", "emoji" }], "aisles"?, "familyLists"? },
   "localEvents":{ "enabled": true, "name": "Family", "color": "#e76f51", "emoji": "", "privacy": "busy", "items": [LocalEvent] },
+                  // LocalEvent.memberId (only when set): whose it is, a family member
   "birthdays":  { "enabled": true, "name": "Birthdays", "color": "#ff6f91", "emoji": "🎂", "showAge": true, "tidyTitles": true, "privacy": "keep", "items": [Birthday] },
   "eventRules": { "items": [EventRule] },
   "countdowns": { "items": [Countdown], "includeBirthdays": true, "birthdayDays": 30, "includeFlagged": true, "horizonDays": 365 },
@@ -107,6 +109,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   // weather, events, health, activity, alerts, shortcuts, redeem, stars, todo, requests); width
                   // half | full; shortcuts may have "sections": admin page ids (at most 12). Unknown ids are dropped,
                   // missing ones go last, hidden. Half cards fill two columns in turn (homeRows); a full one breaks them.
+                  // firstSteps: { "done": [...], "skip": [...] } of calendar, screen, layout, family: the "First steps" list
+                  // was started (an empty object counts); done = settled in the wizard, skip = dismissed.
 }
 ```
 
@@ -125,6 +129,7 @@ The stored config has **global** sections shared by every screen and a list of *
                   // care (screen care, absent = all off, only the parts that are on are stored; core/careCore.js):
                   //   { "shift": "soft"|"normal"|"strong", "sweep": { "mode": "daily"|"every", "at": "HH:MM",
                   //   "hours": 2|4|6|12, "seconds": 10..300 }, "blackout": { "on": true, "from", "to" }, "dimStatic": true }
+                  // touch (absent = off), touchBack, touchEdit (only with touch, stored only when on: add and change events)
                   // glass (Modern only): { "appearance": "auto", "opacity": 0.5, "blur": 18, "tint": "dark", "edge": true }
                   //   appearance auto | clear | tinted, opacity 0..1 (see-through to solid), blur 0..40, tint dark | light | photo.
                   //   web/shared/glass.ts turns it (plus the current photo) into --g-* CSS variables on <html>.
@@ -250,6 +255,15 @@ Item schemas (ids generated by the server when missing; prefixes in brackets):
   to its events; missing = `busy`, or `keep` for kinds `holidays` and `birthdays`), `notes` (`false`: its events'
   notes never reach a screen; stored only when off). Ids `local` and `birthdays` are reserved for the built-in
   pseudo-sources.
+- **Own lists** (`todo.items`, `boards`, `aisles`, `familyLists`; `server/lists.js`, rules in `core/listsCore.js`). Phones,
+  screens, hooks and the admin change them one item at a time through `applyOps()`, which runs on the config of that
+  moment and saves it with `store.js updateLists()`: no revision, no backup, a `lists` store event instead of `config`.
+  `saveConfig(…, { reason: 'admin' })` replaces those four keys with the stored ones (`keepLists`), so an admin tab with
+  an old copy cannot undo a change made on a phone. `waitLists()` holds `GET …/lists?rev=` until something changes. The
+  page's side is `web/lists/` (the phone pages and the admin): a queue of changes laid over the server's lists by the same
+  `applyListOp`, kept in the browser and sent again until taken; the id in each `add` makes that safe.
+  `data/lists.json` keeps what is learnt and is not a setting: what was bought (suggestions), the ids of the last 300
+  adds, which meals went on a list and the ingredients used for each typed meal. It is not in the exports.
 - **TodoList** `[tl_]` (at most 10, of every kind together): `type` `microsoft`, `microsoftAccount`, `microsoftListId`, `name`, `enabled`. A
   Microsoft To Do list of a linked account (Graph `Tasks.ReadWrite`). `server/microsoftTodo.js` reads the open tasks of
   every list that is on every 5 minutes (2 after a failure; a failing list keeps its last tasks) and keeps them in
@@ -365,6 +379,28 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
    with `duplicateOf` (the admin preview shows it as repeated) and passes a countdown flag to the copy that stays.
    Stays (`airbnb`) and birthdays are never merged.
 8. Sort (all-day first, then start) and a stable `hash` so displays skip re-rendering unchanged data.
+
+**CalDAV** (`server/caldav.js`, `server/core/caldavCore.js`): a source of type `caldav` names an account
+(`secrets.caldav.accounts[cd_…]`: address, user, password) and a calendar's address. A read asks for the calendar's
+version first (`ctag`, or the list of ETags), so an unchanged calendar costs one request and only changed events are read
+again; the events are then the same iCalendar text an iCal link gives and go through the same parser. Basic and Digest
+sign-in. The password follows no redirect to another server (`mayFollow`).
+
+**Writing** (`server/calendarWrite.js`, the only way in: `writableSources`, `createEvent`, `updateEvent`, `deleteEvent`).
+Touch screens (`routes/calendars.js`), phones (`familyAccess.js`) and anything else go through it. `core/eventDraft.js`
+checks a draft; `calendarRemote.js` has one adapter per kind of calendar; `core/icsEdit.js` changes one day or the series
+inside an iCalendar object and leaves everything it does not know as it was. A display names an event by the `id` and
+`start` it was shown, and the server finds it again among what that screen shows. The version (`v`) is a hash of the
+calendar's ETag: it is compared on a fresh read, then sent as `If-Match`, so a change made on a phone meanwhile is never
+written over. `calendarPending.js` keeps the change over the last read until the calendar has been read again, so it is on
+the screens at once. Google and Microsoft are asked for write permission only from the switch of a calendar
+(`/auth/google/connect?write=1`, `/auth/microsoft/connect?write=1&back=sources`), and a later refresh never asks for more
+than the account gave. Whose an event is: `memberId` in Marco's own calendar, a private extended property in Google
+(`marcoMember`), a category with the person's name in Outlook, `X-MARCO-MEMBER` in CalDAV; a calendar event with it has
+`who` on the wire.
+
+**Private iCal link** (`server/calendarFeed.js`, `core/icsFeed.js`): Marco's own events, birthdays and meals as a feed at
+`/ical/<key>.ics`. The key and what goes in are in `secrets.calendarFeed`.
 
 **Privacy mode** is applied after the pipeline, on the display endpoints only (`displayEvents` in
 `server/routes/public.js`, `privatizeEvents` in `server/core/privacy.js`): busy blocks keep time, length and the
@@ -508,6 +544,15 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   (`web/display/bootShell.ts`), with only the language, time zone, clock format and theme of the config it has or
   had last time. Nothing else kept from an earlier visit is drawn before the server answered.
 
+### Changing events on a touch screen
+
+`eventEdit.ts` (the form), `eventEditCore.ts` (what it works out, no DOM) and `styles-edit.css`, inside the touch sheet of
+`calTouch.ts`. It is only offered with `DisplayConfig.calendarEdit`, online, not in the admin's preview. The on-screen
+keyboard (`keyboard.ts`, `keyboardCore.ts`) writes into a normal input, so a keyboard plugged into the screen works too; it
+has each language's letters, long press for accents, and a key to use the device's own keyboard instead. When the form
+closes by itself (`touchBack`), what was typed is kept for a minute behind a button; privacy or the setting going off
+forgets it. While the form is open the carousel holds.
+
 ## Carousels
 
 A carousel shows several screens one after another on the same TV (`server/core/carousels.js`, shared with the admin
@@ -646,9 +691,9 @@ the screen and out of the poll ring). Lookups are constant time over every store
   digest. Every request reads the person again, so a permission taken away, a phone revoked or a person removed
   counts from the next request (the page holds no stream).
 - **Actions** (`server/familyAccess.js`) go through the server's own paths: `createAnnouncement` (`via: "family"`, the
-  name as title), `applyPrivacy` (every screen, `by: "family"`), `runCommand` night, and `updateConfig` with the reason
-  `family` for to-dos and local events (`index.js` leaves those out of `config.saved`; `family.todo` and `family.event`
-  say who added them).
+  name as title), `applyPrivacy` (every screen, `by: "family"`), `runCommand` night, `lists.js` for to-dos,
+  and `updateConfig` with the reason `family` for local events (`index.js` leaves those out of `config.saved`; `family.todo`
+  and `family.event` say who added them).
 - **Phone page** (`web/member/`, `/my/<link>` and `/my`): its own small Preact bundle (`vite.config.ts` input
   `member`) with only the access texts (`web/admin/i18n-dict-access.ts`). The link and the code (from the QR code's
   fragment) are taken out of the address bar at once, and so is `?lang=` (the household language that the link and the
@@ -922,10 +967,15 @@ starts normally once the screen exists. A credential's own screen always wins ov
 
 - Draft model: the full `StoredConfig` is edited locally and saved with `PUT /api/admin/config`; per-screen pages edit
   the screen chosen in the header switcher ("Editing: Living room ▾").
-- Navigation groups: Home (dashboard) · Screen (layout, background, settings, date & time, per screen) · Content
-  (calendars, local events, birthdays, filters, icons, countdowns, weather, news, to-do, message) · Alerts ·
-  Integrations (photos, Home Assistant, API & webhooks) · System (screens, connected displays, backups, activity,
-  security, status).
+- Navigation (`web/admin/navFilter.ts`): every page is one `NAV_ITEMS` entry with its own `#/<id>` address, in one of the
+  `NAV_GROUPS`: Home · This screen (layout, background, settings, date & time, message, per screen) · and for the whole
+  house Screens · Calendar · Family · Photos and videos · Alerts · Weather and news · Connections · System. The menu lists
+  the groups and `components/NavMenu.tsx` shows the pages of a group as tabs (and the phone's bottom bar). A group with no
+  page the server offers is left out. A card that moves to another page gets a line in `MOVED`, so old links keep working.
+- Connections (`web/admin/connections.tsx`): one `defineConnection({...})` object per service (what it gives, its feature
+  gate, where it is set up, how to read its state). The page, its search words and the "needs attention" list come from it.
+- First steps on Home (`web/admin/firstSteps.ts`): `config.admin.firstSteps`, written by the setup wizard, starts the
+  list; `skip` holds the dismissed steps. An install without it shows the list only without a calendar or a screen.
 - Command palette (Ctrl/Cmd+K or `/`): pages, individual settings, screens and actions.
 - Photo pipeline in the browser (`web/admin/photoTools.ts`): EXIF rotation, resize to ≤ 2560 px JPEG, 480 px
   thumbnail, HEIC decoding through a lazily loaded chunk, automatic focal point (spectral saliency + skin tones,
@@ -1112,7 +1162,7 @@ Marco's own cameras (#57), for a home without Home Assistant. The routes and fie
   5 s (cards inside a Rotativa too). go2rtc plays outside the server: the address route checks them before each play,
   the display stops when its own state says so, and every play ends after 10 minutes.
 - **Admin**: `web/admin/sections/Cameras.tsx` (list, edit, Test, user name and password, the go2rtc help, the
-  doorbell card when Home Assistant is off); the builder offers Marco cameras on the Cámara card
+  home network switch); the doorbell that uses them is `Doorbell.tsx`; the builder offers Marco cameras on the Cámara card
   (`CameraSourceField` in `builder/fields.tsx`) and previews them through `/api/admin/cameras/:id/frame`.
 
 ## Kiosk and power cards

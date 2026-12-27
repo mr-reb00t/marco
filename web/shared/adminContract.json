@@ -432,6 +432,24 @@
       "responseKeys": null
     },
     {
+      "method": "GET",
+      "path": "/api/admin/backups/:id/preview",
+      "query": [],
+      "feature": "backups",
+      "callers": [
+        "backupPreview"
+      ],
+      "request": null,
+      "response": "RestorePreview",
+      "responseArray": false,
+      "responseKeys": [
+        "changes",
+        "more",
+        "unreadable?",
+        "repaired"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/admin/backups/:id/restore",
       "query": [],
@@ -464,6 +482,160 @@
         "errors",
         "duplicates"
       ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/caldav/accounts",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "caldavAccounts"
+      ],
+      "request": null,
+      "response": "CaldavAccount[]",
+      "responseArray": true,
+      "responseKeys": [
+        "id",
+        "user",
+        "host",
+        "url",
+        "insecureTls?"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/caldav/accounts/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "removeCaldavAccount"
+      ],
+      "request": null,
+      "response": null,
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/caldav/calendars",
+      "query": [
+        "account"
+      ],
+      "feature": null,
+      "callers": [
+        "caldavCalendars"
+      ],
+      "request": null,
+      "response": "CaldavCalendarItem[]",
+      "responseArray": true,
+      "responseKeys": [
+        "url",
+        "name",
+        "color?",
+        "readOnly?"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/caldav/connect",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "caldavConnect"
+      ],
+      "request": "CaldavConnectRequest",
+      "response": "CaldavConnectResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "account",
+        "calendars"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "removeCalendarFeed"
+      ],
+      "request": null,
+      "response": null,
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "calendarFeed"
+      ],
+      "request": null,
+      "response": "CalendarFeedInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "createdAt",
+        "include",
+        "mealsOn",
+        "lanAddresses",
+        "publicUrl"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "setCalendarFeed"
+      ],
+      "request": "{include}",
+      "response": "CalendarFeedInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "createdAt",
+        "include",
+        "mealsOn",
+        "lanAddresses",
+        "publicUrl"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "newCalendarFeed"
+      ],
+      "request": "{}",
+      "response": "CalendarFeedInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "createdAt",
+        "include",
+        "mealsOn",
+        "lanAddresses",
+        "publicUrl"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/calendar-write",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "calendarWrite"
+      ],
+      "request": null,
+      "response": "Record<string, CalendarWriteState>",
+      "responseArray": false,
+      "responseKeys": null
     },
     {
       "method": "PUT",
@@ -1339,7 +1511,8 @@
         "name?",
         "picture?",
         "tasks?",
-        "tasksWrite?"
+        "tasksWrite?",
+        "calendarWrite?"
       ]
     },
     {
@@ -1391,6 +1564,39 @@
       "responseKeys": [
         "id",
         "name"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/history",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "history"
+      ],
+      "request": null,
+      "response": "HistoryResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "entries",
+        "first"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/history/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "historyChanges"
+      ],
+      "request": null,
+      "response": "HistoryChanges",
+      "responseArray": false,
+      "responseKeys": [
+        "changes",
+        "more",
+        "unreadable?"
       ]
     },
     {
@@ -1694,6 +1900,142 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/admin/lists",
+      "query": [
+        "rev"
+      ],
+      "feature": null,
+      "callers": [
+        "lists"
+      ],
+      "request": null,
+      "response": "ListsState",
+      "responseArray": false,
+      "responseKeys": [
+        "rev",
+        "lang",
+        "lists",
+        "aisles",
+        "applied",
+        "meals",
+        "config?"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/boards",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "createList"
+      ],
+      "request": "{ name: string; kind: ListKind; emoji: string; family: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "board",
+        "state"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/lists/boards/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "deleteList"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/lists/boards/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "updateList"
+      ],
+      "request": "{ name?: string; emoji?: string; family?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/lists/meals",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "listMeals"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "meals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/meals/add",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "addListMeals"
+      ],
+      "request": "{ list: string; meals: { key: string; items: { text: string; qty?: number; unit?: string }[] }[]; again?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "n",
+        "full?",
+        "state"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/meals/items",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "listMealItems"
+      ],
+      "request": "{ list: string; meals: string[] }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "meals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/ops",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "listOps"
+      ],
+      "request": "{ ops: ListOp[] }",
+      "response": "ListOpsResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "results",
+        "state"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/admin/mealie/refresh",
       "query": [],
@@ -1785,7 +2127,8 @@
       "responseKeys": [
         "email",
         "tasks?",
-        "tasksWrite?"
+        "tasksWrite?",
+        "calendarWrite?"
       ]
     },
     {
