@@ -1,5 +1,6 @@
 // Immich (self-hosted photo library) as a background source: the pure parts shared by the validator, the server
 // client (server/immich.js) and the tests. No network here.
+import { ownText } from './lib/text.js';
 
 /** Immich ids (albums, assets) are UUIDs. */
 export const IMMICH_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,7 +78,7 @@ export function showableAsset(a, { favoritesOnly = false, type = 'IMAGE' } = {})
   return true;
 }
 
-const shortStr = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const shortStr = (v, max) => (typeof v !== 'string' ? '' : v.length <= max ? v.trim() : ownText(v.trim().slice(0, max)));
 
 /**
  * Compact item kept in memory and on disk: { id, t (local date and time taken, YYYY-MM-DDTHH:MM:SS, or only the

@@ -15,7 +15,8 @@ import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } 
 import { publish } from './pollHub.js';
 import { logActivity } from './activity.js';
 import { mediaScreens } from './displayAccess.js';
-import { badSize, loadSharp, parseSize, sendSized, toneStatsOf } from './imageOps.js';
+import { badSize, loadSharp, parseSize, sendSized, toneStatsOf, withPicture } from './imageOps.js';
+import { gate } from './lib/gate.js';
 import { FolderError, davClient } from './webdav.js';
 import { screenPhotoBlocks } from './core/screens.js';
 import { rulesFolderPicks } from './core/photoSource.js';
@@ -33,6 +34,8 @@ export { FolderError };
 export const FOLDER_LIMITS = Object.freeze({
   /** photos of one folder, directories read, and how deep */
   files: 50_000, dirs: 10_000, depth: 16,
+  /** received for the lists of one WebDAV folder (5000 directories of 100 photos are about 250 MB) */
+  listBytes: 1024 * 1024 * 1024,
   /** a larger file is left out */
   fileBytes: 80 * 1024 * 1024,
   /** long side of the photo as it is stored for the screens */
@@ -121,7 +124,7 @@ const clientOf = (f, password = passwordFor(getSecrets().photoFolders?.[f.id], f
 function listerOf(f) {
   if (f.type === 'webdav') {
     const c = clientOf(f);
-    return (rel) => c.list(rel);
+    return Object.assign((rel) => c.list(rel), { received: c.received });
   }
   const root = localRoot(f.path);
   const data = real(paths.data);
@@ -151,9 +154,10 @@ async function readTree(f) {
   for (let depth = 0; level.length; depth++) {
     const next = [];
     for (let i = 0; i < level.length; i += 3) {
+      if ((list.received?.() ?? 0) > FOLDER_LIMITS.listBytes) return { items, videos, skipped, partial: true };
       const got = await Promise.all(level.slice(i, i + 3).map((rel) => list(rel).catch((err) => {
         // the folder itself, or the server gone half way: keep the list there was. One closed directory: go on.
-        if (!rel || !['denied', 'not_found'].includes(err.code)) throw err;
+        if (!rel || !['denied', 'not_found', 'too_large'].includes(err.code)) throw err;
         partial = true;
         return [];
       })));
@@ -348,10 +352,9 @@ async function develop(buf) {
     return { body: out, ext: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[mime], t: jpegDateTaken(buf) };
   }
   try {
-    const info = await sharp(buf, { failOn: 'none' }).metadata();
     const { side } = FOLDER_LIMITS;
-    const body = await sharp(buf, { failOn: 'none' }).rotate().resize(side, side, { fit: 'inside', withoutEnlargement: true })
-      .flatten({ background: '#fff' }).jpeg({ quality: 84, progressive: true }).toBuffer();
+    const [info, body] = await withPicture(sharp, buf, async (meta) => [meta, await sharp(buf, { failOn: 'none' }).rotate()
+      .resize(side, side, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 84, progressive: true }).toBuffer()]);
     const px = await sharp(body).resize(SALIENCY_SIZE, SALIENCY_SIZE, { fit: 'fill' }).removeAlpha().toColourspace('srgb').raw().toBuffer();
     const { focusX, focusY } = saliencyPoint(px, 3);
     return { body, ext: 'jpg', t: info.exif ? exifDateTaken(info.exif) : '', x: focusX, y: focusY };
@@ -361,16 +364,7 @@ async function develop(buf) {
 }
 
 const inflight = new Map();
-let active = 0;
-const waiting = [];
-async function limited(fn) {
-  while (active >= PREPARE_AT_ONCE) await new Promise((r) => waiting.push(r));
-  active++;
-  try { return await fn(); } finally {
-    active--;
-    waiting.shift()?.();
-  }
-}
+const limited = gate(PREPARE_AT_ONCE);
 
 function cached(it) {
   for (const ext of Object.keys(TYPES)) {

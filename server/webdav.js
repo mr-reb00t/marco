@@ -27,6 +27,7 @@ function failureOf(err) {
 
 /** @param {{ url: string, user?: string, password?: string, insecureTls?: boolean }} opts url: core davUrl() */
 export function davClient({ url, user = '', password = '', insecureTls = false }) {
+  let received = 0;
   let digest = null; // { challenge, nc } once the server asked for it
   const authorization = (method, href) => {
     if (!user && !password) return null;
@@ -66,10 +67,14 @@ export function davClient({ url, user = '', password = '', insecureTls = false }
   }
 
   return {
+    /** Bytes of the lists read so far. */
+    received: () => received,
     /** The entries directly inside `rel` (core parseListing). */
     async list(rel = '') {
-      const res = await call('PROPFIND', davHref(url, rel, true), { headers: { depth: '1', 'content-type': 'application/xml; charset=utf-8', accept: 'application/xml, text/xml' }, body: PROPFIND_BODY, maxBytes: LIST_MAX_BYTES, timeout: LIST_TIMEOUT });
+      const res = await call('PROPFIND', davHref(url, rel, true), { headers: { depth: '1', 'content-type': 'application/xml; charset=utf-8', accept: 'application/xml, text/xml' }, body: PROPFIND_BODY, maxBytes: LIST_MAX_BYTES, timeout: LIST_TIMEOUT })
+        .catch((err) => { if (err.code === 'too_large') received += LIST_MAX_BYTES; throw err; });
       if (res.status !== 207) throw new FolderError('not_webdav', `HTTP ${res.status}`);
+      received += res.buffer.length;
       try {
         return parseListing(res.buffer.toString('utf8'), url, rel);
       } catch (err) {

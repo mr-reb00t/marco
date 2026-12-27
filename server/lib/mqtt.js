@@ -152,6 +152,8 @@ export const DEFAULTS = Object.freeze({
   stableMs: 30_000,
   /** bytes waiting to be sent before messages are dropped (a broker that stopped reading) */
   maxQueued: 1024 * 1024,
+  /** messages the broker has not confirmed before the connection is given up */
+  maxAcks: 10_000,
 });
 
 /**
@@ -213,7 +215,11 @@ export class MqttClient extends EventEmitter {
     if (type === TYPE.PUBLISH) {
       const m = parsePublish(flags, body, this.o.version, whole);
       if (m.qos === 2) return this.drop('protocol'); // never asked for
-      if (m.qos === 1) this.write(packet(TYPE.PUBACK, 0, u16(m.id)));
+      if (m.qos === 1) {
+        // it sends and does not read: the confirmations would pile up here
+        if (this.socket.writableLength > this.o.maxQueued) return this.drop('timeout');
+        this.write(packet(TYPE.PUBACK, 0, u16(m.id)));
+      }
       if (whole) this.emit('message', m.topic, m.payload, { retain: m.retain });
       else this.emit('oversize', m.topic);
     } else if (type === TYPE.PUBACK || type === TYPE.SUBACK) {
@@ -252,6 +258,10 @@ export class MqttClient extends EventEmitter {
   /** Send a message. False when there is no connection, or the broker is not reading (the message is lost). */
   publish(topic, payload, { qos = 0, retain = false } = {}) {
     if (!this.connected || this.socket.writableLength > this.o.maxQueued) return false;
+    if (qos && this.acks.size >= this.o.maxAcks) {
+      this.drop('timeout');
+      return false;
+    }
     const id = qos ? this.id() : 0;
     if (qos) this.acks.set(id, () => {});
     return this.write(publishPacket({ version: this.o.version, topic, payload, qos, retain, id }));
