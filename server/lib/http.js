@@ -10,11 +10,14 @@
 // internet sends it may not: from there on, private addresses are refused, checked on what the name resolves to when it
 // connects. Unauthenticated callers (the setup wizard's test button) use `guard: true`: loopback, link-local/cloud-
 // metadata, multicast and unspecified destinations are refused on every hop and errors are generic.
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { subscribe } from 'node:diagnostics_channel';
 import https from 'node:https';
 import http from 'node:http';
 import dns from 'node:dns';
 import net from 'node:net';
 import zlib from 'node:zlib';
+import { StringDecoder } from 'node:string_decoder';
 import { isPrivateHost } from '../core/cameraCore.js';
 import { blockedFetchAddress, blockedFetchHost } from './net.js';
 
@@ -74,17 +77,6 @@ const sameServer = (a, b) => a.origin === b.origin
 
 const without = (headers, names) => Object.fromEntries(Object.entries(headers).filter(([k]) => !names.includes(k.toLowerCase())));
 
-/** Is this server in the house (or this machine)? A name is where it resolves to. */
-export async function atHome(hostname) {
-  if (isPrivateHost(hostname)) return true;
-  if (net.isIP(hostname.replace(/^\[|\]$/g, ''))) return false;
-  try {
-    return (await dns.promises.lookup(hostname, { all: true })).some((a) => isPrivateHost(a.address));
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Minimal fetch wrapper. Returns { status, ok, headers, text }.
  * Throws HttpError on network error/timeout; non-2xx does not throw unless `throwOnError`. `cutBody`: an answer over
@@ -102,9 +94,8 @@ export async function request(url, opts = {}) {
   let outside = false;
   let res;
   for (let hop = 0; ; hop++) {
-    const checked = outside && at.hostname !== first.hostname;
-    const allow = guard || checked ? (ip) => !(guard && blockedFetchAddress(ip)) && !(checked && isPrivateHost(ip)) : null;
-    if ((guard && blockedFetchHost(at.hostname)) || (checked && isPrivateHost(at.hostname))) throw guard ? blockedError() : homeError(res?.status);
+    const allow = guard || outside ? (ip) => !(guard && blockedFetchAddress(ip)) && !(outside && isPrivateHost(ip)) : null;
+    if ((guard && blockedFetchHost(at.hostname)) || (outside && isPrivateHost(at.hostname))) throw guard ? blockedError() : homeError(res?.status);
     const ask = { method, headers: mine, body, timeout, deadline, cutBody };
     try {
       res = allow || (insecureTls && at.protocol === 'https:') ? await nodeRequest(at, { ...ask, insecure: insecureTls && !guard, allow }) : await fetchOnce(at, ask);
@@ -118,7 +109,8 @@ export async function request(url, opts = {}) {
     let next = null;
     try { next = openUrl(new URL(res.headers.location, at).href).u; } catch { /* refused below */ }
     if (!next || hop >= MAX_REDIRECTS) throw new HttpError(guard ? 'Could not connect' : next ? 'Too many redirects' : 'Invalid redirect', res.status);
-    if (!outside && next.hostname !== at.hostname) outside = !(await atHome(at.hostname));
+    // from the address it answered from, never from another look at its name: whoever runs it may have changed it since
+    outside ||= !isPrivateHost(at.hostname) && !(res.address && isPrivateHost(res.address));
     if (!sameServer(at, next)) mine = without(mine, ['authorization', 'cookie']);
     if (res.status === 303 || (res.status < 303 && method === 'POST')) {
       if (method !== 'HEAD') method = 'GET';
@@ -131,13 +123,23 @@ export async function request(url, opts = {}) {
   return res;
 }
 
+/**
+ * The address a fetch was answered from. fetch does not say it; the messages Node's own one publishes do (the ones its
+ * tracing tools read), and an address that is not known counts as one of the internet.
+ */
+const asking = new AsyncLocalStorage();
+const askedBy = new WeakMap(); // request of undici → what asking has
+subscribe('undici:request:create', ({ request: r }) => { if (asking.getStore()) askedBy.set(r, asking.getStore()); });
+subscribe('undici:client:sendHeaders', ({ request: r, socket }) => { if (askedBy.has(r)) askedBy.get(r).address = socket.remoteAddress; });
+
 /** One request with fetch; a redirect comes back as it is, without its body. */
 async function fetchOnce(u, { method, headers, body, timeout, deadline, cutBody }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), Math.max(1, deadline - Date.now()));
   try {
-    const r = await fetch(u.href, { method, headers, body, signal: ctrl.signal, redirect: 'manual' });
-    const head = { status: r.status, ok: r.ok, headers: Object.fromEntries(r.headers) };
+    const from = {};
+    const r = await asking.run(from, () => fetch(u.href, { method, headers, body, signal: ctrl.signal, redirect: 'manual' }));
+    const head = { status: r.status, ok: r.ok, headers: Object.fromEntries(r.headers), ...from };
     if (r.status >= 300 && r.status < 400) {
       r.body?.cancel().catch(() => {});
       return { ...head, text: '' };
@@ -246,7 +248,7 @@ function nodeRequest(u, { method, headers, body, timeout, insecure, allow = null
         ...(allow ? { lookup: checkedLookup(allow) } : {}),
       },
       (res) => {
-        const head = { status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, headers: res.headers };
+        const head = { status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, headers: res.headers, address: res.socket.remoteAddress };
         if (res.statusCode >= 300 && res.statusCode < 400) {
           res.resume();
           req.destroy();
@@ -285,9 +287,11 @@ function nodeRequest(u, { method, headers, body, timeout, insecure, allow = null
  * so `insecureTls` can skip the certificate check for this one request. Redirects are not followed (a redirect
  * would carry the API key header to another host). Returns { status, headers, buffer }; throws HttpError on a
  * network error, the timeout or a body over `maxBytes`. `allow(ip)`: only to addresses it says yes to, checked on what
- * the name resolves to (a refusal has `blocked: true`). `signal`: gives up when it aborts.
+ * the name resolves to (a refusal has `blocked: true`). `signal`: gives up when it aborts. `read(text)`: gets the text of a
+ * good answer (2xx) as it comes, so a long one is never in memory whole (`buffer` is empty then); true when it has enough,
+ * and what it throws is the error of the request.
  */
-export function requestBuffer(url, { method = 'GET', headers = {}, body, insecureTls = false, maxBytes = MAX_BODY, timeout = DEFAULT_TIMEOUT, allow = null, signal } = {}) {
+export function requestBuffer(url, { method = 'GET', headers = {}, body, insecureTls = false, maxBytes = MAX_BODY, timeout = DEFAULT_TIMEOUT, allow = null, signal, read = null } = {}) {
   return new Promise((resolve, reject) => {
     let u;
     try { u = new URL(url); } catch { return reject(new HttpError('Invalid URL', 0)); }
@@ -318,7 +322,24 @@ export function requestBuffer(url, { method = 'GET', headers = {}, body, insecur
       }
       const chunks = [];
       let size = 0;
+      const text = read && res.statusCode >= 200 && res.statusCode < 300 ? new StringDecoder('utf8') : null;
+      /** Hands on a piece of text. False: the request is over. */
+      const give = (s) => {
+        let enough;
+        try {
+          enough = s && read(s) === true;
+        } catch (err) {
+          req.destroy();
+          done(reject, err);
+          return false;
+        }
+        if (!enough) return true;
+        req.destroy();
+        done(resolve, { status: res.statusCode, headers: res.headers, buffer: Buffer.alloc(0), size });
+        return false;
+      };
       res.on('data', (c) => {
+        if (settled) return;
         size += c.length;
         if (size > maxBytes) {
           const e = new HttpError('Response too large', res.statusCode);
@@ -326,9 +347,13 @@ export function requestBuffer(url, { method = 'GET', headers = {}, body, insecur
           done(reject, e);
           return;
         }
-        chunks.push(c);
+        if (text) give(text.write(c));
+        else chunks.push(c);
       });
-      res.on('end', () => done(resolve, { status: res.statusCode, headers: res.headers, buffer: Buffer.concat(chunks) }));
+      res.on('end', () => {
+        if (settled || (text && !give(text.end()))) return;
+        done(resolve, { status: res.statusCode, headers: res.headers, buffer: Buffer.concat(chunks), size });
+      });
       res.on('error', (e) => done(reject, e instanceof HttpError ? e : new HttpError(e.message, 0)));
     });
     req.on('timeout', () => req.destroy(new HttpError(`Timeout (${timeout / 1000}s)`, 0)));

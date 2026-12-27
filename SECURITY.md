@@ -111,7 +111,8 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
   Home Assistant on your network work). Anyone with an admin session can therefore make the
   server request internal URLs; treat admin access accordingly. The server of a calendar or feed cannot: when it is on
   the internet, a redirect of it to a private, loopback or link-local address is refused, checked on what the name
-  resolves to when it connects. What an address you typed resolves to is up to whoever runs its DNS. The only
+  resolves to when it connects. Whether it is on the internet is the address it answered from, so changing its name
+  meanwhile does not help it. What an address you typed resolves to is up to whoever runs its DNS. The only
   unauthenticated fetch, the setup wizard's iCal test (`/api/setup/test-ics`), also refuses loopback, link-local /
   cloud-metadata, multicast and unspecified destinations on every hop and returns only generic errors.
 - A user and password in a calendar or feed address (`https://user:password@…`) go as a sign-in to that server only, and
@@ -120,10 +121,12 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
   - Text is read in a time that grows with its length (`server/test/hostile-text.test.js` tries every reader with long
     runs of what it looks for).
   - A calendar: 10 MB, 30,000 events, 20,000 repetitions in the days asked for (2,000 of one event), rules of at most 96
-    times a day, 3 seconds of work on repetitions. CalDAV: 5,000 events and 32 MB. What fits is shown and *Status* says
-    that there is more.
-  - Photos: 20,000 of an Immich album, two lists read at once; 50,000 of a WebDAV folder, 10,000 subfolders and 1 GB of
-    lists. A picture that has to be opened whole (a progressive JPEG, WebP, HEIC, AVIF) has at most 60 million pixels; an
+    times a day, 8 seconds of work on repetitions and 8 to read again what is next to a broken event. Past them, an
+    event that repeats keeps its times near today. CalDAV: 5,000 events and 16 MB without the files in them, 8 MB for one
+    event with its files. What fits is shown and *Status* says that there is more.
+  - Photos: 20,000 of an Immich album, one list read at a time; 50,000 of a WebDAV folder, 10,000 subfolders and 1 GB of
+    lists. These lists and the CalDAV ones are read as they come, never whole in memory: 200 MB at the very most, and
+    less than 60 for an ordinary one. A picture that has to be opened whole (a progressive JPEG, WebP, HEIC, AVIF) has at most 60 million pixels; an
     ordinary JPEG, 268 million.
   - MQTT: a broker that does not read, or leaves 10,000 messages without confirming, is disconnected and tried again.
   - Home Assistant: a message over 32 million characters closes the connection.

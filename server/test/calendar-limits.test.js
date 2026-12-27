@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import ical from 'node-ical';
 import * as store from '../store.js';
 import * as cal from '../calendars.js';
 import { ICS_LIMITS, icsText, ruleTooMuch, trimIcs } from '../core/icsLimits.js';
@@ -63,13 +64,51 @@ test('the rules people use still repeat, and nothing is said to be missing', asy
   assert.equal(ruleTooMuch({ freq: 'DAILY', byHour: [1, 1, 1, 1], byMinute: Array(100).fill(0) }, FROM, TO), false, 'the same hour many times is one');
 });
 
-test('rules that cost: when the time of one calendar is over, the rest show once and what does not repeat is all there', async () => {
-  const events = await parseIcsText(vcal(...Array.from({ length: 50 }, (_, i) => vevent(`r${i}`, ['DTSTART:20270101T080000Z', 'RRULE:FREQ=DAILY'])), vevent('one', ['DTSTART:20270103T080000Z'])));
-  const budget = { ...icsBudget(), ms: 0.001 };
-  const raws = expandEvents(events, FROM, TO, { budget });
+test('over the budget, what repeats keeps its times near today and never goes away; what does not repeat is all there', async () => {
+  const rules = { d: 'FREQ=DAILY', w: 'FREQ=WEEKLY', m: 'FREQ=MONTHLY', y: 'FREQ=YEARLY', h: 'FREQ=HOURLY' };
+  const events = await parseIcsText(vcal(...Object.entries(rules).flatMap(([k, rule]) => Array.from({ length: 10 }, (_, i) => vevent(`${k}${i}`, ['DTSTART:20050203T080000Z', `RRULE:${rule}`]))), vevent('one', ['DTSTART:20270428T080000Z'])));
+  const now = Date.parse('2027-01-27T12:00:00Z');
+  for (const over of [{ ms: 0 }, { room: 0 }]) {
+    const budget = { ...icsBudget(), ...over };
+    const raws = expandEvents(events, FROM, TO, { budget, now });
+    assert.equal(budget.limited, true);
+    const next = (uid) => raws.filter((r) => r.uid === uid && r.start >= now).map((r) => r.start.toISOString().slice(0, 10));
+    for (let i = 0; i < 10; i++) {
+      assert.deepEqual([next(`h${i}`)[0], next(`d${i}`)[0], ...next(`w${i}`).slice(0, 2), next(`m${i}`)[0], next(`y${i}`)[0]], ['2027-01-27', '2027-01-28', '2027-01-28', '2027-02-04', '2027-02-03', '2027-02-03']);
+    }
+    assert.ok(raws.length < 10 * (4 * 24 + 16 + 6 + 5 + 1) + 2, String(raws.length));
+    if (over.ms === 0) assert.ok(raws.some((r) => r.uid === 'one'), 'costs nothing');
+  }
+  // today is not among the days asked for: those nearest to it
+  const spring = expandEvents(events, new Date('2027-03-01T00:00:00Z'), TO, { budget: { ...icsBudget(), ms: 0 }, now });
+  assert.equal(spring.find((r) => r.uid === 'd0').start.toISOString(), '2027-03-01T08:00:00.000Z');
+});
+
+test('more times than fit: every event is there today, also the last one of the calendar', async () => {
+  const events = await parseIcsText(vcal(...Array.from({ length: 200 }, (_, i) => vevent(`r${i}`, ['DTSTART:20050203T080000Z', 'RRULE:FREQ=DAILY'])), ...Array.from({ length: 50 }, (_, i) => vevent(`o${i}`, ['DTSTART:20270127T180000Z']))));
+  const now = Date.parse('2027-01-27T07:00:00Z');
+  const budget = icsBudget();
+  const raws = expandEvents(events, FROM, TO, { budget, now });
   assert.equal(budget.limited, true);
-  assert.equal(new Set(raws.map((r) => r.uid)).size, 51);
-  assert.ok(raws.length < 51 + 200);
+  assert.equal(new Set(raws.filter((r) => r.start.toISOString().startsWith('2027-01-27')).map((r) => r.uid)).size, 250);
+  // one event with too many times of its own keeps those of today
+  const [often] = await parseIcsText(vcal(vevent('q', ['DTSTART:20260101T000000Z', `RRULE:FREQ=DAILY;BYHOUR=${range(0, 23)};BYMINUTE=0,15,30,45`])));
+  const list = expandEvents([often], FROM, TO, { now });
+  assert.equal(list.length, 2000);
+  assert.ok(list.some((r) => r.start.toISOString() === '2027-01-27T07:00:00.000Z'));
+});
+
+test('the budget is enough for a large calendar on a computer 8 times slower than this one', async () => {
+  const events = await parseIcsText(vcal(...years(5_000_000)));
+  const spent = [];
+  for (let i = 0; i < 3; i++) {
+    const budget = icsBudget();
+    const { ms } = budget;
+    expandEvents(events, FROM, TO, { budget });
+    assert.equal(budget.limited, false);
+    spent.push(ms - budget.ms);
+  }
+  assert.ok(Math.min(...spent) * 8 < icsBudget().ms, `${Math.min(...spent)} ms`);
 });
 
 test('long texts are cut, once per event', async () => {
@@ -86,6 +125,23 @@ test('one event that cannot be read does not hide the calendar', async () => {
     assert.equal(raws.filter((r) => r.uid === 'good').length, 2, lines.join(' '));
   }
   await assert.rejects(parseIcsText(vcal(vevent('bad', ['DTSTART:garbage', 'RRULE:FREQ=DAILY']))), /./, 'nothing at all could be read');
+});
+
+test('a few broken events in a calendar with large time zones: a little is read again, not all of it for each one', async (t) => {
+  const zones = Array.from({ length: 10 }, (_, i) => ['BEGIN:VTIMEZONE', `TZID:Zona ${i}`, ...Array.from({ length: 200 }, () => 'X-NOTHING:' + 'x'.repeat(30)), 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0100', 'END:STANDARD', 'END:VTIMEZONE'].join('\r\n'));
+  const events = Array.from({ length: 3000 }, (_, i) => vevent(`e${i}`, i % 1000 === 500 ? ['DTSTART:garbage', 'RRULE:FREQ=DAILY'] : ['DTSTART:20270103T080000Z']));
+  const text = vcal(...zones, ...events);
+  let sent = 0;
+  const parse = ical.async.parseICS;
+  t.mock.method(ical.async, 'parseICS', (x, ...rest) => { sent += x.length; return parse.call(ical.async, x, ...rest); });
+  const budget = icsBudget();
+  const found = await parseIcsText(text, budget);
+  assert.equal(found.length, 2997);
+  assert.equal(budget.limited, true);
+  assert.ok(sent < 30 * text.length, `${Math.round(sent / text.length)} times the calendar`);
+  // no time left to read again: the group with the broken one is left out, and the others are there
+  const late = await parseIcsText(vcal(...events.slice(0, 1000).filter((_, i) => i !== 500), ...events.slice(1000, 2000)), { ...icsBudget(), again: 0 });
+  assert.equal(late.length, 1000);
 });
 
 test('too many events: those that repeat and the nearest to today stay; a changed day stays with its event', () => {

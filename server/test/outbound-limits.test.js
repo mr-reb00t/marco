@@ -9,13 +9,16 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import * as store from '../store.js';
 import { MAX_BODY, request } from '../lib/http.js';
 import { gate } from '../lib/gate.js';
 import { testWidget } from '../widgets.js';
-import { readCalendar } from '../caldav.js';
-import { MAX_TEXT } from '../core/caldavCore.js';
+import { getObject, readCalendar } from '../caldav.js';
+import { MAX_TEXT, withoutFiles } from '../core/caldavCore.js';
+import { jsonArrayPieces, multistatusPieces } from '../core/pieces.js';
 import { parseListing } from '../core/folderCore.js';
 import { FOLDER_LIMITS, scan } from '../photoFolders.js';
 import { MAX_ALBUM_ASSETS, immichItems } from '../immich.js';
@@ -38,22 +41,38 @@ async function serve(answer) {
 }
 
 let dir;
-/** name → [where a connection to it goes, what it says when it is asked who it is]. */
+/** name → its addresses, one for each time it is asked (the last one stays). */
 const names = new Map();
-const real = { lookup: dns.lookup, ask: dns.promises.lookup };
+/** Two addresses of the internet and one at home that are really this machine: a connection to them comes here. */
+const HERE = new Set(['203.0.113.7', '203.0.113.8', '192.168.1.20']);
+const { TCP } = process.binding('tcp_wrap');
+const real = { lookup: dns.lookup, ask: dns.promises.lookup, connect: TCP.prototype.connect, peer: TCP.prototype.getpeername };
+const went = new WeakMap();
+const addressOf = (host) => { const list = names.get(host); return list.length > 1 ? list.shift() : list[0]; };
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-outlim-'));
   store.initStore(dir);
   dns.lookup = (host, options, cb) => {
-    const n = names.get(host);
-    if (!n) return real.lookup(host, options, cb);
-    return options?.all ? cb(null, [{ address: n[0], family: 4 }]) : cb(null, n[0], 4);
+    if (!names.has(host)) return real.lookup(host, options, cb);
+    const address = addressOf(host);
+    return options?.all ? cb(null, [{ address, family: 4 }]) : cb(null, address, 4);
   };
-  dns.promises.lookup = async (host, options) => (names.has(host) ? [{ address: names.get(host)[1], family: 4 }] : real.ask(host, options));
+  dns.promises.lookup = async (host, options) => (names.has(host) ? [{ address: addressOf(host), family: 4 }] : real.ask(host, options));
+  TCP.prototype.connect = function connect(req, ip, ...rest) {
+    if (HERE.has(ip)) went.set(this, ip);
+    return real.connect.call(this, req, HERE.has(ip) ? '127.0.0.1' : ip, ...rest);
+  };
+  TCP.prototype.getpeername = function getpeername(out) {
+    const err = real.peer.call(this, out);
+    if (went.has(this)) out.address = went.get(this);
+    return err;
+  };
 });
 after(async () => {
   dns.lookup = real.lookup;
   dns.promises.lookup = real.ask;
+  TCP.prototype.connect = real.connect;
+  TCP.prototype.getpeername = real.peer;
   for (const s of servers) { s.closeAllConnections(); await new Promise((r) => { s.close(r); }); }
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -67,10 +86,9 @@ test('a server on the internet cannot send a request into the home; one at home,
     if (req.url === '/new') return res.end('moved here');
     res.writeHead(302, { location: to }).end();
   });
-  // it connects here, and is said to be on the internet
-  names.set('feed.example', ['127.0.0.1', '203.0.113.7']);
-  names.set('inside.example', ['127.0.0.1', '127.0.0.1']);
-  names.set('nas.example', ['127.0.0.1', '192.168.1.20']);
+  names.set('feed.example', ['203.0.113.7']);
+  names.set('inside.example', ['127.0.0.1']);
+  names.set('nas.example', ['192.168.1.20']);
   const outside = `http://feed.example:${feed.port}/`;
   for (to of [`${router.url}/a`, `http://localhost:${router.port}/`, `http://[::1]:${router.port}/`, `http://[::ffff:127.0.0.1]:${router.port}/`, `http://inside.example:${router.port}/`, 'http://192.168.1.1/', 'http://169.254.169.254/', 'http://router.lan/', 'http://100.64.0.1/']) {
     await assert.rejects(request(outside, { timeout: 2000 }), HOME, to);
@@ -92,6 +110,25 @@ test('a server on the internet cannot send a request into the home; one at home,
   assert.equal((await testWidget({ type: 'web', url: outside })).error, 'fetch_failed');
   assert.equal(router.seen.length, 2);
   assert.equal((await testWidget({ type: 'web', url: feed.url })).ok, true);
+});
+
+test('a server on the internet that changes its own name while it is asked still cannot', async () => {
+  const router = await serve((req, res) => res.end('router'));
+  let to = '';
+  const feed = await serve((req, res) => res.writeHead(302, { location: to, connection: 'close' }).end());
+  const guard = { insecureTls: false, timeout: 2000 };
+  for (to of [`${router.url}/a`, `http://turn.example:${router.port}/b`]) {
+    for (const ask of [
+      () => request(`http://turn.example:${feed.port}/`, guard),
+      () => request(`http://turn.example:${feed.port}/`, { ...guard, method: 'POST', body: 'x' }),
+      async () => { const r = await testWidget({ type: 'web', url: `http://turn.example:${feed.port}/` }); if (!r.ok) throw new Error(HOME.source); },
+    ]) {
+      // on the internet when it answers, and at home for whoever looks again
+      names.set('turn.example', ['203.0.113.8', '127.0.0.1']);
+      await assert.rejects(ask(), HOME, to);
+    }
+  }
+  assert.equal(router.seen.length, 0);
 });
 
 test('redirects: how a request goes on, where they end, and a broken one', async () => {
@@ -150,8 +187,9 @@ test('an answer too long is an error, or its beginning when that is asked', asyn
 test('a CalDAV calendar: what fits is read, events with files in them too, and the rest is said to be missing', async () => {
   const MB = 1024 * 1024;
   let sizes = {};
+  let notes = {};
   let version = 1;
-  const object = (id) => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:${id}\r\nDTSTART:20270101T100000Z\r\nATTACH:${'A'.repeat(sizes[id])}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const object = (id) => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:${id}\r\nDTSTART:20270101T100000Z\r\nATTACH:${'A'.repeat(sizes[id])}\r\n AAAA\r\nDESCRIPTION:${'n'.repeat(notes[id] ?? 0)}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
   const answer = (id, props) => `<d:response><d:href>/c/${id}.ics</d:href><d:propstat><d:prop>${props}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
   const s = await serve((req, res, body) => {
     const list = req.method === 'PROPFIND' ? answer('x', `<d:getctag>${version}</d:getctag>`)
@@ -164,11 +202,14 @@ test('a CalDAV calendar: what fits is read, events with files in them too, and t
   const window = { from: new Date('2026-12-01'), to: new Date('2027-12-01') };
 
   // together over what one answer may be, but not over what is kept
-  sizes = { a: 9 * MB, b: 9 * MB, c: 100 };
+  sizes = { a: 7 * MB, b: 7 * MB, e: 7 * MB, c: 100 };
   let r = await readCalendar(source, null, window);
-  assert.deepEqual([[...r.objects.keys()], r.limited], [['/c/a.ics', '/c/b.ics', '/c/c.ics'], false]);
-  // one too large on its own, and more than is kept
-  sizes = { a: 20 * MB, b: 12 * MB, c: 100, d: 12 * MB, e: 12 * MB, f: 100 };
+  assert.deepEqual([[...r.objects.keys()], r.limited], [['/c/a.ics', '/c/b.ics', '/c/e.ics', '/c/c.ics'], false]);
+  assert.ok([...r.objects.values()].every((o) => o.text.includes('DTSTART') && !o.text.includes('ATTACH') && o.text.length < 1000), 'without the files');
+  assert.ok((await getObject(source, '/c/a.ics')).text.length > 7 * MB, 'whole, to change it');
+  // one too large on its own, and notes that are more than is kept
+  sizes = { a: 20 * MB, b: 100, c: 100, d: 100, e: 100, f: 100 };
+  notes = { b: 7 * MB, d: 7 * MB, e: 7 * MB };
   version++;
   r = await readCalendar(source, null, window);
   assert.equal(r.limited, true);
@@ -185,7 +226,7 @@ test('a CalDAV calendar: what fits is read, events with files in them too, and t
   assert.deepEqual([r.changed, r.limited, s.seen.length - before], [false, true, 1]);
 });
 
-test('an Immich album: long names are cut, the limit of photos holds, and two lists are read at once', async () => {
+test('an Immich album: long names are cut, the limit of photos holds, and one list is read at a time', async () => {
   const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   let now = 0;
   let most = 0;
@@ -202,7 +243,7 @@ test('an Immich album: long names are cut, the limit of photos holds, and two li
   store.updateSecrets((x) => { x.immich = { apiKey: 'k'.repeat(20), origin: s.url }; });
   const items = await immichItems({ albumIds: [uuid(1), uuid(2), uuid(3), uuid(4)] });
   assert.equal(items.length, 4 * MAX_ALBUM_ASSETS);
-  assert.equal(most, 2);
+  assert.equal(most, 1);
   assert.ok(items.every((x) => x.name.length <= 255 && x.city.length <= 80));
 });
 
@@ -217,6 +258,34 @@ test('a WebDAV folder: a subfolder too large is left out and the rest shows; nam
   assert.deepEqual([e.items.map((x) => x.p), e.partial, e.error], [['uno.jpg', 'ok/dos.jpg'], true, null]);
   assert.ok(FOLDER_LIMITS.listBytes >= 256 * 1024 * 1024, 'room for 5000 folders of 100 photos');
   assert.deepEqual(parseListing(`<d:multistatus xmlns:d="DAV:">${entry(`/f/${'%C3%B1'.repeat(200)}.jpg`)}</d:multistatus>`, 'https://nas.lan/f/').map((x) => x.rel.length), [204], 'a long name with accents');
+});
+
+test('a list read as it comes is the list that was read whole, however it is cut', () => {
+  const one = (i, text = '') => `<D:response>\n<D:href>/f/${i}.jpg</D:href><D:propstat><D:prop><D:x>${text}</D:x></D:prop><D:status>HTTP/1.1 200 OK</D:status><D:responsedescription>response</D:responsedescription></D:propstat>\n</D:response>`;
+  const xml = `<?xml version="1.0"?>\n<D:multistatus xmlns:D="DAV:">\n${Array.from({ length: 30 }, (_, i) => one(i, i === 7 ? 'g'.repeat(5000) : 'ñ')).join('\n\n   ')}\n</D:multistatus>\n`;
+  const json = `{"note":"\\"assets\\":[{\\"id\\":0}]","assets":{"total":4,"items":[${[{ id: 1, s: 'a]}"\\' }, { id: 2, deep: [{ a: [1, { b: '}' }] }] }, { id: 3, s: 'g'.repeat(5000) }, { id: 4 }].map((x) => JSON.stringify(x)).join(' ,\n')}],"facets":[],"nextPage":"2"}}`;
+  for (const step of [1, 7, 64, 1000, 1e6]) {
+    const got = [];
+    const p = multistatusPieces((x) => got.push(...x.matchAll(/\/f\/(\d+)\.jpg/g)), 3000);
+    for (let i = 0; i < xml.length; i += step) p.push(xml.slice(i, i + step));
+    assert.match(p.end().replace(/\s+/g, ' '), /^<\?xml version="1.0"\?> <D:multistatus xmlns:D="DAV:"> ?<\/D:multistatus> ?$/);
+    assert.deepEqual([got.map((m) => m[1]).join(), p.skipped], [Array.from({ length: 30 }, (_, i) => i).filter((i) => i !== 7).join(), 1], `xml by ${step}`);
+    const ids = [];
+    const j = jsonArrayPieces(/"assets":\{[^[\]{}]{0,900}"items":\[/, (a) => { ids.push(a.id); return false; }, 3000);
+    for (let i = 0; i < json.length; i += step) j.push(json.slice(i, i + step));
+    assert.deepEqual([ids, j.found(), /"nextPage":"(\d)"/.exec(j.around())?.[1]], [[1, 2, 4], true, '2'], `json by ${step}`);
+  }
+  const endless = multistatusPieces(() => {}, 100);
+  assert.throws(() => { for (let i = 0; i < 100; i++) endless.push('x'.repeat(1000)); }, /too large/);
+  assert.equal(withoutFiles('BEGIN:VEVENT\r\nATTACH;X=1:AA\r\n AA\r\n\tAA\r\nSUMMARY:a\r\n  b\r\nATTACH:http://x/y\r\nEND:VEVENT'), 'BEGIN:VEVENT\r\nSUMMARY:a\r\n  b\r\nEND:VEVENT');
+});
+
+test('a long list of another server does not fill the memory of a small computer', () => {
+  // in a process of its own, with the heap of a small one: what it adds at its highest
+  const out = execFileSync(process.execPath, ['--max-old-space-size=128', fileURLToPath(new URL('./longLists.js', import.meta.url))], { encoding: 'utf8', timeout: 120_000 });
+  const got = JSON.parse(out.trim().split('\n').pop());
+  assert.deepEqual(got.map((x) => [x.what, x.n]), [['caldav', 5000], ['caldav files', 200], ['immich', 20_000], ['immich old', 20_000], ['webdav', 40_000]]);
+  for (const { what, mb } of got) assert.ok(mb < 200, `${what}: ${mb} MB`);
 });
 
 test('a picture that would fill the memory is refused by its header; a camera\'s large JPEG is not', async () => {
@@ -238,13 +307,14 @@ test('a picture that would fill the memory is refused by its header; a camera\'s
 test('sizes of a photo: those of a home are exact, and past 64 different ones they go up in steps', () => {
   _resetSizes();
   const now = Date.now();
-  for (let i = 0; i < 64; i++) assert.deepEqual(sizeToMake(100 + i, 300, now), { w: 100 + i, h: 300 });
-  assert.deepEqual(sizeToMake(100, 300, now), { w: 100, h: 300 }, 'one that is known');
-  assert.deepEqual(sizeToMake(1001, 65, now), { w: 1080, h: 96 });
-  assert.deepEqual(sizeToMake(3840, 3840, now), { w: 3840, h: 3840 });
-  assert.deepEqual(sizeToMake(1001, 65, now + 25 * 3600_000), { w: 1001, h: 65 }, 'a day later the old ones are gone');
+  for (let i = 0; i < 64; i++) assert.deepEqual(sizeToMake(100 + i, 300, 'a', now), { w: 100 + i, h: 300 });
+  assert.deepEqual(sizeToMake(100, 300, 'a', now), { w: 100, h: 300 }, 'one that is known');
+  assert.deepEqual(sizeToMake(1001, 65, 'a', now), { w: 1080, h: 96 });
+  assert.deepEqual(sizeToMake(1001, 65, 'b', now), { w: 1001, h: 65 }, 'another link has its own');
+  assert.deepEqual(sizeToMake(3840, 3840, 'a', now), { w: 3840, h: 3840 });
+  assert.deepEqual(sizeToMake(1001, 65, 'a', now + 25 * 3600_000), { w: 1001, h: 65 }, 'a day later the old ones are gone');
   const made = new Set();
-  for (let w = 64; w <= 3840; w += 7) for (const h of [64, 777, 3840]) { const s = sizeToMake(w, h, now + 26 * 3600_000); assert.ok(s.w >= w && s.h >= h); made.add(`${s.w}x${s.h}`); }
+  for (let w = 64; w <= 3840; w += 7) for (const h of [64, 777, 3840]) { const s = sizeToMake(w, h, 'a', now + 26 * 3600_000); assert.ok(s.w >= w && s.h >= h); made.add(`${s.w}x${s.h}`); }
   assert.ok(made.size < 64 + 20 * 3, String(made.size));
   _resetSizes();
 });
@@ -259,6 +329,26 @@ test('one link cannot fill the queue of photos to cut', async () => {
   assert.ok(greedy.filter((r) => r.status === 'rejected').every((r) => /too many photos/.test(r.reason.message)));
   assert.ok(other.every((r) => r.status === 'fulfilled'));
   assert.ok((await ask('a', 12)).every((r) => r.status === 'fulfilled'), 'its turn comes again, and those made are free');
+  _resetSizes();
+});
+
+test('photos cut for one link: many at first, and then a few a minute', async (t) => {
+  _resetSizes();
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const file = path.join(dir, 'tiny.jpg');
+  fs.writeFileSync(file, await sharp({ create: { width: 64, height: 64, channels: 3, background: '#336699' } }).jpeg().toBuffer());
+  let n = 0;
+  /** Asks one at a time until it is refused: how many were made. */
+  const run = async (who, most = 1000) => {
+    for (let i = 0; i < most; i++) { try { await sizedImage(file, `tiny-${n++}`, 64, 64, 0.5, 0.5, who); } catch { return i; } }
+    return most;
+  };
+  assert.equal(await run('a'), 300);
+  assert.equal(await run('b', 5), 5, 'another link');
+  t.mock.timers.tick(60_000);
+  assert.equal(await run('a'), 10);
+  t.mock.timers.tick(3600_000);
+  assert.equal(await run('a'), 300, 'rested: as at first');
   _resetSizes();
 });
 

@@ -189,10 +189,11 @@ parameter) is `400`. Who may read the photo and the `Cache-Control` are the same
 a screen that is private with *hide photos*: `private, no-store`). The cut photos are kept on disk in
 `data/cache/sized/` by photo, version, size and focal point, up to `MARCO_SIZED_CACHE_MB` (default 300 MB, the least
 recently used go first), so a new focal point or a replaced photo gets a new one. At most two photos are cut at once.
-Ask for the few sizes your screens have: the server makes up to 64 different ones exactly (one nobody asks for in a day
-makes room for another), and from there on it rounds `w` and `h` up (64, 96, 128, 192, 256, 320, 400, 480, 640, 800, 960,
+Ask for the few sizes your screens have: the server makes up to 64 different ones exactly for each link or device (one it
+does not ask for in a day makes room for another), and from there on it rounds `w` and `h` up (64, 96, 128, 192, 256, 320, 400, 480, 640, 800, 960,
 1080, 1280, 1440, 1600, 1920, 2160, 2560, 3200, 3840). `503` with `Retry-After: 5` means that too many are waiting: 12 of
-the same link, 40 in all, or 600 cut for one link in 10 minutes; photos already cut do not count.
+the same link, 40 in all, or more cut for one link than 300 at first and 10 a minute after that; photos already cut do
+not count.
 Without `w` and `h`, the photo as it was always served.
 
 **Light and colour.** Gallery, folder and Immich photos in `GET /api/photos` carry, once the server measured them:
