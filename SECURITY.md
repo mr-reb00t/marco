@@ -187,6 +187,15 @@ how much of it.
   person, and remove a phone you do not know from the person's list.
 
 **Residual risks**: the private link is a bearer secret: whoever has it sees that screen until it is regenerated.
+**What a display keeps for a start without the server** ([how](docs/ARCHITECTURE.md#starting-without-the-server)): its last
+data in `localStorage`, and over https or on localhost the display's own files and last photos in the browser's cache,
+written by a service worker that only answers for display pages, talks only to this server (`default-src 'none';
+connect-src 'self'`) and never sees the admin or `/api`. Neither holds the link's key: the files are the public ones, and
+photos are stored without it. Anyone who can use that browser can see what its screen showed last, as they could on the
+screen itself. All of it is deleted when the display next reaches the server and its link or device is no longer valid,
+the hidden part when private mode begins. An admin session in a browser never keeps anything. `MARCO_OFFLINE=0` turns
+the files and photos off, and workers already installed remove themselves.
+
 Device tokens live in the display browser's `localStorage`, readable by scripts on the same origin (custom CSS is the
 only user-supplied content the display injects, and it is CSS only). Anybody standing in front of the screen sees
 what it shows. In open mode none of the above applies to the display API.

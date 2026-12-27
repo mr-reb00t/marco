@@ -640,6 +640,29 @@ version, last heartbeat, and how it got in: private link, paired device or no ke
 (shows the screen name in big letters for 10 s) and **Night / Day / Auto** buttons, plus **Pair a screen** and the
 list of paired devices. Outdated displays are flagged; *Reload* fixes them.
 
+### Android tablets and TVs
+
+There is a small [app for Android, Android TV, Google TV and Fire TV](../apps/android/README.md): it finds the server,
+keeps the screen on, can open when the device turns on, and is set up with the remote. It shows the same page as a
+browser, so it needs no settings of its own. *Connected devices* shows it as "Android TV · Marco 1.0.0".
+
+### When the server is down
+
+A screen that is on keeps showing what it had. A screen that is turned on, or reloads, while the server is down starts
+with the last data and photos it had if it was opened:
+
+- over **https** (your own domain, Marco Cloud) or on **the server itself** (`http://localhost:3000`), in any browser
+- in the **Android app**, also over plain http at home
+
+A browser that opens Marco as `http://192.168.x.x:3000` cannot do that: browsers only let a page keep itself over https.
+It shows its error page until the server is back.
+
+A small note in the corner says how old the data is, and goes when the server answers again; nothing has to be reloaded.
+Taps that need the server (lights, routines) do nothing meanwhile. If the screen has a private-mode schedule and one of
+its periods begins, it shows only the time and the date. When you regenerate a link or revoke a device, the screen
+deletes all of it the next time it reaches the server. To keep nothing on the screens, set `MARCO_OFFLINE=0`
+([environment variables](CONFIGURATION.md#environment-variables-env)).
+
 ## Alerts and scheduled messages
 
 *Alerts → Send an alert now*: title, text, emoji, style (*info*, *success*, *warning*, *urgent*), duration, sound and

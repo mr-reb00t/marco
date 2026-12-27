@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Marco</string>
+    <string name="setup_title">Connect this screen to your Marco</string>
+    <string name="setup_lead">Choose the server on your network, or type its address. The next step shows a code to pair the screen.</string>
+    <string name="setup_now">Now showing %1$s. Choose another server, or go back.</string>
+    <string name="searching">Looking for Marco on your network…</string>
+    <string name="found">On your network</string>
+    <string name="none_found">No Marco server found on this network</string>
+    <string name="search_again">Search again</string>
+    <string name="found_row" translatable="false">%1$s  ·  %2$s</string>
+    <string name="type_address">Address of the server</string>
+    <string name="address_hint">192.168.1.20 or marco.example.com</string>
+    <string name="connect">Connect</string>
+    <string name="cloud">I use Marco Cloud</string>
+    <string name="connecting">Connecting to %1$s…</string>
+    <string name="no_answer">No Marco server answers at %1$s. Check that it is on and that this device is on the same network.</string>
+    <string name="bad_address">That is not an address. Example: 192.168.1.20</string>
+    <string name="boot">Open when this device turns on</string>
+    <string name="boot_help">Android asks for the “Display over other apps” permission to open the screen by itself. If your TV has no page for it, run this from a computer:
+%1$s</string>
+    <string name="menu_back">Back to the screen</string>
+    <string name="menu_reload">Load again</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_exit">Exit</string>
+    <string name="menu_hint">Hold Back to exit at once</string>
+    <string name="no_server">%1$s does not answer. Trying again…</string>
+    <string name="bad_certificate">This device does not trust the certificate of %1$s. Install it in the Android settings, or use the http address.</string>
+    <string name="old_webview">The web engine of this device is too old (version %1$d, Marco needs %2$d). Update “Android System WebView” or “Google Chrome” in the store.</string>
+    <string name="no_webview">This device has no web engine right now. Trying again…</string>
+    <string name="starting">Starting…</string>
+    <string name="bye">Marco closed</string>
+</resources>

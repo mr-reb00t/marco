@@ -1881,11 +1881,16 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
   margin: calc(var(--u) * 3) 0 calc(var(--u) * 3.2);
   padding: calc(var(--u) * 1.6) calc(var(--u) * 3.2); border-radius: calc(var(--u) * 2);
   font-family: var(--font-num); font-weight: 700; line-height: 1; letter-spacing: .14em;
-  font-size: calc(var(--u) * 9);
-  font-size: min(calc(var(--u) * 9), calc((100cqi - var(--u) * 6.4 - 2px) / (var(--chars) * .9)));
+  --size: calc(var(--u) * 9);
+  font-size: var(--size);
   font-variant-numeric: tabular-nums;
   background: rgba(255, 90, 78, .16); border: 1px solid rgba(255, 90, 78, .45); color: #fff;
   white-space: pre;
+}
+/* never wider than its column. In @supports: a rule with var() has no fallback of its own, and an engine without cqi (an
+   old tablet) would draw the code tiny */
+@supports (width: 1cqi) {
+  .wl-code { font-size: min(var(--size), calc((100cqi - var(--u) * 6.4 - 2px) / (var(--chars) * .9))); }
 }
 /* letter-spacing also trails the last character: pull it back so the code sits centred in its box */
 .wl-code__txt { margin-right: -.14em; }
@@ -1906,7 +1911,7 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
   font-family: var(--font-num); font-weight: 800; font-size: calc(var(--u) * 3.2);
 }
 #welcome.wl--invalid h1 { font-size: calc(var(--u) * 6.6); margin-top: calc(var(--u) * 2); }
-.wl--invalid .wl-code { margin: calc(var(--u) * 2.4) 0 calc(var(--u) * 2.6); font-size: calc(var(--u) * 7.4); font-size: min(calc(var(--u) * 7.4), calc((100cqi - var(--u) * 6.4 - 2px) / (var(--chars) * .9))); }
+.wl--invalid .wl-code { margin: calc(var(--u) * 2.4) 0 calc(var(--u) * 2.6); --size: calc(var(--u) * 7.4); }
 #welcome.wl--invalid h1 { background: linear-gradient(100deg, #fff 30%, #ffe7b0 70%, #ffc23d); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .wl--invalid .wl-lead { max-width: 54ch; }
 .wl-status { font-variant-numeric: tabular-nums; }
@@ -1920,7 +1925,7 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
   .wl--pair .wl-lead { margin-inline: auto; }
   .wl--pair .wl-steps { align-items: flex-start; width: fit-content; margin-inline: auto; text-align: left; }
   .wl-badge { margin-inline: auto; }
-  .wl-code { font-size: min(calc(var(--u) * 11), calc((100cqi - var(--u) * 6.4 - 2px) / (var(--chars) * .9))); }
+  .wl-code { --size: calc(var(--u) * 11); }
   .wl--pair .wl-qr, .wl--pair .wl-qr__img { width: calc(var(--u) * 44); }
   .wl--pair .wl-qr__img { height: calc(var(--u) * 44); }
 }

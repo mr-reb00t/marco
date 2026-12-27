@@ -1,7 +1,8 @@
 // The still copy of the screen that leaves a carousel switch (web/display/screenSwitch.ts) looks exactly like that
 // screen from its first frame: its text is drawn in the page's own fonts, never in a fallback while the copy's
 // document loads them (the copy stays hidden until it has them), and a clock digit that was coming in is shown whole,
-// not stuck halfway through its animation. Two demo screens with different text sizes (0.8 and 1.3). A font served
+// not stuck halfway through its animation. A copy that cannot be ready in time (a slow or very busy device) is not
+// shown at all: the switch is then a plain fade. Two demo screens with different text sizes (0.8 and 1.3). A font served
 // slowly and revalidated on every load stands in for a font the copy cannot take from memory at once. In headless
 // Chrome (skipped without a browser).
 import { test, describe, before, after } from 'node:test';
@@ -15,6 +16,10 @@ const require = createRequire(import.meta.url);
 const FONT = fs.readFileSync(require.resolve('@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** How late the font comes (ms): well inside the time a copy has to get ready, or far beyond it. */
+const LATE = 100;
+const TOO_LATE = 5000;
+
 // in the page: the slow font on the clock and the date, and a record of every frame of each switch's copy
 const PROBE = (font) => `addEventListener('DOMContentLoaded', () => {
   const st = document.createElement('style');
@@ -27,7 +32,7 @@ const PROBE = (font) => `addEventListener('DOMContentLoaded', () => {
       if (!(n instanceof HTMLElement) || !n.classList.contains('switch-shot')) continue;
       const all = [...document.querySelectorAll('#app *')];
       const els = all.filter((e) => e.matches('.clock, .date') && e.getBoundingClientRect().width > 0);
-      const shot = { want: els.map((e) => Math.round(e.getBoundingClientRect().width)), frames: [] };
+      const shot = { fs: getComputedStyle(document.documentElement).getPropertyValue('--fs'), want: els.map((e) => Math.round(e.getBoundingClientRect().width)), frames: [] };
       const idx = els.map((e) => all.indexOf(e));
       window.__shots.push(shot);
       const frame = n.querySelector('iframe');
@@ -49,13 +54,14 @@ const PROBE = (font) => `addEventListener('DOMContentLoaded', () => {
 const chrome = findChrome();
 describe('the copy of the screen that leaves a carousel switch', { skip: !chrome && 'no Chrome' }, () => {
   let web, browser, fonts;
+  let late = LATE;
   before(async () => {
     // the font, slow and to be checked again on every load (no-cache): a new document cannot use it at once
     fonts = http.createServer((req, res) => {
       setTimeout(() => {
         res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
         res.end(FONT);
-      }, 250);
+      }, late);
     });
     await new Promise((r) => fonts.listen(0, '127.0.0.1', r));
     web = await startWeb();
@@ -67,22 +73,33 @@ describe('the copy of the screen that leaves a carousel switch', { skip: !chrome
     fonts?.close();
   });
 
+  async function openCarousel(tr) {
+    const p = await browser.page('about:blank');
+    await p.send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE(`http://127.0.0.1:${fonts.address().port}/slow.woff2`) });
+    await p.send('Page.navigate', { url: `${web.url}/?demo=1&carousel=1&stepSec=3&tr=${tr}&stepFs=0.8,1.3&lang=en` });
+    await p.send('Page.bringToFront').catch(() => undefined);
+    await p.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined);
+    return p;
+  }
+  /** The switches `list` gives in the page, once there are `n` of them (or what there is after a long while). */
+  async function seen(p, list, n) {
+    let shots = [];
+    const end = Date.now() + 120_000;
+    while (Date.now() < end && shots.length < n) {
+      await wait(500);
+      shots = (await p.eval(`window.__shots ? ${list} : []`).catch(() => [])) ?? [];
+    }
+    return shots;
+  }
+
   for (const tr of ['fade', 'slide']) {
-    test(`${tr}: the copy shows the page's fonts and whole digits from its first frame`, { timeout: 90_000 }, async () => {
-      const p = await browser.page('about:blank');
+    test(`${tr}: the copy shows the page's fonts and whole digits from its first frame`, { timeout: 150_000 }, async () => {
+      late = LATE;
+      const p = await openCarousel(tr);
       try {
-        await p.send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE(`http://127.0.0.1:${fonts.address().port}/slow.woff2`) });
-        await p.send('Page.navigate', { url: `${web.url}/?demo=1&carousel=1&stepSec=3&tr=${tr}&stepFs=0.8,1.3&lang=en` });
-        await p.send('Page.bringToFront').catch(() => undefined);
-        await p.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined);
-        let shots = [];
-        const end = Date.now() + 40_000;
-        while (Date.now() < end) {
-          await wait(500);
-          shots = (await p.eval('window.__shots ? window.__shots.filter((s) => s.frames.length >= 5) : []').catch(() => [])) ?? [];
-          if (shots.length >= 2) break;
-        }
-        assert.ok(shots.length >= 2, `two switches seen: ${JSON.stringify(shots)}`);
+        // (a copy that was dropped has no frames; on a busy machine that may be some of them)
+        const shots = await seen(p, 'window.__shots.filter((s) => s.frames.length)', 2);
+        assert.ok(shots.length >= 2, `two switches with a copy seen: ${JSON.stringify(await p.eval('window.__shots'))}`);
         for (const s of shots) {
           assert.ok(s.want.length >= 2, `the clock and the date are on the screen: ${JSON.stringify(s)}`);
           s.frames.forEach((f, i) => {
@@ -95,4 +112,21 @@ describe('the copy of the screen that leaves a carousel switch', { skip: !chrome
       }
     });
   }
+
+  test('a copy whose font does not come in time is never shown, and the screens go on changing', { timeout: 150_000 }, async () => {
+    late = LATE;
+    const p = await openCarousel('slide');
+    try {
+      await seen(p, "[...document.fonts].filter((f) => f.family === 'SlowFace' && f.status === 'loaded')", 1);
+      late = TOO_LATE;
+      const before = await p.eval('window.__shots.length');
+      const shots = (await seen(p, `window.__shots.slice(${before} + 1)`, 3)).slice(0, 2);
+      assert.equal(shots.length, 2, 'the carousel goes on');
+      assert.notEqual(shots[0].fs, shots[1].fs, 'the other screen went in between the two');
+      assert.deepEqual(shots.map((s) => s.frames.length), [0, 0], `never a copy in another font: ${JSON.stringify(shots)}`);
+    } finally {
+      late = LATE;
+      await p.close();
+    }
+  });
 });

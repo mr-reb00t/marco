@@ -119,6 +119,18 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /media/immich/<assetId>?v=` | Immich preview image, proxied with the server's API key and cached on disk (`Cache-Control: private, max-age=2592000`). `404` for an id that is not in an album some screen plays, in its *Fondo*, a special background, or a photo card or sidebar photo with photos of its own (a display key or device token: its own screen's albums only), and while that screen is private with *hide photos*; `503` when Immich is not set up; `502` when Immich fails or answers something that is not an image of up to 8 MB. `?s=thumb`: album cover thumbnail, admin session only. `?w=&h=`: cut to that size, see [Photo sizes, light and colour](#photo-sizes-light-and-colour) |
 | `GET /media/mealie/<recipeId>?v=` | The photo of a dinner in the Mealie meal plan (Mealie's `min-original.webp` of that recipe), fetched with the server's token and kept in memory (`Cache-Control: private, max-age=86400`, `nosniff`). `?v=` is the recipe's image key from Mealie and only changes the address when the photo changes. `404` for an id that is not a UUID or not a recipe with a photo in the meal plan the server holds now, while *Show the dinner's photo* is off or Mealie is not set up, and for a display whose screens are all private with *hide photos*; `502` when Mealie fails or answers something that is not an image of up to 3 MB. See [Meal plan from Mealie](#meal-plan-from-mealie) |
 
+### Files for a start without the server
+
+`GET /sw.js` (the display's service worker) and `GET /offline.json` are written by the build and served with the other
+static files, with `Cache-Control: no-cache`. `/offline.json` is `{ v: 1, build, entry, page, files }`: an id of the build,
+the display's script, the address of the display page without data (`/pair`) and the paths of its files (`/assets/…`, named
+by their content). Both answer 404 with `MARCO_OFFLINE=0` and on servers without them, which tells whoever kept files to
+delete them. See [Starting without the server](ARCHITECTURE.md#starting-without-the-server).
+
+`GET /api/display/config` carries `offline: false` when this display may not keep anything (an admin session,
+`MARCO_OFFLINE=0`), and `privacy.ahead` on a screen with a privacy schedule that is not private now: the periods
+`[from, to]` (ISO) of the next two weeks in which it will be; the last one has `to: null`, nothing is known after it.
+
 ### Heartbeat
 
 `POST /api/display/heartbeat` takes a `DisplayHeartbeat` of at most 4 kB (see `web/shared/types.ts`). Unknown keys are
@@ -126,7 +138,9 @@ ignored and every field is clamped, so a bad value is dropped instead of failing
 each display sent last in `GET /api/admin/displays`, and the registry keeps it in `data/displays.json`.
 
 A native app (the Tizen app, for example) draws the same display API with its own views. Two optional fields tell
-the server what it is and what it can draw. The web display sends neither.
+the server what it is and what it can draw. The web display sends neither, except inside Marco's Android app
+(`apps/android`), which shows the web display and lists everything it draws. The page knows the app by its user agent,
+`MarcoApp/<version> (<platform>)`.
 
 - `client`: `{ kind: "web" | "native", platform?, app?, version? }`, for example
   `{ kind: "native", platform: "tizen", app: "Marco TV", version: "1.2.0" }`. `platform` and `app` keep at most 40

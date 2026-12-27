@@ -631,4 +631,7 @@ Most problems have an answer somewhere above; this is the short list.
 - **The kiosk is too big, too small or slow:** see [Kiosk tips](#kiosk-tips). The kiosk log is
   `/tmp/marco-kiosk.log`.
 - **A display is outdated:** *Reload* it in *Connected devices*.
+- **A screen shows a browser error after a power cut:** it started before the server and was opened over plain http,
+  where a browser cannot keep the page. It works again when it is reloaded with the server up; the
+  [Android app](../apps/android/README.md) starts without it ([When the server is down](GUIDE.md#when-the-server-is-down)).
 - **Live updates are late or missing behind a proxy:** try `MARCO_LIVE=poll`.

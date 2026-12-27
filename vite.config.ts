@@ -63,6 +63,9 @@ export default defineConfig({
     // The HEIC decoder (heic-to, ~3 MB) is its own lazily imported chunk, loaded only when a HEIC photo is picked.
     chunkSizeWarningLimit: 3300,
     rollupOptions: {
+      // Android 5 and 6 tablets stay at Chromium 95 and 106 (apps/android), and structuredClone came with 98. In every
+      // chunk, because a chunk runs before the one that imports it
+      output: { banner: 'globalThis.structuredClone ??= (v) => JSON.parse(JSON.stringify(v));' },
       input: {
         display: resolve(root, 'web/index.html'),
         admin: resolve(root, 'web/admin/index.html'),

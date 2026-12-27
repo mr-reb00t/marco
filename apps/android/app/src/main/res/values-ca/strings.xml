@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Connecta aquesta pantalla amb el teu Marco</string>
+    <string name="setup_lead">Tria el servidor de la teva xarxa o escriu-ne l’adreça. Després veuràs un codi per vincular la pantalla.</string>
+    <string name="setup_now">Ara mostra %1$s. Tria un altre servidor o torna enrere.</string>
+    <string name="searching">Cercant Marco a la teva xarxa…</string>
+    <string name="found">A la teva xarxa</string>
+    <string name="none_found">No s’ha trobat cap Marco en aquesta xarxa</string>
+    <string name="search_again">Torna a cercar</string>
+    <string name="type_address">Adreça del servidor</string>
+    <string name="address_hint">192.168.1.20 o marco.exemple.cat</string>
+    <string name="connect">Connecta</string>
+    <string name="cloud">Faig servir Marco Cloud</string>
+    <string name="connecting">Connectant amb %1$s…</string>
+    <string name="no_answer">Cap Marco respon a %1$s. Comprova que està engegat i que aquest aparell és a la mateixa xarxa.</string>
+    <string name="bad_address">Això no és una adreça. Exemple: 192.168.1.20</string>
+    <string name="boot">Obre en engegar aquest aparell</string>
+    <string name="boot_help">Android demana el permís «Mostra sobre altres aplicacions» per obrir la pantalla tot sol. Si la teva tele no té aquesta pàgina, executa això des d’un ordinador:
+%1$s</string>
+    <string name="menu_back">Torna a la pantalla</string>
+    <string name="menu_reload">Torna a carregar</string>
+    <string name="menu_settings">Configuració</string>
+    <string name="menu_exit">Surt</string>
+    <string name="menu_hint">Mantén premut Enrere per sortir directament</string>
+    <string name="no_server">%1$s no respon. Tornant-ho a provar…</string>
+    <string name="bad_certificate">Aquest aparell no confia en el certificat de %1$s. Instal·la’l a la configuració d’Android o fes servir l’adreça http.</string>
+    <string name="old_webview">El motor web d’aquest aparell és massa antic (versió %1$d, Marco necessita la %2$d). Actualitza «Android System WebView» o «Google Chrome» a la botiga.</string>
+    <string name="no_webview">Aquest aparell no té motor web ara mateix. Tornant-ho a provar…</string>
+    <string name="starting">Engegant…</string>
+    <string name="bye">Marco tancat</string>
+</resources>
