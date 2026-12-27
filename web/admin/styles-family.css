@@ -5,15 +5,6 @@
 .fam-tabs {
   margin: 4px 0 2px;
 }
-/* on a phone the four tab names need the room of their icons (and of most of their padding: "Belønninger") */
-@media (max-width: 520px) {
-  .fam-tabs .seg button > svg {
-    display: none;
-  }
-  .fam-tabs .seg button {
-    padding-inline: 4px;
-  }
-}
 .fam-stack {
   display: flex;
   flex-direction: column;
@@ -675,18 +666,28 @@
 }
 
 /* ---------------------------------------------------------------- Turnos, Horario, Basura */
-/* seven tabs: each as wide as its name; on a narrow page they slide sideways */
+/* seven tabs: each as wide as its name; where they do not all fit they slide sideways, and the last one cut says so */
 .fam-tabs {
   overflow-x: auto;
   scrollbar-width: none;
 }
 .fam-tabs .seg {
+  display: flex;
   width: max-content;
   min-width: 100%;
+  max-width: none;
 }
 .fam-tabs .seg button {
   flex: 1 0 auto;
   padding-inline: 12px;
+}
+/* (the sliding thumb is for buttons of one width) */
+.fam-tabs .seg__thumb {
+  display: none;
+}
+.fam-tabs .seg button.is-active {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--border-strong);
 }
 .hsa-list {
   list-style: none;

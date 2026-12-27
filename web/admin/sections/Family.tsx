@@ -1,7 +1,7 @@
 // Familia: members, routines with stars, rewards and the family link (server/core/familyCore.js, server/family.js,
 // docs/ARCHITECTURE.md "Familia"). Members, routines and rewards are config (saved with the save bar). What was done, the
 // stars and the family link are live state (GET /api/admin/family) and change at once.
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { choresForDay, KIDS_PRESETS, MAX_CHORES, MAX_MEMBERS, MAX_REWARDS, PASTELS } from '../../../server/core/familyCore.js';
 import type { AppConfig, ChoreSlot, FamilyAdminState, FamilyChore, FamilyMember, FeatureName, StoredConfig } from '../../shared/types';
 import { api, ApiError } from '../api';
@@ -147,6 +147,13 @@ export function FamilySection(props: SectionProps) {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // the row slides sideways where it does not fit: the open tab is always in sight
+  const tabsRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabsRow.current;
+    const on = row?.querySelector<HTMLElement>('.is-active');
+    if (row && on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [tab]);
   const setTab = (x: Tab) => {
     setTabRaw(x);
     history.replaceState(null, '', `${location.pathname}${location.search}#/family/fam-${x}`);
@@ -172,7 +179,7 @@ export function FamilySection(props: SectionProps) {
           </Callout>
         )}
       </Card>
-      <div class="fam-tabs">
+      <div class="fam-tabs" ref={tabsRow}>
         <Segmented full value={tab} options={tabs().map((x) => ({ value: x.id, label: t(x.label), ...(tabs().length > 5 ? {} : { icon: x.icon }) }))} onChange={setTab} />
       </div>
       {/* #53: rewards a kid asked for from a phone wait for a grown-up (the list is in Premios) */}
