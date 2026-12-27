@@ -172,6 +172,8 @@ export function systemRouter({ version = getServerVersion() } = {}) {
         if (s.commuteKey !== undefined) { x.commute = { ...(x.commute || {}), apiKey: s.commuteKey }; applied.push('commute'); }
         if (s.googleAccounts) { x.google.accounts = s.googleAccounts; applied.push('google'); }
         if (s.microsoftAccounts) { x.microsoft = { accounts: s.microsoftAccounts }; applied.push('microsoft'); }
+        if (s.caldavAccounts) { x.caldav = { accounts: s.caldavAccounts }; applied.push('caldav'); }
+        if (s.calendarFeed) { x.calendarFeed = s.calendarFeed; applied.push('calendarFeed'); }
         if (s.spotify) { x.spotify = s.spotify; applied.push('spotify'); }
         if (s.apiTokens) { x.apiTokens = s.apiTokens; applied.push('apiTokens'); }
         if (s.displayKeys) { x.displayKeys = { ...(x.displayKeys || {}), ...s.displayKeys }; applied.push('displayKeys'); }

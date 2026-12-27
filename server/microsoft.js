@@ -1,4 +1,4 @@
-// Microsoft calendars and To Do lists (Outlook.com, Hotmail, Microsoft 365), read only, through Microsoft Graph with your own Microsoft
+// Microsoft calendars and To Do lists (Outlook.com, Hotmail, Microsoft 365) through Microsoft Graph with your own Microsoft
 // Entra app (MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET in .env; see docs/INTEGRATIONS.md "Connecting Outlook, Hotmail or Microsoft 365"). Optional: without them
 // the admin does not offer Microsoft accounts.
 //
@@ -12,8 +12,8 @@ import { request, HttpError } from './lib/http.js';
 import { getSecrets, updateSecrets } from './store.js';
 import { publicUrl } from './google.js';
 import {
-  CONNECT_CALLBACK_PATH, CONNECT_SCOPES, MAX_TASK_PAGES, MAX_TODO_LIST_PAGES, MICROSOFT_AUTH_ERRORS, MS_TOKEN_URL,
-  calendarGroupsUrl, calendarItem, calendarViewUrl, calendarsUrl, graphHeaders, graphNextLink, groupCalendarsUrl,
+  CONNECT_CALLBACK_PATH, CONNECT_SCOPES, WRITE_SCOPES, MAX_TASK_PAGES, MAX_TODO_LIST_PAGES, MICROSOFT_AUTH_ERRORS, MS_TOKEN_URL,
+  calendarGroupsUrl, calendarItem, calendarUrl, calendarViewUrl, calendarWriteGranted, calendarsUrl, eventReadUrl, eventUrl, graphEtag, graphHeaders, graphNextLink, groupCalendarsUrl,
   idTokenEmail, microsoftAuthUrl, refreshScopes, scopeGranted, tasksGranted, tasksWritable, todoItems, todoListItem,
   todoListsUrl, todoStatusBody, todoTaskUrl, todoTasksUrl,
 } from './core/microsoftGraph.js';
@@ -42,15 +42,17 @@ const b64url = (buf) => Buffer.from(buf).toString('base64url');
 /**
  * Starts a connect: state and PKCE verifier in the session, returns Microsoft's sign-in URL. `account`: a linked
  * account this connect reconnects (its new tokens and scopes replace the stored ones, everything that uses it stays;
- * another account signed in there is refused). `back`: where the admin lands (core connectBack).
+ * another account signed in there is refused). `back`: where the admin lands (core connectBack). `write`: ask to change
+ * events too; an account that already lets Marco do that keeps it when it is connected again.
  */
-export function startConnect(req, lang = '', { account = '', back = '' } = {}) {
+export function startConnect(req, lang = '', { account = '', back = '', write = false } = {}) {
   const state = b64url(crypto.randomBytes(32));
   const verifier = b64url(crypto.randomBytes(48));
   const reconnect = account && accounts()[account] ? account : '';
-  req.session.msOauth = { state, verifier, at: Date.now(), ...(reconnect ? { account: reconnect } : {}), ...(back ? { back } : {}) };
+  const asksWrite = write || (reconnect !== '' && accountWritesCalendars(reconnect));
+  req.session.msOauth = { state, verifier, at: Date.now(), ...(reconnect ? { account: reconnect } : {}), ...(back ? { back } : {}), ...(asksWrite ? { write: true } : {}) };
   const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
-  return microsoftAuthUrl({ clientId: process.env.MICROSOFT_CLIENT_ID, redirectUri: redirectUri(req), state, challenge, lang, loginHint: reconnect });
+  return microsoftAuthUrl({ clientId: process.env.MICROSOFT_CLIENT_ID, redirectUri: redirectUri(req), state, challenge, lang, loginHint: reconnect, write: asksWrite });
 }
 
 /** Takes the session's pending connect (single use). Null when missing, older than 10 minutes, or another state. */
@@ -81,8 +83,9 @@ async function tokenRequest(params) {
 }
 
 /** Code + verifier to tokens and the account email. Throws MicrosoftError with code scope_denied / no_refresh_token / no_email. */
-export async function exchangeCode(req, code, verifier) {
-  const tok = await tokenRequest({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri(req), scope: CONNECT_SCOPES });
+export async function exchangeCode(req, code, verifier, { write = false } = {}) {
+  const scope = write ? `${CONNECT_SCOPES} ${WRITE_SCOPES}` : CONNECT_SCOPES;
+  const tok = await tokenRequest({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri(req), scope });
   if (!scopeGranted(tok.scope)) throw new MicrosoftError('Calendar permission not granted', 0, 'scope_denied');
   if (!tok.refresh_token) throw new MicrosoftError('No refresh token', 0, 'no_refresh_token');
   let email = idTokenEmail(tok.id_token, process.env.MICROSOFT_CLIENT_ID);
@@ -118,9 +121,11 @@ const accounts = () => getSecrets().microsoft?.accounts || {};
  * `tasksWrite` false with `tasks` true: Tasks.Read only, its tasks cannot be ticked from a screen.
  */
 export function listAccounts() {
-  return Object.entries(accounts()).map(([email, a]) => ({ email, tasks: tasksGranted(a?.scope), tasksWrite: tasksWritable(a?.scope) }));
+  return Object.entries(accounts()).map(([email, a]) => ({ email, tasks: tasksGranted(a?.scope), tasksWrite: tasksWritable(a?.scope), calendarWrite: calendarWriteGranted(a?.scope) }));
 }
 
+/** The account lets Marco create and change events (asked for by a calendar's own switch). */
+export const accountWritesCalendars = (email) => calendarWriteGranted(accounts()[email]?.scope);
 /** The account may read its To Do lists (false for an unknown account). */
 export const accountHasTasks = (email) => tasksGranted(accounts()[email]?.scope);
 /** The account may mark its To Do tasks done (Tasks.ReadWrite). */
@@ -165,10 +170,13 @@ export async function getAccessToken(email) {
   return refreshing.get(email);
 }
 
-async function graphGet(url, token, write = null) {
-  const res = await request(url, write
-    ? { method: 'PATCH', headers: { ...graphHeaders(token), 'content-type': 'application/json' }, body: JSON.stringify(write), throwOnError: false }
-    : { headers: graphHeaders(token), throwOnError: false });
+/** `write`: a PATCH body. `opts`: { method, body, headers } of any other write. */
+async function graphGet(url, token, write = null, opts = write ? { method: 'PATCH', body: write } : {}) {
+  const res = await request(url, {
+    method: opts.method ?? 'GET', throwOnError: false,
+    headers: { ...graphHeaders(token), ...(opts.body ? { 'content-type': 'application/json' } : {}), ...(opts.headers ?? {}) },
+    ...(opts.body ? { body: JSON.stringify(opts.body) } : {}),
+  });
   let json;
   try { json = JSON.parse(res.text); } catch { json = {}; }
   if (!res.ok) {
@@ -181,13 +189,13 @@ async function graphGet(url, token, write = null) {
 }
 
 /** Graph call for an account (`write`: a PATCH body). A 401 drops the access token and tries once more with a fresh one. */
-async function api(email, url, write = null) {
+async function api(email, url, write = null, opts = undefined) {
   try {
-    return await graphGet(url, await getAccessToken(email), write);
+    return await graphGet(url, await getAccessToken(email), write, opts);
   } catch (err) {
     if (err.status !== 401) throw err;
     updateSecrets((s) => { const a = s.microsoft?.accounts?.[email]; if (a) a.expiry = 0; });
-    return graphGet(url, await getAccessToken(email), write);
+    return graphGet(url, await getAccessToken(email), write, opts);
   }
 }
 
@@ -221,10 +229,11 @@ export async function listCalendars(email) {
   return out;
 }
 
-/** calendarView for [timeMin, timeMax) (Date), all pages up to MAX_EVENT_PAGES. Recurrences come expanded. */
-export async function listEvents(email, calendarId, timeMin, timeMax) {
+/** calendarView for [timeMin, timeMax) (Date), all pages up to MAX_EVENT_PAGES. Recurrences come expanded. `write`: with
+ * what changing an event needs. */
+export async function listEvents(email, calendarId, timeMin, timeMax, { write = false } = {}) {
   const items = [];
-  let url = calendarViewUrl(calendarId, timeMin, timeMax);
+  let url = calendarViewUrl(calendarId, timeMin, timeMax, { write });
   for (let i = 0; i < MAX_EVENT_PAGES && url; i++) {
     const j = await api(email, url);
     if (Array.isArray(j.value)) items.push(...j.value);
@@ -232,6 +241,18 @@ export async function listEvents(email, calendarId, timeMin, timeMax) {
   }
   return items;
 }
+
+// ---- writing events (B1, core/microsoftGraph.js; server/calendarRemote.js decides what may be written) ----
+
+/** The account may change this calendar (a shared one can be read only). */
+export const calendarCanEdit = async (email, calendarId) => (await api(email, calendarUrl(calendarId))).canEdit !== false;
+export const getEvent = (email, calendarId, id) => api(email, eventReadUrl(calendarId, id));
+/** `transactionId`: the same request sent twice makes one event. */
+export const insertEvent = (email, calendarId, body, transactionId) => api(email, eventUrl(calendarId), null, { method: 'POST', body: { ...body, transactionId } });
+const ifMatch = (it) => (graphEtag(it) ? { 'If-Match': graphEtag(it) } : {});
+/** Changes an event that is still the one in `it` (If-Match): a change made elsewhere meanwhile answers 412. */
+export const patchEvent = (email, calendarId, it, body) => api(email, eventUrl(calendarId, it.id), null, { method: 'PATCH', body, headers: ifMatch(it) });
+export const deleteEvent = (email, calendarId, it) => api(email, eventUrl(calendarId, it.id), null, { method: 'DELETE', headers: ifMatch(it) });
 
 /** The account's Microsoft To Do lists (its own and the ones shared with it). Throws 'tasks_scope' without To Do access. */
 export async function listTodoLists(email) {

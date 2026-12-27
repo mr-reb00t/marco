@@ -3,7 +3,8 @@
 import { stableStringify } from './lib/text.js';
 
 // Keep display credentials out of logs: private-link keys (/d/<key>, ?k=<key>), device tokens (md_…), pairing
-// session ids, the family link (/f/<key>, fk_…) and family access links and phone tokens (/my/<link>, fa_…, fd_…).
+// session ids, the family link (/f/<key>, fk_…), family access links and phone tokens (/my/<link>, fa_…, fd_…) and the
+// private iCal link (/ical/<key>.ics, ic_…).
 // Used for server log lines that include URLs and as a safety net in the activity log.
 const PATTERNS = [
   [/(\/[df]\/)[^/?#\s"']+/gi, '$1[redacted]'],
@@ -12,6 +13,8 @@ const PATTERNS = [
   [/\bfk_[A-Za-z0-9_-]{20,}/g, 'fk_[redacted]'],
   [/(\/my\/)[^/?#\s"']+/gi, '$1[redacted]'],
   [/\bf([ad])_[A-Za-z0-9_-]{20,}/g, 'f$1_[redacted]'],
+  [/(\/ical\/)[^/?#\s"']+/gi, '$1[redacted]'],
+  [/\bic_[A-Za-z0-9_-]{20,}/g, 'ic_[redacted]'],
 ];
 
 /** `s` with display keys, device tokens and pairing ids replaced by "[redacted]". */

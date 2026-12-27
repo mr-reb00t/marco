@@ -33,6 +33,7 @@ import {
 import { sanitizeCommuteOptions as commuteOptions } from './commuteCore.js';
 import { sanitizeCare } from './careCore.js';
 import { sanitizeAdminPrefs } from './homeCore.js';
+import { CALDAV_ACCOUNT_RE, caldavAddress } from './caldavCore.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -150,7 +151,7 @@ function obj(ctx, path, v) {
 
 function sanitizeSource(ctx, path, s, seen) {
   if (!isObj(s)) { ctx.err(path, 'expected object'); return null; }
-  const type = oneOf(ctx, `${path}.type`, s.type, 'ics', ['ics', 'google', 'microsoft']);
+  const type = oneOf(ctx, `${path}.type`, s.type, 'ics', ['ics', 'google', 'microsoft', 'caldav']);
   const out = {
     id: id(ctx, `${path}.id`, s.id, 'c_', seen),
     type,
@@ -165,6 +166,9 @@ function sanitizeSource(ctx, path, s, seen) {
   out.privacy = oneOf(ctx, `${path}.privacy`, s.privacy, defaultSourcePrivacy(out.kind), PRIVACY_MODES);
   // "Mostrar notas en pantallas táctiles" (#51): on unless turned off, stored only when off
   if (!bool(ctx, `${path}.notes`, s.notes, true)) out.notes = false;
+  // "Marco puede escribir en este calendario" (B1): stored only when on, and only for calendars that can be written
+  // (never an iCal link, nor holidays, birthdays or bookings)
+  if (bool(ctx, `${path}.write`, s.write, false) && type !== 'ics' && out.kind === 'generic') out.write = true;
   if (type === 'ics') {
     const url = str(ctx, `${path}.url`, s.url, '', 2048).trim();
     if (!isHttpUrl(url, ['http:', 'https:', 'webcal:', 'webcals:'])) ctx.err(`${path}.url`, 'invalid URL');
@@ -175,6 +179,14 @@ function sanitizeSource(ctx, path, s, seen) {
     const acct = str(ctx, `${path}.googleAccount`, s.googleAccount, '', 320).trim().toLowerCase();
     if (!EMAIL.test(acct)) ctx.err(`${path}.googleAccount`, 'Google account email required');
     out.googleAccount = acct;
+  } else if (type === 'caldav') {
+    // the calendar's own address on the server; the account (address, user, password) is in secrets.json (caldav.js)
+    const url = caldavAddress(str(ctx, `${path}.caldavUrl`, s.caldavUrl, '', 2048));
+    if (!url) ctx.err(`${path}.caldavUrl`, 'invalid URL');
+    out.caldavUrl = url ?? '';
+    const acct = str(ctx, `${path}.caldavAccount`, s.caldavAccount, '', 64);
+    if (!CALDAV_ACCOUNT_RE.test(acct)) ctx.err(`${path}.caldavAccount`, 'CalDAV account required');
+    out.caldavAccount = acct;
   } else {
     // Microsoft (Outlook.com, Hotmail, Microsoft 365) calendars, read through Microsoft Graph (server/microsoft.js, or
     // Marco Cloud). A server without a Microsoft app keeps them in the config and reports them as not available.
@@ -361,6 +373,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     const back = oneOf(ctx, `${p}.screen.touchBack`, sc.touchBack, TOUCH_BACK_DEFAULT, TOUCH_BACK_MIN);
     if (back !== TOUCH_BACK_DEFAULT) screen.touchBack = back;
   }
+  // "Añadir y editar eventos en esta pantalla" (B1): only with touch on, stored only when on
+  if (bool(ctx, `${p}.screen.touchEdit`, sc.touchEdit, false) && screen.touch) screen.touchEdit = true;
   // "Cuidado de la pantalla" (core/careCore.js): only the parts that are on, and no key at all when none is
   const care = sanitizeCare(sc.care, (path, m) => ctx.err(path, m), `${p}.screen.care`);
   if (care) screen.care = care;
@@ -820,6 +834,8 @@ function sanitizeLocalEvent(ctx, p, x, seen) {
     exceptions: arr(ctx, `${p}.exceptions`, x.exceptions, [], 200).filter(isValidDate),
     countdown: bool(ctx, `${p}.countdown`, x.countdown, false),
   };
+  // whose it is (family.members[].id), stored only when somebody is chosen; a person who is gone is dropped below
+  if (typeof x.memberId === 'string' && ID.test(x.memberId)) out.memberId = x.memberId;
   if (!allDay && endDate === start && out.endTime <= out.startTime) ctx.err(`${p}.endTime`, 'must be after startTime');
   return out;
 }
@@ -1199,6 +1215,7 @@ export function validateConfig(input, opts = {}) {
   // ---- Familia (familyCore.js): members may be linked to any calendar, built-in ones included
   const family = sanitizeFamily(c.family, (path, m) => ctx.err(path, m), [...RESERVED_SOURCE_IDS, ...calendar.sources.map((s) => s.id)]);
   const familyMemberIds = family.members.map((m) => m.id);
+  for (const ev of localEvents.items) if (ev.memberId && !familyMemberIds.includes(ev.memberId)) delete ev.memberId;
 
   // ---- Marco's own cameras (#57, core/cameraCore.js): before the screens, whose Cámara cards pick them.
   // `opts.cameras` false: none at all on this server; `opts.camerasLan` false (Marco Cloud): snapshots from public

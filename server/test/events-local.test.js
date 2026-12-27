@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { occurrenceDates, expandLocalEvents, expandBirthdays, birthdaysSource, localSource, nextBirthday, yearlyDate } from '../localEvents.js';
+import { occurrenceDates, expandLocalEvents, expandBirthdays, birthdaysSource, localSource, nextBirthday, yearlyDate } from '../core/localEvents.js';
 import { buildSourceEvents, sortEvents } from '../calendars.js';
 import { defaultConfig } from '../core/defaults.js';
 import { hash } from '../lib/text.js';

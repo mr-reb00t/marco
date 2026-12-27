@@ -17,7 +17,7 @@ export type LayoutPreset =
 /** Corner of the clock card in the 'photoFrame' layout: top-left, top-right, bottom-left, bottom-right. */
 export type FrameCorner = 'tl' | 'tr' | 'bl' | 'br';
 export type SourceKind = 'generic' | 'airbnb' | 'birthdays' | 'holidays';
-export type SourceType = 'ics' | 'google' | 'microsoft';
+export type SourceType = 'ics' | 'google' | 'microsoft' | 'caldav';
 export type DateFormat = 'weekday_month_d' | 'weekday_d_month' | 'weekday_d_dot_month' | 'weekday_month_d_y' | 'weekday_mdy' | 'weekday_dmy' | 'weekday_iso' | 'custom';
 /** Every date format, in the order the admin offers them. */
 export const DATE_FORMATS: DateFormat[] = ['weekday_d_month', 'weekday_month_d', 'weekday_d_dot_month', 'weekday_month_d_y', 'weekday_mdy', 'weekday_dmy', 'weekday_iso', 'custom'];
@@ -133,6 +133,9 @@ export interface ScreenConfig {
   /** "Volver solo tras" (#51): minutes without a touch before what is open closes and lists and calendars go back
    *  (1, 2, 5 or 10). Stored only when not 2. Since 0.56. */
   touchBack?: 1 | 5 | 10;
+  /** "Añadir y editar eventos en esta pantalla" (B1): with touch on, a day offers a new event and the events Marco may
+   *  change offer Edit and Delete. Stored only when on. */
+  touchEdit?: boolean;
 }
 
 /** When the HTML overlay shows: always, or every year from one day to another (MM-DD, may run over New Year). */
@@ -532,6 +535,12 @@ export interface CalendarSource {
   /** Microsoft Graph calendar id (Outlook.com, Hotmail, Microsoft 365). Marco Cloud only for now. */
   microsoftCalendarId?: string; // microsoft only
   microsoftAccount?: string; // microsoft only
+  /** CalDAV (C4): the linked account (an opaque id, GET /api/admin/caldav/accounts) and the calendar's own address */
+  caldavAccount?: string; // caldav only
+  caldavUrl?: string; // caldav only
+  /** "Marco puede escribir en este calendario" (B1): events may be created, changed and deleted in it from the touch
+   *  screens and phones the owner allows. Stored only when on; never for iCal, holidays, birthdays or bookings. */
+  write?: boolean;
   color: string;
   emoji?: string;
   kind: SourceKind;
@@ -1835,6 +1844,8 @@ export interface DisplayConfig {
   layout: LayoutConfig;
   background: BackgroundConfig;
   calendar: CalendarConfig<PublicCalendarSource>;
+  /** events may be added and changed on this screen now (B1, screen.touchEdit): absent on every other screen */
+  calendarEdit?: DisplayCalendarEdit;
   datetime: DateTimeConfig;
   weather: WeatherConfig;
   news: { enabled: boolean; rotateSec: number };
@@ -2325,7 +2336,50 @@ export interface CalEvent {
   age?: number | null;
   /** privacy mode: a "Busy" block (title already in the screen's language, no location, emoji or description) */
   busy?: boolean;
+  /** whose it is (B1), when the event says so: a family member and the calendar they are linked to */
+  who?: { id: string; name: string; avatar: string; color: string; calendarId?: string };
+  /** this screen may change and delete it (screen.touchEdit): 'series' = it repeats, so the screen asks "only this one
+   *  or all". Never sent to other screens. */
+  edit?: 'single' | 'series';
 }
+
+/** What a person types for an event (server/core/eventDraft.js). Dates and times are the household's. */
+export interface EventDraft {
+  title: string;
+  allDay: boolean;
+  date: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD, inclusive
+  startTime: string; // 'HH:MM', '' when all day
+  endTime: string;
+  /** 'custom': a rule another app made that Marco cannot write; it stays as it is */
+  repeat: EventDraftRepeat;
+  memberId: string | null;
+}
+export type EventDraftRepeat = LocalEvent['repeat'] | { freq: 'custom' };
+
+/** DisplayConfig.calendarEdit (B1): only on a screen that may add and change events now. */
+export interface DisplayCalendarEdit {
+  /** the calendars a new event may go to, Marco's own first ('local') */
+  calendars: { id: string; name: string; color: string; emoji: string }[];
+  members: { id: string; name: string; avatar: string; color: string; /** their own calendar, when it is one of `calendars` */ calendarId?: string }[];
+}
+
+/** GET /api/display/calendar/event: an event to change. */
+export interface DisplayEventDetail {
+  sourceId: string;
+  /** this day only */
+  one: EventDraft;
+  /** the whole series (null: it does not repeat) */
+  all: EventDraft | null;
+  /** its version, sent back with the change: a change made elsewhere meanwhile is never written over */
+  v: string;
+}
+
+/** Why a calendar change was not saved (server/calendarWrite.js; the display and the phone say it in words). */
+export type EventWriteError =
+  | 'title_required' | 'title_too_long' | 'bad_date' | 'bad_time' | 'bad_repeat' | 'text_too_long' | 'invalid'
+  | 'not_allowed' | 'not_found' | 'conflict' | 'read_only' | 'no_permission' | 'reconnect' | 'offline' | 'rate_limited'
+  | 'events_full' | 'calendar_off';
 
 export interface EventsResponse {
   generatedAt: string;
@@ -2607,6 +2661,13 @@ export interface Features {
   /** Every camera type (MJPEG, go2rtc) and home network addresses. Absent = off: snapshot cameras on public https
    *  addresses only (Marco Cloud). */
   camerasLan: boolean;
+  /** CalDAV calendars (C4): /api/admin/caldav/*, source type 'caldav'. Self-hosted; absent = off. */
+  caldav: boolean;
+  /** Adding and changing events from touch screens (screen.touchEdit) and phones, also in the Google, Microsoft and
+   *  CalDAV calendars with `write` on (/api/display/calendar/*, GET /api/admin/calendar-write). Absent = off. */
+  calendarWrite: boolean;
+  /** The private iCal link of Marco's own calendar (B6): /api/admin/calendar-feed, GET /ical/<key>.ics. Absent = off. */
+  calendarFeed: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -2945,6 +3006,8 @@ export interface GoogleAccount {
   tasks?: boolean;
   /** the account lets Marco tick its Google tasks from a touch screen */
   tasksWrite?: boolean;
+  /** the account lets Marco create and change events (B1; asked for by a calendar's own switch) */
+  calendarWrite?: boolean;
 }
 
 /** One Google Tasks list of a linked account (GET /api/admin/google/task-lists). */
@@ -2966,6 +3029,55 @@ export interface MicrosoftAccount {
   tasks?: boolean;
   /** the account lets Marco tick its To Do tasks from a touch screen (Tasks.ReadWrite) */
   tasksWrite?: boolean;
+  /** the account lets Marco create and change events (Calendars.ReadWrite, B1) */
+  calendarWrite?: boolean;
+}
+
+/** GET /api/admin/caldav/accounts (C4). The password is never sent. */
+export interface CaldavAccount {
+  id: string;
+  user: string;
+  /** the server, without the path */
+  host: string;
+  url: string;
+  insecureTls?: boolean;
+}
+
+/** One calendar of a CalDAV account (GET /api/admin/caldav/calendars?account=). */
+export interface CaldavCalendarItem {
+  url: string;
+  name: string;
+  color?: string;
+  readOnly?: boolean;
+}
+
+/** POST /api/admin/caldav/connect */
+export interface CaldavConnectRequest {
+  url: string;
+  user: string;
+  password: string;
+  insecureTls?: boolean;
+  /** the account whose password this renews */
+  id?: string;
+}
+export interface CaldavConnectResponse {
+  account: CaldavAccount;
+  calendars: CaldavCalendarItem[];
+}
+
+/** GET /api/admin/calendar-write (B1): can each calendar with `write` on be written now? */
+export type CalendarWriteState = 'ok' | 'needs_permission' | 'read_only' | 'unknown';
+
+/** GET /api/admin/calendar-feed (B6): the private iCal link of Marco's own calendar. */
+export interface CalendarFeedInfo {
+  /** '/ical/ic_….ics', null while there is no link */
+  path: string | null;
+  createdAt: string | null;
+  include: { events: boolean; birthdays: boolean; meals: boolean };
+  /** the meals page is on, so meals can go in */
+  mealsOn: boolean;
+  lanAddresses: string[];
+  publicUrl: string | null;
 }
 
 /** One Spotify account linked for "now playing" (GET /api/admin/spotify). No email, no token: a name and an opaque id. */
@@ -3296,6 +3408,8 @@ export interface LocalEvent {
   exceptions: string[];
   /** also show as a countdown chip (F4) */
   countdown: boolean;
+  /** whose it is (family.members[].id); absent = nobody in particular */
+  memberId?: string;
 }
 
 export interface LocalEventsConfig {
@@ -3986,6 +4100,10 @@ export type ActivityType =
   | 'backup.created'
   | 'backup.deleted'
   | 'source.error'
+  | 'calendar.event'
+  | 'calendar.feed'
+  | 'caldav.connected'
+  | 'caldav.removed'
   | 'source.recovered'
   | 'announce.sent'
   | 'announce.cleared'

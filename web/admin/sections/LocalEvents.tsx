@@ -12,7 +12,7 @@ import { takeIntent } from '../intent';
 import { clone, HEX_RE, isValidDate, normalize, TIME_RE, uid } from '../util';
 import type { SectionProps } from './common';
 
-/* ---------------------------------------------------------------- recurrence (mirror of server/localEvents.js rules) */
+/* ---------------------------------------------------------------- recurrence (mirror of server/core/localEvents.js rules) */
 
 const mondayIndex = (iso: string) => {
   // days since epoch of the Monday of that week

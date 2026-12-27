@@ -1,4 +1,4 @@
-// Calendar sources: fetching (ICS / Google / Microsoft), per-source cache (refreshMin, stale-on-error, disk cache),
+// Calendar sources: fetching (ICS / Google / Microsoft / CalDAV), per-source cache (refreshMin, stale-on-error, disk cache),
 // merging into CalEvent[] with icon rules, kind normalisation and a stable hash.
 // v2 (docs/ARCHITECTURE.md): built-in pseudo-sources `local` / `birthdays` (localEvents.js), event rules
 // hide → rename → style (eventRules.js), per-screen source selection, admin preview and source error logging.
@@ -12,9 +12,14 @@ import { parseIcsText, expandEvents } from './ics.js';
 import { matchRule, normalizeAirbnbTitle, tidyTitleWhy, translateHoliday, KIND_EMOJI } from './rules.js';
 import { applyEventRules } from './eventRules.js';
 import { cleanNotes, NOTES_MAX } from './core/eventNotes.js';
-import { expandLocalEvents, expandBirthdays, localSource, birthdaysSource } from './localEvents.js';
+import { expandLocalEvents, expandBirthdays, localSource, birthdaysSource } from './core/localEvents.js';
 import * as google from './google.js';
 import * as microsoft from './microsoft.js';
+import { readCalendar } from './caldav.js';
+import { pendingKey, withPending } from './calendarPending.js';
+import { googleEditable, googleMember, roleWrites } from './core/googleEvents.js';
+import { graphEditable } from './core/microsoftGraph.js';
+import { objectInfo } from './core/icsEdit.js';
 import { getConfig, paths } from './store.js';
 import { defaultScreen, screenSourceIds } from './core/screens.js';
 import { logActivity } from './activity.js';
@@ -29,7 +34,7 @@ const ICS_HEADERS = {
   accept: 'text/calendar, text/plain, */*',
 };
 
-/** sourceId → { key, fetchedAt, lastSuccess, ok, error, count, version, vevents | items, window } */
+/** sourceId → { key, fetchedAt, lastSuccess, ok, error, count, version, vevents | items | objects, window, canWrite } */
 const cache = new Map();
 const inflight = new Map();
 /**
@@ -38,10 +43,12 @@ const inflight = new Map();
  */
 let parseEpoch = 0;
 
+// (with writing on, Google and Microsoft are asked for what a change needs: another key, so they are read again)
 const sourceKey = (s) =>
-  s.type === 'google' ? `google|${s.googleAccount}|${s.googleCalendarId}`
-    : s.type === 'microsoft' ? `microsoft|${s.microsoftAccount}|${s.microsoftCalendarId}`
-      : `ics|${s.url}|${s.insecureTls ? 1 : 0}`;
+  s.type === 'google' ? `google|${s.googleAccount}|${s.googleCalendarId}${s.write ? '|w' : ''}`
+    : s.type === 'microsoft' ? `microsoft|${s.microsoftAccount}|${s.microsoftCalendarId}${s.write ? '|w' : ''}`
+      : s.type === 'caldav' ? `caldav|${s.caldavAccount}|${s.caldavUrl}`
+        : `ics|${s.url}|${s.insecureTls ? 1 : 0}`;
 
 /** Change signature of a Google or Microsoft event list. */
 const itemsSig = (source, items) => (source.type === 'microsoft' ? hash(items) : hash(items.map((i) => [i.id, i.etag, i.updated])));
@@ -79,6 +86,36 @@ function defaultGoogleWindow(tz) {
   return { from: addDays(today, -62), to: addDays(today, 400) };
 }
 
+/** The days a source read by window needs now: the usual ones and `need`. */
+function neededWindow(need) {
+  const w = defaultGoogleWindow(getConfig().datetime.timezone);
+  if (need && need.from < w.from) w.from = need.from;
+  if (need && need.to > w.to) w.to = need.to;
+  return w;
+}
+
+/** Days asked for around what a CalDAV calendar needs, so an unchanged one is not asked again just because a day passed. */
+const CALDAV_MARGIN = 30;
+
+/** Parses the objects of a CalDAV calendar that are new or were parsed in another time zone (each is one small file). */
+async function parseObjects(objects, tz) {
+  for (const o of objects.values()) {
+    if (o.vevents && o.epoch === parseEpoch) continue;
+    const epoch = parseEpoch;
+    try {
+      o.vevents = await parseIcsText(o.text);
+      const info = /X-MARCO-MEMBER|ATTENDEE/i.test(o.text) ? objectInfo(o.text, tz) : null;
+      o.memberId = info?.memberId ?? null;
+      o.invited = info?.invited ?? false;
+    } catch {
+      o.vevents = []; // one unreadable event never hides the rest
+    }
+    o.epoch = epoch;
+  }
+}
+const countObjects = (objects) => { let n = 0; for (const o of objects.values()) n += o.vevents.length; return n; };
+const objectsSig = (objects) => hash([...objects].map(([href, o]) => [href, o.etag || hash(o.text)]));
+
 async function doRefresh(source, needWindow) {
   const prev = cache.get(source.id);
   const key = sourceKey(source);
@@ -97,17 +134,29 @@ async function doRefresh(source, needWindow) {
       // the same text is already on disk: not written again (an SD card on a Pi); its fetchedAt there only decides
       // whether the first refresh after a restart downloads at once
       if (entry.diskSig !== sig && saveDiskCache(source, { fetchedAt: entry.fetchedAt, text })) entry.diskSig = sig;
+    } else if (source.type === 'caldav') {
+      const tz = getConfig().datetime.timezone;
+      const need = neededWindow(needWindow);
+      const covered = covers(entry, need);
+      const w = covered && entry.window ? entry.window : {
+        from: [addDays(need.from, -CALDAV_MARGIN), entry.window?.from ?? '9999'].sort()[0],
+        to: [addDays(need.to, CALDAV_MARGIN), entry.window?.to ?? ''].sort()[1],
+      };
+      const r = await readCalendar(source, entry.objects ? { objects: entry.objects, tag: entry.tag } : null, {
+        from: zonedMidnight(w.from, tz), to: zonedMidnight(addDays(w.to, 1), tz), covered: covered && Boolean(entry.window),
+      });
+      await parseObjects(r.objects, tz);
+      const sig = objectsSig(r.objects);
+      if (sig !== entry.sig) entry.version = (entry.version || 0) + 1;
+      Object.assign(entry, { objects: r.objects, tag: r.tag, sig, window: w, count: countObjects(r.objects), canWrite: r.writable });
+      if (entry.diskSig !== sig && saveDiskCache(source, { fetchedAt: entry.fetchedAt, tag: r.tag, window: w, objects: [...r.objects].map(([href, o]) => [href, o.etag, o.text]) })) entry.diskSig = sig;
     } else {
       const tz = getConfig().datetime.timezone;
-      const w = defaultGoogleWindow(tz);
+      const w = neededWindow(needWindow);
       // Grow monotonically (keep what was already covered) so alternating requests do not refetch.
       if (entry.window) {
         if (entry.window.from < w.from) w.from = entry.window.from;
         if (entry.window.to > w.to) w.to = entry.window.to;
-      }
-      if (needWindow) {
-        if (needWindow.from < w.from) w.from = needWindow.from;
-        if (needWindow.to > w.to) w.to = needWindow.to;
       }
       const from = zonedMidnight(w.from, tz);
       const to = zonedMidnight(addDays(w.to, 1), tz);
@@ -115,14 +164,18 @@ async function doRefresh(source, needWindow) {
       if (source.type === 'microsoft') {
         // Needs the server's own Entra app (MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET, server/microsoft.js).
         if (!microsoft.microsoftConfigured()) throw new Error('Microsoft is not configured on this server (MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET)');
-        items = await microsoft.listEvents(source.microsoftAccount, source.microsoftCalendarId, from, to);
+        items = await microsoft.listEvents(source.microsoftAccount, source.microsoftCalendarId, from, to, { write: source.write === true });
+        // a calendar shared with the account can be read only: asked once, never in the way of reading
+        if (source.write && entry.canWrite === undefined) entry.canWrite = await microsoft.calendarCanEdit(source.microsoftAccount, source.microsoftCalendarId).catch(() => undefined);
       } else {
-        items = await google.listEvents(source.googleAccount, source.googleCalendarId, from, to);
+        const meta = {};
+        items = await google.listEvents(source.googleAccount, source.googleCalendarId, from, to, meta);
+        entry.canWrite = roleWrites(meta.accessRole);
       }
       const sig = itemsSig(source, items);
       if (sig !== entry.sig) entry.version = (entry.version || 0) + 1;
       Object.assign(entry, { items, sig, window: w, count: items.length });
-      saveDiskCache(source, { fetchedAt: entry.fetchedAt, items, window: w });
+      saveDiskCache(source, { fetchedAt: entry.fetchedAt, items, window: w, ...(entry.canWrite === undefined ? {} : { canWrite: entry.canWrite }) });
     }
     entry.ok = true;
     entry.error = null;
@@ -161,29 +214,38 @@ function primeFromDisk(source) {
     const entry = { key: sourceKey(source), fetchedAt: disk.fetchedAt, lastSuccess: disk.fetchedAt, ok: true, error: null, version: 1, fromDisk: true };
     if (source.type === 'ics') {
       // parse synchronously-ish: stash text, parsed lazily by refresh path below
-      entry.pendingText = disk.text;
+      entry.kept = { text: disk.text };
+    } else if (source.type === 'caldav') {
+      entry.kept = { objects: new Map(disk.objects.map(([href, etag, text]) => [href, { etag, text }])), tag: disk.tag, window: disk.window };
     } else {
-      Object.assign(entry, { items: disk.items, window: disk.window, count: disk.items.length, sig: itemsSig(source, disk.items) });
+      Object.assign(entry, { items: disk.items, window: disk.window, count: disk.items.length, sig: itemsSig(source, disk.items), canWrite: disk.canWrite });
     }
     cache.set(source.id, entry);
   } catch { /* ignore */ }
 }
 
 const isFresh = (source, entry) => entry && entry.key === sourceKey(source) && entry.fetchedAt && Date.now() - entry.fetchedAt < source.refreshMin * 60_000;
-const hasData = (entry) => Boolean(entry && (entry.vevents || entry.items));
+const hasData = (entry) => Boolean(entry && (entry.vevents || entry.items || entry.objects));
 const covers = (entry, w) => !w || !entry.window || (entry.window.from <= w.from && entry.window.to >= w.to);
 
 /** Refresh a source if stale (or forced). Concurrent callers share one fetch. */
 export function refreshSource(source, { force = false, window = null } = {}) {
   primeFromDisk(source);
   const entry = cache.get(source.id);
-  if (entry?.pendingText) {
-    const text = entry.pendingText;
-    delete entry.pendingText;
+  if (entry?.kept) {
+    const { text, objects, tag, window: keptWindow } = entry.kept;
+    delete entry.kept;
     const epoch = parseEpoch;
-    const p = parseIcsText(text).then((vevents) => {
-      const sig = hash(text);
-      Object.assign(entry, { vevents, count: vevents.length, sig, epoch, diskSig: sig });
+    const parsed = objects
+      ? parseObjects(objects, getConfig().datetime.timezone).then(() => {
+        const sig = objectsSig(objects);
+        Object.assign(entry, { objects, tag, window: keptWindow, count: countObjects(objects), sig, diskSig: sig });
+      })
+      : parseIcsText(text).then((vevents) => {
+        const sig = hash(text);
+        Object.assign(entry, { vevents, count: vevents.length, sig, epoch, diskSig: sig });
+      });
+    const p = parsed.then(() => {
       if (epoch !== parseEpoch) entry.fetchedAt = 0;
       dropMemo(source.id);
     }).catch(() => {});
@@ -242,7 +304,7 @@ export function googleToRaw(it) {
 }
 
 /** Calendars read from elsewhere (their notes are cleaned, and each may keep them off). */
-const REMOTE_TYPES = new Set(['ics', 'google', 'microsoft']);
+const REMOTE_TYPES = new Set(['ics', 'google', 'microsoft', 'caldav']);
 
 /** Fields of a CalEvent sent on the wire (internal detail fields are stripped). */
 function toWire(e) {
@@ -252,6 +314,7 @@ function toWire(e) {
   };
   if (e.description) out.description = e.description;
   if (e.age !== undefined) out.age = e.age; // birthdays pseudo-source only (number | null)
+  if (e.who) out.who = e.who; // whose it is (B1), when somebody said so
   return out;
 }
 
@@ -266,9 +329,13 @@ function toWire(e) {
  *
  * With `detail: true` hidden events are kept and every event carries `hidden`, `originalTitle`, `applied`,
  * `iconRuleId`, `countdown`, `itemId` (used by the admin preview and countdowns) and, for a calendar read from
- * elsewhere, `icalUid` (the event's iCal UID, for core/eventDedupe.js); otherwise wire CalEvents.
+ * elsewhere, `icalUid` (the event's iCal UID, for core/eventDedupe.js); one Marco may change carries `w` (what it is in
+ * its calendar: server/calendarWrite.js); otherwise wire CalEvents.
+ *
+ * `members`: Map of family.members by id, for the events that say whose they are: `who`, and that person's colour when
+ * neither the event nor a rule has one.
  */
-export function buildSourceEvents(raws, source, { rules, eventRules = [], from, to, tz, lang, detail = false, tidyBirthdays = true, birthdayEmoji = '' }) {
+export function buildSourceEvents(raws, source, { rules, eventRules = [], from, to, tz, lang, detail = false, tidyBirthdays = true, birthdayEmoji = '', members = null }) {
   const fromMs = zonedMidnight(from, tz).getTime();
   const toExclDate = addDays(to, 1);
   const toMs = zonedMidnight(toExclDate, tz).getTime();
@@ -302,7 +369,8 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
     const kind = r.kind || source.kind;
     const ownKind = kind !== source.kind;
     const emoji = r.emoji || style?.emoji || titleEmoji || icon?.emoji || (ownKind ? birthdayEmoji || KIND_EMOJI[kind] : source.emoji || KIND_EMOJI[source.kind]) || '';
-    const color = r.color || style?.color || icon?.color || source.color;
+    const member = r.memberId ? members?.get(r.memberId) : null;
+    const color = r.color || style?.color || icon?.color || member?.color || source.color;
     const iconUsed = icon && ((!r.emoji && !style?.emoji && !titleEmoji && icon.emoji) || (!r.color && !style?.color && icon.color));
     // Un-shout ALL CAPS and drop "Cumple de…" when 🎂 already says it (unless birthdays.tidyTitles is off), unless the
     // user renamed it explicitly. `titleWhy` tells the admin preview why the title changed.
@@ -342,13 +410,15 @@ export function buildSourceEvents(raws, source, { rules, eventRules = [], from, 
       if (notes) ev.description = notes;
     }
     if (r.age !== undefined) ev.age = r.age;
+    if (member) ev.who = { id: member.id, name: member.name, avatar: member.avatar || '', color: member.color, ...(member.calendarId ? { calendarId: member.calendarId } : {}) };
     if (detail) {
+      if (r.w) ev.w = r.w;
       Object.assign(ev, {
         hidden: ruled.hidden, originalTitle, titleWhy, applied: ruled.applied, iconRuleId: iconUsed ? icon.id : null,
         countdown: Boolean(r.countdown || style?.countdown), itemId: r.uid,
       });
       if (REMOTE_TYPES.has(source.type)) {
-        const icalUid = r.icalUid || (source.type === 'ics' ? r.uid : '');
+        const icalUid = r.icalUid || (source.type === 'ics' || source.type === 'caldav' ? r.uid : '');
         if (icalUid) ev.icalUid = icalUid;
       }
     }
@@ -370,10 +440,45 @@ export function eventsHash(events) {
   return hash(events);
 }
 
-function rawForSource(source, entry, fromDate, toDate) {
+/**
+ * The instances of a source. With writing on, each one that may be changed carries `w`: { uid, series } (Google and
+ * Microsoft ids of the event and of its series, '' for a single one) or { uid, href, recurring, occ } (CalDAV), and
+ * `memberId`, whose it is.
+ */
+function rawForSource(source, entry, fromDate, toDate, memberByName) {
   if (source.type === 'ics') return entry.vevents ? expandEvents(entry.vevents, fromDate, toDate) : [];
-  if (source.type === 'microsoft') return (entry.items || []).map(microsoft.graphToRaw).filter(Boolean);
-  return (entry.items || []).map(googleToRaw).filter(Boolean);
+  const writes = source.write === true && entry.canWrite !== false;
+  if (source.type === 'caldav') {
+    const out = [];
+    for (const [href, o] of entry.objects ?? []) {
+      for (const { recurring, occ, ...raw } of expandEvents(o.vevents, fromDate, toDate, { occ: true })) {
+        if (o.memberId) raw.memberId = o.memberId;
+        if (writes && !o.invited) raw.w = { uid: raw.uid, href, recurring, occ };
+        out.push(raw);
+      }
+    }
+    return out;
+  }
+  const ms = source.type === 'microsoft';
+  const out = [];
+  for (const it of entry.items || []) {
+    const raw = ms ? microsoft.graphToRaw(it) : googleToRaw(it);
+    if (!raw) continue;
+    if (source.write) {
+      const memberId = ms ? (it.categories ?? []).map((c) => memberByName.get(c)).find(Boolean) : googleMember(it);
+      if (memberId) raw.memberId = memberId;
+      if (writes && (ms ? graphEditable(it) : googleEditable(it))) raw.w = { uid: raw.uid, series: (ms ? it.seriesMasterId : it.recurringEventId) || '' };
+    }
+    out.push(raw);
+  }
+  return out;
+}
+
+/** The local events, each saying what it is: { uid, recurring, occ } (the day it starts). */
+function localRaws(cfg, { from, to, tz }) {
+  const repeats = new Set(cfg.localEvents.items.filter((it) => it.repeat?.freq && it.repeat.freq !== 'none').map((it) => it.id));
+  return expandLocalEvents(cfg.localEvents.items, { from, to, tz })
+    .map((r) => Object.assign(r, { w: { uid: r.uid, recurring: repeats.has(r.uid), occ: r.allDay ? r.start : localDate(r.start, tz) } }));
 }
 
 /**
@@ -398,7 +503,7 @@ async function ensureSources(sources, window) {
     primeFromDisk(s);
     const e = cache.get(s.id);
     const valid = e && e.key === sourceKey(s);
-    const mustAwait = !valid || e.pendingText || (!hasData(e) && !e.error)
+    const mustAwait = !valid || e.kept || (!hasData(e) && !e.error)
       || (s.type !== 'ics' && hasData(e) && !covers(e, window));
     if (mustAwait) await refreshSource(s, { window });
     else if (!isFresh(s, e)) refreshSource(s).catch(() => {});
@@ -438,7 +543,9 @@ function computeDetailed(cfg, picked, { from, to, lang }) {
   const opts = {
     rules: cfg.calendar.iconRules, eventRules: cfg.eventRules.items, from, to, tz, lang, detail: true,
     tidyBirthdays: cfg.birthdays.tidyTitles !== false, birthdayEmoji: cfg.birthdays.emoji || KIND_EMOJI.birthdays,
+    members: new Map((cfg.family?.members ?? []).map((m) => [m.id, m])),
   };
+  const memberByName = new Map((cfg.family?.members ?? []).map((m) => [m.name, m.id]));
   const fromDate = new Date(zonedMidnight(from, tz).getTime() - DAY);
   const toDate = new Date(zonedMidnight(addDays(to, 1), tz).getTime() + DAY);
   const events = [];
@@ -452,7 +559,7 @@ function computeDetailed(cfg, picked, { from, to, lang }) {
     const e = cache.get(s.id);
     if (!e || e.key !== sourceKey(s)) continue;
     try {
-      let evs = buildSourceEvents(rawForSource(s, e, fromDate, toDate), s, opts);
+      let evs = buildSourceEvents(withPending(s.id, rawForSource(s, e, fromDate, toDate, memberByName), { from, to, tz }), s, opts);
       if (picked.birthdays && s.type === 'google') {
         if (SHOWN[sourcePrivacyMode(cfg, s.id)] <= ownShown) evs = dropOwnBirthdays(evs, cfg.birthdays.items, bdayWindow);
         else for (const ev of evs) if (ev.kind === 'birthdays' && ev.allDay) fromGoogle.add(birthdayKey(ev.originalTitle ?? ev.title, ev.start));
@@ -464,7 +571,7 @@ function computeDetailed(cfg, picked, { from, to, lang }) {
     }
   }
   if (picked.local) {
-    events.push(...buildSourceEvents(expandLocalEvents(cfg.localEvents.items, { from, to, tz }), localSource(cfg), opts));
+    events.push(...buildSourceEvents(localRaws(cfg, { from, to, tz }), localSource(cfg), opts));
   }
   if (picked.birthdays) {
     let raws = expandBirthdays(cfg.birthdays.items, { ...bdayWindow, showAge: cfg.birthdays.showAge });
@@ -490,7 +597,7 @@ function dropMemo(sourceId) {
 const genOf = (e) => (e ? `${e.key}|${e.version}|${e.sig}` : '');
 const memoKeyOf = (cfg, picked, from, to, lang) => [
   from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? 'L' : '', picked.birthdays ? 'B' : '', picked.only ? 'O' : '',
-  ...picked.remote.map((s) => `${s.id}:${cache.get(s.id)?.version}:${cache.get(s.id)?.sig}`),
+  ...picked.remote.map((s) => `${s.id}:${cache.get(s.id)?.version}:${cache.get(s.id)?.sig}${pendingKey(s.id)}`),
 ].join('|');
 
 /**
@@ -676,6 +783,9 @@ export function _resetManualRefresh() {
   manualAllAt = 0;
 }
 
+/** What is known of a source's calendar: may it be written (undefined: not known yet), and the entries as last read. */
+export const sourceEntry = (source) => { const e = cache.get(source.id); return e && e.key === sourceKey(source) ? e : null; };
+
 /** Default window used for change detection: a bit before the current month to ~4 months ahead. */
 export function defaultWindow(tz) {
   const today = localDate(new Date(), tz);
@@ -711,7 +821,7 @@ export async function testIcs(url, insecureTls = false, { guard = false } = {}) 
 export function invalidateIcsParsing() {
   parseEpoch++;
   for (const entry of cache.values()) {
-    if (!entry.vevents && !entry.pendingText) continue;
+    if (!entry.vevents && !entry.kept && !entry.objects) continue;
     entry.fetchedAt = 0;
     entry.version = (entry.version || 0) + 1;
     // The re-parse must bump the version again even though the text is the same: an event list built in between

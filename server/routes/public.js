@@ -33,6 +33,8 @@ import { haStreamHello, haStreamClose } from './ha.js';
 import { valuesStreamHello } from '../values.js';
 import { todoTasks, toggleTask } from '../microsoftTodo.js';
 import { jsonOnly } from './family.js';
+import { calendarEditOf } from './calendars.js';
+import { editableEvents } from '../calendarWrite.js';
 
 /** How long the display's price request waits for a first fetch of grid tariffs (its own timeout is 15 s). */
 const GRID_WAIT_MS = 5_000;
@@ -47,9 +49,14 @@ export function displayConfig(cfg, screenKey) {
 /** Display config for a request (screen or carousel bound to its key / device, else ?screen=). */
 function displayConfigFor(cfg, req) {
   const { screen, carousel } = requestScreen(cfg, req);
-  return projectDisplayConfig(cfg, screen, {
-    privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg),
-  });
+  const calendarEdit = calendarEditOf(req, cfg, screen);
+  return {
+    ...projectDisplayConfig(cfg, screen, {
+      privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg),
+    }),
+    // a screen that may add and change events: where to, and whose (B1)
+    ...(calendarEdit ? { calendarEdit } : {}),
+  };
 }
 
 /**
@@ -83,6 +90,12 @@ export async function displayEvents(cfg, screen, { from, to }) {
   if (!screenPrivacy(cfg, screen).active) return screen?.screen?.touch === true ? r : { ...r, events: withoutNotes(r.events) };
   const events = withoutNotes(privatizeEvents(r.events, cfg, screen.screen.language));
   return { ...r, events, hash: `p${hash(events)}` };
+}
+
+/** The events a screen that may change events (B1) can change say so (`edit`). */
+async function withEdits(r, screen, range) {
+  const can = await editableEvents({ ...range, screen });
+  return can.size ? { ...r, events: r.events.map((e) => (can.has(e.id) ? { ...e, edit: can.get(e.id) } : e)), hash: `e${hash([r.hash, ...can])}` } : r;
 }
 
 /**
@@ -166,7 +179,9 @@ export function publicRouter({ version }) {
       if (to < from) to = from;
       if (daysBetween(from, to) > 400) to = addDays(from, 400);
       const cfg = getConfig();
-      res.json(await displayEvents(cfg, requestScreen(cfg, req).screen, { from, to }));
+      const { screen } = requestScreen(cfg, req);
+      const out = await displayEvents(cfg, screen, { from, to });
+      res.json(calendarEditOf(req, cfg, screen) ? await withEdits(out, screen, { from, to }) : out);
     } catch (err) {
       next(err);
     }

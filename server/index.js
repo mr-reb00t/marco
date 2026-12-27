@@ -81,8 +81,9 @@ storeEvents.on('config', (cfg, prev, { reason, req } = {}) => {
   onPrivacyConfig();
   runRefresh().catch(() => {});
   // restore and import log their own entry, and so does a phone dashboard that adds a to-do or an event (family.todo,
-  // family.event in familyAccess.js) and a touch screen that ticks one of Marco's own to-dos (todo.task, microsoftTodo.js)
-  if (reason !== 'restore' && reason !== 'import' && reason !== 'family' && reason !== 'display') {
+  // family.event in familyAccess.js), a touch screen that ticks one of Marco's own to-dos (todo.task, microsoftTodo.js)
+  // and an event added or changed from a screen (calendar.event, calendarWrite.js)
+  if (!['restore', 'import', 'family', 'display', 'calendar'].includes(reason)) {
     logActivity('config.saved', { req, ...(req ? {} : { actor: 'system' }), data: { revision: cfg.revision, sections: changedSections(prev, cfg), ...(reason && reason !== 'admin' ? { reason } : {}) } });
   }
 });
