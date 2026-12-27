@@ -45,8 +45,9 @@ permission *Display over other apps* for that. Some TVs have no page for it; fro
 adb shell appops set app.marcohome.screen SYSTEM_ALERT_WINDOW allow
 ```
 
-**Too old:** the web engine must be Chromium 93 or later (Android 5 can have 95, Android 6 has 106). On Android it is updated through the store (*Android System
-WebView* or *Google Chrome*), on Fire TV with the system. The app says so when it is too old.
+**Too old:** the web engine must be Chromium 93 or later (Android 5 can have 95, Android 6 can have 106). On Android it
+is updated through the store (*Android System WebView* or *Google Chrome*), on Fire TV with the system. The app says so
+when it is too old.
 
 ## With the server down
 
