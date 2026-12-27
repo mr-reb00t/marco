@@ -71,7 +71,8 @@ const COLLECT = `(() => {
     const rects = [];
     for (const r of range.getClientRects()) {
       const x0 = Math.max(r.left, i.clip[0]), y0 = Math.max(r.top, i.clip[1]), x1 = Math.min(r.right, i.clip[2]), y1 = Math.min(r.bottom, i.clip[3]);
-      if (x1 - x0 < 3 || y1 - y0 < 3) continue;
+      // (a line that a list to scroll leaves mostly out is not read yet)
+      if (x1 - x0 < 3 || y1 - y0 < Math.max(3, r.height * 0.35)) continue;
       const top = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
       if (top && !top.contains(el) && !el.contains(top)) continue;
       // the middle of the line, where the letters are: a line's box may reach over the edge of a low chip
