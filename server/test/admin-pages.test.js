@@ -7,7 +7,7 @@ import { loadWebModules } from './webModules.js';
 
 globalThis.document ??= { documentElement: {} };
 const [words, errors, history, i18n] = await loadWebModules('/web/admin/iconWordLangs.ts', '/web/admin/sourceError.ts', '/web/admin/historyText.ts', '/web/admin/i18n.ts');
-const LANGS = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'];
+const LANGS = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it'];
 
 test('icon words: every default word has a language, and every rule has words of its own in each language', () => {
   assert.deepEqual(ICON_RULES.flatMap((r) => r.match).filter((w) => !words.wordLangs(w)), []);

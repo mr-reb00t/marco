@@ -1,6 +1,6 @@
 // Which language each word of the default icon rules (server/core/iconRules.js) belongs to, so Iconos can show the
 // words of the admin's own language first. A word may be in several languages; `all` holds names used everywhere. Every
-// default word is listed (server/test/icon-words.test.js): a word that is not here was typed by the owner.
+// default word is listed (server/test/admin-pages.test.js): a word that is not here was typed by the owner.
 import type { Lang } from '../shared/types';
 
 const WORDS: Record<Lang | 'all', string> = {
@@ -146,6 +146,57 @@ const WORDS: Record<Lang | 'all', string> = {
     'hospital|dentista|consulta|clínica|fisio|vacuna|recepta|escola|piscina|futbol|tennis|pilates|judo|karate|' +
     'restaurant|festa|bar|camping|boda|compra|factura|hipoteca|cinema|concert|festival|piano|guitarra|examen|' +
     'entrevista|oficina|taller|brunch|musical|babysitter',
+  fr:
+    'anniversaire|anniv de|départ voyageur|départ des voyageurs|fin de location|réservation|voyageurs|' +
+    'location saisonnière|vol pour|vol vers|vol aller|vol retour|décollage|aéroport|gare de|tgv|sncf|ouigo|' +
+    'eurostar|médecin|docteur|dentiste|orthodontiste|pédiatre|généraliste|ophtalmo|dermato|gynéco|sage-femme|' +
+    'kiné|orthophoniste|psychologue|hôpital|clinique|échographie|prise de sang|rendez-vous médical|pharmacie|' +
+    'ordonnance|médicament|école|collège|lycée|crèche|maternelle|garderie|périscolaire|centre de loisirs|' +
+    'sortie scolaire|réunion parents|réunion de parents|kermesse|devoirs|dictée|contrôle de maths|interro|' +
+    'brevet|bac blanc|partiels|natation|piscine|aquagym|entraînement|foot|course à pied|vélo|randonnée|danse|' +
+    'gymnastique|escalade|équitation|tournoi|coiffeur|coiffeuse|coupe de cheveux|petit-déjeuner|' +
+    'petit déjeuner|goûter|dîner|déjeuner|repas de|repas chez|repas en famille|raclette|pique-nique|apéro|' +
+    'apéritif|bière|dégustation|fête|soirée pyjama|soirée chez|crémaillère|baptême|réunion|visioconférence|en visio|visio avec|' +
+    "entretien d'embauche|entretien professionnel|présentation|conférence|travail|au bureau|télétravail|" +
+    'astreinte|jour férié|jours fériés|voyage|plage|mariage|fiançailles|pacs|evjf|evg|courses|au marché|' +
+    'supermarché|soldes|brocante|livraison|le colis|un colis|point relais|chronopost|voiture|garagiste|' +
+    'contrôle technique|vidange|pneu|plombier|électricien|réparation|dépannage|chauffagiste|chaudière|' +
+    'ramonage|serrurier|faire le ménage|femme de ménage|grand ménage|lessive|repassage|nettoyage|poubelle|' +
+    'déchets|ordures|encombrants|tri sélectif|déchetterie|bac jaune|jardin|jardinage|pelouse|potager|tondre|' +
+    'tailler la haie|arroser|facture|loyer|impôts|assurance auto|assurance habitation|prélèvement|paiement|' +
+    'payer|virement|mensualité|échéance|date limite|dernier jour|expire le|renouvellement|à rendre|' +
+    'vétérinaire|véto|toilettage|chien|le chat|du chat|chiot|guitare|violon|cours de musique|chorale|solfège|' +
+    'répétition|conservatoire|orchestre|flûte|cinéma|ciné|théâtre|spectacle|comédie musicale|concert de|' +
+    "baby-sitting|nounou|assistante maternelle|garde d'enfants|check-out|check-in|embarque|train|vaccin|" +
+    'dermatolog|excursion|quiz|examen|football|basketball|badminton|volleyball|handbal|hockey|padel|tennis|' +
+    'sport|match|yoga|pilates|karate|judo|fitness|spinning|barbier|café|brunch|restaurant|barbecue|bbq|bar|' +
+    'pub|party|communion|meeting|job|vacances|camping|noces|garage|inspection|maintenance|installateur|' +
+    'technicien|location|pressing|piano|film|musical|concert|festival|baby-sitter|babysitter|deadline',
+  it:
+    'compleanno|compie gli anni|compie anni|onomastico|partenza ospite|partenza ospiti|partenza degli ospiti|' +
+    'prenotazione|ospiti|ospite|casa vacanze|volo|aereo|imbarco|treno|trenitalia|frecciarossa|stazione|' +
+    'dottore|dottoressa|visita medica|ospedale|oculista|ortodontista|vaccino|esami del sangue|ecografia|' +
+    'ostetrica|logopedista|psicologo|psicologa|ginecologa|ginecologo|ricetta medica|farmaci|medicinali|scuola|' +
+    'asilo|liceo|elementari|doposcuola|gita scolastica|riunione genitori|colloqui genitori|colloqui insegnanti|' +
+    'consiglio di classe|recita scolastica|mensa scolastica|esame|esami|compiti|verifica di|interrogazione|' +
+    'compito in classe|maturità|nuoto|calcio|allenamento|partita|palestra|pallavolo|pallacanestro|basket|' +
+    'corsa|danza|ginnastica|atletica|arrampicata|torneo|parrucchiere|parrucchiera|barbiere|taglio capelli|' +
+    'colazione|merenda|caffè|pranzo|grigliata|ristorante|pizzeria|pizzata|aperitivo|birra|birreria|enoteca|' +
+    'battesimo|cresima|comunione|laurea|inaugurazione|pigiama party|riunione|colloquio di lavoro|' +
+    'videochiamata|telefonata|presentazione|conferenza|assemblea|lavoro|ufficio|smart working|reperibilità|' +
+    'giorno festivo|festività|vacanza|vacanze|viaggio|al mare|spiaggia|campeggio|in montagna|matrimonio|nozze|' +
+    'fidanzamento|addio al nubilato|addio al celibato|spesa|mercato|supermercato|mercatino|pacco|consegna|' +
+    'corriere|macchina|officina|cambio gomme|gommista|tagliando|revisione auto|meccanico|carrozziere|' +
+    'autolavaggio|idraulico|elettricista|riparazione|manutenzione|tecnico|caldaia|imbianchino|spazzacamino|' +
+    'pulizie|pulizia|bucato|lavatrice|stirare|lavanderia|spazzatura|rifiuti|immondizia|differenziata|' +
+    "indifferenziata|isola ecologica|ingombranti|giardino|giardinaggio|tagliare l'erba|potatura|annaffiare|" +
+    'innaffiare|orto|bolletta|bollette|fattura|affitto|le tasse|mutuo|assicurazione|bonifico|rata|scadenza|' +
+    'scade il|scadono|ultimo giorno|rinnovo|disdetta|cane|gatto|cucciolo|toelettatura|chitarra|pianoforte|' +
+    'lezione di musica|prove del coro|orchestra|flauto|saggio di musica|spettacolo|musica dal vivo|bambinaia|' +
+    'check-out|check-in|aeroporto|medico|dr.|dentista|pediatra|clinica|terapia|fisio|farmacia|piscina|padel|' +
+    'tennis|sport|yoga|pilates|karate|judo|fitness|spinning|badminton|hockey|brunch|cena|barbecue|bbq|bar|pub|' +
+    'festa|party|meeting|turno|job|festivo|ferie|camping|garage|pagamento|veterinario|piano|violino|coro|' +
+    'cinema|film|teatro|musical|concerto|concert|festival|baby-sitter|babysitter|quiz|shopping|deadline',
   all:
     'airbnb|booking|vrbo|check-in|zoom|teams|google meet',
 };

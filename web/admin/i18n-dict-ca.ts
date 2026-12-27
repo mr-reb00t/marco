@@ -210,6 +210,7 @@ export const CA: Record<string, string> = {
   'Festivos de Bélgica': 'Festius de Bèlgica',
   'Festivos de Dinamarca': 'Festius de Dinamarca',
   'Festivos de Polonia': 'Festius de Polònia',
+  'Festivos de Italia': "Festius d'Itàlia",
   'Fondo': 'Fons',
   'Formato': 'Format',
   'Formato de fecha': 'Format de data',

@@ -1,6 +1,7 @@
 // Horario del cole (family.timetable): a child's lessons today (the next school day once they are over), or the week
 // as a timetable, and what to bring: today's until the first lesson, tomorrow's from the hour the household set. From
 // the server's timetable (GET /api/display/house, core/timetableCore.js) and the screen's clock.
+import { colon } from '../../../shared/colon';
 import { bringOn, lessonsOn } from '../../../../server/core/timetableCore.js';
 import { addDays, diffDays, startOfWeek, weekdayName } from '../../../shared/i18n';
 import type { FamilyMemberView, HouseResponse, SchoolLesson, SchoolSubject } from '../../../shared/types';
@@ -59,7 +60,7 @@ function dayHtml(env: AdapterEnv, tt: Table, { m, k }: Kid, bring: boolean, name
   const today = tick.dayKey;
   const hhmm = hhmmOf(tick);
   const d = dayFor(tt, k, today, hhmm);
-  const off = tt.off[today] !== undefined && lessonsOn(k, today).length ? `${ctx.t('hsNoSchool')}${tt.off[today] ? `: ${tt.off[today]}` : ''}` : '';
+  const off = tt.off[today] !== undefined && lessonsOn(k, today).length ? `${ctx.t('hsNoSchool')}${tt.off[today] ? `${colon(ctx.lang)}${tt.off[today]}` : ''}` : '';
   const head = `<div class="tt-head">${name ? who(m) : ''}<span class="tt-dn${d === today ? ' is-today' : ''}">${esc(d ? dayName(d, today) : '')}</span></div>`;
   const rows = (d ? lessonsOn(k, d, tt.off) : []).map((l) => {
     const s = subjectOf(tt, l);
@@ -67,7 +68,7 @@ function dayHtml(env: AdapterEnv, tt: Table, { m, k }: Kid, bring: boolean, name
     const is = d === today ? (l.to <= hhmm ? ' is-past' : l.from <= hhmm ? ' is-now' : '') : '';
     return `<div class="tt-row${is}" style="${typeStyle(s.color)}"><span class="tt-h">${esc(clockText(env, l.from))}</span><i class="tt-bar"></i><span class="tt-e">${esc(s.emoji)}</span><span class="tt-s" data-whole>${esc(s.name)}</span></div>`;
   }).join('');
-  return `<div class="tt-kid">${head}${off ? `<div class="tt-off">${esc(ctx.t('today'))}: ${esc(off)}</div>` : ''}<div class="tt-list">${rows || (off ? '' : `<div class="tt-off">${esc(ctx.t('hsNoSchool'))}</div>`)}</div><div class="tt-more"></div>${bring ? bringHtml(tt, k, today, hhmm) : ''}</div>`;
+  return `<div class="tt-kid">${head}${off ? `<div class="tt-off">${esc(ctx.t('today'))}${colon(ctx.lang)}${esc(off)}</div>` : ''}<div class="tt-list">${rows || (off ? '' : `<div class="tt-off">${esc(ctx.t('hsNoSchool'))}</div>`)}</div><div class="tt-more"></div>${bring ? bringHtml(tt, k, today, hhmm) : ''}</div>`;
 }
 
 function weekHtml(env: AdapterEnv, tt: Table, { m, k }: Kid, bring: boolean, name: boolean): string {

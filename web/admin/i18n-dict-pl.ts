@@ -199,6 +199,7 @@ export const PL: Record<string, string> = {
   'Festivos de Bélgica': 'Święta w Belgii',
   'Festivos de Dinamarca': 'Święta w Danii',
   'Festivos de Polonia': 'Święta w Polsce',
+  'Festivos de Italia': 'Święta we Włoszech',
   'Fondo': 'Tło',
   'Formato': 'Format',
   'Formato de fecha': 'Format daty',

@@ -484,14 +484,15 @@ test('the phone page, the display overlay and the texts are wired up', async () 
   assert.match(read('server/pollHub.js'), /POLL_EVENTS = Object\.freeze\(\[[^\]]*'access-code'/);
   assert.match(read('web/index.html'), /<div id="access-code"/);
   const i18n = read('web/shared/i18n.ts');
-  for (const k of ['accessCodeFor', 'accessCodeHint', 'accessCodeHintNoUrl', 'accessCodeScan']) assert.equal(i18n.split(`  ${k}: '`).length - 1, 8, `${k} in 8 languages`);
+  for (const k of ['accessCodeFor', 'accessCodeHint', 'accessCodeHintNoUrl', 'accessCodeScan']) assert.equal(i18n.split(`  ${k}: '`).length - 1, 10, `${k} in every language`);
 });
 
-test('the phone page needs only its own tables: every text it shows has all eight languages', async (t) => {
+test('the phone page needs only its own tables: every text it shows has every language', async (t) => {
   let mod;
   let goals;
   let events;
   let docs;
+  let frit;
   try {
     mod = await import('../../web/admin/i18n-dict-access.ts');
     // a kid's stars (#53) come from the goals table
@@ -500,6 +501,7 @@ test('the phone page needs only its own tables: every text it shows has all eigh
     events = await import('../../web/admin/i18n-dict-caledit.ts');
     // events from a photo, a PDF or a text (web/import)
     docs = await import('../../web/admin/i18n-dict-ai.ts');
+    frit = await import('../../web/admin/i18n-dict-phone.ts');
   } catch {
     return t.skip('TypeScript imports need Node >= 22.18');
   }
@@ -516,6 +518,8 @@ test('the phone page needs only its own tables: every text it shows has all eigh
   const mapped = [...main.matchAll(/^\s+[a-z_]+: '((?:[^'\\]|\\.)*)',$/gm)].map((m) => m[1]);
   const missing = [...used(main), ...mapped, 'No se pudo hacer. Inténtalo otra vez.'].filter((k) => !rows.has(k));
   assert.deepEqual(missing, []);
+  // French and Italian have their own table, for this page and the family one
+  for (const d of [frit.FR_PHONE, frit.IT_PHONE]) assert.deepEqual([...used(main), ...mapped].filter((k) => !d[k]), []);
   assert.doesNotMatch(read('web/member/i18n.ts'), /i18n-dict-(nl|da|family)/, 'the phone page loads only the access and goals tables');
 });
 

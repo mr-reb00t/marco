@@ -17,6 +17,8 @@ export const AISLE_NAMES: Record<Lang, Record<AisleId, string>> = {
   da: row('Frugt og grønt', 'Brød', 'Kød og fisk', 'Mejeri og æg', 'Frost', 'Kolonial', 'Drikkevarer', 'Rengøring', 'Personlig pleje', 'Baby', 'Kæledyr', 'Andet'),
   pl: row('Owoce i warzywa', 'Pieczywo', 'Mięso i ryby', 'Nabiał i jajka', 'Mrożonki', 'Produkty suche', 'Napoje', 'Sprzątanie', 'Higiena', 'Dla dziecka', 'Zwierzęta', 'Inne'),
   de: row('Obst und Gemüse', 'Backwaren', 'Fleisch und Fisch', 'Milch und Eier', 'Tiefkühl', 'Vorrat', 'Getränke', 'Haushalt', 'Körperpflege', 'Baby', 'Haustiere', 'Sonstiges'),
+  fr: row('Fruits et légumes', 'Boulangerie', 'Viande et poisson', 'Crémerie et œufs', 'Surgelés', 'Épicerie', 'Boissons', 'Entretien', 'Hygiène', 'Bébé', 'Animaux', 'Autres'),
+  it: row('Frutta e verdura', 'Panetteria', 'Carne e pesce', 'Latticini e uova', 'Surgelati', 'Dispensa', 'Bevande', 'Pulizia', 'Igiene', 'Bebè', 'Animali', 'Altro'),
   ca: row('Fruita i verdura', 'Forn', 'Carn i peix', 'Làctics i ous', 'Congelats', 'Rebost', 'Begudes', 'Neteja', 'Higiene', 'Nadó', 'Mascotes', 'Altres'),
 };
 

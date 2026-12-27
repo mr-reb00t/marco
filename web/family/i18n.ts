@@ -4,11 +4,12 @@ import {
 } from '../admin/i18n-dict-family';
 import { CA_CHORES, DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } from '../admin/i18n-dict-chores';
 import { CA_GOALS, DA_GOALS, DE_GOALS, NL_GOALS, PL_GOALS, ROWS_GOALS } from '../admin/i18n-dict-goals';
+import { FR_PHONE, FR_SINGULAR_PHONE, IT_PHONE, IT_SINGULAR_PHONE } from '../admin/i18n-dict-phone';
 
 /**
  * The family page's texts: only the Familia rows (keeps the page small). Same rules as the admin's t():
  * the Spanish string is the key, `{name}` placeholders come from `vars`, and vars.n === 1 picks the singular form
- * (Polish also has a "few" form for 2-4, 22-24…). A Dutch, Danish, Polish or German key that is missing falls back to English,
+ * (Polish also has a "few" form for 2-4, 22-24…). A Dutch, Danish, Polish, German, French or Italian key that is missing falls back to English,
  * a Catalan one to Spanish (as in the admin).
  */
 const EN: Record<string, string> = {};
@@ -23,11 +24,13 @@ const MORE: Partial<Record<Lang, [Record<string, string>, Record<string, string>
   pl: [{ ...PL_FAMILY, ...PL_CHORES, ...PL_GOALS }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
   de: [{ ...DE_FAMILY, ...DE_CHORES, ...DE_GOALS }, DE_SINGULAR_FAMILY],
   ca: [{ ...CA_FAMILY, ...CA_CHORES, ...CA_GOALS }, CA_SINGULAR_FAMILY],
+  fr: [FR_PHONE, FR_SINGULAR_PHONE],
+  it: [IT_PHONE, IT_SINGULAR_PHONE],
 };
 /** Languages whose missing keys fall back to Spanish instead of English. */
 const ES_FALLBACK: Partial<Record<Lang, true>> = { ca: true };
 
-const FAMILY_LANGS: Lang[] = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'];
+const FAMILY_LANGS: Lang[] = ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it'];
 let plRules: Intl.PluralRules | null = null;
 /** Polish "few" counts: 2-4, 22-24, 32-34… (not 12-14). */
 const isFew = (n: number) => current === 'pl' && Number.isFinite(n) && (plRules ??= new Intl.PluralRules('pl-PL')).select(n) === 'few';
@@ -75,7 +78,9 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   if (more) {
     const few = vars && more[2] && isFew(Number(vars.n)) ? more[2][key] : undefined;
     const es = ES_FALLBACK[current];
-    s = (isOne ? more[1][key] ?? SINGULAR_FAMILY[key]?.[es ? 0 : 1] : undefined) ?? few ?? more[0][key] ?? (es ? undefined : EN[key]) ?? key;
+    // French counts 0 with the singular ("0 étoile")
+    const none = current === 'fr' && Number(vars?.n) === 0 && more[1][key]?.includes('{n}') ? more[1][key] : undefined;
+    s = none ?? (isOne ? more[1][key] ?? SINGULAR_FAMILY[key]?.[es ? 0 : 1] : undefined) ?? few ?? more[0][key] ?? (es ? undefined : EN[key]) ?? key;
   } else {
     const one = isOne ? SINGULAR_FAMILY[key] : undefined;
     if (one) s = one[current === 'en' ? 1 : current === 'pt' ? 2 : 0];
@@ -86,5 +91,5 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
-const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES' };
+const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', pt: 'pt-PT', nl: 'nl-NL', da: 'da-DK', pl: 'pl-PL', de: 'de-DE', ca: 'ca-ES', fr: 'fr-FR', it: 'it-IT' };
 export const locale = () => LOCALE[current];

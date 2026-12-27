@@ -101,8 +101,8 @@ always get *Light*.
 - **Glass options** for the Modern style, per screen: automatic (adapts to each photo), clear or tinted; transparency,
   blur, a dark, light or photo-coloured tint and a light edge, with a live preview in *Layout*.
 - **Automatic emoji:** 🎂 birthdays, ✈️ flights, 🩺 doctor, 🎒 school, ⚽ sports, 🍽️ dinners, 💼 meetings, 🏖️
-  holidays, 🚗 car, 🐾 vet and more, from editable keyword rules (35 categories with about 1,000 keywords in English,
-  Spanish, Portuguese, Dutch, Danish, Polish, German and Catalan out of the box).
+  holidays, 🚗 car, 🐾 vet and more, from editable keyword rules (35 categories with about 1,700 keywords in English,
+  Spanish, Portuguese, Dutch, Danish, Polish, German, Catalan, French and Italian out of the box).
 - **Birthdays with age:** "🎂 Grandma Isabel (72)", from a birthdays calendar, entered in the admin, imported from a
   contacts file (.vcf from Google Contacts, iCloud or Outlook) or from Google Contacts through a linked Google
   account. Titles from your calendars are tidied to just the name ("Astrid's Birthday" shows as "🎂 Astrid"); turn off *Tidy birthday
@@ -378,7 +378,7 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
   RTSP and UniFi Protect) and show them on the *Camera* card or when someone rings. See
   [Cameras without Home Assistant](INTEGRATIONS.md#cameras-without-home-assistant).
 - **Backups** (automatic, export/import with preview), **activity log**, **command palette** (Ctrl/Cmd + K),
-  phone-friendly layout, English / Spanish / Portuguese / Dutch / Danish / Polish / German / Catalan (native speakers welcome to
+  phone-friendly layout, English / Spanish / Portuguese / Dutch / Danish / Polish / German / Catalan / French / Italian (native speakers welcome to
   review, see [Adding a language](../CONTRIBUTING.md#adding-a-language)).
 
 | | | |

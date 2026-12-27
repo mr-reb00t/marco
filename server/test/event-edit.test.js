@@ -41,7 +41,7 @@ test('repeats: every day is a week with its seven days; one Marco cannot say sta
 
 test('keyboard: each language writes its own letters, capitals too, without a key twice in a page', () => {
   const letters = {
-    es: 'áéíóúüñ¿¡', en: 'éñ', pt: 'áâãàçéêíóôõú', nl: 'éëïöü', da: 'æøåé', pl: 'ąćęłńóśźż', de: 'äöüß', ca: 'àèéíïòóúüç·',
+    es: 'áéíóúüñ¿¡', en: 'éñ', pt: 'áâãàçéêíóôõú', nl: 'éëïöü', da: 'æøåé', pl: 'ąćęłńóśźż', de: 'äöüß', ca: 'àèéíïòóúüç·', fr: 'àâæçéèêëîïôœùûüÿ', it: 'àèéìòù',
   };
   for (const [lang, own] of Object.entries(letters)) {
     const page = (p, up) => keys.keyRows(lang, p, up);

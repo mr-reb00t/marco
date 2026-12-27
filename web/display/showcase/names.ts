@@ -9,6 +9,8 @@ const BY_LANG: Record<string, string[]> = {
   da: ['Stue', 'Køkken', 'Udenfor', 'Termostat', 'Tv-lys', 'Højttaler', 'Pendler', 'Kaffe', 'Køleskab', 'Rullegardin', 'Fugtighed', 'Energi, køkken', 'Indkørsel', 'Have', 'Bagdør', 'Sol', 'Forbrug', 'Madpakkerne er i køleskabet'],
   pl: ['Salon', 'Kuchnia', 'Na zewnątrz', 'Termostat', 'Światło TV', 'Głośnik', 'Lampy', 'Ekspres', 'Lodówka', 'Roleta', 'Wilgotność', 'Energia w kuchni', 'Podjazd', 'Ogród', 'Tylne drzwi', 'Słońce', 'Zużycie', 'Śniadaniówki są w lodówce'],
   de: ['Wohnzimmer', 'Küche', 'Draußen', 'Thermostat', 'TV-Licht', 'Lautsprecher', 'Pendelleuchten', 'Kaffee', 'Kühlschrank', 'Rollo', 'Feuchtigkeit', 'Energie Küche', 'Einfahrt', 'Garten', 'Hintertür', 'Solar', 'Verbrauch', 'Die Brotdosen sind im Kühlschrank'],
+  fr: ['Salon', 'Cuisine', 'Dehors', 'Thermostat', 'Lumière télé', 'Enceinte du salon', 'Suspensions', 'Cafetière', 'Frigo', 'Store', 'Humidité', 'Énergie cuisine', 'Allée', 'Jardin', 'Porte arrière', 'Solaire', 'Conso', 'Les goûters sont dans le frigo'],
+  it: ['Soggiorno', 'Cucina', 'Fuori', 'Termostato', 'Luce TV', 'Cassa del soggiorno', 'Lampadari', 'Caffè', 'Frigo', 'Tenda', 'Umidità', 'Energia cucina', 'Vialetto', 'Giardino', 'Porta sul retro', 'Solare', 'Consumi', 'Le merende sono in frigo'],
   ca: ['Sala', 'Cuina', 'Fora', 'Termòstat', 'Llum de la tele', 'Altaveu de la sala', 'Llums', 'Cafetera', 'Nevera', 'Persiana', 'Humitat', 'Energia de la cuina', 'Entrada', 'Jardí', 'Porta del darrere', 'Solar', 'Consum', 'Les carmanyoles són a la nevera'],
 };
 const own = BY_LANG[normLang(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('lang'))];

@@ -597,7 +597,7 @@ loaded last). `?contrast=`, `?easy=` and `?still=` override them.
 `node scripts/contrast.mjs` measures every text of every layout and card in high contrast, in both themes, over real
 screenshots, and lists what is under `--min` (4.5).
 
-The *Simple day* layout is `web/display/simpleDay.ts` (the words, no DOM, tested in the eight languages) and
+The *Simple day* layout is `web/display/simpleDay.ts` (the words, no DOM, tested in every language) and
 `widgets/simpleDayView.ts`. Its phrases are the `sd*` strings of `web/shared/i18n.ts`.
 
 ### What else people do by touch
@@ -1179,14 +1179,14 @@ starts normally once the screen exists. A credential's own screen always wins ov
   `server/photos.js`) and refuses files that do not parse as JPEG, PNG or WebP. Photos stored by older versions are
   cleaned once at startup (`cleanStoredPhotos`, keeping their date and focal point).
 - i18n: Spanish strings are the keys; English and Portuguese live in `web/admin/i18n-dict*.ts`, Dutch, Danish,
-  Polish, German and Catalan in `web/admin/i18n-dict-nl.ts`, `i18n-dict-da.ts`, `i18n-dict-pl.ts`, `i18n-dict-de.ts`
-  and `i18n-dict-ca.ts` (one object per language keyed by the Spanish string; the Familia rows sit in
-  `i18n-dict-family.ts` so the family page stays small). A missing Dutch, Danish, Polish or German value falls back
-  to English, a missing Catalan value to Spanish. The first visit follows the browser language. Count strings have a
+  Polish, German, Catalan, French and Italian in `web/admin/i18n-dict-nl.ts`, `-da.ts`, `-pl.ts`, `-de.ts`, `-ca.ts`,
+  `-fr.ts` and `-it.ts` (one object per language keyed by the Spanish string; the Familia rows sit in
+  `i18n-dict-family.ts` so the family page stays small; French and Italian have the texts of both phone pages in
+  `i18n-dict-phone.ts`). A missing value falls back to English, in Catalan to Spanish. The first visit follows the browser language. Count strings have a
   singular form (`i18n-plural.ts` and each language's singular table); Polish also has a "few" form for 2-4, 22-24…
   (`PL_FEW`, picked with `Intl.PluralRules`), and the display's Polish dictionary does the same with `key_few`
-  twins. Polish dates put the month in the genitive after a day ("12 października"), Catalan ones the preposition
-  ("12 de gener", "12 d'octubre"). Search and keyword matching
+  twins; French counts 0 with the singular when that text has its `{n}`. Polish dates put the month in the genitive after a day ("12 października"), Catalan ones the preposition
+  ("12 de gener", "12 d'octubre"), and French says "1er" for the first. Search and keyword matching
   fold case, accents, `ł`, `ß` and `l·l` (so "pilka" finds "piłka" and "collegi" finds "col·legi").
 
 ## Home Assistant app

@@ -342,6 +342,138 @@ Divendres 30 d'octubre de 2026
 15:15 Castanyes al pati`,
     events: [['2026-10-30 09:30', /tallers/i], ['2026-10-30 15:15', /castanyes/i]],
   },
+  // ---------------------------------------------------------------- French
+  {
+    lang: 'fr', name: 'parents meeting', text: `École élémentaire Les Tilleuls
+Nantes, le 2 octobre 2026
+
+Chers parents,
+
+Nous vous informons que la réunion de rentrée de la classe de CE2 aura lieu le mardi 13 octobre à 17h30 dans la salle polyvalente.
+Merci de votre présence.
+
+Cordialement,
+La directrice`,
+    events: [['2026-10-13 17:30', /réunion de rentrée/i, /salle polyvalente/]],
+  },
+  {
+    lang: 'fr', name: 'trip with labels', text: `SORTIE SCOLAIRE À LA FERME PÉDAGOGIQUE
+
+Date : jeudi 22 octobre 2026
+Heure de départ : 8 h 45
+Lieu : devant le portail de l’école
+Prix : 12,50 €
+
+Merci de rendre l’autorisation signée avant le vendredi 16 octobre.`,
+    events: [['2026-10-16', /autorisation/i], ['2026-10-22 08:45', /ferme/i, /portail/]],
+  },
+  {
+    lang: 'fr', name: 'dentist SMS', text: 'Rappel : vous avez rendez-vous avec le Dr Morel le 14/10/2026 à 10h15 au cabinet dentaire des Halles. Pour annuler, appelez le 02 40 12 34 56.',
+    events: [['2026-10-14 10:15', /rendez-vous avec le dr morel|dr morel/i, /cabinet dentaire/]],
+  },
+  {
+    lang: 'fr', name: 'school holidays', text: `Calendrier des vacances et des jours sans école
+
+- Vacances de la Toussaint : du 17 octobre au 1er novembre
+- Mercredi 11 novembre : Armistice
+- Vacances de Noël : du samedi 19 décembre 2026 au dimanche 3 janvier 2027`,
+    events: [['2026-10-17..2026-11-01', /toussaint/i], ['2026-11-11', /armistice/i], ['2026-12-19..2027-01-03', /noël/i]],
+  },
+  {
+    lang: 'fr', name: 'club, every week', text: `Club de judo
+Les cours ont lieu tous les mardis et jeudis de 17h à 18h15 au gymnase Pasteur.
+Le certificat médical est à donner au bureau.`,
+    events: [['2026-10-06 17:00-18:15 weekly:2,4', /cours/i, /gymnase Pasteur/]],
+  },
+  {
+    lang: 'fr', name: 'hospital appointment', text: `CONVOCATION
+Patient : Jean Petit
+Date de naissance : 12/03/1984
+Service : Cardiologie
+Date : 09/11/2026
+Heure : 08h20
+Lieu : Hôpital Saint-Louis, bâtiment B`,
+    events: [['2026-11-09 08:20', /cardiologie/i, /Hôpital Saint-Louis/]],
+  },
+  {
+    lang: 'fr', name: 'fair programme', text: `Kermesse de l’école
+Samedi 19 juin 2027
+
+10h00 Spectacle des maternelles
+11h30 Spectacle des grands
+12h30 Repas dans la cour`,
+    events: [['2027-06-19 10:00', /maternelles/i], ['2027-06-19 11:30', /grands/i], ['2027-06-19 12:30', /repas/i]],
+  },
+  {
+    lang: 'fr', name: 'one weekday and next week', text: 'Bonjour, l’atelier poterie se tient le mercredi de 14h à 15h30 à la maison de quartier.',
+    events: [['2026-10-07 14:00-15:30 weekly', /atelier poterie/i, /maison de quartier/]],
+  },
+  // ---------------------------------------------------------------- Italian
+  {
+    lang: 'it', name: 'parents meeting', text: `Istituto Comprensivo Giovanni Pascoli
+Bologna, 2 ottobre 2026
+
+Gentili famiglie,
+
+si comunica che l’assemblea dei genitori della classe 3ª B si terrà martedì 13 ottobre alle ore 17.30 nell’aula magna.
+Si raccomanda la puntualità.
+
+Cordiali saluti,
+La dirigente scolastica`,
+    events: [['2026-10-13 17:30', /assemblea dei genitori/i, /aula magna/]],
+  },
+  {
+    lang: 'it', name: 'trip with labels', text: `GITA ALLA FATTORIA DIDATTICA
+
+Data: 22/10/2026
+Ora di partenza: 8:45
+Luogo: ingresso principale della scuola
+Costo: 12,50 €
+
+Consegnare l’autorizzazione firmata entro venerdì 16 ottobre.`,
+    events: [['2026-10-16', /autorizzazione/i], ['2026-10-22 08:45', /fattoria/i, /ingresso principale/]],
+  },
+  {
+    lang: 'it', name: 'dentist SMS', text: 'Promemoria: ha un appuntamento con la Dott.ssa Ferri il 14/10/2026 alle 10:15 presso Studio Dentistico Sorriso. Per disdire chiami lo 051 123456.',
+    events: [['2026-10-14 10:15', /dott\.ssa ferri/i, /Studio Dentistico Sorriso/]],
+  },
+  {
+    lang: 'it', name: 'days off in a list', text: `Calendario scolastico: sospensione delle lezioni
+
+- 2 novembre: commemorazione dei defunti
+- 7 e 8 dicembre: ponte dell’Immacolata
+- Dal 23 dicembre al 6 gennaio: vacanze di Natale`,
+    events: [['2026-11-02', /defunti/i], ['2026-12-07', /immacolata/i], ['2026-12-08', /immacolata/i], ['2026-12-23..2027-01-06', /natale/i]],
+  },
+  {
+    lang: 'it', name: 'swimming, every week', text: `Corso di nuoto
+Le lezioni si svolgono ogni martedì e giovedì dalle 17.00 alle 18.00 presso la piscina comunale.
+La quota si paga in segreteria.`,
+    events: [['2026-10-06 17:00-18:00 weekly:2,4', /lezioni/i, /piscina comunale/]],
+  },
+  {
+    lang: 'it', name: 'clinic booking', text: `PRENOTAZIONE VISITA
+Paziente: Mario Bianchi
+Data di nascita: 12/03/1984
+Prestazione: Visita cardiologica
+Giorno: 9 novembre 2026
+Ora: 08.20
+Sede: Ospedale Maggiore, piano 2`,
+    events: [['2026-11-09 08:20', /cardiologica/i, /Ospedale Maggiore/]],
+  },
+  {
+    lang: 'it', name: 'party programme', text: `Festa di fine anno
+Sabato 5 giugno 2027
+
+10:00 Recita dei piccoli
+11:30 Saggio di musica
+13:00 Pranzo in cortile`,
+    events: [['2027-06-05 10:00', /recita/i], ['2027-06-05 11:30', /saggio/i], ['2027-06-05 13:00', /pranzo/i]],
+  },
+  {
+    lang: 'it', name: 'one weekday', text: 'Ciao a tutti, il laboratorio di ceramica è il mercoledì dalle 16 alle 17.30 in biblioteca.',
+    events: [['2026-10-07 16:00-17:30 weekly', /laboratorio di ceramica/i, /biblioteca/]],
+  },
   // ---------------------------------------------------------------- shorter, messier ones in every language
   {
     lang: 'es', name: 'exam timetable', text: `Horario de exámenes 1.ª evaluación
@@ -419,5 +551,7 @@ export const NOTHING = [
   { lang: 'es', text: 'Factura 2026/1045\nImporte: 12.30 €\nTeléfono 91 555 12 12\nFecha de emisión: 01/09/2026' },
   { lang: 'en', text: 'Born on 12 March 1984. The recipe needs 3-4 eggs and 1/2 cup of milk, bake for 35 minutes at 180.' },
   { lang: 'de', text: 'Der Pullover kostet 19.90 € und ist in den Größen 98-104 da. Kontakt: 0761 123 45 67.' },
+  { lang: 'fr', text: 'Facture n° 2026/1045\nMontant : 12.30 €\nTéléphone : 01 55 12 12 12\nDate d’émission : 01/09/2026' },
+  { lang: 'it', text: 'Data di nascita: 12/10/2015. Altezza 135 cm, peso 30.5 kg. Costa 19.90 €.' },
   { lang: 'pl', text: 'Data urodzenia: 12.10.2015. Wzrost 135 cm, waga 30.5 kg.' },
 ];

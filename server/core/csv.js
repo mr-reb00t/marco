@@ -16,7 +16,7 @@ export const CSV_ERRORS = {
 };
 
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const HEADER_RE = /^\s*["']?(nombre|name|nome|persona|person|pessoa)["']?\s*[;,\t]\s*["']?(fecha|date|data|cumpleanos|birthday|aniversario|nacimiento)/;
+const HEADER_RE = /^\s*["']?(nombre|name|nome|persona|person|pessoa|nom|prenom)["']?\s*[;,\t]\s*["']?(fecha|date|data|cumpleanos|birthday|aniversario|nacimiento|naissance|anniversaire|nascita|compleanno)/;
 const DMY_RE = /^(\d{1,2})\s*[/.-]\s*(\d{1,2})(?:\s*[/.-]\s*(\d{4}|\d{2}))?$/;
 const ISO_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 const unquote = (s) => s.trim().replace(/^"(.*)"$/s, '$1').replace(/^'(.*)'$/s, '$1').replace(/""/g, '"').trim();

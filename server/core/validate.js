@@ -217,9 +217,12 @@ function sanitizeSource(ctx, path, s, seen) {
   return out;
 }
 
+/** Keywords one icon rule may have: the default ones hold every language's, and the owner adds more. */
+export const MAX_RULE_WORDS = 250;
+
 function sanitizeRule(ctx, path, r, seen) {
   if (!isObj(r)) { ctx.err(path, 'expected object'); return null; }
-  const match = arr(ctx, `${path}.match`, r.match, [], 100)
+  const match = arr(ctx, `${path}.match`, r.match, [], MAX_RULE_WORDS)
     .filter((m) => typeof m === 'string')
     .map((m) => m.trim().slice(0, 80))
     .filter(Boolean);

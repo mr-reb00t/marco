@@ -1,14 +1,14 @@
-// Dutch (nl), Danish (da), Polish (pl), German (de) and Catalan (ca): every text the admin, the family page, the display
-// and the server can show has a value in each, with the same {placeholders} as the source, and a missing key falls back
-// to English (Catalan admin, family and phone pages: to Spanish). Polish also has a "few" form for counts like 2-4. The web modules load through Node's TypeScript type stripping (skipped before
+// Every text the admin, the family page, the display and the server can show has a value in each language, with the same
+// {placeholders} as the source, and a missing key falls back to English (Catalan admin, family and phone pages: to Spanish). Polish also has a "few" form for counts like 2-4. The web modules load through Node's TypeScript type stripping (skipped before
 // Node 22.18).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 // a namespace import: Node 20 has no registerHooks, and a named import of it would fail before any test runs
 import * as nodeModule from 'node:module';
-import { LANGS, wmoDescription, windDirLabel, t as serverT, countChanged, countNoun, summaryWord, langFromHeader } from '../core/lib/i18n.js';
-import { translateHoliday } from '../rules.js';
+import { LANGS, NOTICE_KEYS, noticeText, wmoDescription, windDirLabel, t as serverT, countChanged, countNoun, summaryWord, langFromHeader } from '../core/lib/i18n.js';
+import { normalizeAirbnbTitle, guestBreakdown, tidyTitle, translateHoliday } from '../rules.js';
+import { dayLine } from '../eink/layout.js';
 import { findKeyword } from '../lib/keywords.js';
 import { defaultConfig, DEFAULT_ICON_RULES } from '../core/defaults.js';
 import { validateConfig } from '../core/validate.js';
@@ -38,23 +38,35 @@ const daMod = await load('../../web/admin/i18n-dict-da.ts');
 const plMod = await load('../../web/admin/i18n-dict-pl.ts');
 const deMod = await load('../../web/admin/i18n-dict-de.ts');
 const caMod = await load('../../web/admin/i18n-dict-ca.ts');
+const frMod = await load('../../web/admin/i18n-dict-fr.ts');
+const itMod = await load('../../web/admin/i18n-dict-it.ts');
+const phone = await load('../../web/admin/i18n-dict-phone.ts');
 const shared = await load('../../web/shared/i18n.ts');
 const access = await load('../../web/admin/i18n-dict-access.ts');
 const binary = await load('../../web/display/widgets/ha/binaryWords.ts');
-const ts = { skip: dict && plural && family && nlMod && daMod && plMod && deMod && caMod && shared && access && binary ? false : 'TypeScript imports need Node >= 22.18' };
+const ts = { skip: dict && plural && family && nlMod && daMod && plMod && deMod && caMod && frMod && itMod && phone && shared && access && binary ? false : 'TypeScript imports need Node >= 22.18' };
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
+/**
+ * Languages whose admin map (web/admin/i18n-dict-<lang>.ts) is still being translated: only there may keys be missing.
+ * Take a language out when its map is done (its test says so), and this constant with the last one.
+ */
+const ADMIN_IN_PROGRESS = ['fr', 'it'];
+/** French: a no-break space before : ; ! ? » and % and after «, never a plain one or none (addresses and times apart). */
+const frenchSpaces = (s) => String(s).replace(/https?:\/\/\S*|webcal:\/\/|\/admin\/\?setup=|\/\?screen=|\d:\d\d|:\d{2,5}\b|~\S*/g, '').match(/[^\u00a0\u202f][;!?»]|[^\u00a0\u202f\d]:(?=\s|$)|«[^\u00a0\u202f]|[\d}] ?%/);
 const MORE = () => ({
   nl: { rows: { ...nlMod.NL, ...family.NL_FAMILY }, one: { ...nlMod.NL_SINGULAR, ...family.NL_SINGULAR_FAMILY } },
   da: { rows: { ...daMod.DA, ...family.DA_FAMILY }, one: { ...daMod.DA_SINGULAR, ...family.DA_SINGULAR_FAMILY } },
   pl: { rows: { ...plMod.PL, ...family.PL_FAMILY }, one: { ...plMod.PL_SINGULAR, ...family.PL_SINGULAR_FAMILY } },
   de: { rows: { ...deMod.DE, ...family.DE_FAMILY }, one: { ...deMod.DE_SINGULAR, ...family.DE_SINGULAR_FAMILY } },
   ca: { rows: { ...caMod.CA, ...family.CA_FAMILY }, one: { ...caMod.CA_SINGULAR, ...family.CA_SINGULAR_FAMILY } },
+  fr: { rows: { ...frMod.FR, ...phone.FR_PHONE }, one: { ...frMod.FR_SINGULAR, ...phone.FR_SINGULAR_PHONE } },
+  it: { rows: { ...itMod.IT, ...phone.IT_PHONE }, one: { ...itMod.IT_SINGULAR, ...phone.IT_SINGULAR_PHONE } },
 });
 
-test('languages: es, en, pt, nl, da, pl, de and ca on the server and the screens', ts, () => {
-  assert.deepEqual(LANGS, ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca']);
+test('languages: es, en, pt, nl, da, pl, de, ca, fr and it on the server and the screens', ts, () => {
+  assert.deepEqual(LANGS, ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']);
   assert.deepEqual(shared.LANGS, LANGS);
   assert.equal(shared.LOCALES.nl, 'nl-NL');
   assert.equal(shared.LOCALES.da, 'da-DK');
@@ -74,10 +86,13 @@ test('languages: es, en, pt, nl, da, pl, de and ca on the server and the screens
   assert.equal(langFromHeader('pl-PL,pl;q=0.9,en;q=0.5'), 'pl');
   assert.equal(shared.normLang('nl'), 'nl');
   assert.equal(shared.normLang('da'), 'da');
-  assert.equal(shared.normLang('fr'), 'en');
+  assert.equal(shared.normLang('sv'), 'en');
+  assert.deepEqual([shared.LOCALES.fr, shared.LANG_NAMES.fr, shared.LOCALES.it, shared.LANG_NAMES.it], ['fr-FR', 'Français', 'it-IT', 'Italiano']);
+  assert.equal(langFromHeader('fr-BE,fr;q=0.9,en;q=0.5'), 'fr');
+  assert.equal(langFromHeader('it-IT,it;q=0.9'), 'it');
   assert.equal(langFromHeader('nl-BE,nl;q=0.9'), 'nl');
   assert.equal(langFromHeader('da-DK,da;q=0.9,en;q=0.5'), 'da');
-  for (const lang of ['nl', 'da', 'pl', 'de', 'ca']) {
+  for (const lang of ['nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']) {
     const c = defaultConfig();
     c.screens[0].screen.language = lang;
     const v = validateConfig(c);
@@ -86,22 +101,36 @@ test('languages: es, en, pt, nl, da, pl, de and ca on the server and the screens
   }
 });
 
-test('admin: every Spanish key has a Dutch, a Danish, a Polish, a German and a Catalan value with the same placeholders, and nothing extra', ts, () => {
+test('admin: every Spanish key has a value in every language with the same placeholders, and nothing extra', ts, () => {
   const keys = Object.keys(dict.EN);
   for (const [lang, { rows }] of Object.entries(MORE())) {
     const missing = keys.filter((k) => typeof rows[k] !== 'string' || !rows[k].trim());
-    assert.deepEqual(missing, [], `${lang} misses admin rows`);
+    if (ADMIN_IN_PROGRESS.includes(lang)) assert.ok(missing.length, `the ${lang} admin map is done: take it out of ADMIN_IN_PROGRESS`);
+    else assert.deepEqual(missing, [], `${lang} misses admin rows`);
     const extra = Object.keys(rows).filter((k) => !(k in dict.EN));
     assert.deepEqual(extra, [], `${lang} has rows no dictionary uses`);
-    for (const k of keys) assert.equal(holes(rows[k]), holes(k), `${lang} placeholders: ${k}`);
+    for (const k of Object.keys(rows)) assert.equal(holes(rows[k]), holes(k), `${lang} placeholders: ${k}`);
   }
+  // one place for each text: the pages' table or the admin's map
+  assert.deepEqual(Object.keys(phone.FR_PHONE).filter((k) => k in frMod.FR || k in itMod.IT), []);
 });
 
-test('admin: every singular form has a Dutch, a Danish, a Polish, a German and a Catalan value', ts, () => {
+test('French: no-break spaces before : ; ! ? » and %, in the admin, the pages, the screens and the server', ts, async () => {
+  const { ROWS } = await import('../../web/lists/i18n.ts');
+  const { DEMO_FR } = await import('../../web/display/mock-text.ts');
+  const all = [...Object.values(MORE().fr.rows), ...Object.values(MORE().fr.one), ...Object.values(shared.DICTS.fr), ...ROWS.map((r) => r[8]), ...Object.values(DEMO_FR), ...NOTICE_KEYS.map((k) => noticeText(k, 'fr'))];
+  assert.deepEqual(all.filter((s) => frenchSpaces(s)), []);
+  assert.ok(frenchSpaces('Prêt ?') && frenchSpaces('Prêt?') && frenchSpaces('Lieu : ici') && frenchSpaces('80 %') && !frenchSpaces('Prêt\u00a0?') && !frenchSpaces('à 17:30, http://a.b:3000'));
+});
+
+test('admin: every singular form has a value in every language', ts, () => {
   for (const [lang, { one }] of Object.entries(MORE())) {
     for (const [k, [es]] of Object.entries(plural.SINGULAR)) {
+      if (!one[k] && ADMIN_IN_PROGRESS.includes(lang)) continue;
       assert.ok(one[k], `${lang} misses the singular of ${k}`);
-      assert.equal(holes(one[k]), holes(es), `${lang} singular placeholders: ${k}`);
+      // a French one may keep its {n}: it then serves 0 too ("0 photo")
+      const got = lang === 'fr' && !/\{n\}/.test(es) ? one[k].replace('{n}', '1') : one[k];
+      assert.equal(holes(got), holes(es), `${lang} singular placeholders: ${k}`);
     }
     // Polish may also need a singular where the other languages do not change ("kończy 1 rok", "turns 1")
     const polishOnly = (k) => lang === 'pl' && k in dict.EN && /\{n\}/.test(k);
@@ -118,7 +147,7 @@ test('family page: the family tables hold every Familia row, so the page needs n
     assert.deepEqual(Object.keys(family.SINGULAR_FAMILY).filter((k) => !(k in mod)), [], `${lang} family singular forms`);
   }
   const src = read('web/family/i18n.ts');
-  assert.doesNotMatch(src, /i18n-dict-(nl|da|pl|de|ca)\b/, 'the family page loads only the family tables');
+  assert.doesNotMatch(src, /i18n-dict-(nl|da|pl|de|ca|fr|it)\b/, 'the family page loads only the family tables');
 });
 
 test('admin t(): Dutch, Danish and German, singular forms, English when a key is missing', ts, async () => {
@@ -218,15 +247,56 @@ test('family and phone pages: Catalan, Spanish when a key is missing', ts, async
   }
 });
 
+test('admin and family t(): French and Italian, one and many, 0 in French, English when a key is missing', ts, async () => {
+  globalThis.document ??= { documentElement: {} };
+  const i18n = await import('../../web/admin/i18n.ts');
+  const fam = await import('../../web/family/i18n.ts');
+  const member = await import('../../web/member/i18n.ts');
+  const works = 'Funciona: {n} eventos en los próximos meses';
+  try {
+    i18n.setLang('fr');
+    assert.equal(i18n.t('Calendarios'), 'Calendriers');
+    assert.equal(i18n.t('Guardar'), 'Enregistrer', 'the pages\' table serves the admin too');
+    assert.equal(i18n.t(works, { n: 0 }), 'Ça marche\u00a0: 0 événement dans les prochains mois');
+    assert.equal(i18n.t(works, { n: 1 }), 'Ça marche\u00a0: 1 événement dans les prochains mois');
+    assert.equal(i18n.t(works, { n: 2 }), 'Ça marche\u00a0: 2 événements dans les prochains mois');
+    assert.equal(i18n.formatDuration(3 * 86400 + 7200), '3 j 2 h');
+    assert.deepEqual([i18n.locale(), i18n.browserLang(['fr-CA'])], ['fr-FR', 'fr']);
+    const saved = frMod.FR.Calendarios;
+    delete frMod.FR.Calendarios;
+    try { assert.equal(i18n.t('Calendarios'), dict.EN.Calendarios); } finally { frMod.FR.Calendarios = saved; }
+    i18n.setLang('it');
+    assert.equal(i18n.t('Calendarios'), 'Calendari');
+    assert.equal(i18n.t(works, { n: 1 }), 'Funziona: 1 evento nei prossimi mesi');
+    assert.equal(i18n.t(works, { n: 0 }), 'Funziona: 0 eventi nei prossimi mesi');
+    assert.deepEqual([i18n.locale(), i18n.browserLang(['it-CH'])], ['it-IT', 'it']);
+    fam.setLang('fr');
+    assert.deepEqual([0, 1, 2].map((n) => fam.t('{n} estrellas', { n })), ['0 étoile', '1 étoile', '2 étoiles']);
+    fam.setLang('it');
+    assert.deepEqual([0, 1, 2].map((n) => fam.t('{n} estrellas', { n })), ['0 stelle', '1 stella', '2 stelle']);
+    member.setLang('it');
+    assert.deepEqual([member.t('Hola, {name}', { name: 'Anna' }), member.locale()], ['Ciao, Anna', 'it-IT']);
+  } finally {
+    i18n.setLang('es');
+    fam.setLang('es');
+    member.setLang('es');
+  }
+});
+
+test('the phone pages: every text the family page asks for is in the French and Italian table', ts, () => {
+  const src = read('web/family/main.tsx');
+  for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) for (const d of [phone.FR_PHONE, phone.IT_PHONE]) assert.ok(d[m[1]], m[1]);
+});
+
 test('the price widget Shape field has its own key (not the date Format one)', ts, () => {
   assert.equal(dict.EN.Forma, 'Shape');
   assert.equal(dict.EN.Formato, 'Format');
   assert.match(read('web/admin/sections/PriceWidget.tsx'), /label=\{t\('Forma'\)\}/);
 });
 
-test('display: every key in Dutch, Danish, Polish, German and Catalan with the same placeholders; English for a missing one', ts, () => {
+test('display: every key in every language with the same placeholders; English for a missing one', ts, () => {
   const en = shared.DICTS.en;
-  for (const lang of ['nl', 'da', 'pl', 'de', 'ca']) {
+  for (const lang of ['nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']) {
     const d = shared.DICTS[lang];
     assert.deepEqual(Object.keys(en).filter((k) => !d[k]), [], `${lang} display keys`);
     // Polish "few" twins (key_few) belong to a key that exists, with the same placeholders
@@ -273,32 +343,32 @@ test('display (#20): every binary sensor device class says its on and off state 
   assert.equal(shared.DICTS.es[binary.binaryKey(true, 'lock')], 'Sin llave');
 });
 
-test('display: pairing screen texts in Dutch, Danish, Polish, German and Catalan', () => {
+test('display: pairing screen texts in every language', () => {
   const src = read('web/display/widgets/pairing.ts');
   const block = (l) => src.slice(src.indexOf(`\n  ${l}: {`), src.indexOf('\n  },', src.indexOf(`\n  ${l}: {`)));
   const keys = (l) => [...block(l).matchAll(/\n {4}(\w+): /g)].map((m) => m[1]);
-  for (const l of ['nl', 'da', 'pl', 'de', 'ca']) assert.deepEqual(keys(l), keys('en'), l);
+  for (const l of ['nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']) assert.deepEqual(keys(l), keys('en'), l);
 });
 
-test('display: welcome screen texts in Dutch, Danish, Polish, German and Catalan', () => {
+test('display: welcome screen texts in every language', () => {
   const src = read('web/display/widgets/welcome.ts');
   const block = (l) => src.slice(src.indexOf(`\n  ${l}: {`), src.indexOf('\n  },', src.indexOf(`\n  ${l}: {`)));
   const keys = (l) => [...block(l).matchAll(/\n {4}(\w+): /g)].map((m) => m[1]);
-  for (const l of ['nl', 'da', 'pl', 'de', 'ca']) assert.deepEqual(keys(l), keys('en'), l);
+  for (const l of ['nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']) assert.deepEqual(keys(l), keys('en'), l);
 });
 
-test('demo seed (scripts/demo.js): every demo string has a Dutch, a Danish, a Polish, a German and a Catalan version', () => {
+test('demo seed (scripts/demo.js): every demo string in every language', () => {
   const src = read('scripts/demo.js');
-  const table = src.slice(src.indexOf('const NL_DA_PL_DE_CA = {'), src.indexOf('\n};', src.indexOf('const NL_DA_PL_DE_CA = {')));
+  const table = src.slice(src.indexOf('const MORE = {'), src.indexOf('\n};', src.indexOf('const MORE = {')));
   const lit = `('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")`;
   const strings = new Set([...src.matchAll(new RegExp(`\\bL\\(\\s*${lit}`, 'g'))].map((m) => m[1].slice(1, -1)));
   assert.ok(strings.size > 40, `${strings.size} demo strings`);
   const missing = [...strings].filter((s) => !table.includes(`'${s}': [`) && !table.includes(`"${s}": [`));
   assert.deepEqual(missing, []);
-  // five values per row: nl, da, pl, de, ca
+  // seven values per row: nl, da, pl, de, ca, fr, it
   for (const line of table.split('\n').filter((l) => /^ {2}["']/.test(l))) {
     const cols = line.slice(line.indexOf('[') + 1, line.lastIndexOf(']')).match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g);
-    assert.equal(cols.length, 5, line);
+    assert.equal(cols.length, 7, line);
   }
 });
 
@@ -335,6 +405,20 @@ test('dates: Catalan long date line with "de" and "d\'" before the month, Monday
   assert.equal(shared.t('ca', 'kidsEventsLeft', { n: 3 }), shared.DICTS.ca.kidsEventsLeft.replace('{n}', '3'));
 });
 
+test('dates: French "1er" and no comma, Italian, Monday first', ts, () => {
+  assert.equal(shared.formatDateLine('fr', '2026-10-12', 'weekday_d_month'), 'Lundi 12 octobre');
+  assert.equal(shared.formatDateLine('fr', '2026-11-01', 'weekday_d_month'), 'Dimanche 1er novembre');
+  assert.equal(shared.formatDateLine('fr', '2026-11-01', 'weekday_dmy'), 'Dimanche, 01/11/2026');
+  assert.equal(shared.formatDatePattern('fr', '2026-11-01', '{dddd} {d} {mmmm}'), 'Dimanche 1er novembre');
+  assert.equal(shared.formatDatePattern('fr', '2026-11-01', '{d}/{m}'), '1/11');
+  assert.equal(shared.formatDateLine('it', '2026-10-12', 'weekday_d_month'), 'Lunedì 12 ottobre');
+  assert.equal(shared.formatDateLine('it', '2026-11-01', 'weekday_d_month'), 'Domenica 1 novembre');
+  assert.deepEqual(shared.weekdayNames('fr', 1), ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']);
+  assert.deepEqual(shared.weekdayNames('it', 1), ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']);
+  assert.equal(dayLine('fr', '2026-11-01'), 'Dimanche 1er novembre');
+  assert.equal(dayLine('it', '2026-11-02'), 'Lunedì 2 novembre');
+});
+
 test('weather: descriptions and wind directions in Dutch, Danish and German', () => {
   assert.equal(wmoDescription(0, 'nl'), 'Onbewolkt');
   assert.equal(wmoDescription(95, 'da'), 'Tordenvejr');
@@ -348,7 +432,7 @@ test('weather: descriptions and wind directions in Dutch, Danish and German', ()
   assert.equal(wmoDescription(95, 'ca'), 'Tempesta');
   assert.equal(windDirLabel(225, 'ca'), 'SO');
   for (const code of [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 68, 69, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]) {
-    for (const l of ['nl', 'da', 'de', 'ca']) assert.ok(wmoDescription(code, l), `${l} ${code}`);
+    for (const l of ['nl', 'da', 'de', 'ca', 'fr', 'it']) assert.ok(wmoDescription(code, l), `${l} ${code}`);
   }
 });
 
@@ -376,6 +460,10 @@ test('server words: private mode titles and backup summaries in Dutch, Danish an
   assert.equal(countChanged(1, 'item', 'ca'), '1 modificat');
   assert.equal(countChanged(3, 'reward', 'ca'), '3 modificats');
   assert.equal(summaryWord('unchanged', 'ca'), 'sense canvis');
+  assert.deepEqual([0, 1, 2].map((n) => countNoun(n, 'screen', 'fr')), ['0 écran', '1 écran', '2 écrans']);
+  assert.deepEqual([countChanged(1, 'source', 'fr'), countChanged(2, 'source', 'fr'), countChanged(2, 'screen', 'fr')], ['1 modifiée', '2 modifiées', '2 modifiés']);
+  assert.deepEqual([countNoun(1, 'screen', 'it'), countNoun(3, 'screen', 'it')], ['1 schermo', '3 schermi']);
+  assert.deepEqual([countChanged(1, 'source', 'it'), countChanged(2, 'source', 'it'), countChanged(1, 'item', 'it'), countChanged(2, 'item', 'it')], ['1 modificata', '2 modificate', '1 modificato', '2 modificati']);
 });
 
 test('holidays: the Dutch, Belgian, Danish, Polish and German Google feeds, curly apostrophes included; Catalan names', () => {
@@ -408,16 +496,32 @@ test('holidays: the Dutch, Belgian, Danish, Polish and German Google feeds, curl
   assert.equal(translateHoliday('Assumption of Mary', 'ca'), "L'Assumpció");
   assert.equal(translateHoliday('Whit Monday', 'ca'), 'Segona Pasqua');
   assert.equal(translateHoliday('Father’s Day', 'ca'), 'Dia del Pare');
-  // every row has a value for es, pt, nl, da, pl, de and ca
+  assert.equal(translateHoliday('Bastille Day', 'fr'), 'Fête nationale');
+  assert.equal(translateHoliday('Christmas Day', 'fr'), 'Noël');
+  assert.equal(translateHoliday('Assumption of Mary', 'it'), 'Ferragosto');
+  assert.equal(translateHoliday("St. Stephen's Day", 'it'), 'Santo Stefano');
+  // every row has a value for es, pt, nl, da, pl, de, ca, fr and it
   const src = read('server/rules.js');
   const block = src.slice(src.indexOf('const HOLIDAYS = {'), src.indexOf('\n};', src.indexOf('const HOLIDAYS = {')));
   for (const line of block.split('\n').filter((l) => /^ {2}["']/.test(l))) {
     const cols = line.slice(line.indexOf('[') + 1, line.lastIndexOf(']')).match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g);
-    assert.equal(cols.length, 7, line);
+    assert.equal(cols.length, 9, line);
   }
 });
 
-test('icon rules: Dutch, Danish, Polish, German and Catalan keywords, within the limits, for existing installs too (marker v6)', () => {
+test('French and Italian: birthday and rental titles', () => {
+  const tidy = (s) => tidyTitle(s, { emoji: '🎂' });
+  assert.deepEqual(['Anniversaire de Léa', 'Anniversaire d’Anna', 'Joyeux anniversaire Tom', 'Compleanno di Anna', 'Compleanno della nonna'].map(tidy), ['Léa', 'Anna', 'Tom', 'Anna', 'Nonna']);
+  assert.equal(normalizeAirbnbTitle('Réservé', 'Voyageur: Jean Petit', 'fr').title, 'Réservation · Jean Petit');
+  assert.equal(normalizeAirbnbTitle('Réservé', '', 'fr').title, 'Réservation');
+  assert.equal(normalizeAirbnbTitle('Prenotazione', 'Ospite: Anna Bianchi', 'it').title, 'Prenotazione · Anna Bianchi');
+  assert.equal(normalizeAirbnbTitle('Non disponibile', '', 'it').blocked, true);
+  assert.equal(normalizeAirbnbTitle('Ferme du Bois', '', 'fr').blocked, false);
+  assert.deepEqual(guestBreakdown('Adultes: 2\nEnfants: 1\nBébés: 0\nAnimaux: 1'), { adults: 2, children: 1, infants: 0, pets: 1 });
+  assert.deepEqual(guestBreakdown('Adulti: 2\nBambini: 1\nNeonati: 0\nAnimali: 1'), { adults: 2, children: 1, infants: 0, pets: 1 });
+});
+
+test('icon rules: Dutch, Danish, Polish, German, Catalan, French and Italian keywords, within the limits, for existing installs too (marker v7)', () => {
   const emoji = (title) => findKeyword(DEFAULT_ICON_RULES, title)?.rule.emoji ?? null;
   assert.equal(emoji('Verjaardag van Anna'), '🎂');
   assert.equal(emoji('Tandarts Lucía'), '🩺');
@@ -445,6 +549,15 @@ test('icon rules: Dutch, Danish, Polish, German and Catalan keywords, within the
   assert.equal(emoji('Sopar amb els avis'), '🍽️');
   assert.equal(emoji('Avi Lluís'), null);
   assert.equal(emoji('Vol venir la Maria'), null);
+  for (const [title, icon] of [
+    ['Anniversaire de Léa', '🎂'], ['Dentiste Léa', '🩺'], ['Cours de natation', '🏊'], ['Sortir les poubelles', '🗑️'], ['Vol pour Rome', '✈️'], ['Dîner chez mamie', '🍽️'],
+    ['Entretien d’embauche', '💼'], ['Réunion parents', '🎒'], ['Manager meeting', '💼'], ['Déménagement', null], ['Contrôle technique', '🚗'], ['Entraînement de foot', '🏃'], ['Train pour Lyon', '🚆'],
+    ['Compleanno di Anna', '🎂'], ['Visita dal pediatra', '🩺'], ['Lezione di nuoto', '🏊'], ['Portare fuori la spazzatura', '🗑️'], ['Volo per Parigi', '✈️'], ['Pranzo dalla nonna', '🍽️'],
+    ['Riunione genitori', '🎒'], ['Allenamento Luca', '🏃'], ['Papi Louis', null], ['Nonno Luigi', null],
+    // and they must not catch other languages' titles
+    ['Batterien kaufen', null], ['Dia de la mare', null], ['Coliseo', null], ['Tata Marie', null], ['Chat with Bob', null],
+    ['Entreno de fútbol', '🏃'], ['Voetbaltraining', '🏃'], ['Employer', null], ['Mudanza', null], ['Etwas ausprobieren', null], ['Misschien Anna', null],
+  ]) assert.equal(emoji(title), icon, title);
   // Polish stems must not catch other languages' titles
   assert.equal(emoji('Terminar el informe'), null);
   assert.equal(emoji('Pilot doctor visit'), emoji('Doctor visit'));
@@ -452,12 +565,12 @@ test('icon rules: Dutch, Danish, Polish, German and Catalan keywords, within the
   assert.equal(emoji('PSA test'), null);
   assert.equal(emoji('Apple pies'), null);
   assert.equal(emoji('Praça do Comércio'), null);
-  for (const r of DEFAULT_ICON_RULES) assert.ok(r.match.length <= 100, `${r.id}: ${r.match.length} keywords`);
-  assert.match(read('server/store.js'), /const ICON_RULES_MARKER = '.iconrules-v6';/);
+  for (const r of DEFAULT_ICON_RULES) assert.ok(r.match.length <= 200, `${r.id}: ${r.match.length} keywords`);
+  assert.match(read('server/store.js'), /const ICON_RULES_MARKER = '.iconrules-v7';/);
 });
 
-test('demo data: every demo string of mock.ts has a Dutch, a Danish, a Polish, a German and a Catalan version', ts, async () => {
-  const { DEMO_MORE, DEMO_DE, DEMO_CA, DEMO_NEWS } = await import('../../web/display/mock-text.ts');
+test('demo data: every demo string of mock.ts in every language', ts, async () => {
+  const { DEMO_MORE, DEMO_DE, DEMO_CA, DEMO_FR, DEMO_IT, DEMO_NEWS } = await import('../../web/display/mock-text.ts');
   const src = read('web/display/mock.ts');
   const strings = new Set();
   const lit = `('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")`;
@@ -478,19 +591,22 @@ test('demo data: every demo string of mock.ts has a Dutch, a Danish, a Polish, a
   assert.deepEqual([...strings].filter((s) => typeof DEMO_DE[s] !== 'string' || !DEMO_DE[s].trim()), [], 'German demo strings');
   // and Catalan too (DEMO_CA)
   assert.deepEqual([...strings].filter((s) => typeof DEMO_CA[s] !== 'string' || !DEMO_CA[s].trim()), [], 'Catalan demo strings');
+  assert.deepEqual([...strings].filter((s) => !DEMO_FR[s]?.trim() || !DEMO_IT[s]?.trim()), [], 'French and Italian demo strings');
   assert.equal(DEMO_NEWS.nl.length, 6);
   assert.equal(DEMO_NEWS.da.length, 6);
   assert.equal(DEMO_NEWS.pl.length, 6);
   assert.equal(DEMO_NEWS.de.length, 6);
   assert.equal(DEMO_NEWS.ca.length, 6);
+  assert.equal(DEMO_NEWS.fr.length, 6);
+  assert.equal(DEMO_NEWS.it.length, 6);
 });
 
-test('Dutch, Danish, Polish, German and Catalan files: no em dashes, no DAKboard', () => {
-  for (const f of ['web/admin/i18n-dict-nl.ts', 'web/admin/i18n-dict-da.ts', 'web/admin/i18n-dict-pl.ts', 'web/admin/i18n-dict-de.ts', 'web/admin/i18n-dict-ca.ts', 'web/admin/i18n-dict-family.ts', 'web/display/mock-text.ts', 'web/shared/i18n.ts', 'server/core/lib/i18n.js', 'server/core/iconRules.js', 'scripts/demo.js']) {
+test('language files: no em dashes, no DAKboard', () => {
+  for (const f of ['web/admin/i18n-dict-nl.ts', 'web/admin/i18n-dict-da.ts', 'web/admin/i18n-dict-pl.ts', 'web/admin/i18n-dict-de.ts', 'web/admin/i18n-dict-ca.ts', 'web/admin/i18n-dict-fr.ts', 'web/admin/i18n-dict-it.ts', 'web/admin/i18n-dict-phone.ts', 'web/admin/i18n-dict-family.ts', 'web/display/mock-text.ts', 'web/shared/i18n.ts', 'server/core/lib/i18n.js', 'server/core/iconRules.js', 'scripts/demo.js']) {
     const s = read(f);
     assert.doesNotMatch(s, /—/, `em dash in ${f}`);
-    // the Spanish keys are the existing source strings; only the Dutch, Danish, Polish, German and Catalan values are checked
-    const values = /i18n-dict-(nl|da|pl|de|ca|family)\.ts$/.test(f) ? [...s.matchAll(/^ {2}'(?:[^'\\]|\\.)*': ('(?:[^'\\]|\\.)*'|"[^"]*"),$/gm)].map((m) => m[1]).join('\n') : s;
+    // the Spanish keys are the existing source strings; only the values are checked
+    const values = /i18n-dict-(nl|da|pl|de|ca|fr|it|family)\.ts$/.test(f) ? [...s.matchAll(/^ {2}'(?:[^'\\]|\\.)*': ('(?:[^'\\]|\\.)*'|"[^"]*"),$/gm)].map((m) => m[1]).join('\n') : s;
     assert.doesNotMatch(values, /dakboard/i, f);
   }
 });
@@ -628,7 +744,7 @@ test('family access (#16): every row has a value in every column, with the same 
       assert.doesNotMatch(v, /—/, v);
     }
   }
-  for (const l of shared.LANGS) if (l !== 'es') assert.ok(['en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'].includes(l), `no family access column for ${l}`);
+  for (const l of shared.LANGS) if (!['es', 'fr', 'it'].includes(l)) assert.ok(['en', 'pt', 'nl', 'da', 'pl', 'de', 'ca'].includes(l), `no family access column for ${l}`);
   // the admin's own wording: "private mode", never "privacy mode"
   assert.ok(access.ROWS_ACCESS_ALL.every((r) => !/privacy mode/i.test(r[1])));
 });
@@ -640,7 +756,7 @@ test('own lists: the shared texts of the phone and the admin, and the aisles, in
   const keys = new Set(ROWS.map((r) => r[0]));
   assert.equal(keys.size, ROWS.length, 'a row twice');
   for (const row of ROWS) {
-    assert.equal(row.length, 8, row[0]);
+    assert.equal(row.length, 10, row[0]);
     for (const v of row) {
       assert.ok(v.trim(), `empty value for ${row[0]}`);
       assert.equal(holes(v), holes(row[0]), `placeholders of ${row[0]}: ${v}`);
@@ -650,4 +766,17 @@ test('own lists: the shared texts of the phone and the admin, and the aisles, in
   // every text the shared lists ask for has a row
   for (const m of read('web/lists/Lists.tsx').matchAll(/\btr\((?:shopping \? )?'((?:[^'\\]|\\.)*)'(?: : '((?:[^'\\]|\\.)*)')?/g)) for (const k of [m[1], m[2]]) if (k) assert.ok(keys.has(k), k);
   for (const l of shared.LANGS) assert.deepEqual(AISLES.filter((a) => !AISLE_NAMES[l][a] || !AISLE_EMOJI[a]), [], l);
+});
+
+test('Home Assistant and Android: the French and Italian files have every text of the English ones', () => {
+  const holesOf = (v) => (v.match(/\{\w+\}|%\d\$[sd]/g) ?? []).sort().join();
+  const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [[p + k, holesOf(v)]] : flat(v, `${p}${k}.`)));
+  const ha = (l) => flat(JSON.parse(read(`homeassistant/integration/custom_components/marco/translations/${l}.json`)));
+  const keys = (l) => [...read(`homeassistant/app/marco/translations/${l}.yaml`).matchAll(/^( *[\w/]+):/gm)].map((m) => m[1]);
+  const app = (d) => [...read(`apps/android/app/src/main/res/${d}/strings.xml`).matchAll(/<string name="(\w+)">([^<]*)/g)].map((m) => [m[1], holesOf(m[2])]);
+  for (const l of ['fr', 'it']) {
+    assert.deepEqual(ha(l), ha('en'), l);
+    assert.deepEqual(keys(l), keys('en'), l);
+    assert.deepEqual(app(`values-${l}`), app('values'), l);
+  }
 });

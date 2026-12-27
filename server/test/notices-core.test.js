@@ -152,9 +152,9 @@ test('words of a warning', () => {
   assert.equal(warningWhen(w, { now: T('2026-01-01T08:00:00Z'), tz: 'UTC', lang: 'es' }), 'Desde las 10:00');
 });
 
-test('notice words: every one in the eight languages, with the same placeholders', () => {
+test('notice words: every one in every language, with the same placeholders', () => {
   const holes = (s) => (s.match(/\{\w+\}/g) ?? []).sort().join();
-  for (const k of NOTICE_KEYS) for (const lang of ['en', 'pt', 'nl', 'da', 'pl', 'de', 'ca']) {
+  for (const k of NOTICE_KEYS) for (const lang of ['en', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']) {
     const s = noticeText(k, lang);
     assert.ok(s && s !== k, `${k} ${lang}`);
     assert.equal(holes(s), holes(noticeText(k, 'es')), `${k} ${lang}`);

@@ -12,6 +12,8 @@ const ROWS: Record<Lang, [string, string, string]> = {
   pl: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
   de: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm'],
   ca: ['qwertyuiop', 'asdfghjklç', 'zxcvbnm'],
+  fr: ['azertyuiop', 'qsdfghjklm', 'wxcvbn'],
+  it: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
 };
 
 /** The accents page: what each language writes that is not on its letter rows, the common ones first. */
@@ -24,13 +26,15 @@ const ACCENTS: Record<Lang, [string, string, string]> = {
   pl: ['ąćęłńó', 'śźżéöü', 'áäçñß'],
   de: ['äöüßéè', 'áàâêçñ', 'íóúæø'],
   ca: ['àèéíòóú', 'ïüçñ·á', '¿¡ªº'],
+  fr: ['éèêàçù', 'âîôûëï', 'œæüÿ«»'],
+  it: ['àèéìòù', 'áíóúîç', 'êëïöüñ'],
 };
 
 const SIGNS: [string, string, string] = ['-/:;()&@"', '.,?!\'+*#%', '€$=_°~<>|'];
 
 /** What a long press on a letter offers. */
 const VARIANTS: Record<string, string> = {
-  a: 'áàâäãåąæ', c: 'çć', e: 'éèêëę', i: 'íìîï', l: 'ł', n: 'ñń', o: 'óòôöõø', s: 'ßś', u: 'úùûü', y: 'ý', z: 'żź', '-': '–', '.': '…', '?': '¿', '!': '¡',
+  a: 'áàâäãåąæ', c: 'çć', e: 'éèêëę', i: 'íìîï', l: 'ł', n: 'ñń', o: 'óòôöõøœ', s: 'ßś', u: 'úùûü', y: 'ýÿ', z: 'żź', '-': '–', '.': '…', '?': '¿', '!': '¡',
 };
 /** The language's own accents come first in a long press. */
 export function variantsOf(ch: string, lang: Lang): string[] {

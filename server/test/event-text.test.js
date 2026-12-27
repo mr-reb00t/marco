@@ -1,4 +1,4 @@
-// The local date reader (core/eventText.js): letters in the eight languages, texts with nothing to find, and input made to
+// The local date reader (core/eventText.js): letters in the ten languages, texts with nothing to find, and input made to
 // be slow.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

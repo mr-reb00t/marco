@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { defaultConfig, DEFAULT_ICON_RULES } from './core/defaults.js';
-import { validateConfig, mergeDefaults, migrateConfig, isV1 } from './core/validate.js';
+import { validateConfig, mergeDefaults, migrateConfig, isV1, MAX_RULE_WORDS } from './core/validate.js';
 import { backupBeforeSave, writeBackup } from './backups.js';
 import { isLegacyCanvas, startCanvasGlassOnSave } from './core/canvasCore.js';
 
@@ -137,11 +137,11 @@ function loadConfig() {
 /**
  * One-time, additive update of the icon rules in an existing config (v2 rule set: more keywords in English,
  * Spanish and Portuguese, and new categories; v3: Dutch and Danish keywords; v4: Polish keywords; v5: German
- * keywords; v6: Catalan keywords). Rules the user kept from the defaults gain the missing keywords; new default rules are appended after the
+ * keywords; v6: Catalan keywords; v7: French and Italian keywords). Rules the user kept from the defaults gain the missing keywords; new default rules are appended after the
  * user's own, so custom rules keep their priority. Nothing is removed.
  * A marker file in the data folder makes it run once: rules deleted afterwards stay deleted.
  */
-const ICON_RULES_MARKER = '.iconrules-v6';
+const ICON_RULES_MARKER = '.iconrules-v7';
 function mergeIconRuleUpdates(cfg) {
   const marker = path.join(paths.data, ICON_RULES_MARKER);
   if (fs.existsSync(marker)) return;
@@ -159,7 +159,7 @@ function mergeIconRuleUpdates(cfg) {
       }
       const have = new Set(mine.match.map((m) => m.toLowerCase()));
       for (const m of def.match) {
-        if (mine.match.length >= 100) break; // validate.js limit per rule
+        if (mine.match.length >= MAX_RULE_WORDS) break; // validate.js limit per rule
         if (!have.has(m.toLowerCase())) { mine.match.push(m); added++; }
       }
     }

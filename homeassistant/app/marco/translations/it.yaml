@@ -1,0 +1,24 @@
+configuration:
+  public_url:
+    name: "Indirizzo pubblico"
+    description: "L’indirizzo https di Marco con il tuo dominio, se ce l’ha. Gli account Google e Microsoft si collegano lì."
+  allowed_hosts:
+    name: "Altri nomi"
+    description: "Altri nomi a cui Marco risponde. I nomi e gli indirizzi locali funzionano sempre."
+  trust_proxy:
+    name: "Proxy affidabile"
+    description: "L’indirizzo da cui si collega il tuo reverse proxy, per esempio 172.30.33.0/24 se è anche lui un’app."
+  google_client_id:
+    name: "ID client di Google"
+    description: "Del tuo progetto Google Cloud, per collegare calendari e attività di Google."
+  google_client_secret:
+    name: "Segreto client di Google"
+    description: "Va insieme all’ID client di Google."
+  microsoft_client_id:
+    name: "ID client di Microsoft"
+    description: "Della tua app Entra, per collegare i calendari Outlook e To Do."
+  microsoft_client_secret:
+    name: "Segreto client di Microsoft"
+    description: "Va insieme all’ID client di Microsoft."
+network:
+  3000/tcp: "Schermi: l’indirizzo che aprono TV, tablet e telefoni"

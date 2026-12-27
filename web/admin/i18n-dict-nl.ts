@@ -214,6 +214,7 @@ export const NL: Record<string, string> = {
   'Festivos de Bélgica': 'Feestdagen België',
   'Festivos de Dinamarca': 'Feestdagen Denemarken',
   'Festivos de Polonia': 'Feestdagen Polen',
+  'Festivos de Italia': 'Feestdagen Italië',
   'Fondo': 'Achtergrond',
   'Formato': 'Opmaak',
   'Formato de fecha': 'Datumnotatie',

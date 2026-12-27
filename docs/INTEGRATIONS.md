@@ -280,7 +280,7 @@ school letter, choose a PDF or paste a message. Marco shows the events it found 
 correct them, untick what you do not want, pick the calendar and only then they are added. The ones that seem to be in a
 calendar already come unticked.
 
-**Without any set-up** Marco looks for dates and times in texts and in PDFs with text, in its eight languages. Nothing
+**Without any set-up** Marco looks for dates and times in texts and in PDFs with text, in its ten languages. Nothing
 leaves your home. It gets less right than a model (titles above all) and it cannot read photos or scans.
 
 **With a provider** it also reads photos and scanned PDFs. Set it up in *Local events → Who reads the photos and PDFs* and

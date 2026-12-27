@@ -24,7 +24,7 @@ test('defaults are valid, ship no personal sources, only a public example + rule
 
 test('invalid values are reported', () => {
   const c = defaultConfig();
-  c.screens[0].screen.language = 'fr';
+  c.screens[0].screen.language = 'sv';
   c.screens[0].screen.accent = 'red';
   c.calendar.sources.push({ type: 'ics', name: 'Bad', url: 'javascript:alert(1)', color: '#fff' });
   c.calendar.sources.push({ type: 'google', name: 'G', color: '#abc' });
@@ -262,19 +262,19 @@ test('background.weatherFx: default simple, back-filled into stored screens, val
   assert.equal(validateConfig(mergeDefaults({ revision: 1, background: { source: 'gallery' } })).value.screens[0].background.weatherFx, 'simple');
 });
 
-test('icon rules merge stays within the validation limits (200 rules, 100 keywords per rule)', async () => {
+test('icon rules merge stays within the validation limits (200 rules, 250 keywords per rule)', async () => {
   const store = await import('../store.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-iconcap-'));
   try {
     const old = defaultConfig();
-    const birthday = { id: 'r_birthday', match: Array.from({ length: 99 }, (_, i) => `kw${i}`), emoji: '🎈', color: null };
+    const birthday = { id: 'r_birthday', match: Array.from({ length: 249 }, (_, i) => `kw${i}`), emoji: '🎈', color: null };
     const mine = Array.from({ length: 199 }, (_, i) => ({ id: `r_mine${i}`, match: [`word${i}`], emoji: '⭐', color: null }));
     old.calendar.iconRules = [birthday, ...mine];
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(old));
     store.initStore(dir);
     const rules = store.getConfig().calendar.iconRules;
     assert.equal(rules.length, 200); // no default rule appended past the limit
-    assert.equal(rules[0].match.length, 100); // one keyword added, then the per-rule limit
+    assert.equal(rules[0].match.length, 250); // one keyword added, then the per-rule limit
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8'));
     const v = validateConfig(saved);
     assert.equal(v.ok, true, JSON.stringify(v.errors));
@@ -284,7 +284,7 @@ test('icon rules merge stays within the validation limits (200 rules, 100 keywor
   }
 });
 
-test('icon rules v6: one-time additive merge into an existing config', async () => {
+test('icon rules v7: one-time additive merge into an existing config', async () => {
   const store = await import('../store.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-iconrules-'));
   try {
@@ -300,11 +300,11 @@ test('icon rules v6: one-time additive merge into an existing config', async () 
     assert.deepEqual(rules[0], { id: 'r_mine', match: ['piano'], emoji: '🎻', color: '#112233' });
     // a kept default gains keywords but keeps the user's emoji
     assert.equal(rules[1].emoji, '🎈');
-    assert.ok(rules[1].match.includes('birthday') && rules[1].match.includes('urodzin') && rules[1].match.includes('geburtstag') && rules[1].match[0] === 'cumple');
+    assert.ok(rules[1].match.includes('birthday') && rules[1].match.includes('urodzin') && rules[1].match.includes('geburtstag') && rules[1].match.includes('anniversaire') && rules[1].match.includes('compleanno') && rules[1].match[0] === 'cumple');
     // new categories appended once
     assert.ok(rules.some((r) => r.id === 'r_swim'));
     assert.equal(rules.filter((r) => r.id === 'r_birthday').length, 1);
-    assert.ok(fs.existsSync(path.join(dir, '.iconrules-v6')));
+    assert.ok(fs.existsSync(path.join(dir, '.iconrules-v7')));
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8'));
     assert.equal(saved.calendar.iconRules.length, rules.length);
     // the merge runs once: rules removed afterwards stay removed

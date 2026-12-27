@@ -5,7 +5,7 @@
 //
 //   npm run demo                       # admin: http://localhost:3000/admin/ (password: demo-calendar); the display links are printed
 //   npm run demo -- --port 3080        # another port
-//   npm run demo -- --lang es          # Spanish (also: pt, nl, da, pl, de, ca)
+//   npm run demo -- --lang es          # Spanish (also: pt, nl, da, pl, de, ca, fr, it)
 //   npm run demo -- --no-photos        # skip downloading sample photos from picsum.photos
 //   npm run demo -- --data ./demo-data --keep   # keep the generated data directory afterwards
 //
@@ -35,86 +35,86 @@ if (flag('help') || flag('h')) {
 }
 
 const PORT = Number(opt('port', process.env.PORT || 3000));
-const LANG = ['es', 'pt', 'nl', 'da', 'pl', 'de', 'ca'].includes(opt('lang', 'en')) ? opt('lang', 'en') : 'en';
+const LANG = ['es', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it'].includes(opt('lang', 'en')) ? opt('lang', 'en') : 'en';
 const PASSWORD = 'demo-calendar';
 const keep = flag('keep');
 const dataDir = path.resolve(opt('data', fs.mkdtempSync(path.join(os.tmpdir(), 'marco-demo-'))));
-// Dutch, Danish, Polish, German and Catalan demo text, keyed by the English string: [nl, da, pl, de, ca].
-const NL_DA_PL_DE_CA = {
-  'Swimming lesson – Lucía': ['Zwemles – Lucía', 'Svømning – Lucía', 'Basen – Lucía', 'Schwimmkurs – Lucía', 'Natació – Lucía'],
-  'Municipal pool': ['Gemeentelijk zwembad', 'Svømmehallen', 'Basen miejski', 'Hallenbad', 'Piscina municipal'],
-  'Football practice – Mateo': ['Voetbaltraining – Mateo', 'Fodboldtræning – Mateo', 'Trening piłki nożnej – Mateo', 'Fußballtraining – Mateo', 'Entrenament de futbol – Mateo'],
-  'School trip to the science museum': ['Schoolreisje naar het wetenschapsmuseum', 'Skoleudflugt til videnskabsmuseet', 'Wycieczka szkolna do muzeum nauki', 'Schulausflug ins Wissenschaftsmuseum', 'Excursió de l\'escola al museu de la ciència'],
-  'School play': ['Schoolvoorstelling', 'Skolekomedie', 'Przedstawienie szkolne', 'Schultheater', 'Obra de teatre de l\'escola'],
-  'Miss Nora’s Birthday': ['Verjaardag van juf Nora', 'Lærer Noras fødselsdag', 'Urodziny pani Nory', 'Geburtstag von Frau Nora', 'Aniversari de la senyoreta Nora'],
-  'Beach house': ['Strandhuis', 'Sommerhuset', 'Domek nad morzem', 'Strandhaus', 'Casa de la platja'],
-  'School & activities': ['School en activiteiten', 'Skole og aktiviteter', 'Szkoła i zajęcia', 'Schule & Aktivitäten', 'Escola i activitats'],
-  'Public holidays': ['Feestdagen', 'Helligdage', 'Święta', 'Feiertage', 'Festius'],
-  'Family': ['Gezin', 'Familie', 'Rodzina', 'Familie', 'Família'],
-  'Birthdays': ['Verjaardagen', 'Fødselsdage', 'Urodziny', 'Geburtstage', 'Aniversaris'],
-  'Weekly meeting': ['Weekoverleg', 'Ugemøde', 'Cotygodniowe spotkanie', 'Wochenbesprechung', 'Reunió setmanal'],
-  'Padel with Rui': ['Padel met Rui', 'Padel med Rui', 'Padel z Ruim', 'Padel mit Rui', 'Pàdel amb el Rui'],
-  'Farmers market': ['Weekmarkt', 'Torvedag', 'Targ', 'Wochenmarkt', 'Mercat de pagès'],
-  'Pay the rent': ['Huur betalen', 'Betal husleje', 'Zapłacić czynsz', 'Miete zahlen', 'Pagar el lloguer'],
-  'Dentist – Lucía': ['Tandarts – Lucía', 'Tandlæge – Lucía', 'Dentysta – Lucía', 'Zahnarzt – Lucía', 'Dentista – Lucía'],
-  'Smile Clinic': ['Tandartspraktijk De Glimlach', 'Smilets Tandklinik', 'Gabinet Uśmiech', 'Zahnarztpraxis Lächeln', 'Clínica dental Somriure'],
-  'Dinner with Ana & Pedro': ['Uit eten met Ana en Pedro', 'Middag med Ana og Pedro', 'Kolacja z Aną i Pedrem', 'Abendessen mit Ana & Pedro', 'Sopar amb l\'Ana i el Pedro'],
-  'Seaside restaurant': ['Restaurant aan de haven', 'Restauranten ved havnen', 'Restauracja nad morzem', 'Restaurant am Hafen', 'Restaurant del port'],
-  'Vet – Luna': ['Dierenarts – Luna', 'Dyrlæge – Luna', 'Weterynarz – Luna', 'Tierarzt – Luna', 'Veterinari – Luna'],
-  'Car service': ['Auto naar de garage', 'Bilen til service', 'Przegląd samochodu', 'Auto zur Inspektion', 'Revisió del cotxe'],
-  'Cinema night': ['Bioscoopavond', 'Biografaften', 'Wieczór w kinie', 'Kinoabend', 'Nit de cinema'],
-  'Flight to Madeira': ['Vlucht naar Madeira', 'Fly til Madeira', 'Lot na Maderę', 'Flug nach Madeira', 'Vol a Madeira'],
-  'Vacation in the Algarve': ['Vakantie in de Algarve', 'Ferie i Algarve', 'Wakacje w Algarve', 'Urlaub an der Algarve', 'Vacances a l\'Algarve'],
-  "Inês & Duarte's wedding": ['Bruiloft van Inês en Duarte', 'Inês og Duartes bryllup', 'Ślub Inês i Duarte', 'Hochzeit von Inês und Duarte', 'Casament de la Inês i el Duarte'],
-  'Pediatrician – Mateo': ['Kinderarts – Mateo', 'Børnelæge – Mateo', 'Pediatra – Mateo', 'Kinderarzt – Mateo', 'Pediatra – Mateo'],
-  'Grandpa Luis': ['Opa Luis', 'Morfar Luis', 'Dziadek Luis', 'Opa Luis', 'Avi Luis'],
-  'Grandma Isabel': ['Oma Isabel', 'Mormor Isabel', 'Babcia Isabel', 'Oma Isabel', 'Àvia Isabel'],
-  'Aunt Rosa': ['Tante Rosa', 'Moster Rosa', 'Ciocia Rosa', 'Tante Rosa', 'Tia Rosa'],
+// Demo text in the other languages, keyed by the English string: [nl, da, pl, de, ca, fr, it].
+const MORE = {
+  'Swimming lesson – Lucía': ['Zwemles – Lucía', 'Svømning – Lucía', 'Basen – Lucía', 'Schwimmkurs – Lucía', 'Natació – Lucía', 'Natation – Lucía', 'Nuoto – Lucía'],
+  'Municipal pool': ['Gemeentelijk zwembad', 'Svømmehallen', 'Basen miejski', 'Hallenbad', 'Piscina municipal', 'Piscine municipale', 'Piscina comunale'],
+  'Football practice – Mateo': ['Voetbaltraining – Mateo', 'Fodboldtræning – Mateo', 'Trening piłki nożnej – Mateo', 'Fußballtraining – Mateo', 'Entrenament de futbol – Mateo', 'Entraînement de foot – Mateo', 'Allenamento di calcio – Mateo'],
+  'School trip to the science museum': ['Schoolreisje naar het wetenschapsmuseum', 'Skoleudflugt til videnskabsmuseet', 'Wycieczka szkolna do muzeum nauki', 'Schulausflug ins Wissenschaftsmuseum', 'Excursió de l\'escola al museu de la ciència', 'Sortie scolaire au musée des sciences', 'Gita scolastica al museo della scienza'],
+  'School play': ['Schoolvoorstelling', 'Skolekomedie', 'Przedstawienie szkolne', 'Schultheater', 'Obra de teatre de l\'escola', 'Spectacle de l’école', 'Recita scolastica'],
+  'Miss Nora’s Birthday': ['Verjaardag van juf Nora', 'Lærer Noras fødselsdag', 'Urodziny pani Nory', 'Geburtstag von Frau Nora', 'Aniversari de la senyoreta Nora', 'Anniversaire de la maîtresse Nora', 'Compleanno della maestra Nora'],
+  'Beach house': ['Strandhuis', 'Sommerhuset', 'Domek nad morzem', 'Strandhaus', 'Casa de la platja', 'Maison de vacances', 'Casa al mare'],
+  'School & activities': ['School en activiteiten', 'Skole og aktiviteter', 'Szkoła i zajęcia', 'Schule & Aktivitäten', 'Escola i activitats', 'École et activités', 'Scuola e attività'],
+  'Public holidays': ['Feestdagen', 'Helligdage', 'Święta', 'Feiertage', 'Festius', 'Jours fériés', 'Festività'],
+  'Family': ['Gezin', 'Familie', 'Rodzina', 'Familie', 'Família', 'Famille', 'Famiglia'],
+  'Birthdays': ['Verjaardagen', 'Fødselsdage', 'Urodziny', 'Geburtstage', 'Aniversaris', 'Anniversaires', 'Compleanni'],
+  'Weekly meeting': ['Weekoverleg', 'Ugemøde', 'Cotygodniowe spotkanie', 'Wochenbesprechung', 'Reunió setmanal', 'Réunion de la semaine', 'Riunione settimanale'],
+  'Padel with Rui': ['Padel met Rui', 'Padel med Rui', 'Padel z Ruim', 'Padel mit Rui', 'Pàdel amb el Rui', 'Padel avec Rui', 'Padel con Rui'],
+  'Farmers market': ['Weekmarkt', 'Torvedag', 'Targ', 'Wochenmarkt', 'Mercat de pagès', 'Marché du samedi', 'Mercato del sabato'],
+  'Pay the rent': ['Huur betalen', 'Betal husleje', 'Zapłacić czynsz', 'Miete zahlen', 'Pagar el lloguer', 'Payer le loyer', 'Pagare l’affitto'],
+  'Dentist – Lucía': ['Tandarts – Lucía', 'Tandlæge – Lucía', 'Dentysta – Lucía', 'Zahnarzt – Lucía', 'Dentista – Lucía', 'Dentiste – Lucía', 'Dentista – Lucía'],
+  'Smile Clinic': ['Tandartspraktijk De Glimlach', 'Smilets Tandklinik', 'Gabinet Uśmiech', 'Zahnarztpraxis Lächeln', 'Clínica dental Somriure', 'Cabinet dentaire du Sourire', 'Studio dentistico Sorriso'],
+  'Dinner with Ana & Pedro': ['Uit eten met Ana en Pedro', 'Middag med Ana og Pedro', 'Kolacja z Aną i Pedrem', 'Abendessen mit Ana & Pedro', 'Sopar amb l\'Ana i el Pedro', 'Dîner avec Ana et Pedro', 'Cena con Ana e Pedro'],
+  'Seaside restaurant': ['Restaurant aan de haven', 'Restauranten ved havnen', 'Restauracja nad morzem', 'Restaurant am Hafen', 'Restaurant del port', 'Restaurant du port', 'Ristorante del porto'],
+  'Vet – Luna': ['Dierenarts – Luna', 'Dyrlæge – Luna', 'Weterynarz – Luna', 'Tierarzt – Luna', 'Veterinari – Luna', 'Vétérinaire – Luna', 'Veterinario – Luna'],
+  'Car service': ['Auto naar de garage', 'Bilen til service', 'Przegląd samochodu', 'Auto zur Inspektion', 'Revisió del cotxe', 'Révision de la voiture', 'Tagliando della macchina'],
+  'Cinema night': ['Bioscoopavond', 'Biografaften', 'Wieczór w kinie', 'Kinoabend', 'Nit de cinema', 'Soirée cinéma', 'Serata al cinema'],
+  'Flight to Madeira': ['Vlucht naar Madeira', 'Fly til Madeira', 'Lot na Maderę', 'Flug nach Madeira', 'Vol a Madeira', 'Vol pour Madère', 'Volo per Madeira'],
+  'Vacation in the Algarve': ['Vakantie in de Algarve', 'Ferie i Algarve', 'Wakacje w Algarve', 'Urlaub an der Algarve', 'Vacances a l\'Algarve', 'Vacances en Algarve', 'Vacanza in Algarve'],
+  "Inês & Duarte's wedding": ['Bruiloft van Inês en Duarte', 'Inês og Duartes bryllup', 'Ślub Inês i Duarte', 'Hochzeit von Inês und Duarte', 'Casament de la Inês i el Duarte', 'Mariage d’Inês et Duarte', 'Matrimonio di Inês e Duarte'],
+  'Pediatrician – Mateo': ['Kinderarts – Mateo', 'Børnelæge – Mateo', 'Pediatra – Mateo', 'Kinderarzt – Mateo', 'Pediatra – Mateo', 'Pédiatre – Mateo', 'Pediatra – Mateo'],
+  'Grandpa Luis': ['Opa Luis', 'Morfar Luis', 'Dziadek Luis', 'Opa Luis', 'Avi Luis', 'Papi Luis', 'Nonno Luis'],
+  'Grandma Isabel': ['Oma Isabel', 'Mormor Isabel', 'Babcia Isabel', 'Oma Isabel', 'Àvia Isabel', 'Mamie Isabel', 'Nonna Isabel'],
+  'Aunt Rosa': ['Tante Rosa', 'Moster Rosa', 'Ciocia Rosa', 'Tante Rosa', 'Tia Rosa', 'Tante Rosa', 'Zia Rosa'],
   // the server's own "Not available" title (server/core/lib/i18n.js), so the filter still hides the blocked dates
-  'Not available': ['Niet beschikbaar', 'Ikke ledig', 'Niedostępne', 'Nicht verfügbar', 'No disponible'],
-  'Blocked dates': ['Geblokkeerde data', 'Blokerede datoer', 'Zablokowane terminy', 'Gesperrte Tage', 'Dates bloquejades'],
-  'Football practice': ['Voetbaltraining', 'Fodboldtræning', 'Trening piłki nożnej', 'Fußballtraining', 'Entrenament de futbol'],
-  'Football': ['Voetbal', 'Fodbold', 'Piłka nożna', 'Fußball', 'Futbol'],
-  'Shorter titles': ['Kortere titels', 'Kortere titler', 'Krótsze tytuły', 'Kürzere Titel', 'Títols més curts'],
-  'Swimming': ['Zwemles', 'Svømning', 'Basen', 'Schwimmen', 'Natació'],
-  'Christmas': ['Kerst', 'Jul', 'Boże Narodzenie', 'Weihnachten', 'Nadal'],
-  'Halloween party': ['Halloweenfeest', 'Halloweenfest', 'Impreza halloweenowa', 'Halloweenparty', 'Festa de Halloween'],
-  'Take out the bins': ['Vuilnis buitenzetten', 'Skrald ud', 'Wynieść śmieci', 'Müll rausbringen', 'Treure les escombraries'],
-  'Recycling & organic': ['Plastic en gft', 'Genbrug og madaffald', 'Plastik i bio', 'Gelber Sack & Bio', 'Envasos i orgànica'],
-  'School run!': ['Naar school!', 'Afsted i skole!', 'Do szkoły!', 'Ab zur Schule!', 'Cap a l\'escola!'],
-  'Backpacks, snacks, water bottles': ['Schooltassen, tussendoortjes, drinkflessen', 'Skoletasker, madpakker, vandflasker', 'Plecaki, przekąski, bidony', 'Schulranzen, Pausenbrot, Trinkflaschen', 'Motxilles, esmorzars, ampolles d\'aigua'],
-  'Buy batteries for the remote': ['Batterijen kopen voor de afstandsbediening', 'Køb batterier til fjernbetjeningen', 'Kupić baterie do pilota', 'Batterien für die Fernbedienung kaufen', 'Comprar piles per al comandament'],
-  'Call the plumber': ['Loodgieter bellen', 'Ring til blikkenslageren', 'Zadzwonić do hydraulika', 'Klempner anrufen', 'Trucar al lampista'],
-  'Living room': ['Woonkamer', 'Stue', 'Salon', 'Wohnzimmer', 'Menjador'],
-  'Kitchen': ['Keuken', 'Køkken', 'Kuchnia', 'Küche', 'Cuina'],
-  'Hall tablet': ['Tablet in de hal', 'Tablet i entréen', 'Tablet w przedpokoju', 'Tablet im Flur', 'Tauleta del rebedor'],
-  'The washing machine is done': ['De wasmachine is klaar', 'Vaskemaskinen er færdig', 'Pralka skończyła', 'Die Waschmaschine ist fertig', 'La rentadora ha acabat'],
-  'Time to hang the laundry': ['De was kan opgehangen worden', 'Tøjet kan hænges op', 'Czas rozwiesić pranie', 'Wäsche aufhängen', 'És hora d\'estendre la roba'],
-  'A parcel has arrived': ['Er is een pakketje bezorgd', 'Der er kommet en pakke', 'Przyszła paczka', 'Ein Paket ist da', 'Ha arribat un paquet'],
-  "It's in the mailbox": ['Het ligt in de brievenbus', 'Den ligger i postkassen', 'Jest w skrzynce', 'Es liegt im Briefkasten', 'És a la bústia'],
+  'Not available': ['Niet beschikbaar', 'Ikke ledig', 'Niedostępne', 'Nicht verfügbar', 'No disponible', 'Indisponible', 'Non disponibile'],
+  'Blocked dates': ['Geblokkeerde data', 'Blokerede datoer', 'Zablokowane terminy', 'Gesperrte Tage', 'Dates bloquejades', 'Dates bloquées', 'Date bloccate'],
+  'Football practice': ['Voetbaltraining', 'Fodboldtræning', 'Trening piłki nożnej', 'Fußballtraining', 'Entrenament de futbol', 'Entraînement de foot', 'Allenamento di calcio'],
+  'Football': ['Voetbal', 'Fodbold', 'Piłka nożna', 'Fußball', 'Futbol', 'Foot', 'Calcio'],
+  'Shorter titles': ['Kortere titels', 'Kortere titler', 'Krótsze tytuły', 'Kürzere Titel', 'Títols més curts', 'Titres plus courts', 'Titoli più corti'],
+  'Swimming': ['Zwemles', 'Svømning', 'Basen', 'Schwimmen', 'Natació', 'Natation', 'Nuoto'],
+  'Christmas': ['Kerst', 'Jul', 'Boże Narodzenie', 'Weihnachten', 'Nadal', 'Noël', 'Natale'],
+  'Halloween party': ['Halloweenfeest', 'Halloweenfest', 'Impreza halloweenowa', 'Halloweenparty', 'Festa de Halloween', 'Fête d’Halloween', 'Festa di Halloween'],
+  'Take out the bins': ['Vuilnis buitenzetten', 'Skrald ud', 'Wynieść śmieci', 'Müll rausbringen', 'Treure les escombraries', 'Sortir les poubelles', 'Portare fuori i rifiuti'],
+  'Recycling & organic': ['Plastic en gft', 'Genbrug og madaffald', 'Plastik i bio', 'Gelber Sack & Bio', 'Envasos i orgànica', 'Bac jaune et biodéchets', 'Plastica e umido'],
+  'School run!': ['Naar school!', 'Afsted i skole!', 'Do szkoły!', 'Ab zur Schule!', 'Cap a l\'escola!', 'À l’école !', 'Tutti a scuola!'],
+  'Backpacks, snacks, water bottles': ['Schooltassen, tussendoortjes, drinkflessen', 'Skoletasker, madpakker, vandflasker', 'Plecaki, przekąski, bidony', 'Schulranzen, Pausenbrot, Trinkflaschen', 'Motxilles, esmorzars, ampolles d\'aigua', 'Cartables, goûters, gourdes', 'Zaini, merende, borracce'],
+  'Buy batteries for the remote': ['Batterijen kopen voor de afstandsbediening', 'Køb batterier til fjernbetjeningen', 'Kupić baterie do pilota', 'Batterien für die Fernbedienung kaufen', 'Comprar piles per al comandament', 'Acheter des piles pour la télécommande', 'Comprare le pile per il telecomando'],
+  'Call the plumber': ['Loodgieter bellen', 'Ring til blikkenslageren', 'Zadzwonić do hydraulika', 'Klempner anrufen', 'Trucar al lampista', 'Appeler le plombier', 'Chiamare l’idraulico'],
+  'Living room': ['Woonkamer', 'Stue', 'Salon', 'Wohnzimmer', 'Menjador', 'Salon', 'Soggiorno'],
+  'Kitchen': ['Keuken', 'Køkken', 'Kuchnia', 'Küche', 'Cuina', 'Cuisine', 'Cucina'],
+  'Hall tablet': ['Tablet in de hal', 'Tablet i entréen', 'Tablet w przedpokoju', 'Tablet im Flur', 'Tauleta del rebedor', 'Tablette de l’entrée', 'Tablet dell’ingresso'],
+  'The washing machine is done': ['De wasmachine is klaar', 'Vaskemaskinen er færdig', 'Pralka skończyła', 'Die Waschmaschine ist fertig', 'La rentadora ha acabat', 'Le lave-linge a terminé', 'La lavatrice ha finito'],
+  'Time to hang the laundry': ['De was kan opgehangen worden', 'Tøjet kan hænges op', 'Czas rozwiesić pranie', 'Wäsche aufhängen', 'És hora d\'estendre la roba', 'C’est le moment d’étendre le linge', 'È ora di stendere il bucato'],
+  'A parcel has arrived': ['Er is een pakketje bezorgd', 'Der er kommet en pakke', 'Przyszła paczka', 'Ein Paket ist da', 'Ha arribat un paquet', 'Un colis est arrivé', 'È arrivato un pacco'],
+  "It's in the mailbox": ['Het ligt in de brievenbus', 'Den ligger i postkassen', 'Jest w skrzynce', 'Es liegt im Briefkasten', 'És a la bústia', 'Il est dans la boîte aux lettres', 'È nella cassetta della posta'],
   // the household screen: shifts, timetable, bins, a note and the guest wifi
-  'Household': ['Huishouden', 'Husholdning', 'Dom', 'Haushalt', 'La llar'],
-  'Mum': ['Mama', 'Mor', 'Mama', 'Mama', 'Mare'],
-  'Dad': ['Papa', 'Far', 'Tata', 'Papa', 'Pare'],
-  'Early': ['Vroeg', 'Dag', 'Ranna', 'Früh', 'Matí'],
-  'Late': ['Laat', 'Aften', 'Popołudniowa', 'Spät', 'Tarda'],
-  'Night': ['Nacht', 'Nat', 'Nocna', 'Nacht', 'Nit'],
-  'Recycling': ['Plastic', 'Plast', 'Plastik', 'Gelbe Tonne', 'Envasos'],
-  'Paper': ['Papier', 'Papir', 'Papier', 'Papier', 'Paper'],
-  'Rubbish': ['Restafval', 'Restaffald', 'Zmieszane', 'Restmüll', 'Rebuig'],
-  'Maths': ['Rekenen', 'Matematik', 'Matematyka', 'Mathe', 'Mates'],
-  'Reading': ['Taal', 'Dansk', 'Polski', 'Deutsch', 'Llengua'],
-  'PE': ['Gym', 'Idræt', 'WF', 'Sport', 'Educació física'],
-  'Music': ['Muziek', 'Musik', 'Muzyka', 'Musik', 'Música'],
-  'gym kit': ['gymspullen', 'idrætstøj', 'strój na WF', 'Sportsachen', 'roba d\'esport'],
-  'recorder': ['blokfluit', 'blokfløjte', 'flet', 'Blockflöte', 'flauta'],
-  'Lasagne is in the oven!': ['Er staat lasagne in de oven!', 'Der er lasagne i ovnen!', 'W piekarniku jest lazania!', 'Lasagne ist im Ofen!', 'Hi ha lasanya al forn!'],
-  'Guests': ['Gasten', 'Gæster', 'Goście', 'Gäste', 'Convidats'],
-  'Dinner is ready!': ['Het eten is klaar!', 'Maden er klar!', 'Obiad gotowy!', 'Essen ist fertig!', 'El sopar és a punt!'],
+  'Household': ['Huishouden', 'Husholdning', 'Dom', 'Haushalt', 'La llar', 'Maison', 'Casa'],
+  'Mum': ['Mama', 'Mor', 'Mama', 'Mama', 'Mare', 'Maman', 'Mamma'],
+  'Dad': ['Papa', 'Far', 'Tata', 'Papa', 'Pare', 'Papa', 'Papà'],
+  'Early': ['Vroeg', 'Dag', 'Ranna', 'Früh', 'Matí', 'Matin', 'Mattina'],
+  'Late': ['Laat', 'Aften', 'Popołudniowa', 'Spät', 'Tarda', 'Après-midi', 'Pomeriggio'],
+  'Night': ['Nacht', 'Nat', 'Nocna', 'Nacht', 'Nit', 'Nuit', 'Notte'],
+  'Recycling': ['Plastic', 'Plast', 'Plastik', 'Gelbe Tonne', 'Envasos', 'Emballages', 'Plastica'],
+  'Paper': ['Papier', 'Papir', 'Papier', 'Papier', 'Paper', 'Papier', 'Carta'],
+  'Rubbish': ['Restafval', 'Restaffald', 'Zmieszane', 'Restmüll', 'Rebuig', 'Ordures', 'Indifferenziato'],
+  'Maths': ['Rekenen', 'Matematik', 'Matematyka', 'Mathe', 'Mates', 'Maths', 'Matematica'],
+  'Reading': ['Taal', 'Dansk', 'Polski', 'Deutsch', 'Llengua', 'Français', 'Italiano'],
+  'PE': ['Gym', 'Idræt', 'WF', 'Sport', 'Educació física', 'Sport', 'Educazione fisica'],
+  'Music': ['Muziek', 'Musik', 'Muzyka', 'Musik', 'Música', 'Musique', 'Musica'],
+  'gym kit': ['gymspullen', 'idrætstøj', 'strój na WF', 'Sportsachen', 'roba d\'esport', 'tenue de sport', 'tuta da ginnastica'],
+  'recorder': ['blokfluit', 'blokfløjte', 'flet', 'Blockflöte', 'flauta', 'flûte à bec', 'flauto'],
+  'Lasagne is in the oven!': ['Er staat lasagne in de oven!', 'Der er lasagne i ovnen!', 'W piekarniku jest lazania!', 'Lasagne ist im Ofen!', 'Hi ha lasanya al forn!', 'Il y a des lasagnes au four !', 'Ci sono le lasagne in forno!'],
+  'Guests': ['Gasten', 'Gæster', 'Goście', 'Gäste', 'Convidats', 'Invités', 'Ospiti'],
+  'Dinner is ready!': ['Het eten is klaar!', 'Maden er klar!', 'Obiad gotowy!', 'Essen ist fertig!', 'El sopar és a punt!', 'À table !', 'A tavola!'],
 };
-const MORE_COL = { nl: 0, da: 1, pl: 2, de: 3, ca: 4 }[LANG];
+const MORE_COL = { nl: 0, da: 1, pl: 2, de: 3, ca: 4, fr: 5, it: 6 }[LANG];
 const L = (en, es, pt = en) =>
-  LANG === 'es' ? es : LANG === 'pt' ? pt : MORE_COL !== undefined ? NL_DA_PL_DE_CA[en]?.[MORE_COL] ?? en : en;
+  LANG === 'es' ? es : LANG === 'pt' ? pt : MORE_COL !== undefined ? MORE[en]?.[MORE_COL] ?? en : en;
 
 // ------------------------------------------------------------------ dates
 const TZ = 'Europe/Lisbon';
