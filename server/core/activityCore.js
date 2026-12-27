@@ -15,6 +15,8 @@ const PATTERNS = [
   [/\bf([ad])_[A-Za-z0-9_-]{20,}/g, 'f$1_[redacted]'],
   [/(\/ical\/)[^/?#\s"']+/gi, '$1[redacted]'],
   [/\bic_[A-Za-z0-9_-]{20,}/g, 'ic_[redacted]'],
+  // API tokens: the address of the assistants' server may carry one (/mcp/cs_…)
+  [/\bcs_[A-Za-z0-9_-]{20,}/g, 'cs_[redacted]'],
 ];
 
 /** `s` with display keys, device tokens and pairing ids replaced by "[redacted]". */

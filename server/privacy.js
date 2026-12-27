@@ -118,11 +118,12 @@ export function applyPrivacy({ mode, end = null, screenIds = [], by = 'admin' },
  * Handle POST /api/admin/privacy and POST /api/hooks/privacy. Returns [status, body].
  * @param {any} req Express request (body, activity actor)
  * @param {'admin' | 'hook'} via
+ * @param {object} [body] what to change (the request's own body unless an assistant's tool made one, server/mcp.js)
  */
-export function handlePrivacy(req, via, now = new Date()) {
+export function handlePrivacy(req, via, now = new Date(), body = req.body) {
   load();
   const cfg = getConfig();
-  const r = sanitizePrivacyRequest(req.body, cfg, now);
+  const r = sanitizePrivacyRequest(body, cfg, now);
   if (r.error) return [400, { error: r.error }];
   const scr = resolveScreenList(cfg, r.value.screens);
   if (scr.error) return [400, { error: scr.error, ...(scr.unknown ? { unknown: scr.unknown } : {}) }];

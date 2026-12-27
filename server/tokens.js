@@ -75,7 +75,7 @@ export function revokeToken(id, { req } = {}) {
   const t = getSecrets().apiTokens.find((x) => x.id === id);
   if (!t) return false;
   updateSecrets((s) => { s.apiTokens = s.apiTokens.filter((x) => x.id !== id); });
-  rate.delete(id);
+  for (const k of rate.keys()) if (k === id || k.endsWith(`:${id}`)) rate.delete(k);
   logActivity('token.revoked', { req, data: { id: t.id, name: t.name, prefix: t.prefix } });
   return true;
 }
@@ -100,10 +100,10 @@ let usageDirty = false;
 let lastUsageFlush = 0;
 let usageTimer = null;
 
-/** Sliding-window limiter. Returns { ok, retryAfterSec }. */
-export function checkRate(tokenId, now = Date.now()) {
+/** Sliding-window limiter. Returns { ok, retryAfterSec }. `limit`: per minute, for a key with a limit of its own. */
+export function checkRate(tokenId, now = Date.now(), limit = RATE_LIMIT) {
   const list = (rate.get(tokenId) || []).filter((t) => now - t < RATE_WINDOW_MS);
-  if (list.length >= RATE_LIMIT) {
+  if (list.length >= limit) {
     rate.set(tokenId, list);
     return { ok: false, retryAfterSec: Math.max(1, Math.ceil((list[0] + RATE_WINDOW_MS - now) / 1000)) };
   }

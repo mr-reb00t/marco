@@ -33,7 +33,7 @@ export function sectionLabel(key: string): string {
     birthdays: 'Cumpleaños', eventRules: 'Filtros', countdowns: 'Cuentas atrás', schedules: 'Mensajes programados', homeassistant: 'Home Assistant', immich: 'Immich',
     auth: 'Seguridad', screens: 'Pantallas', defaultScreen: 'Pantalla predeterminada', screen: 'Ajustes', layout: 'Diseño', background: 'Fondo',
     message: 'Mensaje', alerts: 'Avisos', security: 'Acceso a las pantallas', privacy: 'Modo privado', carousels: 'Carruseles',
-    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', canvas: 'Personalizado', video: 'Vídeos', bins: 'Basura', notices: 'Avisos y vigilancia',
+    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', canvas: 'Personalizado', video: 'Vídeos', bins: 'Basura', notices: 'Avisos y vigilancia', ai: 'Quién lee las fotos y los PDF',
   };
   if (m) return `${m[1]}${m[2] ? ` › ${t(names[m[2]] ?? m[2])}` : ''}`;
   return t(names[key] ?? key);
@@ -96,6 +96,14 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       const why = d.action === 'failed' ? writeErrorText(str(d.error)) : '';
       return { icon: d.action === 'failed' ? 'alert' : d.action === 'deleted' ? 'trash' : 'calendar', text: text + (d.date ? ` · ${str(d.date)}` : '') + (d.scope === 'all' ? ` · ${t('toda la serie')}` : '') + (why ? ` · ${why}` : '') };
     }
+    case 'calendar.import': {
+      const from = d.with === 'local' ? t('sin IA') : str(d.with);
+      return d.error
+        ? { icon: 'alert', text: `${t('No se pudo leer un documento')} · ${from}` }
+        : { icon: 'sparkles', text: `${t('Documento leído. Eventos encontrados: {n}', { n: Number(d.found) || 0 })} · ${from}` };
+    }
+    case 'family.meal':
+      return { icon: 'utensils', text: d.text ? t('Menú del {date}: {text}', { date: str(d.date), text: q(d.text) }) : t('Comida quitada del menú del {date}', { date: str(d.date) }) };
     case 'calendar.feed':
       return {
         icon: d.action === 'rejected' ? 'alert' : 'link',

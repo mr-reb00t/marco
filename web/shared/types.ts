@@ -2596,6 +2596,8 @@ export interface MemberState {
   /** whose a new event may be, and the member this person is linked to */
   members?: { id: string; name: string; avatar: string; color: string }[];
   memberId?: string | null;
+  /** who reads a photo or a PDF for its events (events allowed; absent on older servers: no import there) */
+  reader?: DocumentReader;
   /** seconds a message may stay on the screens */
   durations: number[];
   /** a person linked to a kid, with the family and its stars on (#53): their stars, goal and requests */
@@ -2786,6 +2788,69 @@ export interface EventDraft {
   memberId: string | null;
 }
 export type EventDraftRepeat = LocalEvent['repeat'] | { freq: 'custom' };
+
+/** A provider that reads documents (server/core/eventImportCore.js AI_PROVIDERS). */
+export type AiProviderId = 'openai' | 'gemini' | 'anthropic' | 'mistral' | 'openrouter' | 'ollama' | 'lmstudio' | 'custom';
+/** StoredConfig.ai: the provider, its model, and its address when the owner writes it (a program at home, 'custom'). */
+export interface AiConfig {
+  provider: AiProviderId;
+  model: string;
+  url?: string;
+}
+/** What a page says before it sends a document: who reads it and whether it leaves the house. */
+export interface DocumentReader {
+  /** a provider is set up (without one, only texts, read by Marco's own date reader) */
+  ready: boolean;
+  name: string;
+  /** where it goes, '' when it stays at home */
+  host: string;
+  leaves: boolean;
+}
+/** An event found in a document, for review. */
+export interface ImportedEvent extends EventDraft {
+  location: string;
+  notes: string;
+  /** the words of the document it comes from */
+  quote: string;
+  /** a calendar already has it */
+  dup?: boolean;
+}
+/** POST …/read */
+export interface EventImportResult {
+  events: ImportedEvent[];
+  /** 'local' (Marco's own date reader) or the provider's name */
+  with: string;
+  /** entries of the answer that were no events */
+  dropped: number;
+}
+/** POST …/save: one result per event sent, in order */
+export interface EventImportSaved {
+  ok: true;
+  results: ({ ok: true } | { error: EventWriteError })[];
+}
+export interface AiKeyStatus {
+  set: boolean;
+  hint: string;
+  /** the saved key is of another provider or address */
+  otherUrl: boolean;
+}
+/** GET /api/admin/event-import */
+export interface EventImportState {
+  info: DocumentReader;
+  key: AiKeyStatus;
+  calendars: DisplayCalendarEdit['calendars'];
+  members: { id: string; name: string; avatar: string; color: string }[];
+}
+/** POST /api/admin/event-import/test */
+export interface AiTestResult {
+  ok: boolean;
+  /** it can read pictures */
+  vision?: boolean;
+  name?: string;
+  error?: string;
+  /** the models a program at home has, when the one asked for is not there */
+  models?: string[];
+}
 
 /** DisplayConfig.calendarEdit (B1): only on a screen that may add and change events now. */
 export interface DisplayCalendarEdit {
@@ -3135,6 +3200,10 @@ export interface Features {
   reminders: boolean;
   /** The watch over screens and calendars (config.notices.watch, server/watch.js). Absent = off. */
   watch: boolean;
+  /** Events from a photo, a PDF or a text: /api/admin/event-import*, /api/member/import/*, StoredConfig.ai. Absent = off. */
+  eventImport: boolean;
+  /** The Model Context Protocol server for assistants (POST /mcp) and the token scopes mcp:read and mcp:write. Absent = off. */
+  mcp: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -4028,6 +4097,8 @@ export interface StoredConfig {
   admin?: AdminPrefs;
   /** weather warnings, reminders, the watch: only what differs from the defaults (off); never sent to screens */
   notices?: NoticesConfig;
+  /** who reads photos and PDFs for their events; absent until the owner picks one */
+  ai?: AiConfig;
 }
 
 /** A card of the admin's Home page (#58, server/core/homeCore.js). */
@@ -4446,11 +4517,11 @@ export interface ApiTokenInfo {
   lastUsedAt: string | null;
   lastUsedIp: string | null;
   useCount: number;
-  /** what it may do: '*' (everything but 'screen') and/or single scopes; absent on servers without tokenScopes */
+  /** what it may do: '*' (everything but 'screen' and the assistants' 'mcp:…') and/or single scopes; absent on servers without tokenScopes */
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'status' | 'screen';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'status' | 'screen' | 'mcp:read' | 'mcp:write';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
@@ -4660,6 +4731,7 @@ export type ActivityType =
   | 'source.error'
   | 'calendar.event'
   | 'calendar.feed'
+  | 'calendar.import'
   | 'caldav.connected'
   | 'caldav.removed'
   | 'source.recovered'
@@ -4707,6 +4779,7 @@ export type ActivityType =
   | 'family.night'
   | 'family.todo'
   | 'family.event'
+  | 'family.meal'
   | 'todo.task'
   | 'list.changed'
   | 'ha.action'

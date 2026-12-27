@@ -231,7 +231,9 @@ The admin and the display read these fields to decide which sections, actions an
   and `haApp` (this server runs as a Home Assistant app, see [ARCHITECTURE.md](ARCHITECTURE.md#home-assistant-app); off
   anywhere else), `weatherWarnings`, `airQuality`, `reminders` and `watch` (each part of
   [Weather warnings, reminders and monitoring](#weather-warnings-reminders-and-monitoring); the admin hides a part
-  without its key). A self-hosted server turns all of them on, except `haApp`,
+  without its key), `eventImport` (events
+  from a photo, a PDF or a text, see [Events from a document](#events-from-a-document)) and `mcp` (assistants, see
+  [Assistants (MCP)](#assistants-mcp)). A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -276,7 +278,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -776,6 +778,34 @@ a minute per screen), `events_full`, `calendar_off`.
 Never written: iCal links and Home Assistant calendars, birthdays, holidays and bookings, events someone else invited
 the household to, and events the calendar has locked.
 
+### Events from a document
+
+`features.eventImport`. A text, a PDF with text or a photo becomes a list of events to review; nothing is saved until the
+person says so. PDFs are opened in the browser and never reach the server: it gets their text, or the pictures of
+scanned pages. Nothing of the document is written to disk or to a log.
+
+- `GET /api/admin/event-import` → `{ info: { ready, name, host, leaves }, key: { set, hint, otherUrl }, calendars, members }`.
+  `ready: false`: no provider, only texts can be read. `leaves`: the document goes out of the house, to `host`.
+- `PUT /api/admin/event-import/key` `{ key, provider, url?, model }` saves the provider's key (write-only, tied to the address
+  it is saved for); an empty `key` removes it.
+- `POST /api/admin/event-import/test` `{ provider, model, url?, key? }` → `{ ok, vision?, name?, error?, models? }`: a question
+  with a small picture. `vision: false`: the model answers but does not see pictures.
+- `POST /api/admin/event-import/read` `{ text?, images?, local? }` → `{ events, with, dropped }`. `text` up to 40,000 characters,
+  `images` up to 8 JPEG pictures in base64 (no `data:` prefix, 1.5 million characters each, 9 MB the whole request). `local: true` reads a text with
+  Marco's own date reader even when there is a provider; `with` is `local` or the provider's name. Each event is an
+  `EventDraft` with `location`, `notes`, `quote` (the words it comes from) and `dup: true` when a calendar already has it.
+- `POST /api/admin/event-import/save` `{ calendar, memberId?, events }` → `{ ok, results }`, one `{ ok: true }` or `{ error }`
+  for each event, with the codes of [Changing events](#changing-events).
+
+Phones with the events permission use `POST /api/member/import/read` and `/save` in the same way.
+Errors of `read` (`{ error, code }`): `empty`, `too_large`, `bad_image`, `needs_provider` (a picture and no provider),
+`busy` (one document at a time per person, three in all), `rate_limited_here` (40 an hour per person), and from the
+provider `bad_key`, `key_missing`, `no_credit`, `rate_limited`, `model_missing`, `no_vision`, `refused`, `provider_error`,
+`bad_answer`, `timeout`, `unreachable`, `not_local`, `not_public`, `redirect`.
+
+The provider is `config.ai` `{ provider, model, url? }`: `openai`, `gemini`, `anthropic`, `mistral`, `openrouter`, `custom` (any
+OpenAI compatible server on public `https`), `ollama` or `lmstudio` (addresses of the home network only).
+
 ### Private iCal link
 
 `features.calendarFeed`. `GET /ical/<key>.ics` answers Marco's own events, the birthdays and, when chosen, the week's
@@ -859,7 +889,7 @@ only system it talks to on its own is the Home Assistant it is set up with.
 
 Each token says what it may do (`scopes`, chosen in *API & webhooks* when it is created and changed later from the
 list). *Home Assistant* in that dialog ticks the five that its integration needs: `announce`, `commands`, `privacy`,
-`status` and `screen`. `*` (*Todo*, the default) allows every scope but `screen`, which has to be ticked on its own. A token made
+`status` and `screen`. `*` (*Todo*, the default) allows every scope but `screen`, `mcp:read` and `mcp:write`, which have to be ticked on their own. A token made
 before scopes existed has no `scopes` field and keeps working exactly as before (`*`).
 
 | Scope | Endpoints |
@@ -872,6 +902,8 @@ before scopes existed has no `scopes` field and keeps working exactly as before 
 | `lists` | `GET /api/hooks/lists`, `POST /api/hooks/lists/add`, `/done` and `/clear` |
 | `status` | `GET /api/hooks/status` |
 | `screen` | `POST /api/hooks/show` |
+| `mcp:read` | `POST /mcp`, the tools that read |
+| `mcp:write` | `POST /mcp`, the tools that change something |
 
 `GET /api/hooks/ping` needs no scope. A refused request is `403 { error: "scope", scope }` and is logged as
 `token.rejected` with `reason: "scope"` (at most once a minute per address). Changing the scopes of a token is logged
@@ -904,6 +936,41 @@ automation:
       - action: rest_command.marco_buy
         data:
           item: "sal de lavavajillas"
+```
+
+### Assistants (MCP)
+
+`features.mcp`. `POST /mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, answers in
+JSON, no sessions) for Claude, ChatGPT, Home Assistant and any other client. It speaks revision 2026-07-28 and, with
+`initialize`, 2025-11-25, 2025-06-18 and 2025-03-26. How to connect each one is in
+[INTEGRATIONS.md](INTEGRATIONS.md#assistants-claude-chatgpt-home-assistant).
+
+The token goes in `Authorization: Bearer cs_…`. For clients that only take an address it can be in the path,
+`POST /mcp/cs_…`: that address is as secret as the token, and Marco takes it out of its own log.
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `get_agenda` | `mcp:read` | events between two days, with an `event_id` for the ones that can be changed |
+| `list_calendars` | `mcp:read` | calendars that take events, and the family members |
+| `get_lists` | `mcp:read` | the own to-do and shopping lists |
+| `get_meals` | `mcp:read` | the meal plan (when *Familia* and its meals are on) |
+| `get_routines` | `mcp:read` | today's routines of each member (when *Familia* is on) |
+| `list_screens` | `mcp:read` | screens, connected or not, private or not |
+| `add_event`, `update_event`, `delete_event` | `mcp:write` | through the same code as touch screens: only calendars Marco may write to |
+| `add_list_items`, `set_list_item_done` | `mcp:write` | items of an own list |
+| `set_meal` | `mcp:write` | one meal of one day |
+| `send_announcement` | `mcp:write` | a message on the screens |
+| `set_privacy_mode`, `set_night_mode` | `mcp:write` | |
+
+A token sees only the tools of its scopes. **Privacy**: while any screen is in private mode, the agenda comes as a private
+screen shows it (*Busy*, or hidden), names of people as the privacy settings say, and covered events cannot be changed;
+asked for one `screen`, it follows that screen's own mode. Limits per token: 60 requests a minute, 30 of them changes. A
+page of another site cannot call it (`Origin` is checked). Changes are in the activity log with the token's name.
+
+```bash
+curl -s http://192.168.1.50:3000/mcp -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_agenda","arguments":{"days":7}}}'
 ```
 
 ### Pushed values (Valor)
@@ -1566,6 +1633,7 @@ With `X-Member-Token: fd_…`:
 | POST | `/api/member/night` | `{ mode: "on" \| "off" \| "auto", screens? }` | the `night` display command for `screens` (ids from `nightScreens` of the state; `[]` or missing = every screen the person may switch) → `{ ok, delivered }`. `400 bad_mode`, `bad_screens` (a screen the person may not switch) |
 | POST | `/api/member/todo` | `{ text, list? }` | a typed to-do on the original list → `{ ok, id }`. With `list` (an id from `todoLists` of the state: the Home Assistant lists that take new tasks) it goes to that list → `{ ok }`. `404 not_found`, `409 todo_full`, `502 list_unavailable` when Home Assistant does not take it. The page's lists use `/api/member/lists` ([Lists](#lists)) |
 | POST | `/api/member/event` | `{ title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }` | a one day event (no end time: an hour); the date within 31 days back and two years ahead → `{ ok, id }`. `calendar` is an id of `calendars` in the state (absent = `local`, Marco's own calendar), `memberId` whose it is, `repeat` as in [Changing events](#changing-events). `400 bad_date`, `bad_time`, `bad_repeat`; `403 not_allowed` (a calendar Marco may not write), `no_permission`; `409 calendar_off`, `events_full`, `reconnect`; `502 offline` |
+| POST | `/api/member/import/read`, `/api/member/import/save` | | events from a photo, a PDF or a text, with the events permission: see [Events from a document](#events-from-a-document). `MemberState.reader` says who reads it and whether it leaves the house |
 | POST | `/api/member/goal` | `{ rewardId \| null }` | a person linked to a kid (`stars` in the state, #53): the reward they save for → `{ ok, state }` |
 | POST | `/api/member/ask` | `{ rewardId }` | ask a grown-up for a reward (as `/api/family/ask`, `via: "member"`, the person's name kept) → `{ ok, state }` |
 | POST | `/api/member/unask` | `{ id }` | take back one of their own requests (never an approval) → `{ ok, state }`. `404 not_found` |
@@ -1582,7 +1650,8 @@ go to the own lists ([Lists](#lists)).
 Activity log types: `family.access` (`action`: `created`, `updated`, `link`, `device_revoked`, `deleted`),
 `family.device` (a phone got in, `via` link or code), `family.code`, `family.access_rejected` (throttled),
 `family.message`, `family.privacy`, `family.night` (`screens`: the names of the screens it went to, missing for every
-screen), `family.todo`, `family.event`. The phone's entries have the actor
+screen), `family.todo`, `family.event`; `calendar.import` (a document was read: `with`, and `found` or `error`, never what
+it said). The phone's entries have the actor
 `family:<name>`. Tokens and links are never logged.
 
 ## Privacy mode

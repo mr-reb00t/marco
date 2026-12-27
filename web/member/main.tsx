@@ -5,12 +5,13 @@
 // worker, no clipboard, no crypto API). The server checks every action again, so what the page shows is only a guide.
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { EventDraftRepeat, MemberAuthResponse, MemberState } from '../shared/types';
+import type { EventDraftRepeat, EventImportResult, EventImportSaved, MemberAuthResponse, MemberState } from '../shared/types';
 import { chipColors } from '../display/color';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
 import { ListsClient } from '../lists/client';
 import { listTexts } from '../lists/i18n';
 import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
+import { ImportFlow, type ImportCalls } from '../import/Import';
 import '../shared/emoji-font.css';
 import './styles.css';
 
@@ -87,6 +88,9 @@ const api = {
   todo: (text: string, list?: string) => call<{ ok: true }>('POST', '/api/member/todo', list ? { text, list } : { text }),
   event: (b: { title: string; date: string; allDay: boolean; startTime?: string; endTime?: string; calendar?: string; memberId?: string | null; repeat?: EventDraftRepeat }) => call<{ ok: true }>('POST', '/api/member/event', b),
   forget: () => call<{ ok: true }>('POST', '/api/member/forget', {}),
+  // events from a photo, a PDF or a text (web/import)
+  readDocument: (body: unknown, signal: AbortSignal) => call<EventImportResult>('POST', '/api/member/import/read', body, signal),
+  saveImport: (body: unknown) => call<EventImportSaved>('POST', '/api/member/import/save', body),
   // #53: a kid's stars (their own member only: the server never takes a member from here)
   goal: (rewardId: string | null) => call<{ ok: true; state: MemberState }>('POST', '/api/member/goal', { rewardId }),
   ask: (rewardId: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/ask', { rewardId }),
@@ -385,7 +389,7 @@ const repeatOf = (r: Repeat): EventDraftRepeat => ({
   freq: r === 'daily' || r === 'fortnight' ? 'weekly' : r, interval: r === 'fortnight' ? 2 : 1, until: null, weekdays: r === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [],
 });
 
-function EventCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => boolean }) {
+function EventCard({ st, onLost, onImport }: { st: MemberState; onLost: (e: unknown) => boolean; onImport: () => void }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(todayStr());
   const [allDay, setAllDay] = useState(true);
@@ -420,6 +424,11 @@ function EventCard({ st, onLost }: { st: MemberState; onLost: (e: unknown) => bo
   return (
     <Card id="m-event" emoji="📅" title={t('Nuevo evento')}>
       {!canAdd && <p class="m-muted">{t('El calendario local está apagado.')}</p>}
+      {canAdd && st.reader && (
+        <button type="button" class="m-btn m-btn-doc" onClick={onImport}>
+          <span aria-hidden="true">📄</span> {st.reader.ready ? t('De una foto, un PDF o un texto') : t('De un texto o un PDF')}
+        </button>
+      )}
       <form onSubmit={add} class="m-form">
         <input class="m-input" maxLength={120} value={title} placeholder={t('Por ejemplo: dentista')} aria-label={t('Título')} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
         <label class="m-field">
@@ -611,7 +620,7 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
   );
 }
 
-function Dashboard({ st, setSt, onLost, onForget, children }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void; children?: preact.ComponentChildren }) {
+function Dashboard({ st, setSt, onLost, onForget, onImport, children }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void; onImport: () => void; children?: preact.ComponentChildren }) {
   const c = st.color ? chipColors(st.color) : null;
   const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.events;
   return (
@@ -629,7 +638,7 @@ function Dashboard({ st, setSt, onLost, onForget, children }: { st: MemberState;
       {st.can.privacy && <PrivacyCard st={st} onLost={onLost} onChange={(p) => setSt({ ...st, privacy: p })} />}
       {st.can.night && <NightCard st={st} onLost={onLost} />}
       {st.can.todo && <TodoCard st={st} onLost={onLost} />}
-      {st.can.events && <EventCard st={st} onLost={onLost} />}
+      {st.can.events && <EventCard st={st} onLost={onLost} onImport={onImport} />}
       <footer class="m-foot">
         <button type="button" class="m-link" onClick={onForget}>
           {t('Salir en este móvil')}
@@ -637,6 +646,35 @@ function Dashboard({ st, setSt, onLost, onForget, children }: { st: MemberState;
       </footer>
     </main>
   );
+}
+
+/** Events from a document, on a page of its own: the phone's back button leaves it. */
+function ImportPage({ st, onLost, onBack }: { st: MemberState; onLost: (e: unknown) => boolean; onBack: () => void }) {
+  const calls: ImportCalls = {
+    read: api.readDocument,
+    save: api.saveImport,
+    codeOf: (e) => (onLost(e) ? '' : e instanceof ApiError ? e.code : ''),
+  };
+  return (
+    <main class="m-page">
+      <h1 class="m-title">{t('Eventos de un documento')}</h1>
+      <ImportFlow tr={t} locale={locale()} reader={st.reader!} calendars={st.calendars ?? []} members={st.members ?? []} memberId={st.memberId} calls={calls} onClose={onBack} />
+    </main>
+  );
+}
+
+const IMPORT_HASH = '#/import';
+function useImportRoute(): [boolean, () => void, () => void] {
+  const [open, setOpen] = useState(location.hash === IMPORT_HASH);
+  useEffect(() => {
+    const on = () => setOpen(location.hash === IMPORT_HASH);
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  return [open, () => void (location.hash = IMPORT_HASH), () => {
+    history.replaceState(null, '', location.pathname);
+    setOpen(false);
+  }];
 }
 
 function App() {
@@ -706,6 +744,7 @@ function App() {
   const mayList = phase === 'ready' && !!st?.can.todo;
   const [lists, setLists] = useState<ListsClient | null>(null);
   const [listId, openList] = useListRoute();
+  const [importing, openImport, closeImport] = useImportRoute();
   const listsView = useLists(lists);
   useEffect(() => {
     if (!mayList) return;
@@ -737,8 +776,9 @@ function App() {
   if (phase === 'code' || !st) return <CodeEntry onIn={signedIn} notice={notice} />;
   const tl = listTexts(getLang());
   if (lists && listsView && listId) return <ListPage client={lists} view={listsView} call={call} base={LISTS} id={listId} tr={tl} lang={getLang()} onBack={() => openList('')} onOpen={openList} />;
+  if (importing && st.reader) return <ImportPage st={st} onLost={lost} onBack={closeImport} />;
   return (
-    <Dashboard st={st} setSt={setSt} onLost={lost} onForget={() => void forget()}>
+    <Dashboard st={st} setSt={setSt} onLost={lost} onForget={() => void forget()} onImport={openImport}>
       {listsView && listsView.lists.length > 0 && (
         <Card id="m-lists" emoji="📝" title={tl('Listas')}>
           <ListLinks view={listsView} tr={tl} onOpen={openList} />

@@ -1,5 +1,5 @@
-// API token scopes: a token made before scopes existed (no field) keeps every route it had, '*' covers everything but
-// 'screen', each hook route needs its scope (403 { error: 'scope' } otherwise, logged as a rejection), /ping needs
+// API token scopes: a token made before scopes existed (no field) keeps every route it had, '*' covers everything but the
+// explicit ones, each hook route needs its scope (403 { error: 'scope' } otherwise, logged as a rejection), /ping needs
 // none, the admin creates tokens with scopes and changes them later, and bad scope lists are refused.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import express from 'express';
 import * as store from '../store.js';
 import { createToken, listTokens, setTokenScopes, findToken, _resetTokenState } from '../tokens.js';
 import { hooksRouter } from '../routes/hooks.js';
-import { hasScope, parseScopes, tokenScopes, TOKEN_SCOPES } from '../core/valuesCore.js';
+import { EXPLICIT_SCOPES, hasScope, parseScopes, tokenScopes, TOKEN_SCOPES } from '../core/valuesCore.js';
 import { listActivity } from '../activity.js';
 import { _resetAnnouncements } from '../announce.js';
 import { _resetDisplays } from '../displays.js';
@@ -73,13 +73,13 @@ test('scope rules: missing means *, * covers all but screen, parse refuses typos
     assert.equal(hasScope(['lights'], s), false, s);
   }
   assert.deepEqual(tokenScopes(['values', 'nope', 'announce']), ['announce', 'values']);
-  for (const s of TOKEN_SCOPES) assert.equal(hasScope(undefined, s), s !== 'screen', s);
+  for (const s of TOKEN_SCOPES) assert.equal(hasScope(undefined, s), !EXPLICIT_SCOPES.includes(s), s);
   assert.equal(hasScope(['*', 'screen'], 'screen'), true);
   assert.equal(hasScope(['values'], 'announce'), false);
   assert.equal(hasScope(['values'], 'values'), true);
   assert.deepEqual(parseScopes(undefined), { scopes: ['*'] });
   assert.deepEqual(parseScopes(['values', 'values']), { scopes: ['values'] });
-  for (const bad of [[], 'values', ['valeus'], [1], Array(11).fill('values')]) assert.ok(parseScopes(bad).error, JSON.stringify(bad));
+  for (const bad of [[], 'values', ['valeus'], [1], Array(TOKEN_SCOPES.length + 2).fill('values')]) assert.ok(parseScopes(bad).error, JSON.stringify(bad));
 });
 
 test('an old token (no scopes field) keeps every route; a values-only token gets 403 scope elsewhere', async () => {

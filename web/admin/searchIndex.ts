@@ -56,6 +56,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Vista del calendario (mes, semana, agenda)', route: 'calendars', anchor: 'cal-view', keywords: 'view month week agenda semanas weeks start lunes marquee desplazar slide rotar rotate textos largos long titles compacto compact días llenos busy days' },
   { label: 'Eventos máximos por día', route: 'calendars', anchor: 'cal-view', keywords: 'max events per day más' },
   { label: 'Eventos locales', route: 'local', anchor: 'local-list', keywords: 'local events eventos familia recurrente repetir crear evento' },
+  { label: 'Quién lee las fotos y los PDF', route: 'local', anchor: 'local-reader', keywords: 'photo foto pdf letter circular colegio school escanear scan ocr ai ia openai gemini anthropic claude mistral openrouter ollama lm studio import importar', feature: 'eventImport' },
   { label: 'Este calendario en tu móvil', route: 'local', anchor: 'local-feed', keywords: 'ical ics webcal subscribe suscribir suscripción private link enlace privado phone móvil iphone android google calendar outlook feed export', feature: 'calendarFeed' },
   { label: 'Cumpleaños', route: 'birthdays', anchor: 'bday-list', keywords: 'birthday aniversário cumple edad age' },
   { label: 'Importar cumpleaños (CSV)', route: 'birthdays', anchor: 'bday-list', keywords: 'csv import pegar paste' },
@@ -113,6 +114,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Timbre y cámara', route: 'doorbell', anchor: 'ha-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door', feature: 'doorbellLive' },
   // servers without a live camera (Marco Cloud) show the picture sent with the ring
   { label: 'Timbre', route: 'doorbell', anchor: 'api-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door foto snapshot', feature: 'doorbell', unless: 'doorbellLive' },
+  { label: 'Asistentes (MCP)', route: 'api', anchor: 'api-mcp', keywords: 'mcp model context protocol claude chatgpt openai assistant asistente ia ai voice voz', feature: 'mcp' },
   { label: 'Tokens de API', route: 'api', anchor: 'api-tokens', keywords: 'token api bearer webhook', feature: 'apiTokens' },
   { label: 'Ejemplo de Home Assistant (rest_command)', route: 'api', anchor: 'api-examples', keywords: 'yaml rest_command automation curl', feature: 'webhooks' },
   // Sistema

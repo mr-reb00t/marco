@@ -173,3 +173,7 @@ select.m-input { font: inherit; font-size: 16px; color: var(--m-ink); }
 .m-reward-btns .m-btn { min-height: 46px; padding: 8px; }
 .m-reward-btns .m-btn:only-child { grid-column: 1 / -1; }
 .m-asked { grid-column: 1 / -1; font-size: 14px; color: var(--m-ink-2); }
+
+/* events from a document (web/import) */
+.m-btn-doc { width: 100%; }
+.m-title { font-size: 26px; line-height: 1.2; }

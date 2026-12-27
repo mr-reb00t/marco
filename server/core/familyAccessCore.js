@@ -213,9 +213,10 @@ export function normalizeAccessCode(v) {
  * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null, calendars?: object[], todoLists?: object[] }} o  `privacy`: screens private now / all
  *   screens; `stars`: familyCore.js memberStars() of the person's member (#53); `calendars`: where a new event may go
  *   (server/calendarWrite.js writableSources: Marco's own and those the admin lets Marco write to), only when given;
- *   `todoLists`: [{ id, name }] of microsoftTodo.js listsTakingNew()
+ *   `todoLists`: [{ id, name }] of microsoftTodo.js listsTakingNew(), only when given;
+ *   `reader`: who reads a photo or a PDF for its events (server/eventImport.js importInfo), only when given
  */
-export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, calendars = null, todoLists = [] } = {}) {
+export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, calendars = null, todoLists = [], reader = null } = {}) {
   const p = effectivePerms(person, cfg);
   const member = person.memberId ? (cfg.family?.members ?? []).find((m) => m.id === person.memberId) : null;
   return {
@@ -238,6 +239,7 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
       members: (cfg.family?.enabled ? cfg.family.members ?? [] : []).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar || '', color: m.color })),
       memberId: member?.id ?? null,
     } : {}),
+    ...(reader && p.events ? { reader } : {}),
   };
 }
 

@@ -14,6 +14,7 @@ import { relTime, t } from '../i18n';
 import { takeIntent } from '../intent';
 import type { SectionProps } from './common';
 import { ValuesHelper } from './ApiValues';
+import { AssistantsCard } from '../components/Assistants';
 
 /** True for hosts that are only reachable on the local network (private IPs, localhost, .local/.lan). */
 export function isLanHost(host: string): boolean {
@@ -70,8 +71,8 @@ export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
 }
 
 /** What a token may do, as the admin reads it (Spanish t() keys), only the ones this server has. */
-function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: string }[] {
-  const out: { id: Exclude<TokenScope, '*'>; label: string; hint: string }[] = [
+function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: string; apart?: boolean }[] {
+  const out: { id: Exclude<TokenScope, '*'>; label: string; hint: string; apart?: boolean }[] = [
     { id: 'announce', label: 'Avisos', hint: 'POST /api/hooks/announce' },
     has('haIntegration')
       ? { id: 'commands', label: 'Recargar, identificar y modo noche', hint: 'POST /api/hooks/reload, /identify, /night' }
@@ -83,8 +84,10 @@ function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: strin
   if (has('ownLists')) out.push({ id: 'lists', label: 'Listas', hint: '/api/hooks/lists' });
   if (has('haIntegration')) {
     out.push({ id: 'status', label: 'Ver el estado de las pantallas', hint: 'GET /api/hooks/status' });
-    out.push({ id: 'screen', label: 'Cambiar qué muestra una pantalla', hint: 'POST /api/hooks/show' });
+    out.push({ id: 'screen', label: 'Cambiar qué muestra una pantalla', hint: 'POST /api/hooks/show', apart: true });
   }
+  // never part of "Todo": they open the agenda
+  if (has('mcp')) out.push({ id: 'mcp:read', label: 'Asistentes: leer', hint: 'POST /mcp', apart: true }, { id: 'mcp:write', label: 'Asistentes: cambiar', hint: 'POST /mcp', apart: true });
   return out;
 }
 
@@ -94,13 +97,14 @@ const INTEGRATION = INTEGRATION_SCOPES as readonly TokenScope[];
 function ScopePicker({ value, onChange }: { value: TokenScope[]; onChange: (v: TokenScope[]) => void }) {
   const all = value.includes('*');
   const list = scopeList();
+  const apart = value.filter((v) => list.some((x) => x.id === v && x.apart));
   return (
     <div class="stack api-scopes">
       <ToggleRow
         label={t('Todo')}
-        hint={has('haIntegration') ? t('Todo lo que permite la API, también lo que se añada más adelante. Cambiar qué muestra una pantalla se marca aparte.') : t('Todo lo que permite la API, también lo que se añada más adelante.')}
+        hint={has('haIntegration') ? t('Todo lo que permite la API, también lo que se añada más adelante. Cambiar qué muestra una pantalla se marca aparte.') : has('mcp') ? t('Todo lo que permite la API, también lo que se añada más adelante, menos los asistentes.') : t('Todo lo que permite la API, también lo que se añada más adelante.')}
         checked={all}
-        onChange={(on) => onChange(on ? ['*'] : list.map((x) => x.id))}
+        onChange={(on) => onChange(on ? ['*', ...apart] : [...list.filter((x) => !x.apart).map((x) => x.id), ...apart])}
       />
       {has('haIntegration') && (
         <ToggleRow
@@ -110,8 +114,9 @@ function ScopePicker({ value, onChange }: { value: TokenScope[]; onChange: (v: T
           onChange={(on) => onChange(on ? [...INTEGRATION] : ['*'])}
         />
       )}
-      {!all &&
-        list.map((x) => (
+      {list
+        .filter((x) => !all || x.apart)
+        .map((x) => (
           <ToggleRow
             label={t(x.label)}
             hint={<code class="mono small">{x.hint}</code>}
@@ -126,7 +131,7 @@ function ScopePicker({ value, onChange }: { value: TokenScope[]; onChange: (v: T
 
 /** The names of a token's scopes, for the list. */
 const scopeNames = (sc: TokenScope[] | undefined) =>
-  !sc || sc.includes('*') ? t('Todo') : !sc.length ? t('Ninguna') : sc.map((x) => t(scopeList().find((y) => y.id === x)?.label ?? x)).join(', ');
+  !sc ? t('Todo') : !sc.length ? t('Ninguna') : sc.map((x) => (x === '*' ? t('Todo') : t(scopeList().find((y) => y.id === x)?.label ?? x))).join(', ');
 
 function ScopesDialog({ token, onClose, onSaved }: { token: ApiTokenInfo; onClose: () => void; onSaved: () => void }) {
   const [scopes, setScopes] = useState<TokenScope[]>(token.scopes ?? ['*']);
@@ -467,6 +472,8 @@ curl -X POST ${base}/api/hooks/doorbell \\
           )}
         </Card>
       )}
+
+      {tokensOn && has('mcp') && <AssistantsCard tokens={tokens ?? []} full={tokensFull} reload={load} />}
 
       {hooksOn && (
         <Card title={t('Ejemplos')} icon="code" id="api-examples" actions={<Segmented size="sm" value={ex} options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'curl', label: 'curl' }]} onChange={setEx} />}>

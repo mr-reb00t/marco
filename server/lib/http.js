@@ -13,6 +13,7 @@
 import https from 'node:https';
 import http from 'node:http';
 import dns from 'node:dns';
+import net from 'node:net';
 import { blockedFetchAddress, blockedFetchHost } from './net.js';
 
 export const DEFAULT_TIMEOUT = 15_000;
@@ -31,18 +32,19 @@ const blockedError = () => Object.assign(new HttpError('Address not allowed', 0)
 /** A redirect the caller asked not to follow (`redirect: 'error'`). */
 const redirectError = (status) => Object.assign(new HttpError('Redirect not allowed (use the final URL)', status || 0), { redirect: true });
 
-/** dns.lookup that refuses blocked addresses (used as the socket's lookup, so there is no check/use race). */
-function guardedLookup(hostname, options, cb) {
+/** dns.lookup that refuses the addresses `allow` does not (used as the socket's lookup, so there is no check/use race). */
+const checkedLookup = (allow) => (hostname, options, cb) => {
   if (typeof options === 'function') { cb = options; options = {}; }
   dns.lookup(hostname, { ...options, all: true }, (err, addrs) => {
     if (err) return cb(err);
-    if (!addrs.length || addrs.some((a) => blockedFetchAddress(a.address))) {
+    if (!addrs.length || addrs.some((a) => !allow(a.address))) {
       return cb(Object.assign(new Error('Address not allowed'), { code: 'EBLOCKED' }));
     }
     if (options?.all) cb(null, addrs);
     else cb(null, addrs[0].address, addrs[0].family);
   });
-}
+};
+const guardedLookup = checkedLookup((ip) => !blockedFetchAddress(ip));
 
 /** Normalise webcal:// links to https:// */
 export function normalizeUrl(url) {
@@ -202,13 +204,17 @@ function nodeRequest(url, { method, headers, body, timeout, insecure, guard = fa
  * Binary-safe request for LAN services that answer images as well as JSON (server/immich.js). node:http(s) only,
  * so `insecureTls` can skip the certificate check for this one request. Redirects are not followed (a redirect
  * would carry the API key header to another host). Returns { status, headers, buffer }; throws HttpError on a
- * network error, the timeout or a body over `maxBytes`.
+ * network error, the timeout or a body over `maxBytes`. `allow(ip)`: only to addresses it says yes to, checked on what
+ * the name resolves to (a refusal has `blocked: true`). `signal`: gives up when it aborts.
  */
-export function requestBuffer(url, { method = 'GET', headers = {}, body, insecureTls = false, maxBytes = MAX_BODY, timeout = DEFAULT_TIMEOUT } = {}) {
+export function requestBuffer(url, { method = 'GET', headers = {}, body, insecureTls = false, maxBytes = MAX_BODY, timeout = DEFAULT_TIMEOUT, allow = null, signal } = {}) {
   return new Promise((resolve, reject) => {
     let u;
     try { u = new URL(url); } catch { return reject(new HttpError('Invalid URL', 0)); }
     if (!['http:', 'https:'].includes(u.protocol)) return reject(new HttpError('Invalid URL', 0));
+    // an address written as numbers is never looked up
+    const ip = u.hostname.replace(/^\[|\]$/g, '');
+    if (allow && net.isIP(ip) && !allow(ip)) return reject(blockedError());
     let settled = false;
     const done = (fn, v) => { if (settled) return; settled = true; clearTimeout(timer); fn(v); };
     const timer = setTimeout(() => {
@@ -222,6 +228,8 @@ export function requestBuffer(url, { method = 'GET', headers = {}, body, insecur
       headers: { 'accept-encoding': 'identity', ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) },
       rejectUnauthorized: !insecureTls,
       timeout,
+      ...(allow ? { lookup: checkedLookup(allow) } : {}),
+      ...(signal ? { signal } : {}),
     }, (res) => {
       const len = Number(res.headers['content-length'] || 0);
       if (len > maxBytes) {
@@ -245,7 +253,7 @@ export function requestBuffer(url, { method = 'GET', headers = {}, body, insecur
       res.on('error', (e) => done(reject, e instanceof HttpError ? e : new HttpError(e.message, 0)));
     });
     req.on('timeout', () => req.destroy(new HttpError(`Timeout (${timeout / 1000}s)`, 0)));
-    req.on('error', (e) => done(reject, e instanceof HttpError ? e : new HttpError(describeNetError({ cause: e, message: e.message }), 0)));
+    req.on('error', (e) => done(reject, e instanceof HttpError ? e : e.code === 'EBLOCKED' ? blockedError() : new HttpError(describeNetError({ cause: e, message: e.message }), 0)));
     if (body) req.write(body);
     req.end();
   });

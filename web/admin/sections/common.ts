@@ -21,6 +21,8 @@ export interface SectionProps {
   dirty: boolean;
   /** The own lists changed on the server (web/admin/lists.ts): the saved config and the draft follow, neither gets dirty. */
   syncLists: (lists: NonNullable<ListsState['config']>) => void;
+  /** The server changed the config on its own (events added from a document): take it, keeping the draft's edits. */
+  syncConfig: () => Promise<void>;
   /** Full v2 draft (screens[], global lists). */
   full: StoredConfig;
   /** Mutate the full v2 draft (screens CRUD, defaultScreen…). */

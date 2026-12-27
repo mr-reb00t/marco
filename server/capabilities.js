@@ -19,6 +19,7 @@ export const FEATURE_KEYS = Object.freeze([
   'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts',
   'timetable',
   'weatherWarnings', 'airQuality', 'reminders', 'watch',
+  'eventImport', 'mcp',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -66,7 +67,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  and `screen` scopes). `haApp`: this server runs as a Home Assistant app (haApp.js), connected to it on its own.
  *  `weatherWarnings`: official weather warnings (server/warnings.js) and their card; `airQuality`: air quality and
  *  pollen (server/air.js); `reminders`: reminders of events on screen (server/reminders.js); `watch`: messages when a
- *  screen or a calendar stops working (server/watch.js, POSTs to a webhook and Home Assistant). */
+ *  screen or a calendar stops working (server/watch.js, POSTs to a webhook and Home Assistant). `eventImport`: events from a photo, a PDF or a text in the admin and on the
+ *  phones (server/eventImport.js), with the owner's own provider or a model at home. `mcp`: the Model Context Protocol
+ *  server for assistants at /mcp and its token scopes (server/routes/mcp.js). */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

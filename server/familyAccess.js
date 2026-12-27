@@ -24,6 +24,7 @@ import { randomCode } from './core/pairCore.js';
 import { newId } from './core/familyCore.js';
 import { LOCAL_SOURCE_ID } from './core/defaults.js';
 import { createEvent, writableSources } from './calendarWrite.js';
+import { importInfo, readSaveBody, saveEvents } from './eventImport.js';
 import { addItems, LOCAL_LIST } from './lists.js';
 import {
   CODE_LENGTH, CODE_TTL_MS, DEVICE_TOKEN_RE, LINK_TOKEN_RE, MAX_DEVICES_PER_PERSON, MAX_PEOPLE,
@@ -296,7 +297,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg), todoLists: listsTakingNew(cfg) });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg), todoLists: listsTakingNew(cfg), reader: importInfo() });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -523,6 +524,19 @@ export async function memberEvent({ person }, body, { req } = {}) {
   const calendar = typeof body.calendar === 'string' && body.calendar ? body.calendar : LOCAL_SOURCE_ID;
   const out = await createEvent(calendar, { ...r.value, repeat: body.repeat, memberId: body.memberId }, { by: actorOf(person), req, log: { type: 'family.event', data: { person: person.name } } });
   return out.error ? out : { ok: true, id: out.id };
+}
+
+/** Events from a document (routes/eventImport.js): this phone is still allowed in, with the events permission. */
+export const memberMayImport = ({ person, device }) => Boolean(findPerson(person.id)?.devices?.some((d) => d.id === device.id) && allowed(person, 'events'));
+
+/** POST /api/member/import/save { calendar, memberId?, events }: the events this person kept from a document. */
+export async function memberImportSave({ person }, body, { req } = {}) {
+  if (!allowed(person, 'events')) return NOT_ALLOWED;
+  const b = readSaveBody(body);
+  if (b.error) return fail(b.error, 400);
+  const g = gate(person, 'events');
+  if (g) return g;
+  return { ok: true, results: await saveEvents(b.value.events, { ...b.value, by: actorOf(person), req, log: { type: 'family.event', data: { person: person.name } } }) };
 }
 
 // ---------------------------------------------------------------- a kid's stars (#53)

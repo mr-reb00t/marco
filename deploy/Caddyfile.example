@@ -30,12 +30,14 @@ calendar.example.com {
 	#                 token (open https://calendar.example.com/admin/?setup=<token>); afterwards it answers 409.
 	#   /media/*      family photos: the server only sends them to LAN clients or a signed-in admin.
 	#   To call the webhook API from outside your LAN, add /api/hooks/* to the list.
+	#   For an assistant on the Internet (Claude, ChatGPT), add /mcp /mcp/*: each request needs its API token.
 	# @external_not_admin {
 	# 	not remote_ip private_ranges
 	# 	not path /admin /admin/* /auth/* /api/auth/* /api/admin/* /api/setup/* /assets/* /favicon* /media/*
 	# }
 	# respond @external_not_admin 404
 	#
+	# An assistant's address may carry its token (/mcp/cs_...): keep that path out of an access log too.
 	# Private links travel as ?k= only on /api/stream and /media/* (where browsers cannot send headers). Caddy writes
 	# no access log unless you add a `log` directive; if you do, keep the query string out of it.
 

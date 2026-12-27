@@ -101,6 +101,13 @@ import type {
   HaAdminHistory, HaEntity, HaLiveStatus, HaSlim,
   TestHomeAssistantResponse,
   WeatherKeyStatus,
+  AiConfig,
+  AiKeyStatus,
+  AiTestResult,
+  EventDraft,
+  EventImportResult,
+  EventImportSaved,
+  EventImportState,
   CommuteKeyStatus,
   WeatherPreviewRequest,
   WeatherPreviewResponse,
@@ -465,6 +472,14 @@ export const api = {
   familyAccessRevokeDevice: (id: string, deviceId: string) =>
     request<{ ok: true }>('DELETE', `/api/admin/family-access/${encodeURIComponent(id)}/devices/${encodeURIComponent(deviceId)}`),
   familyAccessDelete: (id: string) => request<{ ok: true }>('DELETE', `/api/admin/family-access/${encodeURIComponent(id)}`),
+
+  // ---- Events from a photo, a PDF or a text (features.eventImport, server/routes/eventImport.js). The key is write-only and
+  // tied to the address it is saved for ----
+  eventImport: () => request<EventImportState>('GET', '/api/admin/event-import'),
+  setAiKey: (key: string, ai: AiConfig) => request<AiKeyStatus>('PUT', '/api/admin/event-import/key', { key, ...ai }),
+  testAi: (body: AiConfig & { key?: string }) => request<AiTestResult>('POST', '/api/admin/event-import/test', body),
+  readDocument: (body: { text?: string; images?: string[]; local?: boolean }, signal?: AbortSignal) => request<EventImportResult>('POST', '/api/admin/event-import/read', body, { signal }),
+  saveImport: (body: { calendar: string; memberId: string | null; events: EventDraft[] }) => request<EventImportSaved>('POST', '/api/admin/event-import/save', body),
 
   eventsPreview: (body: EventsPreviewRequest) => request<EventsPreviewResponse>('POST', '/api/admin/events/preview', body),
   parseBirthdaysCsv: (text: string) => request<BirthdayCsvResult>('POST', '/api/admin/birthdays/parse-csv', { text }),

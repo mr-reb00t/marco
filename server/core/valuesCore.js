@@ -3,9 +3,12 @@
 import { VALUE_KEY_RE, canvasCards } from './canvasCore.js';
 
 /** What an API token may do. A token with no `scopes` field (made before scopes existed) has '*'. */
-export const TOKEN_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'doorbell', 'values', 'lists', 'status', 'screen']);
-/** Scopes '*' does not include: they must be ticked one by one (a token that changes what a screen shows). */
-export const EXPLICIT_SCOPES = Object.freeze(['screen']);
+export const TOKEN_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'doorbell', 'values', 'lists', 'status', 'screen', 'mcp:read', 'mcp:write']);
+/**
+ * Scopes '*' does not include: they must be ticked one by one (a token that changes what a screen shows; an assistant that
+ * reads the agenda, which no token could before).
+ */
+export const EXPLICIT_SCOPES = Object.freeze(['screen', 'mcp:read', 'mcp:write']);
 
 /** What the Home Assistant integration needs (homeassistant/integration): the admin's "Home Assistant" choice. */
 export const INTEGRATION_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'status', 'screen']);
@@ -29,7 +32,7 @@ export function tokenScopes(raw) {
  */
 export function parseScopes(raw) {
   if (raw === undefined || raw === null) return { scopes: ['*'] };
-  if (!Array.isArray(raw) || !raw.length || raw.length > 10) return { error: 'scopes must be a non-empty list' };
+  if (!Array.isArray(raw) || !raw.length || raw.length > TOKEN_SCOPES.length + 1) return { error: 'scopes must be a non-empty list' };
   for (const s of raw) if (s !== '*' && !TOKEN_SCOPES.includes(s)) return { error: `unknown scope: ${String(s).slice(0, 20)}` };
   return { scopes: tokenScopes(raw) };
 }

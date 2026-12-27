@@ -775,7 +775,8 @@
         "family",
         "bins?",
         "admin?",
-        "notices?"
+        "notices?",
+        "ai?"
       ]
     },
     {
@@ -814,7 +815,8 @@
         "family",
         "bins?",
         "admin?",
-        "notices?"
+        "notices?",
+        "ai?"
       ]
     },
     {
@@ -1190,6 +1192,93 @@
         "skipped?",
         "expiresAt?",
         "picture?"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/event-import",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "eventImport"
+      ],
+      "request": null,
+      "response": "EventImportState",
+      "responseArray": false,
+      "responseKeys": [
+        "info",
+        "key",
+        "calendars",
+        "members"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/event-import/key",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "setAiKey"
+      ],
+      "request": "{key, ai}",
+      "response": "AiKeyStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "hint",
+        "otherUrl"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/event-import/read",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "readDocument"
+      ],
+      "request": "{ text?: string; images?: string[]; local?: boolean }",
+      "response": "EventImportResult",
+      "responseArray": false,
+      "responseKeys": [
+        "events",
+        "with",
+        "dropped"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/event-import/save",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "saveImport"
+      ],
+      "request": "{ calendar: string; memberId: string | null; events: EventDraft[] }",
+      "response": "EventImportSaved",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "results"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/event-import/test",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "testAi"
+      ],
+      "request": "AiConfig & { key?: string }",
+      "response": "AiTestResult",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "vision?",
+        "name?",
+        "error?",
+        "models?"
       ]
     },
     {

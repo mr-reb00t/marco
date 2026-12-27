@@ -105,8 +105,9 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  haIntegration: what the Home Assistant integration uses (servers with /api/hooks/status and /api/hooks/show); haApp:
  *  the server runs as a Home Assistant app.; guestWifi, bins, notes, shifts, timetable: the household
  *  cards (servers that answer GET /api/display/house); weatherWarnings, airQuality, reminders, watch: servers
- *  that read the weather warnings, the air quality, and run the reminders and the watch (server/notices.js). */
-const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts', 'timetable', 'weatherWarnings', 'airQuality', 'reminders', 'watch'];
+ *  that read the weather warnings, the air quality, and run the reminders and the watch (server/notices.js); eventImport: events from a photo, a
+ *  PDF or a text (servers with /api/admin/event-import); mcp: assistants (servers with POST /mcp). */
+const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts', 'timetable', 'weatherWarnings', 'airQuality', 'reminders', 'watch', 'eventImport', 'mcp'];
 
 export function hasFeature(caps: Caps, feature: FeatureName): boolean {
   if (!caps.features) return !OPT_IN.includes(feature);

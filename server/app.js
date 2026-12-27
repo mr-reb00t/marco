@@ -45,6 +45,8 @@ import { listsAdminRouter } from './routes/lists.js';
 import { designsAdminRouter } from './routes/designs.js';
 import { houseAdminRouter, houseDisplayRouter } from './routes/house.js';
 import { noticesAdminRouter } from './routes/notices.js';
+import { eventImportAdminRouter, importReadRoutes } from './routes/eventImport.js';
+import { mcpRouter } from './routes/mcp.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -149,6 +151,9 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // DNS-rebinding guard: only LAN host names, IP literals, PUBLIC_URL and ALLOWED_HOSTS (lib/net.js).
   app.use(hostGuard());
   app.use(sessionMiddleware());
+  // Assistants (Model Context Protocol) and documents with pictures: each checks who asks before it reads the body.
+  app.use('/mcp', mcpRouter({ version }));
+  importReadRoutes(app);
   // Route-specific body limits must come before the global parser (body-parser skips already-parsed bodies).
   app.use(['/api/admin/import/preview', '/api/admin/import/apply'], express.json({ limit: '5mb' }));
   app.use('/api/display/heartbeat', express.json({ limit: '4kb' }));
@@ -158,6 +163,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.use('/api/hooks/values', express.json({ limit: '8kb' })); // core/valuesCore.js VALUES_LIMITS.bodyBytes
   app.use('/api/hooks', express.json({ limit: '16kb' }));
   app.use(['/api/family/lists', '/api/member/lists'], express.json({ limit: '64kb' })); // changes queued on a phone, a week's ingredients
+  app.use('/api/member/import/save', express.json({ limit: '128kb' })); // a list of events
   app.use(['/api/family', '/api/display/family', '/api/member'], express.json({ limit: '4kb' }));
   app.use('/api/display/todo', express.json({ limit: '2kb' }));
   app.use('/api/display/power', express.json({ limit: '1kb' }));
@@ -196,7 +202,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }), houseAdminRouter(), noticesAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }), houseAdminRouter(), noticesAdminRouter(), eventImportAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));

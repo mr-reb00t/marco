@@ -7,6 +7,8 @@ import { stableStringify } from './lib/text.js';
 import { countNoun, countChanged, summaryWord } from './lib/i18n.js';
 import { carouselList, targetInfo } from './carousels.js';
 import { IMMICH_KEY_RE } from './immichCore.js';
+import { tokenScopes } from './valuesCore.js';
+import { AI_KEY_RE, originOf as aiOrigin } from './eventImportCore.js';
 import { MEALIE_TOKEN_RE, mealieUrlOk, normalizeMealieUrl } from './mealieCore.js';
 import { TODOIST_TOKEN_RE } from './todoist.js';
 import { CAMERA_ID_RE, MAX_CAMERAS, cameraOrigin, sanitizeCameraCredentials } from './cameraCore.js';
@@ -40,6 +42,8 @@ export function exportSecrets(sec) {
     ...(sec.immich?.apiKey ? { immich: { apiKey: sec.immich.apiKey } } : {}),
     // The Mealie API token and the address it is for, only when one is stored.
     ...(sec.mealie?.token ? { mealie: { token: sec.mealie.token, url: sec.mealie.url || '' } } : {}),
+    // The key of the provider that reads photos and PDFs, and the address it is for, only when one is stored.
+    ...(sec.ai?.key ? { ai: { key: sec.ai.key, origin: sec.ai.origin || '' } } : {}),
     // The Todoist token and whose it is (#56), only when one is stored.
     ...(sec.todoist?.token ? { todoist: { token: sec.todoist.token, id: sec.todoist.id || '', name: sec.todoist.name || '', email: sec.todoist.email || '' } } : {}),
     // The user names and passwords of Marco's own cameras (#57), each with the address it was saved for.
@@ -147,6 +151,9 @@ export function sanitizeImportedSecrets(s) {
     const url = normalizeMealieUrl(typeof s.mealie.url === 'string' ? s.mealie.url.slice(0, 512) : '');
     if (mealieUrlOk(url)) out.mealie = { token: s.mealie.token, url };
   }
+  if (isObj(s.ai) && typeof s.ai.key === 'string' && AI_KEY_RE.test(s.ai.key) && typeof s.ai.origin === 'string' && s.ai.origin && aiOrigin(s.ai.origin) === s.ai.origin) {
+    out.ai = { key: s.ai.key, origin: s.ai.origin };
+  }
   if (isObj(s.todoist) && typeof s.todoist.token === 'string' && TODOIST_TOKEN_RE.test(s.todoist.token)) {
     const txt = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
     out.todoist = { token: s.todoist.token, id: txt(s.todoist.id, 64), name: txt(s.todoist.name, 100), email: txt(s.todoist.email, 320) };
@@ -222,6 +229,8 @@ export function sanitizeImportedSecrets(s) {
       lastUsedAt: typeof t.lastUsedAt === 'string' ? t.lastUsedAt : null,
       lastUsedIp: typeof t.lastUsedIp === 'string' ? t.lastUsedIp.slice(0, 64) : null,
       useCount: Number.isInteger(t.useCount) && t.useCount >= 0 ? t.useCount : 0,
+      // what it may do goes with it: without this a token for announcements only would come back able to do everything
+      ...(t.scopes === undefined ? {} : { scopes: tokenScopes(t.scopes) }),
     }));
   }
   if (isObj(s.displayKeys)) {
