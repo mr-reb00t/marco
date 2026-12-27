@@ -56,7 +56,7 @@ function writeHome(d: StoredConfig, cards: HomeCard[]) {
   }
 }
 
-export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit }: SectionProps) {
+export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit, syncLists }: SectionProps) {
   const [dash, setDash] = useState<DashboardResponse | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
@@ -445,7 +445,7 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit }: S
     shortcuts: () => <ShortcutsCard sections={shortcuts} go={go} onPick={() => setPicking(true)} />,
     redeem: () => <RedeemCard saved={saved} fam={fam} go={go} />,
     stars: () => <StarsQuickCard saved={saved} fam={fam} go={go} />,
-    todo: () => <TodoQuickCard saved={saved} commit={commit} go={go} />,
+    todo: () => <TodoQuickCard saved={saved} commit={commit} syncLists={syncLists} go={go} />,
     requests: () => <RequestsQuickCard saved={saved} fam={fam} go={go} />,
   };
   // a pair of columns; on a narrow window they become one, in the cards' own order

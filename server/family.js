@@ -471,7 +471,9 @@ export function phoneFamilyState() {
   load();
   const cfg = getConfig();
   const c = familyClock(cfg);
-  return phoneFamily(cfg, state, { today: c.today, hhmm: c.hhmm, at: c.at, lang: defaultScreen(cfg)?.screen?.language || 'en', photoUrl, mealOverlay: mealieMeals() });
+  const out = phoneFamily(cfg, state, { today: c.today, hhmm: c.hhmm, at: c.at, lang: defaultScreen(cfg)?.screen?.language || 'en', photoUrl, mealOverlay: mealieMeals() });
+  // the parents put own lists on this page: it asks GET /api/family/lists for them (routes/lists.js)
+  return cfg.todo.familyLists?.length ? { ...out, lists: true } : out;
 }
 
 /** MemberState.stars of a family access person linked to `memberId` (#53), or null. */

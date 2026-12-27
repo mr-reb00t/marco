@@ -860,7 +860,14 @@ export interface TodoItem {
   important?: boolean;
   /** Display config only: a touch screen may tick it (POST /api/display/todo/toggle) */
   tick?: boolean;
-  /** Display config only: the list it comes from, 'local' (typed in Marco) or a todo.lists id (tl_...) */
+  /** Stored: the own list it is on, a todo.boards id (tb_...); absent = the original list */
+  board?: string;
+  /** Shopping lists: how many or how much (absent = one of it) and its unit (g, kg, ml, cl, dl, l) */
+  qty?: number;
+  unit?: string;
+  /** Display config only, items of a shopping list: the aisle its words say (server/core/listsCore.js) */
+  aisle?: AisleId;
+  /** Display config only: the list it comes from, 'local' (typed in Marco), a todo.boards id (tb_...) or a todo.lists id (tl_...) */
   list?: string;
   /**
    * Display config only (#60): a subtask of a Todoist or Google Tasks task, the opaque id of its parent (another item of
@@ -872,6 +879,85 @@ export interface TodoItem {
   depth?: number;
 }
 
+/** Where an item of a shopping list is in the shop (server/core/aisleWords.js AISLES, in this order). */
+export type AisleId = 'produce' | 'bakery' | 'meat' | 'dairy' | 'frozen' | 'pantry' | 'drinks' | 'cleaning' | 'care' | 'baby' | 'pets' | 'other';
+export type ListKind = 'todo' | 'shopping';
+/** One of the household's own lists besides the original one (config todo.boards; server/lists.js). */
+export interface OwnList {
+  id: string; // tb_...
+  name: string;
+  kind: ListKind;
+  emoji: string;
+}
+/** An item of an own list as the phone and the admin get it. */
+export interface ListItem {
+  id: string;
+  text: string;
+  done: boolean;
+  qty?: number;
+  unit?: string;
+  /** shopping lists only */
+  aisle?: AisleId;
+}
+/** A list with its items; `suggest`: things often bought that are not on it now (shopping lists). */
+export interface ListWithItems extends OwnList {
+  items: ListItem[];
+  suggest?: string[];
+}
+/** GET /api/{admin,member,family}/lists. With ?rev= it waits for a change, and answers only `rev` when there was none. */
+export interface ListsState {
+  rev: string;
+  lang: Lang;
+  /** the original list first (id 'local') */
+  lists: ListWithItems[];
+  /** the aisle the owner chose for an item */
+  aisles: Record<string, AisleId>;
+  /** adds the server already has: the id each one was sent with and the item it is on */
+  applied: Record<string, string>;
+  /** the household has menus: their ingredients can go on a shopping list */
+  meals: boolean;
+  /** the admin only: what its copy of config.todo must follow */
+  config?: Pick<TodoConfig, 'items' | 'boards' | 'aisles' | 'familyLists'>;
+}
+/** One change of an own list (POST .../lists/ops, server/core/listsCore.js applyListOp). `id` (t_...) of an add makes sending it twice harmless. */
+export type ListOp =
+  | { op: 'add'; id?: string; list: string; text: string; qty?: number; unit?: string }
+  | { op: 'done'; item: string; done: boolean }
+  | { op: 'edit'; item: string; text?: string; qty?: number | null; unit?: string; aisle?: AisleId }
+  | { op: 'move'; item: string; before: string | null }
+  | { op: 'remove'; item: string }
+  | { op: 'clear'; list: string; ids?: string[] };
+export interface ListOpResult {
+  ok?: true;
+  error?: string;
+  item?: string;
+  list?: string;
+  text?: string;
+  /** an add that raised the quantity of an item already there */
+  merged?: boolean;
+  same?: boolean;
+  n?: number;
+}
+export interface ListOpsResponse {
+  ok: true;
+  results: ListOpResult[];
+  state: ListsState;
+}
+/** A meal of the coming days whose ingredients can go on a list (GET .../lists/meals). `added`: when they already did. */
+export interface MealChoice {
+  key: string;
+  date: string;
+  slot: MealSlot;
+  text: string;
+  added: string | null;
+}
+/** POST .../lists/meals/items: `own` = typed in Marco (no recipe); `have` = the list already has it; `error` = Mealie did not answer. */
+export interface MealIngredients extends MealChoice {
+  own: boolean;
+  items: { text: string; qty?: number; unit?: string; have: boolean }[];
+  error?: string;
+}
+
 /** Which tasks a to-do surface shows (server/core/todoCore.js): all, the starred ones, the ones due today or before. */
 export type TodoFilter = 'all' | 'important' | 'due';
 
@@ -880,13 +966,17 @@ export type TodoFilter = 'all' | 'important' | 'due';
  * screen (its props). server/core/todoCore.js validates and applies it.
  */
 export interface TodoView {
-  /** 'local' (the typed tasks) and todo.lists ids; null = every list */
+  /** 'local' (the typed tasks), todo.boards ids and todo.lists ids; null = every list of tasks (no shopping list) */
   listIds: string[] | null;
   /** '' = "Tareas", or the list's name when there is one list */
   title: string;
   /** an emoji before the title ('' = the usual one) */
   icon: string;
   filter: TodoFilter;
+  /** a touch screen may add to its lists of tasks too (a shopping list always has the button) */
+  add?: boolean;
+  /** 'plain': a shopping list without aisles, as a list of tasks */
+  look?: 'plain';
 }
 
 /** A Microsoft To Do, Google Tasks or Todoist list shown on the to-do list (config todo.lists). Its tasks are read by the server. */
@@ -925,8 +1015,19 @@ export interface TodoConfig extends Partial<TodoView> {
   items: TodoItem[];
   /** Microsoft To Do lists (admin config; never in the display config, which gets their tasks in `items`) */
   lists?: TodoList[];
+  /** The household's own lists besides the original one, at most 11 (server/lists.js changes them, never a config save) */
+  boards?: OwnList[];
+  /** the aisle the owner chose for an item, by its words */
+  aisles?: Record<string, AisleId>;
+  /** own lists the family page shows ('local' or todo.boards ids) */
+  familyLists?: string[];
   /** Display config only: tasks with `tick` may be ticked by touching this screen */
   touch?: boolean;
+  /** Display config only: own lists a tap may add to, the shopping ones on this screen, their emojis, and the version of the own lists */
+  addTo?: string[];
+  shopping?: string[];
+  listIcons?: Record<string, string>;
+  rev?: string;
   /** Display config only: the names of the lists this screen's headings use (todo.lists id → name) */
   listNames?: Record<string, string>;
 }
@@ -2283,6 +2384,8 @@ export interface FamilyDisplayState {
 
 /** GET /api/family/state (the family page on a phone). */
 export interface FamilyPhoneState {
+  /** the page shows own lists too (config.todo.familyLists): GET /api/family/lists */
+  lists?: boolean;
   today: string;
   slotNow: Exclude<ChoreSlot, 'any'>;
   lang: Lang;
@@ -2609,6 +2712,9 @@ export interface Features {
   camerasLan: boolean;
   /** The change history (GET /api/admin/history) and the preview before a restore. Absent = off. */
   configHistory: boolean;
+  /** Several own lists, shopping lists with aisles and their own API (/api/{admin,member,family}/lists, hooks, adding from
+   *  a touch screen). Absent = off: the admin edits the one original list with the rest of the config. */
+  ownLists: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -3414,7 +3520,7 @@ export interface StoredConfig {
   datetime: { timezone: string };
   weather: Omit<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place'>;
   news: { feeds: NewsFeed[]; maxItems: number };
-  todo: { items: TodoItem[]; lists: TodoList[] };
+  todo: { items: TodoItem[]; lists: TodoList[]; boards?: OwnList[]; aisles?: Record<string, AisleId>; familyLists?: string[] };
   localEvents: LocalEventsConfig;
   birthdays: BirthdaysConfig;
   eventRules: { items: EventRule[] };
@@ -3642,6 +3748,8 @@ export interface DisplayCommandRequest {
 
 export interface StreamHello {
   revision: number;
+  /** version of the household's own lists (DisplayConfig todo.rev): they change without a new revision */
+  listsRev?: string;
   /** the screen, or the carousel id for a display on a carousel */
   screenId: string;
   targetKind?: DisplayTargetKind;
@@ -3688,6 +3796,8 @@ export type DisplayCommand =
 export interface PollResponse {
   /** config revision; a different one makes the display refetch its config, events and countdowns */
   revision: number;
+  /** with a reset: version of the own lists, as StreamHello.listsRev */
+  listsRev?: string;
   /** screen (or carousel) bound to this display now; a different one (device moved) reloads the page */
   screenId: string;
   /** absent on servers without carousels (= 'screen') */
@@ -3835,7 +3945,7 @@ export interface ApiTokenInfo {
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'screen';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'screen';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
@@ -4082,6 +4192,7 @@ export type ActivityType =
   | 'family.todo'
   | 'family.event'
   | 'todo.task'
+  | 'list.changed'
   | 'ha.action'
   | 'activity.cleared'
   | 'update.requested'

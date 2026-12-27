@@ -18,6 +18,7 @@
 //     POST   /member/privacy  { mode: on | off }               → { ok, privacy }
 //     POST   /member/night    { mode: on | off | auto }        → { ok, delivered }
 //     POST   /member/todo     { text }                         → { ok, id }
+//     GET, POST /member/lists…                                  → the own lists (routes/lists.js)
 //     POST   /member/event    { title, date, allDay, startTime?, endTime? } → { ok, id }
 //     POST   /member/goal     { rewardId | null }               → { ok, state }  (#53, a person linked to a kid: the
 //                              reward they save for)
@@ -31,9 +32,10 @@ import { lanAddresses } from '../setup.js';
 import { publicOrigin } from '../lib/net.js';
 import { jsonOnly } from './family.js';
 import { MAX_PEOPLE } from '../core/familyAccessCore.js';
+import { listRoutes } from './lists.js';
 import {
   listPeople, createPerson, updatePerson, regenerateLink, deletePerson, revokePersonDevice, showCode,
-  redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberEvent,
+  redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberMayList, memberEvent,
   memberGoal, memberAsk, memberUnask,
 } from '../familyAccess.js';
 
@@ -109,6 +111,12 @@ export function familyAccessMemberRouter() {
   r.use('/member', memberAuth);
 
   r.get('/member/state', (req, res) => res.json(stateOf(req.member.person)));
+
+  // the own lists, with the to-do permission (routes/lists.js)
+  listRoutes(r, '/member/lists', {
+    access: (req) => (memberMayList(req.member) ? null : false),
+    who: (req) => ({ key: `member:${req.member.person.id}`, by: `family:${req.member.person.name}` }),
+  });
 
   const action = (fn) => (req, res) => {
     const out = fn(req.member, body(req), { req });

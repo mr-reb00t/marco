@@ -67,6 +67,8 @@ const STRINGS = {
   reservation: { es: 'Reserva', en: 'Reservation', pt: 'Reserva', nl: 'Reservering', da: 'Reservation', pl: 'Rezerwacja', de: 'Reservierung', ca: 'Reserva' },
   busy: { es: 'Ocupado', en: 'Busy', pt: 'Ocupado', nl: 'Bezet', da: 'Optaget', pl: 'Zajęte', de: 'Belegt', ca: 'Ocupat' },
   blocked: { es: 'No disponible', en: 'Not available', pt: 'Indisponível', nl: 'Niet beschikbaar', da: 'Ikke ledig', pl: 'Niedostępne', de: 'Nicht verfügbar', ca: 'No disponible' },
+  // the name of the household's original list where every list has one (server/lists.js)
+  todoList: { es: 'Tareas', en: 'To-do', pt: 'Tarefas', nl: 'Taken', da: 'Opgaver', pl: 'Zadania', de: 'Aufgaben', ca: 'Tasques' },
   untitled: { es: '(Sin título)', en: '(No title)', pt: '(Sem título)', nl: '(Geen titel)', da: '(Uden titel)', pl: '(Bez tytułu)', de: '(Ohne Titel)', ca: '(Sense títol)' },
   // the Spotify callback opened on the server itself in paste mode (routes/spotify.js)
   spotifyPaste: {

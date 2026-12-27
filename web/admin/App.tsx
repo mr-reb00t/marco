@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { applyScreen, defaultScreenOf, projectScreen } from '../shared/screens';
-import type { AppConfig, AuthMeResponse, DisplayConfig, DisplayInfo, Lang, SetupStatus, StoredConfig } from '../shared/types';
+import type { AppConfig, AuthMeResponse, DisplayConfig, DisplayInfo, Lang, ListsState, SetupStatus, StoredConfig } from '../shared/types';
 import { api, ApiError } from './api';
 import { BrandMark } from './components/BrandMark';
 import { CommandPalette, type PaletteItem } from './components/CommandPalette';
@@ -648,6 +648,20 @@ export function App() {
     }
   }, []);
 
+  /** The own lists are saved apart from the config (server/lists.js): both copies here take what the server has. */
+  const syncLists = useCallback((l: NonNullable<ListsState['config']>) => {
+    const put = (c: StoredConfig | null) => {
+      if (!c) return c;
+      const { items, boards, aisles, familyLists, ...rest } = c.todo;
+      return { ...c, todo: { ...rest, ...l } };
+    };
+    setSaved((s) => {
+      const next = put(s);
+      setDraft((d) => (d === s ? next : put(d)));
+      return next;
+    });
+  }, []);
+
   const discard = async () => {
     const ok = await confirmDialog({ title: t('¿Descartar los cambios?'), body: t('Se perderán los cambios que no has guardado.'), confirm: t('Descartar'), danger: true });
     if (ok && saved) {
@@ -919,6 +933,7 @@ export function App() {
     save,
     commit,
     dirty,
+    syncLists,
     full: draft,
     setFull,
     saved,

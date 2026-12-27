@@ -1,5 +1,7 @@
 // Built-in realistic demo dataset (used with ?demo=1 or when /api is unreachable in dev).
 // Everything is generated relative to "today" so screenshots always look populated.
+import { aisleOf } from '../../server/core/listsCore.js';
+import { STARTERS } from '../../server/core/aisleWords.js';
 import { presetBands } from '../../server/core/tariffsCore.js';
 import type {
   AlertStyle, Announcement, CalEvent, CarouselDots, CarouselTransition, ChoreSlot, CountdownItem, CountdownsResponse, DisplayConfig, EventsResponse,
@@ -99,6 +101,18 @@ function addDemoTodoLists(cfg: DisplayConfig): void {
       { id: 'td_demo_seat', list: shop, text: L('Booster Seat', 'Alzador', 'Assento elevatório'), done: false, important: true, parent: 'td_demo_sell' },
     );
   }
+}
+
+/** Often bought things of the demo's shopping list, for adding to it from the screen. */
+export const DEMO_SUGGEST = ['Mozzarella', 'Kiwi', 'Ketchup', 'Mango', 'Spaghetti', 'Tofu', 'Croissant', 'Bacon'];
+
+/** A made-up shopping list (an own list, core/listsCore.js) for the cards of &shot=shopping; ?touch=1 shows its "+". */
+function addDemoShopping(cfg: DisplayConfig, touch: boolean): void {
+  const id = 'tb_demo';
+  const qty: Record<number, { qty: number; unit?: string }> = { 0: { qty: 2 }, 3: { qty: 1.5, unit: 'kg' }, 4: { qty: 6 }, 5: { qty: 4 } };
+  const texts = [...(STARTERS[DEMO_LANG] ?? STARTERS.en).split(', '), 'Pesto', 'Prosecco', 'Mozzarella', 'Croissant', 'Persil', 'Mango'];
+  cfg.todo.items.push(...texts.map((text, i) => ({ id: `t_demo_${i}`, list: id, text, done: i === 8 || i === 9 || i === 13, tick: true, aisle: aisleOf(text, null, DEMO_LANG), ...qty[i] })));
+  Object.assign(cfg.todo, { listNames: { ...cfg.todo.listNames, [id]: L('Shopping', 'Compra', 'Compras') }, listIcons: { [id]: '🛒' }, shopping: [id], touch, ...(touch ? { addTo: [id] } : {}) });
 }
 
 /** The demo screen; `show`: that showcase screen (a step of the showcase carousel) instead of &preset= and &shot=. */
@@ -269,6 +283,10 @@ export function mockConfig(show?: string): DisplayConfig {
     if (q.get('todoshowdone') === '0') for (const it of cfg.canvas.items) if (it.kind === 'todo') it.props = { ...it.props, showDone: false };
     if (q.get('todo') !== '0') cfg.todo.enabled = true;
     if (shot === 'todos') addDemoTodoLists(cfg);
+    if (shot === 'shopping') {
+      if (q.get('touch') === '1') cfg.screen.touch = true;
+      addDemoShopping(cfg, q.get('touch') === '1');
+    }
     if (q.get('msg') !== '0') cfg.message.enabled = true;
     // a showcase screen: its own to-do list, note and theme (web/display/showcase/)
     const show = shot ? SHOWCASES[shot] : undefined;

@@ -334,9 +334,6 @@ export function memberEventRequest(body, today) {
   return { value: { title, date: b.date, allDay: false, startTime: b.startTime, endTime } };
 }
 
-/** The to-do item stored in config.todo.items. */
-export const newTodoItem = (value, id) => ({ id, text: value.text, done: false });
-
 /** The local event stored in config.localEvents.items (one day, no repeat). */
 export const newLocalEvent = (value, id) => ({
   id, title: value.title, emoji: '', color: null, location: '', notes: '', allDay: value.allDay, date: value.date, endDate: value.date,
