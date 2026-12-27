@@ -449,7 +449,9 @@ curl -X POST http://marco.local:3000/api/hooks/doorbell \
 
 By default the pictures only reach screens connected straight to your home network, like those of the *Camera* cards. A
 screen that comes from outside or through a reverse proxy shows the notice alone; *Home Assistant → Cameras → Cameras on
-the home network only* turns that off.
+the home network only* turns that off. The same happens to a screen on the same computer as Marco when Marco runs in
+Docker, and to every screen with Docker Desktop or rootless Docker, because Marco cannot see their real address. *Alerts →
+Doorbell and motion* and *Connected devices* name the screens this happens to, with the switch next to them.
 
 A Home Assistant camera, or an MJPEG or go2rtc one of Marco's, plays live on the screens that ring, with still pictures
 until the video starts and if it cannot play. With Home Assistant 2024.11

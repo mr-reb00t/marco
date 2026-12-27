@@ -668,9 +668,11 @@ Rules both keepers follow:
   that started without the server reloads itself when the server that comes back has another version (the version check
   on `hello`). A new worker is complete before it takes over, and then deletes the older version's files.
 - What is kept has no key and no data: the page is the plain `/pair` page fetched without credentials (never the one with
-  the bootstrap block), photos are stored under their address without `k`, and nothing of `/api`, the admin, the family
-  pages, previews, videos or cameras goes through the worker. Photos: at most 60 and 60 MB (80 and 80 MB in the app),
-  never one sent with `no-store` (the server does that while a screen is private).
+  the bootstrap block), photos are stored under their address without `k`, `screen` and `via`, and nothing of `/api`,
+  the admin, the family pages, previews, videos or cameras goes through the worker. Photos: at most 60 and 60 MB (80 and
+  80 MB in the app), never one sent with `no-store` (the server does that while the display's own screen or one of its
+  carousel is private, `displayAccess.js mediaCache`; in open mode the page puts what it is bound to in each photo's
+  address, `identity.ts mediaUrl`).
 - Lost access leaves nothing: on a 401, a 403 or a screen that no longer exists, the page wipes its data, the files, the
   photos and the worker (`leaveNothing`); the worker also deletes the photos by itself on a 401 or 403.
 - Private mode: when a screen goes private, its kept events, countdowns, family data, other answers, all photos and all of

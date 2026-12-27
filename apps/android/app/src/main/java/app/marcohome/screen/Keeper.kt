@@ -105,9 +105,12 @@ class Keeper(shellDir: File, photoDir: File, private val now: () -> Long = Syste
         private const val DOWN_MS = 20_000L
         private val PHOTO = Regex("^/media/(?:photos|immich|folders|avatars|mealie)/[^/]+$")
 
-        /** The name a photo is kept under: its address without the key. */
+        /** Who asks for a photo: the key, or in open mode the screen. */
+        private val ASKER = Regex("^(?:k|screen|via)=")
+
+        /** The name a photo is kept under: its address without who asks for it. */
         fun photoKey(path: String, query: String?): String {
-            val q = query.orEmpty().split('&').filter { it.isNotEmpty() && !it.startsWith("k=") }.joinToString("&")
+            val q = query.orEmpty().split('&').filter { it.isNotEmpty() && !ASKER.containsMatchIn(it) }.joinToString("&")
             return if (q.isEmpty()) path else "$path?$q"
         }
 

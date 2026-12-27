@@ -38,7 +38,7 @@ import { ctx, setCtxConfig } from './ctx';
 import { bareConfig, normalizeAgendaDays, normalizeConfig, normalizeWeekdays, pastOpacity } from './defaults';
 import { Heartbeat, noteError } from './heartbeat';
 import {
-  authHeaders, clearCaches, clearDeviceToken, clientId, credential, credentialKind, getActiveScreen, isPreview, isWidgetOnly, screenKey, screenNs, setActiveScreen, setKeeps, storedDeviceToken, withScreen,
+  authHeaders, clearCaches, clearDeviceToken, clientId, credential, credentialKind, getActiveScreen, homeId, isPreview, isWidgetOnly, screenKey, screenNs, setActiveScreen, setHome, setKeeps, storedDeviceToken, withScreen,
 } from './identity';
 import { CarouselController, emptyBundle, privateByClock, type Bundle, type BundlePart } from './carousel';
 import { CarouselGesture, carouselTouch, GESTURE_SKIP, HOLD_MS, NavIdle, PRESS_RING_DELAY_MS, planNav, type CarouselTouch, type NavMemo } from './nav';
@@ -2174,6 +2174,9 @@ function slideBgOf(cfg: DisplayConfig): DisplayConfig['background'] {
 }
 on('config', (s) => {
   if (!s.config) return;
+  // the first config is the display's own (what it is bound to); before the cards ask for their photos
+  // (a config with no `target` comes from a server older than carousels: the screen itself)
+  if (!homeId() && !isPreview) setHome(s.config.target?.id || s.config.screenId || '');
   // before the cards are drawn, so a new Home Assistant card asks for its states with this screen's config
   haFeed.config(s.config);
   valuesFeed.config(s.config);
@@ -2627,8 +2630,6 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
 // an offset of this display's own rotation, a screen outside it is fetched like a carousel bundle (the server lets a
 // display read the screens its own buttons lead to), and the visit or the pause is kept in localStorage only.
 // ---------------------------------------------------------------------------------------------
-/** What this display is bound to: its carousel's id or its screen's id (set by the first config). */
-let navHomeId = '';
 /** The screen a display with no carousel is bound to ('' on a carousel). */
 let navHomeScreen = '';
 let navIdle: NavIdle | null = null;
@@ -2641,7 +2642,7 @@ let navHomeRetry: ReturnType<typeof setTimeout> | null = null;
 
 /** What this display is bound to (its screen or carousel id), whatever screen it shows by touch now. */
 function boundTarget(): string | undefined {
-  return navHomeId || (state.config?.target?.id ?? state.config?.screenId);
+  return homeId() || (state.config?.target?.id ?? state.config?.screenId);
 }
 
 /**
@@ -2660,12 +2661,9 @@ function navLive(): boolean {
 function syncNav(c: DisplayConfig): void {
   // the swipe and the hold of a carousel (the screen's own canvas.swipe counts too)
   syncCarTouch(c.canvas);
-  // (a config with no `target` comes from a server older than carousels: the screen itself)
-  const kind = c.target?.kind ?? 'screen';
-  if (navIdle || isPreview || !(c.target?.id || c.screenId)) return;
-  navHomeId = c.target?.id || c.screenId || '';
-  navHomeScreen = kind === 'screen' ? c.screenId || '' : '';
-  navIdle = new NavIdle(navHomeId, {
+  if (navIdle || !homeId()) return;
+  navHomeScreen = (c.target?.kind ?? 'screen') === 'screen' ? c.screenId || '' : '';
+  navIdle = new NavIdle(homeId(), {
     now: () => Date.now(),
     load: () => {
       if (state.demo) return null;

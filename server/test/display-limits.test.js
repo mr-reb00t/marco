@@ -25,6 +25,7 @@ import { _resetShowing } from '../showing.js';
 import { _resetTouchRates } from '../routes/touch.js';
 import { dataAdminRouter } from '../routes/data.js';
 import { PIN_ALL, PIN_TRIES, tryPin, _resetPin } from '../touchPin.js';
+import { _setContainerGateway } from '../lib/net.js';
 
 const PIN = '4821';
 let houses = 1;
@@ -307,6 +308,34 @@ test('open mode from outside: no picture of the house, also with the home networ
     const card = (id, kind, x, props) => ({ id, kind, pos: { zone: 'main', x, y: 0, size: 'm' }, style: defaultItemStyle(), props: { ...canvasDefaults(kind), ...props } });
     Object.assign(c.screens[0], { layout: { ...c.screens[0].layout, preset: 'canvas' }, canvas: { ...defaultCanvas(), items: [card('cv_cam00001', 'ha.camera', 0, { entity: 'camera.front', mode: 'live' }), card('cv_med00001', 'ha.media', 12, { entity: 'media_player.tv' })] } });
   } });
+});
+
+test('a screen that comes from the container\'s gateway or from outside gets no doorbell picture, and the admin is told why until the switch is off', async () => {
+  await house(async ({ call, cookie, at, stream }) => {
+    const NET = { 'x-forwarded-for': '203.0.113.9' };
+    const outside = async () => Object.fromEntries((await call('GET', '/api/admin/displays', { cookie })).json.displays.map((d) => [d.clientId, d.outside]));
+    const refused = async (headers) => (await call('GET', '/api/display/doorbell/frame?screen=living', { headers })).json?.error === 'lan_only';
+    const beat = (clientId, headers) => call('POST', '/api/display/heartbeat', { headers, body: { clientId, screen: 'living' } });
+    const { headers: key } = at('s_living');
+    await beat('tv-beats', {});
+    assert.deepEqual([await outside(), await refused({})], [{ 'tv-beats': null }, false], 'straight from home');
+
+    // Docker Desktop, rootless Docker, or a screen on the computer that runs Marco in Docker
+    _setContainerGateway('127.0.0.1');
+    const s = await stream('/api/stream?client=tv-streams&screen=living');
+    await s.until(/event: hello/);
+    await call('GET', '/api/display/poll?client=tv-polls&screen=living');
+    await beat('tv-beats', {});
+    await beat('tv-far', NET);
+    await beat('tv-far-key', { ...key, ...NET });
+    assert.deepEqual(await outside(), { 'tv-streams': 'setting', 'tv-polls': 'setting', 'tv-beats': 'setting', 'tv-far': 'open', 'tv-far-key': 'setting' });
+    for (const h of [{}, NET, { ...key, ...NET }]) assert.equal(await refused(h), true);
+
+    store.updateConfig((c) => { c.homeassistant.cameraLanOnly = false; });
+    assert.deepEqual(await outside(), { 'tv-streams': null, 'tv-polls': null, 'tv-beats': null, 'tv-far': 'open', 'tv-far-key': null });
+    assert.deepEqual([await refused({}), await refused({ ...key, ...NET }), await refused(NET)], [false, false, true]);
+    s.close();
+  }, { mode: 'open' }).finally(() => _setContainerGateway(undefined));
 });
 
 test('PIN: many addresses in open mode share what the house may try in a day; the owner saves the PIN again and it opens', async () => {

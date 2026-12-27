@@ -18,7 +18,8 @@ import { getEvents } from '../calendars.js';
 import { closeAll } from '../sse.js';
 import { runRefresh } from '../refresher.js';
 import { _resetDisplays } from '../displays.js';
-import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
+import { _resetDisplayAccess, displayKeyFor, syncDisplayKeys } from '../displayAccess.js';
+import { _setContainerGateway } from '../lib/net.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
@@ -89,6 +90,38 @@ describe('admin pages: compact rows, change history and the phone editor', { ski
     await until(p, ready);
     return p;
   };
+
+  test('screens that seem to come from outside: the doorbell and the devices pages say so, and the switch there gives the pictures back', async () => {
+    store.updateConfig((c) => { c.homeassistant.enabled = true; });
+    _setContainerGateway('127.0.0.1');
+    const live = await realFetch(`http://127.0.0.1:${server.address().port}/api/stream?client=tv-hall`, { headers: { 'x-marco-key': displayKeyFor(store.getConfig().screens[0].id) } });
+    const NOTICE = `[...document.querySelectorAll('.callout')].find((x) => x.textContent.includes('(127.0.0.1)') && x.querySelector('.toggle-row'))`;
+    const shot = async (p, name) => {
+      if (process.env.MARCO_SHOT_DIR) fs.writeFileSync(path.join(process.env.MARCO_SHOT_DIR, `${name}.png`), await p.screenshot());
+    };
+    try {
+      for (const [w, h] of [[390, 844], [1440, 900]]) {
+        const p = await open('displays', w, h, NOTICE);
+        assert.match(await p.eval(`document.querySelector('.disp').textContent`), /Parece de fuera de casa/);
+        await shot(p, `outside-displays-${w}`);
+        await p.eval(`document.querySelector('.disp').scrollIntoView({ block: 'end' })`);
+        await shot(p, `outside-card-${w}`);
+        assert.ok(await p.eval(`document.documentElement.scrollWidth <= innerWidth`), `${w}: fits`);
+        await p.close();
+      }
+      const p = await open('doorbell', 1440, 900, NOTICE);
+      await shot(p, 'outside-doorbell');
+      await p.eval(`${NOTICE}.querySelector('[role=switch], input[type=checkbox]').click()`);
+      await click(p, '.savebar button', 'Guardar');
+      await until(p, `!(${NOTICE})`);
+      assert.equal(store.getConfig().homeassistant.cameraLanOnly, false);
+      await p.close();
+    } finally {
+      _setContainerGateway(undefined);
+      await live.body.cancel();
+      store.updateConfig((c) => { c.homeassistant.enabled = false; delete c.homeassistant.cameraLanOnly; });
+    }
+  });
 
   test('icon rules: one row each, open to edit, search, and moved by keyboard and by drag', async () => {
     const p = await open('icons', 1440, 900, `document.querySelectorAll('.rule').length === 35`);

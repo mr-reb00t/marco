@@ -23,6 +23,7 @@ import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { resetPhotoHistory } from '../photos.js';
 import { scan } from '../photoFolders.js';
 import { findChrome, launchChrome } from './browser.js';
+import { albumId, asset, fakeImmich } from './fakeImmich.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAF0lEQVR42mOMymtiIAUwMZAIRjXQRAMARxYBXP/o5IYAAAAASUVORK5CYII=', 'base64');
@@ -219,6 +220,41 @@ describe('a display that starts while the server is down', { skip: !chrome && 'n
       delete process.env.MARCO_PHOTO_ROOTS;
       fs.rmSync(nas, { recursive: true, force: true });
       save((c) => { Object.assign(c.screens[0].background, { source: 'gallery', folders: [] }); delete c.photoFolders; });
+    }
+  });
+
+  test('open mode with Immich and a carousel: it starts with its photos while a screen of its menu is private', { timeout: 180_000 }, async () => {
+    const fake = await fakeImmich({ version: '3.3.0', key: 'immich-key-0123456789', albums: [{ id: albumId(1), albumName: 'Summer', assets: [asset(1), asset(2)] }], thumb: (req, res) => { res.writeHead(200, { 'content-type': 'image/png' }); res.end(PNG); return true; } });
+    const before = structuredClone(store.getConfig());
+    store.updateSecrets((s) => { s.immich = { apiKey: 'immich-key-0123456789', origin: fake.url }; });
+    save((c) => {
+      c.security.displayAccess = 'open';
+      c.immich = { enabled: true, url: fake.url, insecureTls: false };
+      const [main] = c.screens;
+      Object.assign(main.background, { source: 'immich', immich: { albumIds: [albumId(1)], favoritesOnly: false } });
+      main.privacy.hidePhotos = false;
+      const copy = (id, slug) => ({ ...structuredClone(main), id, slug, name: slug });
+      c.screens.push(copy('s_two', 'two'), copy('s_guests', 'guests'));
+      Object.assign(main.screen, { touch: true, touchMore: { menu: true, screens: ['s_guests'] } });
+      c.carousels.items = [{ id: 'v_loop000001', name: 'Loop', slug: 'loop', enabled: true, steps: [main.id, 's_two'].map((screenId) => ({ screenId, seconds: 600 })) }];
+    });
+    const photos = (k) => k.urls.filter((u) => u.startsWith('marco-photos '));
+    try {
+      applyPrivacy({ mode: 'on', screenIds: ['s_guests'] });
+      const { page, kept } = await goodVisit('/?screen=loop');
+      assert.ok(photos(kept).every((u) => /^marco-photos \/media\/immich\/[-0-9a-f]+\?v=\w+(?:&[wh]=\d+)*$/.test(u)), JSON.stringify(photos(kept)));
+      await page.close();
+      await stop();
+      const p = await open('/?screen=loop');
+      await until(p, `${TEXT}.includes('Dentist visit')`, 'the last events without the server');
+      const shown = `performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/media/immich/'))`;
+      await until(p, shown, 'the last photo');
+      assert.equal(await p.eval(`(async () => { const i = new Image(); i.src = ${shown}; await i.decode(); return i.naturalWidth; })()`), 16);
+      await p.close();
+    } finally {
+      await fake.stop();
+      applyPrivacy({ mode: 'off' });
+      store.saveConfig({ ...before, revision: store.getConfig().revision }, { backup: false });
     }
   });
 

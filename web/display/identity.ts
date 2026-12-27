@@ -113,10 +113,22 @@ export const setUnlock = (pass: string): void => { unlock = pass; };
 /** Request headers carrying the credential, and the PIN's pass while there is one (fetch). */
 export const authHeaders = (): Record<string, string> => ({ ...(credential ? { 'X-Marco-Key': credential } : {}), ...(unlock ? { 'X-Marco-Unlock': unlock } : {}) });
 
-/** Same-origin media URL with ?k= (an <img> / WebGL texture cannot send headers). Other URLs unchanged. */
+/** What this display is bound to, a screen or a carousel (id), once the server said it; '' in the admin's preview. */
+let home = '';
+export const homeId = (): string => home;
+export function setHome(id: string): void {
+  home = id;
+}
+
+/**
+ * Same-origin media URL with ?k= (an <img> / WebGL texture cannot send headers), or without a credential (open mode)
+ * with what this display is bound to, so the server knows whose photo it is (server/displayAccess.js mediaCache): the
+ * same address on every screen of a carousel. Other URLs unchanged.
+ */
 export function mediaUrl(url: string): string {
-  if (!credential || !url.startsWith('/media/') || /[?&]k=/.test(url)) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}k=${encodeURIComponent(credential)}`;
+  const [name, value] = credential ? ['k', credential] : ['screen', screenKey || home];
+  if (!value || !url.startsWith('/media/') || new RegExp(`[?&]${name}=`).test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}${name}=${encodeURIComponent(value)}`;
 }
 
 const CLIENT_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -177,11 +189,13 @@ export function withTarget(path: string): string {
 
 /**
  * Append `screen=` (when set) to an API path: `screen` (default: the carousel screen on display), else the
- * screen key from the URL. Without a credential (open mode) a carousel screen also sends `via=<carousel>`, so the
- * server knows which carousel it belongs to; with one, the credential already says so.
+ * screen key from the URL. Without a credential (open mode) a carousel screen, or one shown by touch, also sends
+ * `via=<what the display is bound to>`, so the server knows where it is asked from; with one, the credential already
+ * says so. An address that names no screen (the kiosk on the server itself) sends the one the server gave it.
  */
 export function withScreen(path: string, screen: string = activeScreen): string {
   if (!screen) return withTarget(path);
-  const via = !credential && screenKey && screenKey !== screen ? `&via=${encodeURIComponent(screenKey)}` : '';
+  const own = screenKey || home;
+  const via = !credential && own && own !== screen ? `&via=${encodeURIComponent(own)}` : '';
   return `${path}${path.includes('?') ? '&' : '?'}screen=${encodeURIComponent(screen)}${via}`;
 }

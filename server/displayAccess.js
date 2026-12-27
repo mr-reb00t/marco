@@ -335,8 +335,8 @@ export function mediaAuth(req, res, next) {
   const a = resolveDisplayAccess(req, { allowQuery: true });
   if (a.ok && (a.via !== 'open' || isLanClient(req))) {
     req.displayAccess = a; // the Immich proxy reads which screen the credential belongs to
-    // Media URLs (gallery photos, Immich) never name a screen: only an unknown ?screen= is refused here. The display
-    // learns them from /api/photos, which needs a screen.
+    // Media URLs (gallery photos, Immich) need not name a screen: only an unknown ?screen= is refused here. The display
+    // learns them from /api/photos, which needs a screen, and in open mode adds its own (mediaCache).
     if (noScreen(req, { bare: false })) return res.status(404).set('cache-control', 'private, no-store').json(SCREEN_NOT_FOUND);
     return next();
   }
@@ -346,15 +346,23 @@ export function mediaAuth(req, res, next) {
 }
 
 /**
- * The camera pictures and what plays at home stay on the home network: one rule for every picture of the inside of the
- * house (Marco's cameras, Home Assistant's, the doorbell and motion alerts, cover art). True: not for this request.
+ * Whether a request seems to come from outside the home network: '' (connected straight to it), 'setting' (from
+ * outside, through a proxy, or from the container's gateway, which is what every client looks like with Docker Desktop
+ * or rootless Docker, and one on the same machine with any Docker), or 'open' (from outside in open mode).
  */
-export function lanBlocked(req) {
-  // open display access (legacy LAN mode) from outside: never, whatever the setting
-  if (req.displayAccess?.via === 'open' && !isLanClient(req)) return true;
-  if (getConfig().homeassistant?.cameraLanOnly === false) return false;
-  return !isLanClient(req, { strict: true });
+export function outsideHome(req) {
+  if (req.displayAccess?.via === 'open' && !isLanClient(req)) return 'open';
+  return isLanClient(req, { strict: true }) ? '' : 'setting';
 }
+
+/**
+ * The camera pictures and what plays at home stay on the home network: one rule for every picture of the inside of the
+ * house (Marco's cameras, Home Assistant's, the doorbell and motion alerts, cover art). `outside` (outsideHome): why
+ * they are not for that request, or null when they are. In open mode they never go outside, whatever the setting.
+ */
+export const picturesStay = (cfg, outside) => (outside === 'open' || (outside && cfg.homeassistant?.cameraLanOnly !== false) ? outside : null);
+
+export const lanBlocked = (req) => picturesStay(getConfig(), outsideHome(req)) !== null;
 
 /** The screens a display credential may read now (null: every one, an admin session). See mediaScreens. */
 function credentialScreens(cfg, access, screenId = '') {
@@ -375,13 +383,22 @@ export const mediaScreens = (cfg, access, screenId = '') => credentialScreens(cf
   ?.filter((s) => !(s.privacy?.hidePhotos && screenPrivacy(cfg, s).active)) ?? null;
 
 /**
- * The cache-control of a photo or a video a display may load, kept by its browser for `seconds`. While one of its
- * screens is private the browser keeps nothing: what a guest could see must not stay on a device the owner no longer
- * controls.
+ * The cache-control of a photo or a video a display may load, kept by its browser for `seconds`. While its own screen,
+ * or one of its carousel, is private the browser keeps nothing: what a guest could see must not stay on a device the
+ * owner no longer controls. The screens its menu and its cards lead to do not count. In open mode the address says
+ * whose photo it is (web/display/identity.ts mediaUrl); one that does not may be of any screen.
  */
 export function mediaCache(req, seconds) {
   const cfg = getConfig();
-  return credentialScreens(cfg, req.displayAccess)?.some(privateIn(cfg)) ? 'private, no-store' : `private, max-age=${seconds}`;
+  const { via } = req.displayAccess ?? {};
+  let own = [];
+  if (via === 'open' && !findTarget(cfg, req.query?.via) && !findTarget(cfg, req.query?.screen)) own = cfg.screens;
+  else if (via && via !== 'session') {
+    const home = homeTarget(cfg, req);
+    const ids = [...targetMembers(cfg, home), shownInstead(cfg, home)?.id];
+    own = cfg.screens.filter((s) => ids.includes(s.id));
+  }
+  return own.some(privateIn(cfg)) ? 'private, no-store' : `private, max-age=${seconds}`;
 }
 
 /** True when one of `screens` (mediaScreens) shows gallery photos (source gallery or mixed): its Fondo, or a photo card
