@@ -3,7 +3,7 @@ import type { ScreenProfile } from '../../shared/types';
 import { nScreens, t } from '../i18n';
 import { Icon } from './icons';
 
-/** Header dropdown: "Editando: Salón ▾" to pick which screen the per-screen pages edit. */
+/** Header dropdown to pick the screen: "Editando Salón" on the pages of one screen, "Pantalla Salón" on the others. */
 export function ScreenSwitcher(props: {
   screens: ScreenProfile[];
   defaultId: string;
@@ -11,7 +11,8 @@ export function ScreenSwitcher(props: {
   onChange: (id: string) => void;
   onManage: () => void;
   onNew: () => void;
-  emphasize?: boolean;
+  /** the open page edits the selected screen */
+  editing?: boolean;
   errorScreens?: Set<string>;
   online?: Record<string, number>;
   /** display access is 'open': show each screen's ?screen= address (private mode: the private link decides) */
@@ -36,15 +37,15 @@ export function ScreenSwitcher(props: {
     <div class="scr-switch" ref={ref}>
       <button
         type="button"
-        class={`scr-switch__btn ${props.emphasize ? 'is-emph' : ''} ${open ? 'is-open' : ''}`}
+        class={`scr-switch__btn ${props.editing && !single ? 'is-emph' : ''} ${open ? 'is-open' : ''}`}
         onClick={() => setOpen(!open)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={t('Pantalla que estás editando')}
+        title={props.editing ? t('Pantalla que estás editando') : t('Pantalla elegida: es la de «Esta pantalla» y la de la vista previa')}
       >
         <span class="scr-switch__swatch" style={{ background: cur.screen.accent }} />
         <span class="scr-switch__label">
-          <span class="scr-switch__pre">{t('Editando')}</span>
+          <span class="scr-switch__pre">{props.editing ? t('Editando') : t('Pantalla')}</span>
           <strong>{cur.name}</strong>
         </span>
         {props.errorScreens?.has(cur.id) && <span class="nav__err">!</span>}

@@ -14,7 +14,9 @@ import { UpdateBanner, UpdateDialogHost, WhatsNewHost } from './components/Updat
 import { PrivacyBanner } from './components/Privacy';
 import { FeedbackDialog } from './components/FeedbackDialog';
 import { feedbackMeta } from './feedbackForm';
+import { BottomBar, NavTabs, SideNav, useDrawer } from './components/NavMenu';
 import { Button, setScopeScreenName } from './components/ui';
+import { CONNECTIONS } from './connections';
 import { getLang, initialLang, setLang, nScreens, t } from './i18n';
 import { setIntent } from './intent';
 import { Login } from './Login';
@@ -23,7 +25,7 @@ import { Preview } from './Preview';
 import { WidgetPreviewPanel } from './WidgetPreviewPanel';
 import { SETTINGS_INDEX } from './searchIndex';
 import { caps as currentCaps, has, hasFeature, loadCaps, type Caps } from './caps';
-import { accountNav, filterActions, filterNav, filterSettings, NAV_ITEMS, type NavMeta } from './navFilter';
+import { accountNav, filterActions, filterNav, filterSettings, groupLabel, NAV_ITEMS, navGroups, parseRoute, type NavMeta } from './navFilter';
 import { accountLinks, accountMode, authRedirect, logoutRedirect } from './authRedirect';
 import { pruneDrafts } from './builder/draftStore';
 import { clearAllRows } from './valuesYaml';
@@ -37,9 +39,11 @@ import { CalendarsSection } from './sections/Calendars';
 import { CarouselsSection, tryUrl } from './sections/Carousels';
 import { draftDisplayConfig } from './livePreview';
 import type { SectionProps } from './sections/common';
+import { ConnectionsSection } from './sections/Connections';
 import { CountdownsSection } from './sections/Countdowns';
 import { DateTimeSection } from './sections/DateTime';
 import { DisplaysSection } from './sections/Displays';
+import { DoorbellSection } from './sections/Doorbell';
 import { FamilySection } from './sections/Family';
 import { FiltersSection } from './sections/Filters';
 import { HomeSection } from './sections/Home';
@@ -87,6 +91,7 @@ const SECTIONS: Record<string, (p: SectionProps) => any> = {
   meals: MealsSection,
   message: MessageSection,
   alerts: AlertsSection,
+  doorbell: DoorbellSection,
   photos: PhotosSection,
   videos: VideosSection,
   cameras: CamerasSection,
@@ -95,6 +100,7 @@ const SECTIONS: Record<string, (p: SectionProps) => any> = {
   immich: ImmichSection,
   spotify: SpotifySection,
   api: ApiSection,
+  connections: ConnectionsSection,
   screens: ScreensSection,
   carousels: CarouselsSection,
   displays: DisplaysSection,
@@ -143,11 +149,7 @@ function AccountPage(p: SectionProps) {
 /** Path and hash of this page, the `next` the account login comes back to. */
 const herePath = () => location.pathname + location.hash;
 
-const parseHash = () => {
-  const raw = location.hash.replace(/^#\/?/, '');
-  const [id, anchor] = raw.split('/');
-  return { id: NAV.some((n) => n.id === id) ? id : 'home', anchor: anchor || '' };
-};
+const parseHash = () => parseRoute(location.hash);
 
 const LS_PREVIEW = 'calendar-admin.preview';
 const LS_THEME = 'calendar-admin.theme';
@@ -272,6 +274,9 @@ export function App() {
   const [showErrors, setShowErrors] = useState(false);
   const [displays, setDisplays] = useState<DisplayInfo[] | null>(null);
   const wide = useMedia('(min-width: 1360px)');
+  // narrow windows: the menu is a drawer
+  const drawerOpen = useMedia('(max-width: 900px)') && navOpen;
+  useDrawer(drawerOpen, () => setNavOpen(false));
   const wideRef = useRef(wide);
   wideRef.current = wide;
   const mainRef = useRef<HTMLElement>(null);
@@ -788,7 +793,7 @@ export function App() {
         },
       });
     }
-    for (const n of nav) items.push({ id: `p-${n.id}`, group: gPages, icon: n.icon, label: t(n.label), hint: n.group ? t(n.group) : undefined, keywords: n.keywords, run: run(n.id) });
+    for (const n of nav) items.push({ id: `p-${n.id}`, group: gPages, icon: n.icon, label: t(n.label), hint: n.group === 'home' ? undefined : t(groupLabel(n.group)), keywords: n.id === 'connections' ? `${n.keywords} ${CONNECTIONS.map((c) => c.name).join(' ')}` : n.keywords, run: run(n.id) });
     filterSettings(SETTINGS_INDEX, caps, nav.map((n) => n.id)).forEach((s) =>
       items.push({ id: `k-${SETTINGS_INDEX.indexOf(s)}`, group: gSettings, icon: nav.find((n) => n.id === s.route)?.icon ?? 'settings', label: t(s.label), hint: pageLabel(s.route), keywords: s.keywords, run: run(s.anchor ? `${s.route}/${s.anchor}` : s.route) })
     );
@@ -885,7 +890,8 @@ export function App() {
 
   const current = nav.find((n) => n.id === route) ?? nav[0];
   const Section = current.comp;
-  const groups = [...new Set(nav.map((n) => n.group))];
+  const groups = navGroups(nav, view);
+  const group = groups.find((g) => g.id === current.group)!;
   const liveCommands = has('displayCommands');
   const errCountBySection: Record<string, number> = {};
   if (showErrors || dirty) for (const k of errorKeys) errCountBySection[sectionForError(k)] = (errCountBySection[sectionForError(k)] ?? 0) + 1;
@@ -926,8 +932,8 @@ export function App() {
   };
 
   return (
-    <div class={`shell ${previewSide ? 'has-preview' : ''} ${navOpen ? 'nav-open' : ''}`} style={rootStyle} data-lang={lang}>
-      <aside class="sidebar">
+    <div class={`shell ${previewSide ? 'has-preview' : ''} ${drawerOpen ? 'nav-open' : ''}`} style={rootStyle} data-lang={lang}>
+      <aside class="sidebar" id="side-menu">
         <div class="brand">
           <BrandMark size={34} />
           <div>
@@ -940,38 +946,7 @@ export function App() {
           <span>{t('Buscar…')}</span>
           <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
         </button>
-        <nav class="nav">
-          {groups.map((g) => (
-            <div class="nav__group">
-              {g && (
-                <div class="nav__title">
-                  {t(g)}
-                  {g === 'Pantalla' && multi && <span class="nav__title-scr">· {curScreen.name}</span>}
-                </div>
-              )}
-              {nav.filter((n) => n.group === g).map((n) => {
-                const en = n.enabled?.(view);
-                const ec = errCountBySection[n.id];
-                const badge = n.id === 'displays' && displays ? onlineTotal : null;
-                return (
-                  <a href={`#/${n.id}`} class={`nav__item ${route === n.id ? 'is-active' : ''}`} aria-current={route === n.id ? 'page' : undefined}>
-                    <Icon name={n.icon} size={18} />
-                    <span>{t(n.label)}</span>
-                    {ec ? (
-                      <span class="nav__err">{ec}</span>
-                    ) : badge != null ? (
-                      <span class={`nav__count ${badge ? 'is-on' : ''}`} title={t('{n} conectadas', { n: badge })}>
-                        {badge}
-                      </span>
-                    ) : (
-                      en !== undefined && <span class={`nav__dot ${en ? 'is-on' : ''}`} title={en ? t('Activo') : t('Desactivado')} />
-                    )}
-                  </a>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
+        <SideNav groups={groups} route={current.id} errors={errCountBySection} screen={{ name: curScreen.name, accent: curScreen.screen.accent }} onNavigate={() => setNavOpen(false)} />
         <div class="sidebar__foot">
           <LangMenu value={getLang()} onChange={changeLang} label={t('Idioma del panel')} up />
           <div class="sidebar__tools">
@@ -993,20 +968,11 @@ export function App() {
       </aside>
       <div class="scrim" onClick={() => setNavOpen(false)} />
 
-      <div class="main-col">
+      <div class="main-col" inert={drawerOpen}>
         <header class="topbar">
           <button type="button" class="icon-btn topbar__menu" onClick={() => setNavOpen(true)} aria-label={t('Menú')}>
             <Icon name="menu" size={20} />
           </button>
-          <div class="topbar__crumb">
-            {current.group && (
-              <>
-                <span class="muted hide-md">{t(current.group)}</span>
-                <Icon name="down" size={12} class="crumb-sep hide-md" />
-              </>
-            )}
-            <strong>{t(current.label)}</strong>
-          </div>
           <ScreenSwitcher
             screens={draft.screens}
             defaultId={draft.defaultScreen}
@@ -1017,7 +983,7 @@ export function App() {
               setIntent('screens', 'new');
               go('screens');
             }}
-            emphasize={!!current.perScreen && multi}
+            editing={!!current.perScreen}
             errorScreens={showErrors || dirty ? errorScreens : undefined}
             online={online}
             openMode={saved?.security?.displayAccess === 'open'}
@@ -1134,9 +1100,12 @@ export function App() {
         <UpdateBanner />
         <PrivacyBanner tz={saved.datetime.timezone} go={go} />
         <div class="content-row">
-          <main class={`content content--${route}`} ref={mainRef} key={`${route}`}>
-            <Section {...sectionProps} />
-          </main>
+          <div class="content-col">
+            <NavTabs group={group} route={current.id} errors={errCountBySection} view={view} online={displays ? onlineTotal : null} />
+            <main class={`content content--${route}`} ref={mainRef} key={`${route}`}>
+              <Section {...sectionProps} />
+            </main>
+          </div>
           {previewSide && (
             <aside class="preview-col">
               <Preview variant="side" saved={savedSlug != null} url={previewUrl} openUrl={viewUrl} screenName={multi ? curScreen.name : ''} live={live} hint={t('Muestra lo que cambias aunque no esté guardado. Los calendarios, las fotos y los eventos nuevos se ven al guardar.')} {...(pvTarget ? { ...pvTarget, live: undefined } : {})} reloadKey={previewKey} portrait={portrait} onClose={() => (setShowPreview(false), lsSet(LS_PREVIEW, '0'))} />
@@ -1166,6 +1135,8 @@ export function App() {
           </div>
         </div>
       </div>
+
+      <BottomBar groups={groups} route={current.id} menuOpen={drawerOpen} onMenu={() => setNavOpen(true)} />
 
       {sheet && !previewSide && (
         <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && setSheet(false)}>

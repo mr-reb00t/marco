@@ -6,7 +6,7 @@ import { fetchErrorText } from '../apiErrors';
 import { AnnounceForm } from '../components/AnnounceForm';
 import { toast } from '../components/feedback';
 import { Icon } from '../components/icons';
-import { WelcomeCard } from '../components/WelcomeCard';
+import { FirstSteps } from '../components/FirstSteps';
 import { PrivacyActions, PrivacyMenu, privacyUntilText, usePrivacy } from '../components/Privacy';
 import { Button, Callout, Card, Empty, StatusDot } from '../components/ui';
 import { daysBetween, eventDay, eventTimeLabel, fmtDay, relDays, todayIn } from '../dates';
@@ -66,7 +66,8 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit }: S
   const privacy = usePrivacy();
   const links = useDisplayLinks(saved);
   const [, tick] = useState(0);
-  const [welcome, setWelcome] = useState(false);
+  // the first steps card is asking for a screen
+  const [screenPending, setScreenPending] = useState(false);
   // the layout as saved (the same on every device) and, while customizing, the one being edited
   const stored = useMemo(() => homeCards(saved.admin?.home), [saved.admin?.home]);
   const [edit, setEdit] = useState<HomeCard[] | null>(null);
@@ -231,16 +232,18 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit }: S
                   <strong>
                     {s.name} {s.isDefault && <span class="star" title={t('Pantalla predeterminada')}>★</span>}
                   </strong>
-                  {saved.security?.displayAccess === 'open' && <span class="muted small mono">?screen={s.slug}</span>}
-                  {priv?.active && (
-                    <span class="privacy-pill" title={privacyUntilText(priv, tz)}>
-                      <Icon name="lock" size={12} /> {t('Privado')}
+                  <span class="dash-screens__meta">
+                    <span class={`online-pill ${on ? 'is-on' : ''}`}>
+                      <StatusDot state={on ? 'ok' : 'idle'} /> {on ? t('{n} en línea', { n: on }) : t('sin conexión')}
                     </span>
-                  )}
+                    {priv?.active && (
+                      <span class="privacy-pill" title={privacyUntilText(priv, tz)}>
+                        <Icon name="lock" size={12} /> {t('Privado')}
+                      </span>
+                    )}
+                    {saved.security?.displayAccess === 'open' && <span class="muted small mono">?screen={s.slug}</span>}
+                  </span>
                 </div>
-                <span class={`online-pill ${on ? 'is-on' : ''}`}>
-                  <StatusDot state={on ? 'ok' : 'idle'} /> {on ? t('{n} en línea', { n: on }) : t('sin conexión')}
-                </span>
                 <PrivacyMenu screenId={s.id} row={priv} tz={tz} />
                 <button
                   type="button"
@@ -486,13 +489,13 @@ export function HomeSection({ me, full, go, setScreenId, cfg, saved, commit }: S
         </div>
       </div>
 
-      <WelcomeCard me={me} dash={d} go={go} onShown={setWelcome} />
+      <FirstSteps me={me} saved={saved} dash={d} go={go} commit={commit} onScreenPending={setScreenPending} />
 
       {err && !d && <Callout kind="error">{t('No se pudo cargar el resumen')}: {err}</Callout>}
       {d?.warnings.map((w) => {
         const info = WARN_TEXT[w];
-        // The welcome card already says how to put the screen on a TV.
-        if (!info || (welcome && w === 'no_displays')) return null;
+        // The first steps already ask for a screen.
+        if (!info || (screenPending && w === 'no_displays')) return null;
         return (
           <button type="button" class={`warn-row warn-row--${info.kind}`} onClick={() => go(info.route)}>
             <Icon name={info.kind === 'info' ? 'info' : 'alert'} size={16} />

@@ -4,7 +4,7 @@
 #
 # Optional variables (put them in ~/.config/marco/kiosk.env):
 #   KIOSK_URL        URL to show: the screen's private link, e.g. http://homeserver.lan:3000/d/<key>
-#                    (Admin → Screen → Settings → Private link). Default http://localhost:$PORT/: on an all-in-one
+#                    (Admin → This screen → Settings → Private link). Default http://localhost:$PORT/: on an all-in-one
 #                    install the kiosk then opens the default screen's private link (read from the local data folder;
 #                    add ?screen=<slug> for another one). ?lite=1 disables the WebGL effects (slow Pis);
 #                    ?lowpower=1 keeps them but makes every carousel switch a short fade.

@@ -165,30 +165,6 @@ h1 .scope {
   border-color: var(--border-strong);
   color: var(--text-2);
 }
-.nav__title-scr {
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--accent);
-  margin-left: 4px;
-  font-weight: 600;
-}
-.nav__count {
-  font-size: 11px;
-  font-weight: 700;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  background: var(--surface-3);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.nav__count.is-on {
-  background: color-mix(in srgb, var(--ok) 18%, transparent);
-  color: var(--ok);
-}
 
 /* ---------------------------------------------------------------- screen switcher */
 .scr-switch {
@@ -489,11 +465,6 @@ h1 .scope {
   }
   .show-lg {
     display: flex !important;
-  }
-}
-@media (max-width: 1100px) {
-  .hide-md {
-    display: none !important;
   }
 }
 
@@ -919,11 +890,6 @@ h1 .scope {
   min-width: 0;
   display: flex;
   flex-direction: column;
-}
-.dash-screens__main > * {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .star {
   color: var(--warn);
@@ -2965,9 +2931,6 @@ h1 .scope {
   }
 }
 @media (max-width: 680px) {
-  .topbar__crumb {
-    display: none;
-  }
   .scr-switch {
     flex: 1;
     min-width: 0;
@@ -5285,41 +5248,6 @@ h1 .scope {
   .update-banner {
     margin: 10px 14px 0;
     flex-wrap: wrap;
-  }
-}
-
-/* ---------------------------------------------------------------- first-run welcome card (Inicio, Marco Cloud) */
-.welcome-card {
-  position: relative;
-  padding: 22px 24px;
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
-}
-.welcome-card h2 {
-  margin: 0 36px 6px 0;
-  font-size: 20px;
-}
-.welcome-card p {
-  margin: 0;
-}
-.welcome-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 16px 0 12px;
-}
-.welcome-card__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-@media (max-width: 520px) {
-  .welcome-card {
-    padding: 18px 16px;
-  }
-  .welcome-card__actions .btn {
-    flex: 1 1 100%;
-    justify-content: center;
   }
 }
 

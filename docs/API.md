@@ -32,7 +32,7 @@ it until you switch in *Security*).
 
 | Credential | Format | Where it comes from |
 |---|---|---|
-| Display key | UUIDv4, e.g. `3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37` (case-insensitive) | The screen's private link `/d/<key>` (*Screen → Settings → Private link*) |
+| Display key | UUIDv4, e.g. `3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37` (case-insensitive) | The screen's private link `/d/<key>` (*This screen → Settings → Private link*) |
 | Device token | `md_` + 43 base64url characters (256 bits) | Pairing (below); stored by the display in `localStorage` |
 | Admin session | `cs_session` cookie | Logged-in admin (preview iframe and *View screen* in open mode, which use `/?screen=`; in private mode they use the private link) |
 
@@ -588,7 +588,7 @@ Rules for the mutating setup endpoints:
 | `POST /api/admin/test/widget` | `{ type: 'image' \| 'web', url }` → `{ ok, error?, format?, width?, height?, bytes?, warnings? }` (see [Widgets](#widgets)) |
 | `POST /api/admin/test/homeassistant` | `{ url, token? }` → `{ ok, version?, error? }` |
 | `GET /api/admin/homeassistant/entities?domain=sensor\|weather\|camera` | `[{ entity_id, name, state, unit }]` |
-| `POST /api/admin/doorbell` | Same body and answer as `POST /api/hooks/doorbell` (the *Test* button of *Home Assistant → Doorbell and camera*, with the values on screen). Logged with `via: "admin"` |
+| `POST /api/admin/doorbell` | Same body and answer as `POST /api/hooks/doorbell` (the *Test* button of *Alerts → Doorbell and motion*, with the values on screen). Logged with `via: "admin"` |
 | `PUT /api/admin/homeassistant/token` | `{ token }` |
 | `POST /api/admin/test/immich` | `{ url?, key?, insecureTls? }` (unsaved values; missing ones come from the saved settings) → `{ ok, version?, missingScopes?, error? }`. `missingScopes` lists what the key lacks of `album.read`, `asset.read`, `asset.view`. `error`: `not_configured`, `key_missing`, `invalid_url`, `invalid_key`, `missing_scope`, `not_found`, `unreachable`, `bad_response`, `http` (`features.immich`) |
 | `GET /api/admin/immich/key` | `{ set, hint }`: whether an Immich API key is stored and its last 4 characters. The key itself is never sent back |
@@ -1705,7 +1705,7 @@ Admin routes (session, CSRF, JSON):
 ### Doorbell camera
 
 `POST /api/hooks/doorbell` puts the doorbell camera full screen on the screens for a while. Omitted fields take the
-values of *Admin → Home Assistant → Doorbell and camera* (`homeassistant.doorbell` in the config).
+values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` in the config).
 
 | Field | Meaning |
 |---|---|
@@ -1772,7 +1772,7 @@ kept, only while a screen rings and 10 minutes at most, and `GET /api/display/do
 that ring (`404 { code: "no_camera" }` when there is none, `refreshMs` is a few seconds). A picture sent without
 `action` while the screens already ring replaces the one they show and makes the ring last longer, without a second
 chime (with `action: "ring"` it rings again). A new ring without a picture never shows the picture of an earlier
-one. `camera` is refused there. The admin shows the doorbell card on the *API & webhooks* page, with a test that sends a sample
+one. `camera` is refused there. The admin shows the doorbell card on *Alerts → Doorbell and motion*, with a test that sends a sample
 picture (`POST /api/admin/doorbell` takes the same multipart form).
 
 Home Assistant example (`configuration.yaml`; replace `marco.local`, the token and the entity ids with your own):

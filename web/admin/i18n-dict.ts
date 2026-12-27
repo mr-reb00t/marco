@@ -246,7 +246,6 @@ const ROWS: [string, string, string][] = [
   ['Idioma del panel', 'Panel language', 'Idioma do painel'],
   ['Inicia sesión primero.', 'Sign in first.', 'Inicia sessão primeiro.'],
   ['Inicio de sesión con Google', 'Sign in with Google', 'Início de sessão com Google'],
-  ['Integraciones', 'Integrations', 'Integrações'],
   ['Izquierda', 'Left', 'Esquerda'],
   ['Izquierda / Derecha', 'Left / Right', 'Esquerda / Direita'],
   ['JPG, PNG o WebP · hasta 100 MB cada una · se recomiendan 1920×1080 o más', 'JPG, PNG or WebP · up to 100 MB each · 1920×1080 or larger recommended', 'JPG, PNG ou WebP · até 100 MB cada · recomenda-se 1920×1080 ou mais'],

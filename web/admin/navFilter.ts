@@ -8,13 +8,40 @@ import { hasFeature, offersAny, type Caps } from './caps';
 /** One feature, or several (shown when at least one is on). */
 export type Gate = FeatureName | readonly FeatureName[];
 
+export type NavGroupId = 'home' | 'screen' | 'screens' | 'calendar' | 'family' | 'media' | 'alerts' | 'info' | 'connect' | 'system';
+
+/** An entry of the menu. A group with several pages shows them as tabs. */
+export interface NavGroup {
+  id: NavGroupId;
+  label: string;
+  icon: IconName;
+}
+
+/** The menu, in order: Home, the pages of the selected screen, then those of the whole house. */
+export const NAV_GROUPS: readonly NavGroup[] = [
+  { id: 'home', label: 'Inicio', icon: 'home2' },
+  { id: 'screen', label: 'Esta pantalla', icon: 'layout' },
+  { id: 'screens', label: 'Pantallas', icon: 'monitor' },
+  { id: 'calendar', label: 'Calendario', icon: 'calendar' },
+  { id: 'family', label: 'Familia', icon: 'users' },
+  { id: 'media', label: 'Fotos y vídeos', icon: 'photos' },
+  { id: 'alerts', label: 'Avisos', icon: 'megaphone' },
+  { id: 'info', label: 'Tiempo y noticias', icon: 'cloud' },
+  { id: 'connect', label: 'Conexiones', icon: 'link' },
+  { id: 'system', label: 'Sistema', icon: 'settings' },
+];
+
 export interface NavMeta {
   id: string;
   label: string;
+  /** the tab's text, when the label repeats the group's */
+  tab?: string;
   icon: IconName;
-  group: string;
+  group: NavGroupId;
   /** hidden when the server turns this feature off */
   feature?: Gate;
+  /** a condition a gate cannot say (hidden when false) */
+  when?: (caps: Caps) => boolean;
   enabled?: (c: AppConfig) => boolean;
   /** page edits the selected screen (shows the switcher emphasised) */
   perScreen?: boolean;
@@ -22,39 +49,41 @@ export interface NavMeta {
 }
 
 export const NAV_ITEMS: NavMeta[] = [
-  { id: 'home', label: 'Inicio', icon: 'home2', group: '', keywords: 'dashboard resumen panel' },
-  { id: 'layout', label: 'Diseño', icon: 'layout', group: 'Pantalla', perScreen: true },
-  { id: 'background', label: 'Fondo', icon: 'image', group: 'Pantalla', enabled: (c) => c.background.enabled, perScreen: true },
-  { id: 'screen', label: 'Ajustes', icon: 'settings', group: 'Pantalla', perScreen: true },
-  { id: 'datetime', label: 'Fecha y hora', icon: 'clock', group: 'Pantalla', enabled: (c) => c.datetime.enabled, perScreen: true },
-  { id: 'calendars', label: 'Calendarios', icon: 'calendar', group: 'Contenido', enabled: (c) => c.calendar.enabled },
-  { id: 'local', label: 'Eventos locales', icon: 'edit', group: 'Contenido', enabled: (c) => c.localEvents.enabled },
-  { id: 'birthdays', label: 'Cumpleaños', icon: 'cake', group: 'Contenido', enabled: (c) => c.birthdays.enabled },
-  { id: 'filters', label: 'Filtros y cambios', icon: 'filter', group: 'Contenido' },
-  { id: 'icons', label: 'Iconos', icon: 'tag', group: 'Contenido' },
-  { id: 'countdowns', label: 'Cuentas atrás', icon: 'hourglass', group: 'Contenido', enabled: (c) => c.countdowns.enabled },
-  { id: 'weather', label: 'Tiempo', icon: 'cloud', group: 'Contenido', enabled: (c) => c.weather.enabled },
-  { id: 'news', label: 'Noticias', icon: 'news', group: 'Contenido', feature: 'news', enabled: (c) => c.news.enabled },
-  { id: 'widgets', label: 'Widgets', icon: 'widget', group: 'Contenido', feature: 'widgets', keywords: 'imagen image imagem iframe web embed incrustar tarjeta card cartão precios prices preços divisas currency valor value valores values batería battery url dashboard' },
-  { id: 'todo', label: 'Tareas', icon: 'checklist', group: 'Contenido', enabled: (c) => c.todo.enabled },
-  { id: 'family', label: 'Familia', icon: 'users', group: 'Contenido', feature: 'family', enabled: (c) => c.family?.enabled === true, keywords: 'niños kids rutinas routines tareas chores premios rewards puntos estrellas stars família crianças rotinas prémios estrelas' },
-  { id: 'meals', label: 'Menús', icon: 'utensils', group: 'Contenido', feature: 'family', enabled: (c) => c.family?.enabled === true && c.family.meals.enabled, keywords: 'comidas meals menú semanal ementa refeições cena desayuno dinner breakfast lunch jantar almoço' },
-  { id: 'message', label: 'Mensaje', icon: 'message', group: 'Contenido', enabled: (c) => c.message.enabled, perScreen: true },
-  { id: 'alerts', label: 'Avisos', icon: 'megaphone', group: 'Avisos', feature: ['announcements', 'schedules'], keywords: 'announce anuncios mensajes programados' },
-  { id: 'photos', label: 'Galería', icon: 'photos', group: 'Integraciones', feature: 'gallery' },
-  { id: 'videos', label: 'Vídeos', icon: 'play', group: 'Integraciones', feature: 'videos', keywords: 'videos vídeos películas clips mp4 webm subir upload' },
-  { id: 'cameras', label: 'Cámaras', icon: 'camera', group: 'Integraciones', feature: 'cameras', keywords: 'cámaras cameras câmaras camera cámara rtsp mjpeg go2rtc unifi protect timbre doorbell snapshot' },
-  { id: 'homeassistant', label: 'Home Assistant', icon: 'home', group: 'Integraciones', feature: 'homeassistant', enabled: (c) => c.homeassistant.enabled },
-  { id: 'immich', label: 'Immich', icon: 'image', group: 'Integraciones', feature: 'immich', enabled: (c) => c.immich?.enabled === true, keywords: 'immich fotos photos álbumes albums biblioteca library' },
-  { id: 'spotify', label: 'Spotify', icon: 'music', group: 'Integraciones', feature: 'spotify', keywords: 'spotify música music música muziek musik sonando ahora now playing a tocar canción song canção nummer sang podcast' },
-  { id: 'api', label: 'API y webhooks', icon: 'code', group: 'Integraciones', feature: ['apiTokens', 'webhooks'], keywords: 'tokens webhook' },
-  { id: 'screens', label: 'Pantallas', icon: 'monitor', group: 'Sistema', keywords: 'perfiles profiles' },
-  { id: 'carousels', label: 'Carruseles', icon: 'repeat', group: 'Sistema', feature: 'carousels', keywords: 'rotación rotation bucle loop playlist escena scene carrusel carousel carrossel' },
-  { id: 'displays', label: 'Dispositivos conectados', icon: 'wifi', group: 'Sistema', keywords: 'kiosk dispositivos' },
-  { id: 'backups', label: 'Copias de seguridad', icon: 'archive', group: 'Sistema', feature: ['backups', 'importExport'], keywords: 'backup export import' },
-  { id: 'activity', label: 'Actividad', icon: 'history', group: 'Sistema', feature: 'activity', keywords: 'log registro' },
-  { id: 'security', label: 'Seguridad', icon: 'shield', group: 'Sistema' },
-  { id: 'status', label: 'Estado', icon: 'activity', group: 'Sistema', feature: 'status' },
+  { id: 'home', label: 'Inicio', icon: 'home2', group: 'home', keywords: 'dashboard resumen panel' },
+  { id: 'layout', label: 'Diseño', icon: 'layout', group: 'screen', perScreen: true },
+  { id: 'background', label: 'Fondo', icon: 'image', group: 'screen', enabled: (c) => c.background.enabled, perScreen: true },
+  { id: 'screen', label: 'Ajustes', icon: 'settings', group: 'screen', perScreen: true },
+  { id: 'datetime', label: 'Fecha y hora', icon: 'clock', group: 'screen', enabled: (c) => c.datetime.enabled, perScreen: true },
+  { id: 'message', label: 'Mensaje', icon: 'message', group: 'screen', enabled: (c) => c.message.enabled, perScreen: true },
+  { id: 'screens', label: 'Pantallas', icon: 'monitor', group: 'screens', keywords: 'perfiles profiles' },
+  { id: 'carousels', label: 'Carruseles', icon: 'repeat', group: 'screens', feature: 'carousels', keywords: 'rotación rotation bucle loop playlist escena scene carrusel carousel carrossel' },
+  { id: 'displays', label: 'Dispositivos conectados', icon: 'wifi', group: 'screens', keywords: 'kiosk dispositivos' },
+  { id: 'calendars', label: 'Calendarios', icon: 'calendar', group: 'calendar', enabled: (c) => c.calendar.enabled },
+  { id: 'local', label: 'Eventos locales', icon: 'edit', group: 'calendar', enabled: (c) => c.localEvents.enabled },
+  { id: 'birthdays', label: 'Cumpleaños', icon: 'cake', group: 'calendar', enabled: (c) => c.birthdays.enabled },
+  { id: 'countdowns', label: 'Cuentas atrás', icon: 'hourglass', group: 'calendar', enabled: (c) => c.countdowns.enabled },
+  { id: 'filters', label: 'Filtros y cambios', icon: 'filter', group: 'calendar' },
+  { id: 'icons', label: 'Iconos', icon: 'tag', group: 'calendar' },
+  { id: 'family', label: 'Familia', icon: 'users', group: 'family', feature: 'family', enabled: (c) => c.family?.enabled === true, keywords: 'niños kids rutinas routines tareas chores premios rewards puntos estrellas stars família crianças rotinas prémios estrelas' },
+  { id: 'meals', label: 'Menús', icon: 'utensils', group: 'family', feature: 'family', enabled: (c) => c.family?.enabled === true && c.family.meals.enabled, keywords: 'comidas meals menú semanal ementa refeições cena desayuno dinner breakfast lunch jantar almoço' },
+  { id: 'todo', label: 'Tareas', icon: 'checklist', group: 'family', enabled: (c) => c.todo.enabled },
+  { id: 'photos', label: 'Galería', icon: 'photos', group: 'media', feature: 'gallery' },
+  { id: 'videos', label: 'Vídeos', icon: 'play', group: 'media', feature: 'videos', keywords: 'videos vídeos películas clips mp4 webm subir upload' },
+  { id: 'immich', label: 'Immich', icon: 'image', group: 'media', feature: 'immich', enabled: (c) => c.immich?.enabled === true, keywords: 'immich fotos photos álbumes albums biblioteca library' },
+  { id: 'alerts', label: 'Avisos', icon: 'megaphone', group: 'alerts', feature: ['announcements', 'schedules'], keywords: 'announce anuncios mensajes programados' },
+  { id: 'doorbell', label: 'Timbre y movimiento', icon: 'bell', group: 'alerts', feature: 'doorbell', when: (c) => hasFeature(c, 'doorbellLive') || hasFeature(c, 'webhooks'), keywords: 'doorbell motion timbre campainha movimiento movimento camera cámara puerta door' },
+  { id: 'weather', label: 'Tiempo', icon: 'cloud', group: 'info', enabled: (c) => c.weather.enabled },
+  { id: 'news', label: 'Noticias', icon: 'news', group: 'info', feature: 'news', enabled: (c) => c.news.enabled },
+  { id: 'widgets', label: 'Widgets', icon: 'widget', group: 'info', feature: 'widgets', keywords: 'imagen image imagem iframe web embed incrustar tarjeta card cartão precios prices preços divisas currency valor value valores values batería battery url dashboard' },
+  { id: 'connections', label: 'Conexiones', tab: 'Todas', icon: 'link', group: 'connect', keywords: 'connections integrations integraciones servicios services conectar connect ligações cuentas accounts' },
+  { id: 'homeassistant', label: 'Home Assistant', icon: 'home', group: 'connect', feature: 'homeassistant', enabled: (c) => c.homeassistant.enabled },
+  { id: 'cameras', label: 'Cámaras', icon: 'camera', group: 'connect', feature: 'cameras', keywords: 'cámaras cameras câmaras camera cámara rtsp mjpeg go2rtc unifi protect timbre doorbell snapshot' },
+  { id: 'spotify', label: 'Spotify', icon: 'music', group: 'connect', feature: 'spotify', keywords: 'spotify música music música muziek musik sonando ahora now playing a tocar canción song canção nummer sang podcast' },
+  { id: 'api', label: 'API y webhooks', icon: 'code', group: 'connect', feature: ['apiTokens', 'webhooks'], keywords: 'tokens webhook' },
+  { id: 'backups', label: 'Copias de seguridad', icon: 'archive', group: 'system', feature: ['backups', 'importExport'], keywords: 'backup export import' },
+  { id: 'activity', label: 'Actividad', icon: 'history', group: 'system', feature: 'activity', keywords: 'log registro' },
+  { id: 'security', label: 'Seguridad', icon: 'shield', group: 'system' },
+  { id: 'status', label: 'Estado', icon: 'activity', group: 'system', feature: 'status' },
 ];
 
 /** Command palette actions that depend on a feature (by PaletteItem id). */
@@ -75,8 +104,41 @@ export const ACTION_FEATURES: Record<string, Gate> = {
 export const allowed = (caps: Caps, gate?: Gate): boolean => offersAny(caps, gate);
 
 /** Nav entries (or anything with a `feature` gate) the server offers. */
-export function filterNav<T extends { feature?: Gate }>(items: readonly T[], caps: Caps): T[] {
-  return items.filter((n) => allowed(caps, n.feature));
+export function filterNav<T extends { feature?: Gate; when?: (caps: Caps) => boolean }>(items: readonly T[], caps: Caps): T[] {
+  return items.filter((n) => allowed(caps, n.feature) && (n.when?.(caps) ?? true));
+}
+
+export type NavGroupView<T extends NavMeta = NavMeta> = NavGroup & {
+  pages: T[];
+  /** every page of it is something that is switched off */
+  off: boolean;
+};
+
+/** Whether a page is about something that is switched off in this config. */
+export const pageOff = (n: NavMeta, view: AppConfig): boolean => n.enabled?.(view) === false;
+
+/** The menu for these pages: a group without pages is left out. */
+export function navGroups<T extends NavMeta>(pages: readonly T[], view: AppConfig): NavGroupView<T>[] {
+  return NAV_GROUPS.map((g) => {
+    const own = pages.filter((n) => n.group === g.id);
+    return { ...g, pages: own, off: own.every((n) => pageOff(n, view)) };
+  }).filter((g) => g.pages.length > 0);
+}
+
+export const groupLabel = (id: NavGroupId): string => NAV_GROUPS.find((g) => g.id === id)!.label;
+
+/** Settings that moved to another page; links to the old place (docs, bookmarks) keep working. */
+const MOVED: Record<string, string> = {
+  'homeassistant/ha-doorbell': 'doorbell/ha-doorbell',
+  'cameras/ha-doorbell': 'doorbell/ha-doorbell',
+  'api/api-doorbell': 'doorbell/api-doorbell',
+};
+
+/** Page and anchor of a hash ("#/family/fam-members"); an unknown page is Home. */
+export function parseRoute(hash: string): { id: string; anchor: string } {
+  const raw = hash.replace(/^#\/?/, '');
+  const [id, anchor = ''] = (MOVED[raw] ?? raw).split('/');
+  return NAV_ITEMS.some((n) => n.id === id) ? { id, anchor } : { id: 'home', anchor };
 }
 
 /** Palette actions whose feature is on; actions not listed in ACTION_FEATURES always stay. */

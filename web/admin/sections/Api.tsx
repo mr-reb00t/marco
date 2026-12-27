@@ -11,7 +11,6 @@ import { LimitNote } from '../components/LimitNote';
 import { relTime, t } from '../i18n';
 import { takeIntent } from '../intent';
 import type { SectionProps } from './common';
-import { DoorbellCard } from './HomeAssistant';
 import { ValuesHelper } from './ApiValues';
 
 /** True for hosts that are only reachable on the local network (private IPs, localhost, .local/.lan). */
@@ -24,6 +23,9 @@ export function isLanHost(host: string): boolean {
   const [a, b] = [Number(m[1]), Number(m[2])];
   return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
 }
+
+/** Address the examples call: this one, or a home network placeholder when the panel is open through a public domain. */
+export const hookBase = (): string => (runtime() === 'workers' || isLanHost(location.hostname) ? location.origin : `http://${t('<ip-de-la-pi>')}:3000`);
 
 async function copyText(text: string) {
   try {
@@ -258,12 +260,12 @@ export function ApiSection(props: SectionProps) {
   // On Workers (Marco Cloud) the hooks live on the panel's own public origin.
   const workers = runtime() === 'workers';
   const lanPanel = workers || isLanHost(location.hostname);
-  const base = lanPanel ? location.origin : `http://${t('<ip-de-la-pi>')}:3000`;
+  const base = hookBase();
   const token = fresh || 'cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
   const slugs = full.screens.map((s) => s.slug);
   const washer = t('La lavadora ha terminado');
   const priv = has('privacy');
-  // servers without a live camera (Marco Cloud): the ring carries a snapshot, and the doorbell card lives here
+  // servers without a live camera (Marco Cloud): the ring carries a snapshot
   const snapshotBell = hooksOn && has('doorbell') && !has('doorbellLive');
   // a server with a live doorbell camera: the ring names its camera (the one chosen for the doorbell, by its real id)
   const liveBell = hooksOn && has('doorbell') && has('doorbellLive');
@@ -356,31 +358,6 @@ curl -X POST ${base}/api/hooks/doorbell \\
 curl -X POST ${base}/api/hooks/doorbell \\
   -H "Authorization: Bearer ${token}" -H "Content-Type: application/json" \\
   -d '{"action":"dismiss"}'` : ''}`;
-  // Home Assistant takes a snapshot of the camera and sends it with the ring; the file is removed right after, since
-  // Home Assistant serves www/ at /local/ without a sign in.
-  const bellYaml = `# ${t('configuration.yaml de Home Assistant')}
-shell_command:
-  marco_doorbell: >-
-    curl -s -X POST -H "Authorization: Bearer ${token}"
-    -F image=@/config/www/doorbell.jpg -F action=ring -F seconds=60
-    ${base}/api/hooks/doorbell
-  marco_doorbell_clean: rm -f /config/www/doorbell.jpg
-
-automation:
-  - alias: "${t('Timbre en las pantallas de Marco')}"
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.front_door_doorbell
-        to: "on"
-    actions:
-      - action: camera.snapshot
-        target:
-          entity_id: camera.front_door
-        data:
-          filename: /config/www/doorbell.jpg
-      - action: shell_command.marco_doorbell
-      - action: shell_command.marco_doorbell_clean
-    mode: single`;
 
   return (
     <>
@@ -518,8 +495,6 @@ automation:
       )}
 
       {valuesOn && <ValuesHelper full={full} me={props.me} base={base} token={token} code={(y) => <CodeBlock lang="yaml" code={y} />} />}
-
-      {snapshotBell && <DoorbellCard {...props} snapshot example={<CodeBlock lang="yaml" code={bellYaml} />} />}
 
       {editing && <ScopesDialog token={editing} onClose={() => setEditing(null)} onSaved={load} />}
 

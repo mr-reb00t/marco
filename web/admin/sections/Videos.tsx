@@ -485,7 +485,7 @@ function ImmichVideoAlbums({ ids, onChange }: { ids: string[]; onChange: (ids: s
       <Callout kind="warn">
         {t('Immich no está configurado')}.{' '}
         <a href="#/immich">
-          <strong>{t('Configura Immich en Integraciones')}</strong>
+          <strong>{t('Configura Immich')}</strong>
         </a>
       </Callout>
     );

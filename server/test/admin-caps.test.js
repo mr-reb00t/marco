@@ -149,7 +149,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   const all = nav.NAV_ITEMS.map((n) => n.id);
   assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, selfHosted()).map((n) => n.id), all);
   // old servers have no carousels page (opt-in: it would drop the section on save), no Immich proxy and no Familia
-  assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, oldServer()).map((n) => n.id), all.filter((id) => !['carousels', 'immich', 'family', 'meals', 'widgets', 'spotify', 'videos', 'cameras'].includes(id)));
+  assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, oldServer()).map((n) => n.id), all.filter((id) => !['carousels', 'immich', 'family', 'meals', 'widgets', 'spotify', 'videos', 'cameras', 'doorbell'].includes(id)));
   const routes = all;
   // every entry except the account ones (features.accountMenu, multi-tenant servers only), Microsoft calendars
   // (features.microsoftCalendar), updates (features.updates) and the doorbell (features.doorbell): an old server lists
@@ -159,7 +159,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   // updates, privacy mode and the doorbell are opt-in too (features.updates, features.privacy, features.doorbell)
   const updateEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'updates' || e.feature === 'privacy').length;
   assert.equal(updateEntries, 2);
-  const doorbellEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'doorbell').length;
+  const doorbellEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'doorbell' || e.feature === 'doorbellLive').length;
   assert.equal(doorbellEntries, 2);
   const carouselEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'carousels').length;
   assert.equal(carouselEntries, 1);
@@ -189,7 +189,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   assert.equal(cameraEntries, 2);
   assert.equal(nav.filterSettings(search.SETTINGS_INDEX, oldServer(), routes).length, search.SETTINGS_INDEX.length - accountEntries - updateEntries - doorbellEntries - carouselEntries - immichEntries - familyEntries - widgetEntries - twoFactorEntries - accessEntries - spotifyEntries - mealieEntries - videoEntries - cameraEntries);
   // without Google credentials a self-hosted admin still lists the Google entries (with the setup hint); the doorbell
-  // card is on the Home Assistant page there, so the entry for API & webhooks (servers without a live camera) is out
+  // has one entry with a live camera and another without, so one of them is out
   const snapshotEntries = search.SETTINGS_INDEX.filter((e) => e.unless === 'doorbellLive').length;
   assert.equal(snapshotEntries, 1);
   assert.equal(nav.filterSettings(search.SETTINGS_INDEX, selfHosted(), routes).length, search.SETTINGS_INDEX.length - accountEntries - snapshotEntries);
@@ -199,17 +199,17 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   assert.ok(!nav.filterActions(actions, oldServer()).some((a) => a.id === 'a-feedback'));
 });
 
-test('doorbell search: a server without a live camera finds the card on API & webhooks', () => {
+test('doorbell: its page and search entry, with a live camera and without; no webhooks and no live camera, no page', () => {
   const h = cloudHealth();
   Object.assign(h.features, { apiTokens: true, webhooks: true, doorbell: true, doorbellLive: false });
   const c = capsFrom(h);
   const routes = nav.filterNav(nav.NAV_ITEMS, c).map((n) => n.id);
   assert.ok(!routes.includes('homeassistant'));
-  const found = nav.filterSettings(search.SETTINGS_INDEX, c, routes).filter((e) => e.feature === 'doorbell');
-  assert.deepEqual(found.map((e) => `${e.route}/${e.anchor}`), ['api/api-doorbell']);
-  // the same server with a live camera (self-hosted) keeps the card on the Home Assistant page
-  const sh = nav.filterSettings(search.SETTINGS_INDEX, selfHosted(), nav.NAV_ITEMS.map((n) => n.id)).filter((e) => e.feature === 'doorbell');
-  assert.deepEqual(sh.map((e) => `${e.route}/${e.anchor}`), ['homeassistant/ha-doorbell']);
+  const bell = (list) => list.filter((e) => e.route === 'doorbell').map((e) => `${e.route}/${e.anchor}`);
+  assert.deepEqual(bell(nav.filterSettings(search.SETTINGS_INDEX, c, routes)), ['doorbell/api-doorbell']);
+  assert.deepEqual(bell(nav.filterSettings(search.SETTINGS_INDEX, selfHosted(), nav.NAV_ITEMS.map((n) => n.id))), ['doorbell/ha-doorbell']);
+  Object.assign(h.features, { webhooks: false });
+  assert.ok(!nav.filterNav(nav.NAV_ITEMS, capsFrom(h)).some((n) => n.id === 'doorbell'));
 });
 
 test('feedback: self-hosted never offers it, the cloud does when it says so', () => {

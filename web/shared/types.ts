@@ -3443,9 +3443,13 @@ export interface HomeCard {
   /** the Shortcuts card: admin pages (nav ids), at most 12 */
   sections?: string[];
 }
-/** config.admin: the Home page's cards (every known card once, in order). */
+/** The steps of "Primeros pasos" on the admin's Home (server/core/homeCore.js FIRST_STEPS). */
+export type FirstStepId = 'calendar' | 'screen' | 'layout' | 'family';
+/** config.admin: the Home page's cards (every known card once, in order) and its "first steps". */
 export interface AdminPrefs {
   home?: { cards: HomeCard[] };
+  /** present once the list was started (the setup wizard does); done: settled elsewhere, skip: dismissed */
+  firstSteps?: { done?: FirstStepId[]; skip?: FirstStepId[] };
 }
 
 /** PUT /api/admin/config body: the whole config plus the revision the admin loaded it at. A stale `baseRevision`

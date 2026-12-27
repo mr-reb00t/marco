@@ -38,7 +38,6 @@ export const ROWS_IMMICH: [string, string, string][] = [
   ],
   ['Vaciar caché de Immich', 'Clear Immich cache', 'Limpar a cache do Immich'],
   ['Caché vaciada', 'Cache cleared', 'Cache limpa'],
-  ['Configura Immich en Integraciones', 'Set up Immich in Integrations', 'Configura o Immich em Integrações'],
   ['Elige uno o más álbumes', 'Choose one or more albums', 'Escolhe um ou mais álbuns'],
   ['Solo se muestran fotos.', 'Only photos are shown.', 'Só são mostradas fotos.'],
   ['Sin álbumes elegidos: se muestran fotos de stock', 'No albums chosen: stock photos are shown', 'Nenhum álbum escolhido: são mostradas fotos de stock'],

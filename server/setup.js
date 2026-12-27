@@ -257,6 +257,8 @@ export function applySetup(cfg, v) {
       refreshMin: c.kind === 'holidays' ? 720 : 15, insecureTls: false,
     });
   });
+  // the admin's Home starts with "First steps"; the wizard has already asked for the layout
+  next.admin = { ...next.admin, firstSteps: v.layout ? { done: ['layout'] } : {} };
   return next;
 }
 

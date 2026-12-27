@@ -119,7 +119,7 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
     await p.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await p.eval(`(async () => {
       localStorage.setItem('calendar-admin.lang', 'en');
-      localStorage.setItem('marco-welcome-dismissed', '1');
+      localStorage.setItem('marco-admin.welcome-done:admin', '1'); // no first steps card above the cards
       // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
       if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
       window.__before = 1;
@@ -209,7 +209,7 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
       }
       await click(p, '.modal__actions button', 'Save');
       await until(p, `document.querySelectorAll('.home-shortcut').length === 2`);
-      assert.deepEqual(store.getConfig().admin.home.cards.find((c) => c.id === 'shortcuts').sections, ['todo', 'family']);
+      assert.deepEqual(store.getConfig().admin.home.cards.find((c) => c.id === 'shortcuts').sections, ['family', 'todo']);
       // Redeem: Lucía (12 stars) gets the ice cream (5) after the confirmation
       await p.eval(`[...document.querySelectorAll('[data-home-card="redeem"] .home-kid')].find((b) => b.textContent.includes('Lucía')).click()`);
       await p.eval(`(() => { const s = document.querySelector('[data-home-card="redeem"] select'); s.value = 'w_ice'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);

@@ -1,5 +1,5 @@
 // Types for homeCore.js (imported by the admin).
-import type { AdminPrefs, HomeCard, HomeCardId } from '../../web/shared/types';
+import type { AdminPrefs, FirstStepId, HomeCard, HomeCardId } from '../../web/shared/types';
 
 type Err = (path: string, message: string) => void;
 
@@ -11,6 +11,8 @@ export declare function defaultHomeCards(): HomeCard[];
 export declare function homeCards(raw: unknown): HomeCard[];
 export declare function isDefaultHome(cards: HomeCard[]): boolean;
 export declare function sanitizeHome(raw: unknown, err?: Err, path?: string): { cards: HomeCard[] } | undefined;
+export declare const FIRST_STEPS: readonly FirstStepId[];
+export declare function sanitizeFirstSteps(raw: unknown, err?: Err, path?: string): AdminPrefs['firstSteps'];
 export declare function sanitizeAdminPrefs(raw: unknown, err?: Err): AdminPrefs | undefined;
 export type HomeRow = { kind: 'full'; card: HomeCard } | { kind: 'pair'; left: HomeCard[]; right: HomeCard[]; all: HomeCard[] };
 export declare function homeRows(cards: HomeCard[], shown?: (id: HomeCardId) => boolean): HomeRow[];

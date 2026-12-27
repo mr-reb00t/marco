@@ -88,6 +88,32 @@ export function sanitizeHome(raw, err = () => {}, path = 'admin.home') {
   return isDefaultHome(cards) ? undefined : { cards };
 }
 
+/** "First steps" on Home (web/admin/firstSteps.ts), in the order they are listed. */
+export const FIRST_STEPS = Object.freeze(['calendar', 'screen', 'layout', 'family']);
+
+/**
+ * config.admin.firstSteps as stored. Its presence means the list was started (the setup wizard writes it, server/setup.js),
+ * so an empty object is kept. `done`: steps settled elsewhere (the layout picked in the wizard); `skip`: dismissed ones.
+ */
+export function sanitizeFirstSteps(raw, err = () => {}, path = 'admin.firstSteps') {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isObj(raw)) {
+    err(path, 'expected object');
+    return undefined;
+  }
+  const out = {};
+  for (const k of ['done', 'skip']) {
+    if (raw[k] === undefined) continue;
+    if (!Array.isArray(raw[k])) {
+      err(`${path}.${k}`, 'expected array');
+      continue;
+    }
+    const list = FIRST_STEPS.filter((id) => raw[k].includes(id));
+    if (list.length) out[k] = list;
+  }
+  return out;
+}
+
 /** config.admin as stored: only the parts that differ from the default (undefined when none does). */
 export function sanitizeAdminPrefs(raw, err = () => {}) {
   if (raw === undefined || raw === null) return undefined;
@@ -96,7 +122,8 @@ export function sanitizeAdminPrefs(raw, err = () => {}) {
     return undefined;
   }
   const home = sanitizeHome(raw.home, err);
-  return home ? { home } : undefined;
+  const firstSteps = sanitizeFirstSteps(raw.firstSteps, err);
+  return home || firstSteps ? { ...(home ? { home } : {}), ...(firstSteps ? { firstSteps } : {}) } : undefined;
 }
 
 /**

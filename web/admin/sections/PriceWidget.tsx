@@ -212,7 +212,7 @@ function PriceTest({ o, res, tz: homeTz }: { o: PriceWidgetOptions; res: TestPri
 }
 
 /** ENTSO-E token: write-only, like the weather key. */
-function EntsoeToken({ st, setSt }: { st: WeatherKeyStatus | null; setSt: (s: WeatherKeyStatus) => void }) {
+export function EntsoeToken({ st, setSt }: { st: WeatherKeyStatus | null; setSt: (s: WeatherKeyStatus) => void }) {
   const [edit, setEdit] = useState(false);
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
