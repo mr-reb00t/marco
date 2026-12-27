@@ -179,7 +179,9 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
     await up(p);
   };
   const tap = async (p, sel, text = '') => {
-    const a = await at(p, sel, text);
+    let a = await at(p, sel, text);
+    // (what was just asked for, or came to another screen first, takes a moment on a busy machine)
+    for (let i = 0; !a && i < 50; i++) { await wait(100); a = await at(p, sel, text); }
     assert.ok(a, `nothing to tap: ${sel} ${text}`);
     await down(p, a);
     await up(p);
@@ -658,6 +660,7 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       assert.equal(await p.eval(on), 'calendar', 'what was held is not the Rotativa\'s');
       await until(p, `!!document.querySelector('.ee .kb b')`);
       await tap(p, '.ee-foot [data-ee="cancel"]');
+      await until(p, `!document.getElementById('cal-sheet').classList.contains('show') && !document.elementFromPoint(${a.x}, ${a.y})?.closest('#cal-sheet')`);
       await drag(p, a, { x: a.x - 300, y: a.y });
       assert.ok(await until(p, `(${on}) === 'clock'`), 'sideways is the Rotativa\'s');
       assert.equal(await p.eval(title), was, 'the calendar did not move');

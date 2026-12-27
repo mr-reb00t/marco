@@ -436,7 +436,8 @@ describe('what stays in a browser and what may run there', { skip: !chrome && 'n
       res.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }).end(fs.readFileSync(f));
     });
     await new Promise((r) => files.listen(0, '127.0.0.1', r));
-    const site = http.createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><iframe width="1200" height="700" src="http://127.0.0.1:${files.address().port}/?demo=1&lang=en&lite=1"></iframe>`));
+    const { port } = files.address(); // (asked for the icon after it closed, it has none)
+    const site = http.createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><iframe width="1200" height="700" src="http://127.0.0.1:${port}/?demo=1&lang=en&lite=1"></iframe>`));
     await new Promise((r) => site.listen(0, '127.0.0.1', r));
     try {
       // (one process for both, so the page of the frame can be looked into)
