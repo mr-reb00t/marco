@@ -234,4 +234,20 @@ describe('the admin menu in a browser', { skip: !chrome && 'no Chrome' }, () => 
       await p.close().catch(() => {});
     }
   });
+
+  test('in Home Assistant\'s sidebar a link to Home Assistant itself does not get the path of Marco', async () => {
+    const p = await open(1100, 800, '#/menu');
+    try {
+      const [link, bare, own, other] = await p.eval(`(async () => {
+        document.documentElement.dataset.base = '/api/hassio_ingress/abc';
+        const { outsideHref } = await import('/shared/base.ts?in-sidebar');
+        const href = (v) => { const a = document.createElement('a'); a.setAttribute('href', v); return a.href.replace(location.origin, ''); };
+        const ha = location.origin + '/lovelace/0';
+        return [href(outsideHref(ha)), href(ha), href('/media/x'), href(outsideHref('http://192.168.1.1/'))];
+      })()`);
+      assert.deepEqual([link, bare, own, other], ['/lovelace/0', '/api/hassio_ingress/abc/lovelace/0', '/api/hassio_ingress/abc/media/x', 'http://192.168.1.1/']);
+    } finally {
+      await p.close();
+    }
+  });
 });
