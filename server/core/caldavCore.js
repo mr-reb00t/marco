@@ -12,6 +12,8 @@ export const MAX_CALDAV_ACCOUNTS = 20;
 export const MULTIGET = 60;
 /** Objects of one calendar kept (a calendar with more is cut, the newest addresses first in the server's own order). */
 export const MAX_OBJECTS = 5000;
+/** Characters of all the objects of one calendar that are kept (5000 ordinary events are about 5 million). */
+export const MAX_TEXT = 32 * 1024 * 1024;
 
 /** `address` as typed: https:// when nothing was said, no spaces. Null when it cannot be one. */
 export function caldavAddress(address) {

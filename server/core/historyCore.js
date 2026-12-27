@@ -50,7 +50,7 @@ const same = (a, b) => a === b || stableStringify(a) === stableStringify(b);
  * looks like a key are cut out, and it is kept short.
  */
 export function safeText(v) {
-  const s = redactSecrets(String(v ?? ''))
+  const s = redactSecrets(String(v ?? '').slice(0, 500))
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '…')
     .replace(/\S+\.ics\b\S*/gi, '…')
     .replace(/([^\s@<>()]+)@[^\s@<>()]+/g, '$1@…')

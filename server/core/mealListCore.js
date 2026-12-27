@@ -31,7 +31,7 @@ export function mealieDishes(items) {
 }
 
 const UNIT_WORDS = { gram: 'g', grams: 'g', gramme: 'g', gramo: 'g', gramos: 'g', kilogram: 'kg', kilograms: 'kg', kilo: 'kg', liter: 'l', litre: 'l', litro: 'l', litros: 'l', milliliter: 'ml', millilitre: 'ml', mililitro: 'ml', mililitros: 'ml' };
-const strip = (s) => cleanText(typeof s === 'string' ? s.replace(/<[^>]*>/g, ' ') : '');
+const strip = (s) => cleanText(typeof s === 'string' ? s.slice(0, 2000).replace(/<[^<>]*>/g, ' ') : '');
 
 /**
  * The ingredients of a Mealie recipe (GET /api/recipes/<id>) as shopping items: { text, qty?, unit? }. A weight or a

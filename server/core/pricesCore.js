@@ -746,7 +746,7 @@ export async function checkEntsoeToken(token, { now, call }) {
   try {
     const { status, text } = await call('entsoe', req);
     if (status === 401 || status === 403) return false;
-    if (status !== 200) return /not authorized|invalid.*token/i.test(text) ? false : null;
+    if (status !== 200) return /not authorized|invalid.{0,200}token/i.test(text) ? false : null;
     parseSource('entsoe', text, zone);
     return true;
   } catch {

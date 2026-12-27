@@ -4,6 +4,8 @@
 // The result is plain text only: the display writes it escaped and never as HTML or a link. Pure, shared with
 // Marco Cloud.
 
+import { dropBlocks } from './lib/text.js';
+
 /** Longest note sent to a screen. */
 export const NOTES_MAX = 1000;
 /** What is read of a description at most (an invitation can be very long). */
@@ -26,16 +28,15 @@ function decode(s) {
 
 /** Calendar HTML as text: line breaks and list items kept, every tag gone. */
 function htmlToText(s) {
-  return decode(s
-    .replace(/<(script|style|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+  const text = dropBlocks(s, /<(script|style|head)\b[^<>]*>/gi, (m) => new RegExp(`</${m[1]}\\s*>`, 'gi'));
+  return decode(dropBlocks(text, /<!--/g, () => /-->/g)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(?:p|div|li|tr|h[1-6]|table|ul|ol|blockquote)\s*>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '• ')
-    .replace(/<\/?[a-z][^>]*>/gi, ''));
+    .replace(/<li\b[^<>]*>/gi, '• ')
+    .replace(/<\/?[a-z][^<>]*>/gi, ''));
 }
 
-const looksHtml = (s) => /<\/?(?:br|p|div|a|b|i|u|span|ul|ol|li|strong|em|html|body|font|table|tr|td|h[1-6])\b[^>]*>/i.test(s);
+const looksHtml = (s) => /<\/?(?:br|p|div|a|b|i|u|span|ul|ol|li|strong|em|html|body|font|table|tr|td|h[1-6])\b[^<>]*>/i.test(s);
 
 /**
  * Where an invitation's joining block starts: a line drawn with _ - = ~ : * (Teams and Google Meet draw one above it),

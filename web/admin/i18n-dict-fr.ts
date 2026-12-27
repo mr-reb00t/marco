@@ -4552,6 +4552,8 @@ export const FR: Record<string, string> = {
   'Fotos HEIC que no se muestran: {n}. Este servidor no puede abrir ese formato; guárdalas como JPG.': 'Photos HEIC non affichées : {n}. Ce serveur ne peut pas ouvrir ce format ; enregistrez-les en JPG.',
   'Fotos de más de 80 MB, que no se muestran: {n}.': 'Photos de plus de 80 Mo, non affichées : {n}.',
   'Fotos en un formato que este servidor no puede abrir: {n}.': 'Photos dans un format que ce serveur ne peut pas ouvrir : {n}.',
+  'Es demasiado grande o tiene eventos que Marco no puede leer: se muestra una parte.': 'Il est trop grand ou contient des événements que Marco ne peut pas lire : une partie est affichée.',
+  'La dirección lleva a otra de tu red local. Escribe esa.': 'L’adresse mène à une autre de votre réseau local. Saisissez celle-ci.',
   'Hay subcarpetas que no se han podido leer, o demasiadas fotos.': 'Des sous-dossiers n’ont pas pu être lus, ou il y a trop de photos.',
   '¿Quitar «{name}»?': 'Retirer « {name} » ?',
   'Las pantallas dejan de mostrar sus fotos. En la carpeta no se borra nada.': 'Les écrans n’affichent plus ses photos. Rien n’est supprimé dans le dossier.',

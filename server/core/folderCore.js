@@ -15,6 +15,7 @@ export const MAX_FOLDER_PICKS = 20;
 export const RESCAN_HOURS = [1, 6, 24];
 export const RESCAN_DEFAULT = 6;
 const MAX_PATH = 1024;
+const MAX_NAME = 255;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // eslint-disable-next-line no-control-regex
@@ -175,7 +176,7 @@ const unescape = (s) => String(s ?? '').replace(/&(?:(amp|lt|gt|quot|apos)|#(\d{
 });
 
 const segments = (pathname) => pathname.split('/').filter(Boolean).map((s) => { try { return decodeURIComponent(s); } catch { return null; } });
-const badSegment = (s) => s === null || s === '.' || s === '..' || s.includes('/') || CONTROL.test(s);
+const badSegment = (s) => s === null || s.length > MAX_NAME || s === '.' || s === '..' || s.includes('/') || CONTROL.test(s);
 
 /** The address of `rel` ("2024/Summer", '' = the folder itself) under a davUrl. */
 export function davHref(base, rel, dir = false) {
@@ -200,7 +201,7 @@ export function parseListing(xml, base, rel = '') {
   const out = [];
   for (const r of Array.isArray(responses) ? responses : []) {
     const href = unescape(typeof r?.href === 'string' ? r.href : '');
-    if (!href) continue;
+    if (!href || href.length > 9 * MAX_PATH) continue; // (a letter may be 9 characters once encoded)
     let u;
     try { u = new URL(href, davHref(base, rel, true)); } catch { continue; }
     if (u.origin !== root.origin) continue;
