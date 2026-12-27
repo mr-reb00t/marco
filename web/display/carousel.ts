@@ -28,9 +28,9 @@ export interface Bundle {
   countdownsAt: number;
   photos: PhotosResponse | null;
   photosAt: number;
-  /** a live event said this screen changed (privacy, config, calendar data): refreshed before it shows, or only the time shows */
+  /** private mode began, or may have (a cut of the live events): refreshed before it shows, or only the time shows */
   dirty: boolean;
-  /** the live events were away for a while: ask before showing it, what there is shows when nobody answers */
+  /** the settings were saved: refreshed before it shows, and what there is shows when nobody answers */
   check: boolean;
   /** counts what made it dirty: an answer asked for before that does not clean it */
   asks: number;
@@ -325,7 +325,12 @@ export class CarouselController {
   revisionSeen(revision: number): void {
     if (revision > this.revision) {
       this.revision = revision;
-      for (const [id, b] of this.bundles) if (id !== this.active) touch(b);
+      for (const [id, b] of this.bundles) {
+        if (id === this.active) continue;
+        // (what a private screen hides may be what was saved; one that goes private gets an event of its own)
+        if (b.config?.privacy?.active) touch(b);
+        else b.check = true;
+      }
     }
   }
 
@@ -338,7 +343,7 @@ export class CarouselController {
     }
   }
 
-  /** The live events were away: something may have changed on any screen meanwhile. */
+  /** Something of the settings changed that any screen may show. */
   recheck(): void {
     for (const b of this.bundles.values()) b.check = true;
   }
@@ -465,8 +470,8 @@ export class CarouselController {
           const at = this.d.now();
           for (const k of parts) if (got[k]) this.put(screenId, k, got[k], at);
           // the new config with the old events is no answer: they may be what it hides now
-          if (parts.includes('config') && got.config) b.dirty = !got.events;
-          if (got.config) b.check = false;
+          if (parts.includes('config') && got.config) b.dirty = !got.events && (b.dirty || !!got.config.privacy?.active);
+          if (got.config && got.events) b.check = false;
           if (screenId === this.active && !this.stopped) this.d.refreshed?.(screenId, b, parts.filter((k) => got[k]));
           return b.config ? b : null;
         }

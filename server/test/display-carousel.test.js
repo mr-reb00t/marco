@@ -297,14 +297,27 @@ test('an answer asked for before private mode began is not used: it is asked aga
   c.stop();
 });
 
-test('after a cut every screen is asked for before its turn; without an answer it shows what there is', async () => {
-  const { c, shown, asks } = answered();
-  c.recheck();
+test('after a save every other screen is asked for before its turn; without an answer it shows what there is', async () => {
+  for (const got of [{}, { config: cfgOf('b', { revision: 2 }) }]) {
+    const { c, shown, asks } = answered();
+    c.revisionSeen(2);
+    c.visitScreen('b');
+    assert.deepEqual([shown.length, asks[0].parts.includes('config')], [0, true]);
+    asks[0].resolve(got);
+    await turn();
+    assert.deepEqual(shown, [['b', false, 'b1']]);
+    c.stop();
+  }
+});
+
+test('after a save a screen that is private does not show what it had: the save may hide more', async () => {
+  const { c, shown, asks, fill } = answered();
+  fill('b', 'busy', { privacy: { active: true } });
+  c.revisionSeen(2);
   c.visitScreen('b');
-  assert.deepEqual([shown.length, asks[0].parts.includes('config')], [0, true]);
   asks[0].resolve({});
   await turn();
-  assert.deepEqual(shown, [['b', false, 'b1']]);
+  assert.deepEqual(shown.map((x) => x[1]), [true]);
   c.stop();
 });
 

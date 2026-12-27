@@ -193,6 +193,24 @@ describe('what stays in a browser and what may run there', { skip: !chrome && 'n
     });
   }
 
+  test('the settings are saved and the server goes away: the carousel keeps its last data; after a cut of the live events it does not', { timeout: 240_000 }, async () => {
+    const p = await open(`/d/${displayKeyFor(store.getConfig().carousels.items[0].id)}`);
+    const hall = `!${TEXT}.includes('Kitchen here') && ${TEXT}.includes('Dentist') && !(${COVERED})`;
+    const kitchen = `${TEXT}.includes('Kitchen here') && ${TEXT}.includes('Dentist') && !(${COVERED})`;
+    await until(p, kitchen, 'the kitchen before', 60_000);
+    await until(p, hall, 'the hall');
+    await p.eval(`(window.__down = ['/api/'], 1)`);
+    save((c) => { c.screens[0].message.text = 'x'; });
+    await until(p, `(${kitchen}) || (${COVERED})`, 'its turn', 25_000);
+    assert.equal(await p.eval(COVERED), false, 'what it had');
+    await until(p, hall, 'the hall again', 25_000);
+    // the live events break off and come back (the display asks nothing else of the server)
+    closeAll();
+    server.closeAllConnections();
+    await until(p, COVERED, 'only the time: private mode may have begun', 60_000);
+    await p.close();
+  });
+
   test('the screen on display goes private and the server does not answer, or only half: the time and the date until it does', { timeout: 180_000 }, async () => {
     for (const down of [['/api/events'], ['/api/']]) {
       applyPrivacy({ mode: 'off' });

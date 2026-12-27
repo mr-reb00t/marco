@@ -3534,14 +3534,15 @@ function onHello(d: Partial<StreamHello>): void {
   // back after a cut: an event may have been missed, private mode of any screen among them
   const again = helloed;
   helloed = true;
-  if (again) carousel?.recheck();
+  if (again) carousel?.invalidate();
   setOnline(true);
   streamToken = typeof d.streamToken === 'string' ? d.streamToken : '';
   setServerNow(d.now);
   if (Array.isArray(d.activeAnnouncementIds)) announcements.sync(d.activeAnnouncementIds);
   doorbell.sync(d.doorbellId);
   // the own lists change without a new revision: what was ticked while this display was away
-  if (again || (typeof d.revision === 'number' && d.revision !== state.config?.revision) || (d.listsRev && d.listsRev !== state.config?.todo?.rev)) void fetchConfig();
+  if (again) void refreshForPrivacy();
+  else if ((typeof d.revision === 'number' && d.revision !== state.config?.revision) || (d.listsRev && d.listsRev !== state.config?.todo?.rev)) void fetchConfig();
   void fetchEvents();
   void fetchCountdowns();
   void fetchFamily();

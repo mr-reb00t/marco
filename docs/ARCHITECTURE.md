@@ -718,9 +718,9 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
   seconds before a switch (at most half the step) it refreshes what is old in the next one (events after a minute, a
   new config revision, a privacy boundary, a live event that marked it). A switch applies the bundle without a
   request, animated (see Switch animations below); the photo list only changes when the next screen's photo settings
-  differ. Missing data keeps the current screen until the next step. A bundle that is still `dirty` when its turn comes (it
-  changed or went private and the server did not answer) shows only the time and the date; after a cut of the live
-  channel every screen is asked for before its turn (`recheck`), and shows what there is when nobody answers.
+  differ. Missing data keeps the current screen until the next step. Before the turn of a screen that may have changed it is
+  asked for. When nobody answers, one that went private, or may have (after a cut of the live channel), is still `dirty` and
+  shows only the time and the date; after a save of the settings (`check`) it shows what there is.
   A doorbell ring or a big announcement holds the step while `holdOnAlert` is on; then it jumps to the step the clock
   says.
 - **Touch** (`web/display/nav.ts`, the *Navegación* cards of Personalizado screens and the swipe): a jump to a step
