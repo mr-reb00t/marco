@@ -78,7 +78,7 @@ export function entryPhoto(e) {
 }
 
 /** Dates of an entry: its date, through its endDate when Mealie sends one (at most 14 days). */
-function entryDates(e) {
+export function entryDates(e) {
   const from = typeof e.date === 'string' ? e.date.slice(0, 10) : '';
   // a real day only ("2026-13-01" matches the pattern but is no date)
   if (!DATE.test(from) || Number.isNaN(Date.parse(`${from}T00:00:00Z`)) || new Date(`${from}T00:00:00Z`).toISOString().slice(0, 10) !== from) return [];

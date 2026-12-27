@@ -123,6 +123,12 @@ export const api = {
       return 'network';
     }
   },
+  /** Adding to an own list this screen shows (listAdd.ts): what to offer, and one item or a few. */
+  todoSuggest: (list: string, screen?: string) => getJSON<{ items: string[] }>(withScreen(`/api/display/todo/suggest?list=${encodeURIComponent(list)}`, screen)),
+  todoAdd: (list: string, text: string, screen?: string) =>
+    request<{ ok: boolean }>(withScreen('/api/display/todo/add', screen), {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ list, text }),
+    }, 10000),
   /** "Salir del kiosko" / "Apagar" (server/routes/power.js): what the card `item` can do on this install. */
   // Both carry the kiosk key (identity.ts kioskKey): the server answers only the kiosk browser of its own computer.
   powerStatus: (item: string) =>

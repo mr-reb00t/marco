@@ -40,6 +40,7 @@ import { videosAdminRouter, videosDisplayRouter } from './routes/videos.js';
 import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
 import { calendarsAdminRouter, calendarsDisplayRouter } from './routes/calendars.js';
 import { feedHandler } from './calendarFeed.js';
+import { listsAdminRouter } from './routes/lists.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -138,6 +139,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.use('/api/pair', express.json({ limit: '2kb' }));
   app.use('/api/hooks/values', express.json({ limit: '8kb' })); // core/valuesCore.js VALUES_LIMITS.bodyBytes
   app.use('/api/hooks', express.json({ limit: '16kb' }));
+  app.use(['/api/family/lists', '/api/member/lists'], express.json({ limit: '64kb' })); // changes queued on a phone, a week's ingredients
   app.use(['/api/family', '/api/display/family', '/api/member'], express.json({ limit: '4kb' }));
   app.use('/api/display/todo', express.json({ limit: '2kb' }));
   app.use('/api/display/power', express.json({ limit: '1kb' }));
@@ -175,7 +177,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));

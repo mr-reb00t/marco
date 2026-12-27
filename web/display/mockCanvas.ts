@@ -75,6 +75,16 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'calendar.agenda', pos: M(0, 6, 't'), props: { days: 4 } },
     ],
   },
+  // a shopping list in cards of several shapes (mock.ts addDemoShopping): wide, tall, small, and as a plain list
+  shopping: {
+    canvas: { background: 'ambient' },
+    items: [
+      { kind: 'todo', pos: B(0, 0, 13, 10), props: { listIds: ['tb_demo'] } },
+      { kind: 'todo', pos: B(13, 0, 6, 16), props: { listIds: ['tb_demo'] }, style: { surface: 'solid', color: '#123a2a', accent: '#4cd98a' } },
+      { kind: 'todo', pos: B(19, 0, 5, 7), props: { listIds: ['tb_demo'], showDone: false } },
+      { kind: 'todo', pos: B(19, 7, 5, 9), props: { listIds: ['tb_demo'], look: 'plain', maxRows: 8 } },
+    ],
+  },
   // four to-do cards, each with its own lists, title, icon and filter (core todoCore.js; mock.ts adds the demo To Do
   // lists): one list with its name as the title, the typed tasks and a second list under a title of its own, the
   // tasks due today or before, the starred ones

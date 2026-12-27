@@ -4,7 +4,7 @@
 // @ts-expect-error untyped module
 import { displayConfig, widgetVersion } from '../../server/core/screens.js';
 import type { DisplayConfig, StoredConfig, WidgetDef } from '../shared/types';
-import { caps } from './caps';
+import { caps, has } from './caps';
 import { widgetUrlProblem } from './util';
 
 // Marco Cloud serves widget images from its own route, and only saved ones (an unsaved widget answers 409). The
@@ -31,7 +31,7 @@ export function draftDisplayConfig(draft: StoredConfig, screenId: string): Displ
     const cloud = caps().edition === 'cloud';
     // what the display loads: the address itself, or Marco Cloud's route (displayWidgets in server/core/screens.js)
     const widgetSrc = cloud ? (w: WidgetDef) => `/api/display/widget/${encodeURIComponent(w.id)}` : null;
-    const cfg = displayConfig(draft, screen, { familyQr, widgetSrc }) as DisplayConfig;
+    const cfg = displayConfig(draft, screen, { familyQr, widgetSrc, listsRev: has('ownLists') ? '' : null }) as DisplayConfig;
     previews = cloud
       ? (draft.widgets ?? []).flatMap((w) => {
           const url = tested.get(w.options.url.trim());

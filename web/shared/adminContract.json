@@ -1881,6 +1881,142 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/admin/lists",
+      "query": [
+        "rev"
+      ],
+      "feature": null,
+      "callers": [
+        "lists"
+      ],
+      "request": null,
+      "response": "ListsState",
+      "responseArray": false,
+      "responseKeys": [
+        "rev",
+        "lang",
+        "lists",
+        "aisles",
+        "applied",
+        "meals",
+        "config?"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/boards",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "createList"
+      ],
+      "request": "{ name: string; kind: ListKind; emoji: string; family: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "board",
+        "state"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/lists/boards/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "deleteList"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/lists/boards/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "updateList"
+      ],
+      "request": "{ name?: string; emoji?: string; family?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/lists/meals",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "listMeals"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "meals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/meals/add",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "addListMeals"
+      ],
+      "request": "{ list: string; meals: { key: string; items: { text: string; qty?: number; unit?: string }[] }[]; again?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "n",
+        "full?",
+        "state"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/meals/items",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "listMealItems"
+      ],
+      "request": "{ list: string; meals: string[] }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "meals"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/lists/ops",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "listOps"
+      ],
+      "request": "{ ops: ListOp[] }",
+      "response": "ListOpsResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "results",
+        "state"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/admin/mealie/refresh",
       "query": [],

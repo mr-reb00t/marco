@@ -1,4 +1,4 @@
-import type { AppConfig, AuthMeResponse, Lang, StoredConfig } from '../../shared/types';
+import type { AppConfig, AuthMeResponse, Lang, ListsState, StoredConfig } from '../../shared/types';
 import type { Errors } from '../util';
 
 export interface SectionProps {
@@ -19,6 +19,8 @@ export interface SectionProps {
    */
   commit: (fn: (d: StoredConfig) => void) => Promise<StoredConfig>;
   dirty: boolean;
+  /** The own lists changed on the server (web/admin/lists.ts): the saved config and the draft follow, neither gets dirty. */
+  syncLists: (lists: NonNullable<ListsState['config']>) => void;
   /** Full v2 draft (screens[], global lists). */
   full: StoredConfig;
   /** Mutate the full v2 draft (screens CRUD, defaultScreen…). */

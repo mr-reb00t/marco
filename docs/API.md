@@ -88,9 +88,11 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/news` | `{ updatedAt, items: [{ id, title, summary, source, date, image? }] }` (cache 15 min) |
 | `GET /api/photos?screen=&count=20&after=&for=` | `{ photos: [{ url, author?, title?, source: "stock"\|"gallery"\|"immich", file?, focusX?, focusY?, id?, takenAt?, place?, tone?, toneTop?, rgb? }], rule, intervalSec? }`. `tone`, `toneTop` and `rgb`: see [Photo sizes, light and colour](#photo-sizes-light-and-colour). Immich photos (`background.source: "immich"`) have `id` (asset id), `takenAt` (`YYYY-MM-DD`, local date taken) and `place` (`"City, Country"`) and their `url` is `/media/immich/<id>?v=`; `after` may be an Immich `id` too, and with no Immich photo to show (not set up, no albums, unreachable with nothing cached) the answer is stock photos. Gallery photos follow the screen's `background.order` (`random` \| `newest` \| `name`); hidden photos are never returned. `after` = gallery `file` the display showed last: sequential orders continue right after it (wrapping around), `random` avoids starting with it. Without `after`, the server remembers where the previous batch for that screen ended. Falls back to stock when no gallery photo is in rotation. `rule` = a signature of the special background rule (`background.rules`, see [ARCHITECTURE.md](ARCHITECTURE.md)) that holds on the screen now, `""` without one: the photos are then that rule's (its gallery files still in rotation, or its Immich album), or the screen's source as usual when it has none to show. `intervalSec` (#45, only while the rule's own photos are in the batch and the rule has a pace of its own): seconds between photos (10 to 86400) instead of the screen's, card's or sidebar's interval; absent = as configured. The rules themselves never reach a display. While private with *hide photos*: stock and `rule: ""`. `for` (#41): the photos of one *Personalizado* photo card (its id, a card inside a Rotativa too) or of the sidebar's photo (`sidebar`) on that screen, read from the card's saved `photoSource` (source, order, Immich albums, its own special backgrounds and `rule`); a card or sidebar on the screen's photos (`mode: "screen"`, or no block) gets the screen's list. The display never sends a source, a file or a URL. Cards with the same settings share the server's rotation memory (`after` works as above). `400 { error: "invalid_for" }` for an id that is not `sidebar` or 1 to 64 of `A-Za-z0-9_-`; `404 { error: "photo_card_not_found" }` when the screen shows no such photo card (another layout, hidden, not a photo card). Privacy with *hide photos* applies the same way. A server without the feature `photoSources` ignores `for` |
 | `GET /api/countdowns?screen=` | `{ generatedAt, today, hash, items: [{ id, title, emoji, color, date, days, origin, age? }] }`. An admin session is still accepted here in 0.5 for admin pages loaded before the update; the admin itself uses `GET /api/admin/countdowns` |
-| `POST /api/display/todo/toggle` | A tap on a Microsoft To Do, Google Tasks or Todoist task: `{ id, done }` (JSON, 2 KB at most; `id` is the task's opaque `ms_…`, `gt_…` or `td_…` id from `todo.items`) → `{ ok: true }`, after the task is marked `completed` (or `notStarted`) at Microsoft, done at Google, or closed (reopened) at Todoist. A recurring Todoist task answers `{ ok: true, moved: true }`: Todoist moved it to its next date (its project was read again), so it is not done; undoing it sends nothing. Only for a screen that shows the to-do list, has its touch setting on (`screens[].family.touch`), is not private, and a display that may tap (open mode: the local network): else `403 { code: "touch_off" }`. `404 { code: "not_found" }` for a task this server does not show now, `403 { code: "read_only" }` for an account that granted only `Tasks.Read`, `409 { code: "microsoft_reconnect" }` (`google_reconnect`, `todoist_reconnect`), `429 { code: "rate_limited" }` (shared with routine taps: 30 a minute per screen), `502 { code: "microsoft_unavailable" }` (`google_unavailable`, `todoist_unavailable`). Logged as `todo.task` (`{ task, list, done, screen }`) |
+| `POST /api/display/todo/toggle` | A tap on an item of an own list, or on a Microsoft To Do, Google Tasks or Todoist task: `{ id, done }` (JSON, 2 KB at most; `id` is the task's opaque `ms_…`, `gt_…` or `td_…` id from `todo.items`) → `{ ok: true }`, after the task is marked `completed` (or `notStarted`) at Microsoft, done at Google, or closed (reopened) at Todoist. A recurring Todoist task answers `{ ok: true, moved: true }`: Todoist moved it to its next date (its project was read again), so it is not done; undoing it sends nothing. Only for a screen that shows the to-do list, has its touch setting on (`screens[].family.touch`), is not private, and a display that may tap (open mode: the local network): else `403 { code: "touch_off" }`. `404 { code: "not_found" }` for a task this server does not show now, `403 { code: "read_only" }` for an account that granted only `Tasks.Read`, `409 { code: "microsoft_reconnect" }` (`google_reconnect`, `todoist_reconnect`), `429 { code: "rate_limited" }` (shared with routine taps: 30 a minute per screen), `502 { code: "microsoft_unavailable" }` (`google_unavailable`, `todoist_unavailable`). Logged as `todo.task` (`{ task, list, done, screen }`) |
 | `GET /api/display/calendar/event?id=&start=&screen=` | An event to change, as its calendar has it now: `DisplayEventDetail` `{ sourceId, one, all, v }`. See [Changing events](#changing-events) |
 | `POST /api/display/calendar/create`, `/update`, `/delete` | Adds, changes or deletes an event from a touch screen. See [Changing events](#changing-events) |
+| `GET /api/display/todo/suggest?list=` | What a touch screen offers for an own list it shows (see [Lists](#lists)): `{ items: [text] }`, best first, `[]` for a list of tasks. Same rules as `add` |
+| `POST /api/display/todo/add` | Add to an own list from a touch screen: `{ list, text }` (2 KB at most; on a shopping list one item per comma) → `{ ok: true }`. Only lists in `todo.addTo` of the display config: a shopping list the screen shows, or a list of tasks of a card with its add button on (`404 not_found` otherwise). The screen needs *Touch screen* on, not private, and a display that may tap: else `403 touch_off`. `409 todo_full`, `429 rate_limited` |
 | `GET /api/display/power?item=&screen=` | Whether the *Salir del kiosko* / *Apagar* card `item` can work on this install: `{ action: "exit" \| "off", ready, reason?: "no_runtime" \| "not_enabled" }`. Only from the kiosk browser of this very machine: `403 { error: "not_local" \| "not_kiosk" }` otherwise. `404 { error: "not_found" }` for a card the screen does not show now. See [Kiosk and power cards](#kiosk-and-power-cards) |
 | `POST /api/display/power` | The second tap on one of those cards: `{ item, action: "exit" \| "off" }` (JSON, 1 KB at most) → `202 { ok: true, already? }`. See [Kiosk and power cards](#kiosk-and-power-cards) |
 | `POST /api/display/heartbeat` | Body `DisplayHeartbeat` (≤ 4 kB: clientId, screen, version, resolution, dpr, webgl, night state, photo frame, and from a native app `client` and `supports`…) → `HeartbeatResponse`. See [Heartbeat](#heartbeat) |
@@ -220,8 +222,8 @@ The admin and the display read these fields to decide which sections, actions an
   cameras on public `https`), `caldav` (CalDAV calendars, `/api/admin/caldav/*`; see [CalDAV accounts](#caldav-accounts)),
   `calendarWrite` (adding and changing events from touch screens and phones, `/api/display/calendar/*` and
   `GET /api/admin/calendar-write`; see [Changing events](#changing-events)), `calendarFeed` (the private iCal link,
-  `/api/admin/calendar-feed` and `GET /ical/<key>.ics`) and `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
-  preview before a restore). A self-hosted server turns all of them on, except
+  `/api/admin/calendar-feed` and `GET /ical/<key>.ics`), `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
+  preview before a restore) and `ownLists` (several own lists and shopping lists, see [Lists](#lists)). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -265,7 +267,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -413,7 +415,7 @@ calendar's.
 | `webrtc` | `{ sessionId, itemId, type: "session" }`, `{ …, type: "answer", answer }`, `{ …, type: "candidate", candidate }` or `{ …, type: "closed", failed? }` | only to the stream that sent a camera's WebRTC offer: Home Assistant took it (candidates may be sent now), its SDP answer, one of its ICE candidates, or the session is over (`failed`: the camera did not start). An event can arrive before the answer of the offer request |
 | `doorbell` | `{ id, screenId, startedAt, updatedAt, expiresAt, sound, frames, refreshMs, kind?, priority?, label?, live?, liveCam? }` | someone rang or a camera saw motion (`kind`: `"motion"` for a motion alert, absent for a doorbell ring; `priority`: only when not the default of its kind (ring 10, motion 5); `label`: plain text, the request's or a motion alert's Marco camera name; a ring that takes over a motion alert keeps its `id` and drops `kind`. A display on a carousel shows the most important alert of its screens and keeps the others: when that one ends, the most important one still running shows; `screenId`: the ringing screen; a display on a carousel asks for its frames with `?screen=<screenId>`); replayed on connect while it lasts. The same `id` again with a later `expiresAt` extends it. `frames: false` = no camera, `refreshMs` = time between two frame requests (750). `live`: `"mjpeg"` or `"go2rtc"` for a Marco camera that moves (self-hosted only), with `liveCam` (its id, so a ring that names another camera restarts the video), see [Doorbell camera](#doorbell-camera) |
 | `doorbell-end` | `{ id }` | the ring was dismissed |
-| `todo` | `{}` | the tasks of the Microsoft To Do, Google Tasks or Todoist lists changed (read every 5 minutes, or a task ticked on a screen): the display refetches its config, where they are `todo.items` |
+| `todo` | `{}` | an own list changed, or the tasks of the Microsoft To Do, Google Tasks or Todoist lists changed (read every 5 minutes, or a task ticked on a screen): the display refetches its config, where they are `todo.items` |
 | `family` | `{ rev }` | Familia changed: a routine ticked (phone, TV or admin), stars, a reward, an import, a new or removed family link. Displays with a kids layout ask for `GET /api/display/family` again |
 | `access-code` | `{ id, code, name, expiresAt, url }` or `{ clear: true, id, expiresAt }` | the admin asked to show a family access code on this screen: the display draws the code, the person's name and a QR code of `<url>#code=<code>` (`url` is `…/my?lang=<household language>`) until `expiresAt` (two minutes). `clear` takes the code with that `id` down early (used, replaced, person removed). Never a token, and only sent to displays in with a screen key, a device token or the admin session (never in open display access mode) |
 | `ha` | `HaSnapshot` | Home Assistant states of a Personalizado screen: the full snapshot when the stream opens and when the connection to Home Assistant changes (`full: true`), then only the aliases that changed (`full: false`), at most one event a second per screen, aimed at that screen (`screenId`). Not sent on the poll channel |
@@ -470,14 +472,48 @@ classic layouts) and every `todo` card of a *Personalizado* screen (its `props`,
 
 | Key | Value |
 |---|---|
-| `listIds` | `null` (every list, the default) or the lists to show: `"local"` (the tasks typed in Marco) and `todo.lists` ids (`tl_…`). Unknown ids are dropped on save; a list removed from `todo.lists` is dropped too, and a surface with none left shows every list again |
+| `listIds` | `null` (every list of tasks, the default; never a shopping list) or the lists to show: `"local"` (the tasks typed in Marco), `todo.boards` ids (`tb_…`, the other own lists) and `todo.lists` ids (`tl_…`). Unknown ids are dropped on save; a list removed from `todo.lists` is dropped too, and a surface with none left shows every list again |
 | `title` | `""` (the usual *Tareas* in the screen's language, or the list's name when exactly one Microsoft list is picked) or up to 40 characters |
 | `icon` | `""` (✅) or an emoji |
 | `filter` | `"all"` (default), `"important"` (starred tasks) or `"due"` (due today or before, in the household's time zone). Typed tasks have no star and no due day, so they only show with `"all"` |
+| `add` | `true`: a touch screen may add to its lists of tasks (stored only when on). A shopping list always has the button |
+| `look` | `"plain"`: a card with only shopping lists draws them as a plain list instead of by aisle (stored only then) |
 
 The display filters `todo.items` itself, so the admin's preview and a tap on a task behave the same on every card. A
 surface with nothing to show is not drawn, as before. Privacy mode changes nothing here (the to-do list is shown as
 usual, only ticking by touch stops).
+
+### Lists
+
+The household's own lists: the original one (id `local`, its items have no `board`) and up to 11 more in
+`config.todo.boards` = `[{ id: "tb_…", name, kind: "todo" | "shopping", emoji }]`. Items stay in `config.todo.items`:
+`{ id, text, done, board?, qty?, unit? }`. `config.todo.aisles` keeps the aisle the owner chose for an item and
+`config.todo.familyLists` the lists the family page shows. The rules are `server/core/listsCore.js`, the words of each
+aisle `server/core/aisleWords.js`, and every change goes through `server/lists.js`.
+
+These four keys never travel with `PUT /api/admin/config`: whatever the body says, the lists of now stay. A change of a
+list is one item, applied to the lists as they are at that moment, and it does not raise the revision. Screens get the
+`todo` event; `todo.rev` in the display config and `listsRev` in `hello` say whether a display that was away missed one.
+
+A shopping list takes the quantity out of the text (`2 leches`, `leche x2`, `500 g de harina` → `qty`, `unit`), adds up
+the same item instead of repeating it, and works out the `aisle` of each item from its words, in the household's language
+first: `produce`, `bakery`, `meat`, `dairy`, `frozen`, `pantry`, `drinks`, `cleaning`, `care`, `baby`, `pets`, `other`.
+
+The same routes for three pages, each with its own access: `/api/admin/lists` (session), `/api/member/lists` (a person
+with the to-do permission, every list) and `/api/family/lists` (the family link, only `config.todo.familyLists`).
+
+| Method & path (under each of them) | Notes |
+|---|---|
+| `GET …` | `ListsState`: `{ rev, lang, lists: [{ id, name, kind, emoji, items: [{ id, text, done, qty?, unit?, aisle? }], suggest? }], aisles, applied, meals }`. `suggest`: things often bought that are not on the list. With `?rev=<rev>` it waits up to 25 s for a change, and answers `{ rev }` alone when there was none |
+| `POST …/ops` | `{ ops: [ListOp] }`, at most 50 → `{ ok, results, state }`, one result per change (`{ ok, item, list, text, merged?, same? }` or `{ error }`; one that fails stops nothing). `add` `{ id?, list, text, qty?, unit? }`, `done` `{ item, done }`, `edit` `{ item, text?, qty?, unit?, aisle? }`, `move` `{ item, before }`, `remove` `{ item }`, `clear` `{ list, ids? }` (the ticked ones). An `add` with an `id` of its own (`t_…`) may be sent again after a lost answer: it counts once |
+| `GET …/meals` | `{ meals: [{ key, date, slot, text, added }] }` for the next 14 days (`added`: when its ingredients went on a list, or `null`) |
+| `POST …/meals/items` | `{ list, meals: [key] }` → `{ meals: [{ …meal, own, items: [{ text, qty?, unit?, have }], error? }] }`: the ingredients of each Mealie recipe, or for a meal typed in Marco (`own`) the ones used the last time, else what its words say. `have`: already on the list. `error`: Mealie did not answer |
+| `POST …/meals/add` | `{ list, meals: [{ key, items: [{ text, qty?, unit? }] }], again? }` → `{ ok, n, state }`. `409 already_added { meals }` when some already are on a list; `again: true` adds them anyway |
+
+Only the admin: `POST /api/admin/lists/boards { name, kind, emoji, family }`, `PATCH /api/admin/lists/boards/:id { name?,
+emoji?, family? }` (`local` only has `family`) and `DELETE /api/admin/lists/boards/:id` (with its items; screens stop
+showing it). `409 too_many_lists` past 12. At most 200 items per list (`todo_full`); 90 requests with changes a minute per
+person, family link or admin (`429 rate_limited`).
 
 ## Authentication
 
@@ -740,6 +776,10 @@ requests per minute with the same token.
 | `POST /api/hooks/values` | `{ values: [{ key, value, unit?, label? }] }` (a single `{ key, value, unit?, label? }` too), see [Pushed values](#pushed-values-valor) | `{ ok, stored, waiting }` |
 | `GET /api/hooks/values` | none | `{ values: [{ key, value, unit?, label?, updatedAt, screens }] }` (`screens`: slugs of the screens that show it) |
 | `DELETE /api/hooks/values/:key` | none | `{ ok }`, `404` when there is no such value |
+| `GET /api/hooks/lists?list=` | none | `{ lists: [{ id, name, kind, emoji, open, done }] }`; with `list` that one and its `items`, see [Lists from Home Assistant](#lists-from-home-assistant-or-a-script) |
+| `POST /api/hooks/lists/add` | `{ list, items: [text] }` (or `item: text`) | `{ ok, items: [{ id, text, merged }] }` |
+| `POST /api/hooks/lists/done` | `{ list, item, done? }` | `{ ok, item: { id, text, done } }` |
+| `POST /api/hooks/lists/clear` | `{ list }` | `{ ok, removed }` (the ticked ones) |
 
 `delivered` = number of connected displays that received it. Active announcements survive server restarts.
 
@@ -773,11 +813,41 @@ before scopes existed has no `scopes` field and keeps working exactly as before 
 | `privacy` | `GET` and `POST /api/hooks/privacy` |
 | `doorbell` | `POST /api/hooks/doorbell` |
 | `values` | `POST`, `GET` and `DELETE /api/hooks/values` |
+| `lists` | `GET /api/hooks/lists`, `POST /api/hooks/lists/add`, `/done` and `/clear` |
 | `screen` | reserved for a later version |
 
 `GET /api/hooks/ping` needs no scope. A refused request is `403 { error: "scope", scope }` and is logged as
 `token.rejected` with `reason: "scope"` (at most once a minute per address). Changing the scopes of a token is logged
 as `token.scopes`.
+
+### Lists from Home Assistant or a script
+
+`list` is the name of one of your [lists](#lists) as the admin shows it (accents and capitals do not matter) or its id;
+the original list has the name *To-do* has in the household's language (*Tareas*, *Aufgaben*…). An unknown name is a `404`
+with the names there are. `item` is the text of an item (`leche` finds *Leches*) or its id; `done: false` takes the tick
+back. On a shopping list `2 leches` is two of them, and adding one that is already there raises its quantity.
+
+```yaml
+rest_command:
+  marco_buy:
+    url: "http://192.168.1.50:3000/api/hooks/lists/add"
+    method: POST
+    headers:
+      Authorization: "Bearer TOKEN"        # a token with the lists scope
+    content_type: "application/json"
+    payload: '{{ { "list": "Compra", "items": [item] } | tojson }}'
+
+automation:
+  - alias: "Dishwasher salt"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.dishwasher_salt_low
+        to: "on"
+    actions:
+      - action: rest_command.marco_buy
+        data:
+          item: "sal de lavavajillas"
+```
 
 ### Pushed values (Valor)
 
@@ -1351,7 +1421,7 @@ With `X-Member-Token: fd_…`:
 | POST | `/api/member/message` | `{ text, screens?, durationSec? }` | an announcement titled with the person's name (`via: "family"`, `by: "family:<name>"`), text up to 200 characters, `durationSec` 60, 600 (default) or 3600, `screens` among the ones allowed (`[]` = all of them) → `{ ok, delivered }`. `400 bad_screens`, `text_required`, `text_too_long`, `bad_duration`; 10 messages per person every 10 minutes. At most 3 of a person's messages are active at once (a new one retires their oldest); a message only ever retires the same person's messages, so `409 announcements_full` when the household has 50 active announcements and none is theirs |
 | POST | `/api/member/privacy` | `{ mode: "on" \| "off" }` | every screen, until turned off → `{ ok, privacy: { on, total } }` |
 | POST | `/api/member/night` | `{ mode: "on" \| "off" \| "auto", screens? }` | the `night` display command for `screens` (ids from `nightScreens` of the state; `[]` or missing = every screen the person may switch) → `{ ok, delivered }`. `400 bad_mode`, `bad_screens` (a screen the person may not switch) |
-| POST | `/api/member/todo` | `{ text }` | a typed to-do in `config.todo.items` → `{ ok, id }`. `409 todo_full` |
+| POST | `/api/member/todo` | `{ text }` | a typed to-do on the original list → `{ ok, id }`. `409 todo_full`. The page's lists use `/api/member/lists` ([Lists](#lists)) |
 | POST | `/api/member/event` | `{ title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }` | a one day event (no end time: an hour); the date within 31 days back and two years ahead → `{ ok, id }`. `calendar` is an id of `calendars` in the state (absent = `local`, Marco's own calendar), `memberId` whose it is, `repeat` as in [Changing events](#changing-events). `400 bad_date`, `bad_time`, `bad_repeat`; `403 not_allowed` (a calendar Marco may not write), `no_permission`; `409 calendar_off`, `events_full`, `reconnect`; `502 offline` |
 | POST | `/api/member/goal` | `{ rewardId \| null }` | a person linked to a kid (`stars` in the state, #53): the reward they save for → `{ ok, state }` |
 | POST | `/api/member/ask` | `{ rewardId }` | ask a grown-up for a reward (as `/api/family/ask`, `via: "member"`, the person's name kept) → `{ ok, state }` |
@@ -1363,8 +1433,8 @@ A permission the person does not have now answers `403 not_allowed`, whatever th
 10 minutes per address and 200 overall, wrong codes to 10 per address and 50 overall (`429 rate_limited`,
 `Retry-After`; the overall limits leave out clients on the local network); a locked address gets `429` before anything is looked up. A valid link or token gets through even when the overall limit is reached (only misses count against it and are refused past it); a code does not. Behind a reverse proxy or tunnel, set `TRUST_PROXY`, or every remote phone shares the proxy's per-address limit. With a valid token: 120 requests a minute per
 phone and 20 actions a minute per person. A member token is never an admin credential: `/api/admin/*` answers `401`.
-To-dos and events are saved like any config change (the revision goes up, displays get `config`), with the reason
-`family`.
+Events are saved like any config change (the revision goes up, displays get `config`), with the reason `family`; to-dos
+go to the own lists ([Lists](#lists)).
 
 Activity log types: `family.access` (`action`: `created`, `updated`, `link`, `device_revoked`, `deleted`),
 `family.device` (a phone got in, `via` link or code), `family.code`, `family.access_rejected` (throttled),

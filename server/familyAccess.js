@@ -23,10 +23,11 @@ import { randomCode } from './core/pairCore.js';
 import { newId } from './core/familyCore.js';
 import { LOCAL_SOURCE_ID } from './core/defaults.js';
 import { createEvent, writableSources } from './calendarWrite.js';
+import { addItems, LOCAL_LIST } from './lists.js';
 import {
   CODE_LENGTH, CODE_TTL_MS, DEVICE_TOKEN_RE, LINK_TOKEN_RE, MAX_DEVICES_PER_PERSON, MAX_PEOPLE,
   deviceLabel, effectivePerms, emptyPerms, householdLang, memberEventRequest, memberMessageRequest, memberPath, memberNightRequest, memberPrivacyMode,
-  memberState, memberTodoRequest, newTodoItem, normalizeAccessCode, sanitizePersonInput,
+  memberState, memberTodoRequest, normalizeAccessCode, sanitizePersonInput,
 } from './core/familyAccessCore.js';
 
 export const TOKEN_HEADER = 'x-member-token';
@@ -495,13 +496,15 @@ export function memberTodo({ person }, body, { req } = {}) {
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'todo');
   if (g) return g;
-  if (getConfig().todo.items.length >= 100) return fail('todo_full', 409);
-  const item = newTodoItem(r.value, newId('t_'));
-  const err = saveChange((c) => { c.todo.items.push(item); }, req);
-  if (err) return err;
+  const out = addItems(LOCAL_LIST, [r.value.text], { req, log: false });
+  if (out.error) return fail(out.error, 409);
+  const [item] = out.items;
   logActivity('family.todo', { req, actor: actorOf(person), data: { person: person.name, text: item.text.slice(0, 60) } });
   return { ok: true, id: item.id };
 }
+
+/** The own lists (routes/lists.js) for this phone: the person and the phone are still allowed in, with the to-do permission. */
+export const memberMayList = ({ person, device }) => Boolean(findPerson(person.id)?.devices?.some((d) => d.id === device.id) && allowed(person, 'todo'));
 
 /**
  * POST /api/member/event { title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }: an event on

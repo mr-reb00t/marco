@@ -7,7 +7,10 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EventDraftRepeat, MemberAuthResponse, MemberState } from '../shared/types';
 import { chipColors } from '../display/color';
-import { initialLang, locale, setLang, t } from './i18n';
+import { getLang, initialLang, locale, setLang, t } from './i18n';
+import { ListsClient } from '../lists/client';
+import { listTexts } from '../lists/i18n';
+import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
 import '../shared/emoji-font.css';
 import './styles.css';
 
@@ -54,13 +57,13 @@ class ApiError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {};
   if (token) headers['X-Member-Token'] = token;
   if (body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
   try {
-    res = await fetch(path, { method, headers, cache: 'no-store', credentials: 'omit', body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(path, { method, headers, cache: 'no-store', credentials: 'omit', signal, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, 'network');
   }
@@ -89,6 +92,10 @@ const api = {
   ask: (rewardId: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/ask', { rewardId }),
   unask: (id: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/unask', { id }),
 };
+
+/** The household's own lists (web/lists), for a person with the to-do permission. */
+const LISTS = '/api/member/lists';
+const newLists = () => new ListsClient({ base: LISTS, call, storage: 'marco.member.lists' });
 
 /** The text of an error, in the person's language. */
 function errorText(e: unknown): string {
@@ -591,7 +598,7 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
   );
 }
 
-function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void }) {
+function Dashboard({ st, setSt, onLost, onForget, children }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void; children?: preact.ComponentChildren }) {
   const c = st.color ? chipColors(st.color) : null;
   const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.events;
   return (
@@ -604,6 +611,7 @@ function Dashboard({ st, setSt, onLost, onForget }: { st: MemberState; setSt: (s
       </header>
       {st.stars && <StarsCard s={st.stars} setSt={setSt} onLost={onLost} />}
       {!any && !st.stars && <p class="m-card m-muted">{t('Todavía no tienes nada que controlar desde aquí. Pide que te den permisos en el panel.')}</p>}
+      {children}
       {st.can.message && st.screens.length > 0 && <MessageCard st={st} onLost={onLost} />}
       {st.can.privacy && <PrivacyCard st={st} onLost={onLost} onChange={(p) => setSt({ ...st, privacy: p })} />}
       {st.can.night && <NightCard st={st} onLost={onLost} />}
@@ -681,6 +689,23 @@ function App() {
     };
   }, [phase]);
 
+  // the lists: from the first moment this phone is in with the to-do permission until it is out
+  const mayList = phase === 'ready' && !!st?.can.todo;
+  const [lists, setLists] = useState<ListsClient | null>(null);
+  const [listId, openList] = useListRoute();
+  const listsView = useLists(lists);
+  useEffect(() => {
+    if (!mayList) return;
+    const c = newLists();
+    setLists(c);
+    c.start();
+    return () => {
+      // out for good (no permission, no access): what this phone kept of the lists goes too
+      c.forget();
+      setLists(null);
+    };
+  }, [mayList]);
+
   const forget = async () => {
     if (!confirm(t('¿Salir en este móvil? Para volver a entrar necesitarás tu enlace o un código nuevo.'))) return;
     try {
@@ -697,7 +722,17 @@ function App() {
 
   if (phase === 'loading') return <main class="m-page m-center" aria-busy="true"><div class="m-spinner" /></main>;
   if (phase === 'code' || !st) return <CodeEntry onIn={signedIn} notice={notice} />;
-  return <Dashboard st={st} setSt={setSt} onLost={lost} onForget={() => void forget()} />;
+  const tl = listTexts(getLang());
+  if (lists && listsView && listId) return <ListPage client={lists} view={listsView} call={call} base={LISTS} id={listId} tr={tl} lang={getLang()} onBack={() => openList('')} onOpen={openList} />;
+  return (
+    <Dashboard st={st} setSt={setSt} onLost={lost} onForget={() => void forget()}>
+      {listsView && listsView.lists.length > 0 && (
+        <Card id="m-lists" emoji="📝" title={tl('Listas')}>
+          <ListLinks view={listsView} tr={tl} onOpen={openList} />
+        </Card>
+      )}
+    </Dashboard>
+  );
 }
 
 setLang(initialLang());

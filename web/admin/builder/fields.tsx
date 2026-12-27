@@ -3,7 +3,7 @@ import type { VideoSettings } from '../../shared/types';
 import { VideoSettingsFields } from '../sections/Videos';
 import { useState } from 'preact/hooks';
 import { LoneGroupCards, RotatorCards, RotatorSwipe } from './RotatorFields';
-import type { CanvasItem, CommuteRoute, FamilyMember, HaState, HookValueInfo, TileFeature, TodoList, WidgetDef } from '../../shared/types';
+import type { CanvasItem, CommuteRoute, FamilyMember, HaState, HookValueInfo, OwnList, TileFeature, TodoList, WidgetDef } from '../../shared/types';
 import { ColorPicker, EmojiPicker, Field, NumberInput, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
 import { HaEntitySelect } from '../components/HaEntityPicker';
 import { CANVAS_KINDS, HA_ICONS, NAV_ICONS, TILE_FEATURES } from '../../../server/core/canvasCore.js';
@@ -43,6 +43,8 @@ export interface FieldEnv {
   members: FamilyMember[];
   /** the Microsoft To Do lists of the household (config todo.lists): the to-do card picks among them */
   todoLists?: TodoList[];
+  /** the household's own lists besides the original one (config todo.boards) */
+  ownLists?: OwnList[];
   widgets: WidgetDef[];
   go: (route: string) => void;
   /** Home Assistant is on (and this is not Marco Cloud): entities can be picked */
@@ -540,7 +542,7 @@ export function ContentFields({ item, env, patch, nested = false }: { item: Canv
             />
           );
         if (s.type === 'photoSource') return env.photos ? <PhotoSourceFields card value={p.photoSource} env={env.photos} put={(v) => put('photoSource', v)} every={Number(p.intervalSec) || 60} /> : null;
-        if (s.type === 'todoView') return <TodoViewFields value={p} lists={env.todoLists ?? []} onChange={(k, v, merge) => put(k, v, merge ? `${item.id}.${k}` : undefined)} />;
+        if (s.type === 'todoView') return <TodoViewFields value={p} lists={env.todoLists ?? []} boards={env.ownLists ?? []} card onChange={(k, v, merge) => put(k, v, merge ? `${item.id}.${k}` : undefined)} />;
         if (s.type === 'note' && s.top && nested) return null;
         if (s.type === 'note')
           return (
@@ -602,7 +604,7 @@ export function ContentFields({ item, env, patch, nested = false }: { item: Canv
         }
         if (s.type === 'num')
           return (
-            <Field label={t(s.label)}>
+            <Field label={t(s.label)} hint={s.hint ? t(s.hint) : undefined}>
               <Slider value={Number(p[s.k]) || s.min} min={s.min} max={s.max} step={s.step ?? 1} format={(v) => fmt(s.unit, v)} onChange={(v) => put(s.k, v, `${item.id}.${s.k}`)} />
             </Field>
           );

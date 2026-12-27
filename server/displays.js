@@ -12,6 +12,7 @@ import { KIND_PRIORITY } from './core/doorbellCore.js';
 import { bareScreenRequest, deviceName, isLoopbackClient, requestScreen } from './displayAccess.js';
 import { carouselMembers, findTarget, isCarouselId, isTargetId, targetInfo, targetMembers } from './core/carousels.js';
 import { ipBucket } from './lib/net.js';
+import { listsRev } from './lists.js';
 import { CARE_SWEEP_MAX_SEC, CARE_SWEEP_MIN_SEC } from './core/careCore.js';
 
 export const MAX_DISPLAYS = 100;
@@ -255,6 +256,8 @@ export function streamHello(client) {
   const ids = membersOf(client);
   return {
     revision: cfg.revision,
+    // the own lists change without a config save: a display that was away compares this one too
+    listsRev: listsRev(),
     screenId: client.screenId,
     // what the display is bound to: a screen, or a carousel (then screenId is the carousel's id)
     targetKind: s?.kind || 'screen',
@@ -414,6 +417,7 @@ export function pollDisplay(req, nowMs = Date.now()) {
     : out.commands;
   const res = {
     revision: cfg.revision,
+    ...(out.reset ? { listsRev: listsRev() } : {}),
     // the screen or carousel this display is bound to: a different one later (device moved) reloads the page
     screenId: client.screenId,
     targetKind: carousel ? 'carousel' : 'screen',

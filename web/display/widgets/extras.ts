@@ -7,6 +7,8 @@ import { ICON } from '../icons';
 import { now } from '../time';
 import { todoFailed, todoTapsOn, todoView } from '../todoTaps';
 import { todoNested, todoShown, todoTitle } from '../../../server/core/todoCore.js';
+import { AISLES, qtyLabel } from '../../../server/core/listsCore.js';
+import { addButton } from '../listAdd';
 
 export function renderMessage(root: HTMLElement, cfg: DisplayConfig = ctx.cfg): void {
   const m = cfg.message;
@@ -18,10 +20,12 @@ export function renderMessage(root: HTMLElement, cfg: DisplayConfig = ctx.cfg): 
 
 /**
  * The star and the due day of a To Do, Google Tasks or Todoist task (TodoItem.important / due), as HTML after its title: today,
- * tomorrow or a weekday within the coming week, else the day and month; an overdue day gets `late`.
+ * tomorrow or a weekday within the coming week, else the day and month; an overdue day gets `late`. The quantity of an
+ * item of a shopping list comes first.
  */
 export function todoMetaHtml(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): string {
-  let out = '';
+  const qty = qtyLabel(i, ctx.lang);
+  let out = qty ? `<b class="td-qty">${esc(qty)}</b>` : '';
   const due = todoDue(i, today);
   if (due) out += `<small class="td-due${due.late ? ' late' : ''}">${esc(due.label)}</small>`;
   if (i.important) out += '<b class="td-star" aria-hidden="true">★</b>';
@@ -55,7 +59,10 @@ export function todoDue(i: TodoItem, today = dateKeyInTz(now(), ctx.tz)): { labe
 export function todoItemsOf(cfg: DisplayConfig = ctx.cfg, today = dateKeyInTz(now(), ctx.tz), opts: { showDone?: boolean } = {}): TodoItem[] {
   // every filter first (the done ones too), so no subtask stays indented under a row that is not drawn
   const items = todoShown(todoView(cfg.todo?.items || []), cfg.todo, today).filter((i) => i.text?.trim() && (opts.showDone !== false || !i.done));
-  return todoNested([...items.filter((i) => !i.done), ...items.filter((i) => i.done)]);
+  // items of a shopping list in the order of the shop (a stable sort: the rest stays as it was)
+  const at = (i: TodoItem) => (i.aisle ? AISLES.indexOf(i.aisle) : -1);
+  const open = items.filter((i) => !i.done);
+  return todoNested([...(open.some((i) => i.aisle) ? open.sort((a, b) => at(a) - at(b)) : open), ...items.filter((i) => i.done)]);
 }
 
 const depthOf = (v: unknown): number => Math.min(4, Math.max(0, Math.floor(Number(v) || 0)));
@@ -74,7 +81,10 @@ export function todoSub(i: TodoItem, open?: number): { cls: string; style: strin
 
 /** The heading of `cfg.todo`: its icon (`icon` when it has none) and its title (`fallback`: the usual words). */
 export function todoHeadOf(cfg: DisplayConfig = ctx.cfg, fallback = ctx.t('todo'), icon = '✅'): { icon: string; title: string } {
-  return { icon: cfg.todo?.icon || icon, title: todoTitle(cfg.todo, cfg.todo?.listNames, fallback) };
+  // one own list: its emoji, as its name
+  const one = cfg.todo?.listIds?.length === 1 ? cfg.todo.listIds[0] : '';
+  const own = one && (cfg.todo.listIcons?.[one] || (cfg.todo.shopping?.includes(one) ? '🛒' : ''));
+  return { icon: cfg.todo?.icon || own || icon, title: todoTitle(cfg.todo, cfg.todo?.listNames, fallback) };
 }
 
 /**
@@ -85,7 +95,9 @@ export function renderTodo(root: HTMLElement, cfg: DisplayConfig = ctx.cfg, opts
   const td = cfg.todo;
   const today = dateKeyInTz(now(), ctx.tz);
   const items = todoItemsOf(cfg, today, { showDone: opts.showDone });
-  const on = td.enabled && items.length > 0;
+  // a list this screen can add to stays there when it is empty, for its "+"
+  const plus = td.enabled ? addButton(cfg) : '';
+  const on = td.enabled && (items.length > 0 || !!plus);
   root.style.display = on ? '' : 'none';
   if (!on) return;
   const sorted = items.slice(0, opts.max ?? 6);
@@ -95,7 +107,7 @@ export function renderTodo(root: HTMLElement, cfg: DisplayConfig = ctx.cfg, opts
   const head = todoHeadOf(cfg);
   setHTML(
     root,
-    `<div class="card-h">${esc(head.icon)} ${esc(head.title)}</div><ul>${sorted
+    `<div class="card-h${plus ? ' has-add' : ''}">${esc(head.icon)} ${esc(head.title)}${plus}</div><ul>${sorted
       .map((i) => {
         const tap = taps && i.tick;
         const failed = tap && todoFailed(i.id);

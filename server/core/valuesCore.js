@@ -3,7 +3,7 @@
 import { VALUE_KEY_RE, canvasCards } from './canvasCore.js';
 
 /** What an API token may do. A token with no `scopes` field (made before scopes existed) has '*'. */
-export const TOKEN_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'doorbell', 'values', 'screen']);
+export const TOKEN_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'doorbell', 'values', 'lists', 'screen']);
 /** Scopes '*' does not include: they must be ticked one by one (a token that changes what a screen shows). */
 export const EXPLICIT_SCOPES = Object.freeze(['screen']);
 

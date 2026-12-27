@@ -26,6 +26,7 @@ import { sanitizePhotoPick } from './photoSource.js';
 import { sanitizeVideoSettings } from './videoCore.js';
 import { migrateOverlay, overlaysBytes, sanitizeDecoration, sanitizeOverlays } from './decorCore.js';
 import { sanitizeTodoView, todoListIds } from './todoCore.js';
+import { MAX_ITEMS, sanitizeAisles, sanitizeBoards, sanitizeFamilyLists, sanitizeItemExtras } from './listsCore.js';
 import { TODOIST_ID_RE } from './todoist.js';
 import {
   PRICE_ZONE_IDS, PRICE_VIEWS, PRICE_UNITS, PRICE_RESOLUTIONS, PRICE_AXES, PRICE_SHAPES, MAX_VAT, MIN_SURCHARGE, MAX_SURCHARGE,
@@ -1075,10 +1076,14 @@ export function validateConfig(input, opts = {}) {
   };
 
   const td = obj(ctx, 'todo', c.todo);
+  // the household's own lists besides the one of always (core/listsCore.js); an item of a list that is gone goes with it
+  const boards = sanitizeBoards(td.boards, (path, m) => ctx.err(path, m), () => randomId('tb_', 6));
+  const boardIds = new Set(boards.map((b) => b.id));
   const todo = {
-    items: list(ctx, 'todo.items', td.items, [], 100, (cx, p, it, seen) => {
+    items: list(ctx, 'todo.items', td.items, [], MAX_ITEMS, (cx, p, it, seen) => {
       if (!isObj(it)) { cx.err(p, 'expected object'); return null; }
-      return { id: id(cx, `${p}.id`, it.id, 't_', seen), text: str(cx, `${p}.text`, it.text, '', 200), done: bool(cx, `${p}.done`, it.done, false) };
+      if (typeof it.board === 'string' && it.board && !boardIds.has(it.board)) return null;
+      return { id: id(cx, `${p}.id`, it.id, 't_', seen), text: str(cx, `${p}.text`, it.text, '', 200), done: bool(cx, `${p}.done`, it.done, false), ...sanitizeItemExtras(it, boardIds) };
     }),
     // Microsoft To Do, Google Tasks and Todoist lists (server/microsoftTodo.js, or Marco Cloud): shown with the
     // items on every screen with the to-do list. A server without that app keeps them and shows no tasks.
@@ -1125,6 +1130,12 @@ export function validateConfig(input, opts = {}) {
       };
     }),
   };
+  // kept only when there is something to keep, so a config without own lists stays as it was
+  if (boards.length) todo.boards = boards;
+  const aisles = sanitizeAisles(td.aisles);
+  if (Object.keys(aisles).length) todo.aisles = aisles;
+  const familyLists = sanitizeFamilyLists(td.familyLists, boardIds);
+  if (familyLists.length) todo.familyLists = familyLists;
 
   // ---- F2 local events + birthdays
   const le = obj(ctx, 'localEvents', c.localEvents);

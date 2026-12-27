@@ -20,6 +20,8 @@ import type {
 import { addDays, LANGS } from '../shared/i18n';
 import { api, ApiError, paths, prefetchJSON } from './api';
 import { initTodoTaps, isListTask } from './todoTaps';
+import { initListAdd } from './listAdd';
+import { closeKeyboard } from './keyboard';
 import { parseColor, toHex } from './color';
 import { ctx, setCtxConfig } from './ctx';
 import { normalizeAgendaDays, normalizeConfig, normalizeWeekdays, pastOpacity } from './defaults';
@@ -44,7 +46,7 @@ import type { WeatherFxLayer } from './gl/weatherFxLayer';
 import { weatherFxOf } from './icons';
 import { GL_IDLE_FPS_LOW, GL_SCALE_LOW, GL_TIER_NAMES, GlTuner, parseGlScale, tierFx, type GlTier } from './glTune';
 import {
-  mockAnnouncements, mockCarouselConfigs, mockConfig, mockCountdowns, mockEvents, mockFamily, mockNavScreens, mockNews, mockPhotos, mockWeather, mockPlaceWeather,
+  mockAnnouncements, mockCarouselConfigs, mockConfig, mockCountdowns, mockEvents, mockFamily, mockNavScreens, mockNews, mockPhotos, mockWeather, mockPlaceWeather, DEMO_SUGGEST,
 } from './mock';
 import { loadCache, loadScreenCache, on, saveCache, saveScreenCache, set, setConfigOverlay, state } from './store';
 import { detectLiveMode, startConfigPoll, startPoll, type StreamHandlers } from './live';
@@ -1081,6 +1083,17 @@ initTodoTaps({
     const r = await api.todoToggle(id, done);
     void fetchConfig();
     return r;
+  },
+});
+
+// Adding to the household's own lists (listAdd.ts); the answer comes as the `todo` event, asked for at once too.
+initListAdd({
+  allowed: () => (state.online || state.demo) && !isPreview && !state.config?.privacy?.active,
+  suggest: async (list) => (state.demo ? DEMO_SUGGEST : (await api.todoSuggest(list)).items),
+  add: async (list, text) => {
+    if (state.demo) return;
+    await api.todoAdd(list, text);
+    void fetchConfig();
   },
 });
 
@@ -2649,6 +2662,7 @@ const privacyLock = $('#privacy-lock');
 let privacyTimer: ReturnType<typeof setTimeout> | null = null;
 function applyPrivacy(p: DisplayConfig['privacy']): void {
   const on = !!p?.active;
+  if (on) closeKeyboard();
   document.documentElement.classList.toggle('is-private', on);
   privacyLock.classList.toggle('show', on && p?.lock !== false);
   privacyLock.title = on ? ctx.t('privateMode') : '';
@@ -3054,7 +3068,8 @@ function onHello(d: Partial<StreamHello>): void {
   setServerNow(d.now);
   if (Array.isArray(d.activeAnnouncementIds)) announcements.sync(d.activeAnnouncementIds);
   doorbell.sync(d.doorbellId);
-  if (typeof d.revision === 'number' && d.revision !== state.config?.revision) void fetchConfig();
+  // the own lists change without a new revision: what was ticked while this display was away
+  if ((typeof d.revision === 'number' && d.revision !== state.config?.revision) || (d.listsRev && d.listsRev !== state.config?.todo?.rev)) void fetchConfig();
   void fetchEvents();
   void fetchCountdowns();
   void fetchFamily();

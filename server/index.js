@@ -80,10 +80,10 @@ storeEvents.on('config', (cfg, prev, { reason, req } = {}) => {
   broadcast('config', { revision: cfg.revision });
   onPrivacyConfig();
   runRefresh().catch(() => {});
-  // restore and import log their own entry, and so does a phone dashboard that adds a to-do or an event (family.todo,
-  // family.event in familyAccess.js), a touch screen that ticks one of Marco's own to-dos (todo.task, microsoftTodo.js)
-  // and an event added or changed from a screen (calendar.event, calendarWrite.js)
-  if (!['restore', 'import', 'family', 'display', 'calendar'].includes(reason)) {
+  // restore and import log their own entry, and so does a phone dashboard that adds an event (family.event in
+  // familyAccess.js) and an event added or changed from a screen (calendar.event, calendarWrite.js). The own lists are
+  // not config saves (server/lists.js)
+  if (!['restore', 'import', 'family', 'calendar'].includes(reason)) {
     logActivity('config.saved', { req, ...(req ? {} : { actor: 'system' }), data: { revision: cfg.revision, sections: changedSections(prev, cfg), ...(reason && reason !== 'admin' ? { reason } : {}) } });
   }
 });

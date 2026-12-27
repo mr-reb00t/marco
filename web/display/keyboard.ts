@@ -2,6 +2,7 @@
 // real <input>, so a USB or Bluetooth keyboard works at the same time; on a tablet the "⌨" key hands over to the
 // device's own keyboard, and this browser remembers it. Keys answer as the finger lands, so fast typing never drops a
 // letter; holding a letter offers its accents. The keys themselves are keyboardCore.ts.
+import type { Lang } from '../shared/types';
 import { ctx } from './ctx';
 import { esc } from './dom';
 import { keyRows, type KeyPage, startsSentence, variantsOf } from './keyboardCore';
@@ -36,8 +37,8 @@ export class Keyboard {
   private typed = '';
   private lastShift = 0;
 
-  /** `root`: where the keys go; `input`: the field they type into; `enter`: the ✓ key. */
-  constructor(private root: HTMLElement, private input: HTMLInputElement, private enter: () => void) {
+  /** `root`: where the keys go; `input`: the field they type into; `enter`: the ✓ key, called `done`. */
+  constructor(private root: HTMLElement, private input: HTMLInputElement, private enter: () => void, private done: string, private lang: Lang = ctx.lang) {
     root.classList.add('kb');
     root.addEventListener('pointerdown', this.down);
     for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) root.addEventListener(t, this.up);
@@ -50,7 +51,8 @@ export class Keyboard {
 
   /** Draws the keys, or the way back to them while the device's own keyboard is in use. */
   render(): void {
-    const { t, lang } = ctx;
+    const { lang } = this;
+    const { t } = ctx;
     const device = usesDeviceKeyboard();
     this.input.inputMode = device ? 'text' : 'none';
     this.root.classList.toggle('kb-device', device);
@@ -66,7 +68,7 @@ export class Keyboard {
     this.root.innerHTML = rows.map((r) => `<div class="kb-row">${r.map(key).join('')}</div>`).join('')
       + `<div class="kb-row">${fn('shift', SHIFT, this.shift === 'off' ? ' wide' : ` wide is-on${this.shift === 'lock' ? ' is-lock' : ''}`, t('kbShift'))}${last.map(key).join('')}${fn('back', BACKSPACE, ' wide', t('kbErase'))}</div>`
       + `<div class="kb-row">${fn('signs', this.page === 'signs' ? 'abc' : '#+=')}${fn('accents', this.page === 'accents' ? 'abc' : esc(keyRows(lang, 'accents', false)[1].slice(0, 2).join('')))}${fn('device', DEVICE, '', t('kbDevice'))}`
-      + `<b class="space" data-c=" " aria-label="${esc(t('kbSpace'))}"></b>${key(',')}${key('.')}${fn('enter', '✓', ' wide ok', t('eeSave'))}</div>`;
+      + `<b class="space" data-c=" " aria-label="${esc(t('kbSpace'))}"></b>${key(',')}${key('.')}${fn('enter', '✓', ' wide ok', this.done)}</div>`;
   }
 
   /** A capital after a full stop and at the start, unless Shift is locked. */
@@ -123,7 +125,7 @@ export class Keyboard {
       setTimeout(() => el.classList.remove('is-down'), 130);
       this.typed = c;
       this.put(c);
-      const more = variantsOf(c, ctx.lang);
+      const more = variantsOf(c, this.lang);
       if (more.length) this.hold = setTimeout(() => this.offer(el, more), HOLD_MS);
       return;
     }
@@ -175,4 +177,48 @@ export class Keyboard {
     pop.style.left = `${left}px`;
     pop.style.top = `${Math.max(0, k.top - r.top - pop.offsetHeight - 6)}px`;
   }
+}
+
+// ---- one line of text over everything ----
+
+export interface KeyboardOptions {
+  title: string;
+  value: string;
+  lang: Lang;
+  /** the text, when it is accepted; closing it gives nothing */
+  onDone: (value: string) => void;
+}
+
+let shut: (() => void) | null = null;
+export const keyboardOpen = (): boolean => !!shut;
+/** Closes it without a text (the screen went private, nobody touched it for a while). */
+export const closeKeyboard = (): void => shut?.();
+
+/** Asks for a line of text: what it is for, the field and the keys, at the bottom of the screen. */
+export function openKeyboard({ title, value, lang, onDone }: KeyboardOptions): void {
+  closeKeyboard();
+  const root = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'kbd' }));
+  root.innerHTML = `<div class="kbd-card"><div class="kbd-top"><b>${esc(title)}</b><button type="button" class="kbd-x" aria-label="${esc(ctx.t('eeCancel'))}">✕</button></div>`
+    + `<input type="text" maxlength="200" autocomplete="off" spellcheck="false" aria-label="${esc(title)}"><div class="kbd-keys"></div></div>`;
+  const input = root.querySelector('input')!;
+  input.value = value;
+  const close = () => {
+    shut = null;
+    root.remove();
+  };
+  const accept = () => {
+    const text = input.value.trim();
+    close();
+    if (text) onDone(text);
+  };
+  shut = close;
+  // nothing under it hears the taps or the keys of a keyboard plugged into the screen
+  for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) root.addEventListener(type, (e) => e.stopPropagation());
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') accept();
+    else if (e.key === 'Escape') close();
+  });
+  root.querySelector('.kbd-x')!.addEventListener('pointerup', close);
+  new Keyboard(root.querySelector('.kbd-keys')!, input, accept, ctx.t('kbdDone'), lang).render();
+  input.focus({ preventScroll: true });
 }

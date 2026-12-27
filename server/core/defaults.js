@@ -34,7 +34,7 @@ export const SCREEN_SPLIT_KEYS = {
   weather: ['enabled', 'forecastDays', 'showHourly', 'showPrecipChance', 'place'],
   news: ['enabled', 'rotateSec'],
   // the to-do part of the screen (#15, core/todoCore.js): its lists, title, icon and which tasks
-  todo: ['enabled', 'listIds', 'title', 'icon', 'filter'],
+  todo: ['enabled', 'listIds', 'title', 'icon', 'filter', 'add', 'look'],
   countdowns: ['enabled', 'max'],
   // who appears on this screen (null = everyone), checking routines off by touching it, the QR of the family page,
   // the up for grabs chores (#53, written only when off)

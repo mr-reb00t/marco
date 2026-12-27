@@ -8,6 +8,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ChoreSlot, FamilyChoreView, FamilyGoalView, FamilyMemberView, FamilyPhoneState, MealSlot } from '../shared/types';
 import { chipColors } from '../display/color';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
+import { ListsClient } from '../lists/client';
+import { listTexts } from '../lists/i18n';
+import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
 import '../shared/emoji-font.css';
 import './styles.css';
 
@@ -52,10 +55,10 @@ class ApiError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { 'X-Family-Key': KEY.key || '' };
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const res = await fetch(path, { method, headers, cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await fetch(path, { method, headers, cache: 'no-store', signal, body: body === undefined ? undefined : JSON.stringify(body) });
   let data: any = null;
   try {
     data = await res.json();
@@ -76,6 +79,10 @@ const api = {
   ask: (rewardId: string, memberId: string) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/ask', { rewardId, memberId }),
   answer: (id: string, approve: boolean) => call<{ ok: true; state: FamilyPhoneState }>('POST', '/api/family/answer', { id, approve }),
 };
+
+/** The own lists the parents put on this page (web/lists): started once the family state says there are some. */
+const LISTS = '/api/family/lists';
+const lists = new ListsClient({ base: LISTS, call, storage: 'marco.family.lists' });
 
 // ---- view helpers ----
 
@@ -294,7 +301,7 @@ function GoalBar({ g }: { g: FamilyGoalView }) {
   );
 }
 
-function Home({ data, offline, busy, onAnswer }: { data: FamilyPhoneState; offline: boolean; busy: string; onAnswer: (id: string, approve: boolean) => void }) {
+function Home({ data, offline, busy, onAnswer, children }: { data: FamilyPhoneState; offline: boolean; busy: string; onAnswer: (id: string, approve: boolean) => void; children?: preact.ComponentChildren }) {
   const meals = data.meals;
   return (
     <main class="f-page">
@@ -330,6 +337,7 @@ function Home({ data, offline, busy, onAnswer }: { data: FamilyPhoneState; offli
         <Notice emoji="👨‍👩‍👧" title={t('Todavía no hay nadie')} text={t('Añade a la familia en el panel, sección Familia.')} />
       )}
       <Requests data={data} offline={offline} busy={busy} onAnswer={onAnswer} />
+      {children}
       {meals && meals.slots.length ? (
         <section class="f-card f-meals" aria-labelledby="meals">
           <h2 id="meals" class="f-h2">
@@ -876,6 +884,15 @@ function App() {
     }
   };
 
+  const hasLists = status !== 'invalid' && status !== 'off' && !!data?.lists;
+  const [listId, openList] = useListRoute();
+  const listsView = useLists(hasLists ? lists : null);
+  useEffect(() => {
+    if (!hasLists) return;
+    lists.start();
+    return () => lists.stop();
+  }, [hasLists]);
+
   if (status === 'nokey') return <Notice page emoji="🔗" title={t('Falta el enlace familiar')} text={t('Abre el enlace familiar que tienes en el panel, o escanea el código QR de la pantalla.')} />;
   if (status === 'invalid') return <Notice page emoji="🔒" title={t('Este enlace ya no funciona')} text={t('Pide el enlace nuevo a quien lleva el panel, o escanea otra vez el código QR de la pantalla.')} />;
   if (status === 'off') return <Notice page emoji="💤" title={t('La familia está apagada')} text={t('Se enciende en el panel, sección Familia.')} />;
@@ -887,6 +904,9 @@ function App() {
       </div>
     );
   }
+
+  const tl = listTexts(getLang());
+  if (listsView && listId) return <ListPage client={lists} view={listsView} call={call} base={LISTS} id={listId} tr={tl} lang={getLang()} onBack={() => openList('')} onOpen={openList} />;
 
   const member = route.page === 'member' ? view.members.find((m) => m.id === route.id) : undefined;
   const reward = confirm ? view.rewards.find((r) => r.id === confirm.rewardId) : undefined;
@@ -913,7 +933,16 @@ function App() {
           onGoal={(rewardId) => onGoal(member.id, rewardId)}
         />
       ) : (
-        <Home data={view} offline={offline} busy={answering} onAnswer={(id, approve) => void onAnswer(id, approve)} />
+        <Home data={view} offline={offline} busy={answering} onAnswer={(id, approve) => void onAnswer(id, approve)}>
+          {listsView && listsView.lists.length > 0 && (
+            <section class="f-card f-lists" aria-labelledby="lists">
+              <h2 id="lists" class="f-h2">
+                {tl('Listas')}
+              </h2>
+              <ListLinks view={listsView} tr={tl} onOpen={openList} />
+            </section>
+          )}
+        </Home>
       )}
       {confirm && reward && who ? (
         <ConfirmSheet

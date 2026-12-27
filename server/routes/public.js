@@ -32,6 +32,8 @@ import { allowDisplayToggle, familyQrUrl, trustedDisplay } from '../family.js';
 import { haStreamHello, haStreamClose } from './ha.js';
 import { valuesStreamHello } from '../values.js';
 import { todoTasks, toggleTask } from '../microsoftTodo.js';
+import { listsRev } from '../lists.js';
+import { listsDisplayRouter } from './lists.js';
 import { jsonOnly } from './family.js';
 import { calendarEditOf } from './calendars.js';
 import { editableEvents } from '../calendarWrite.js';
@@ -52,7 +54,7 @@ function displayConfigFor(cfg, req) {
   const calendarEdit = calendarEditOf(req, cfg, screen);
   return {
     ...projectDisplayConfig(cfg, screen, {
-      privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg),
+      privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg), listsRev: listsRev(),
     }),
     // a screen that may add and change events: where to, and whose (B1)
     ...(calendarEdit ? { calendarEdit } : {}),
@@ -162,6 +164,9 @@ export function publicRouter({ version }) {
       next(err);
     }
   });
+
+  // adding to a list this screen shows (routes/lists.js)
+  r.use(listsDisplayRouter({ jsonOnly }));
 
   r.get('/events', async (req, res, next) => {
     try {

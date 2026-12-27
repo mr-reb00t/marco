@@ -433,3 +433,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 @media (min-width: 520px) {
   .f-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---- own lists (web/lists) ---- */
+.f-lists { padding: 16px; }
+.f-lists .f-h2 { margin: 0 0 10px; }

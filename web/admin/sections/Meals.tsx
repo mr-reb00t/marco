@@ -7,10 +7,13 @@ import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { Button, Callout, Card, PageHeader, ToggleRow } from '../components/ui';
 import { addDays, dropAbbrDots, todayIn, weekdayNames } from '../dates';
-import { locale, t } from '../i18n';
+import { getLang, locale, t } from '../i18n';
 import type { SectionProps } from './common';
 import { has } from '../caps';
 import { MealieCard } from './MealieCard';
+import { MealsSheet } from '../../lists/Lists';
+import { listTexts } from '../../lists/i18n';
+import { lists, LISTS_BASE, listsCall, useAdminLists } from '../lists';
 
 export const MEAL_LABEL: Record<MealSlot, { label: string; emoji: string; hint: string }> = {
   breakfast: { label: 'Desayuno', emoji: '🥣', hint: 'Ej.: Tostadas y fruta' },
@@ -44,7 +47,13 @@ function weekLabel(monday: string) {
   return t('Semana del {from} al {to}', { from, to });
 }
 
-export function MealsSection({ full, setFull, cfg, go, saved, errors }: SectionProps) {
+export function MealsSection({ full, setFull, cfg, go, saved, errors, dirty, save, syncLists }: SectionProps) {
+  const own = useAdminLists(syncLists);
+  const [shop, setShop] = useState(false);
+  /** The server reads the saved menu, so unsaved changes go first. */
+  const openShop = async () => {
+    if (!dirty || (await save())) setShop(true);
+  };
   const m = full.family.meals;
   const today = todayIn(cfg.datetime.timezone);
   const thisMonday = weekStartOf(today, 1);
@@ -166,6 +175,11 @@ export function MealsSection({ full, setFull, cfg, go, saved, errors }: SectionP
           </>
         )}
         <div class="meals-actions">
+          {own && full.family.enabled && m.enabled && (
+            <Button size="sm" variant="primary" icon="checklist" disabled={!own.state} onClick={() => void openShop()}>
+              {t('Añadir ingredientes a la compra')}
+            </Button>
+          )}
           <Button size="sm" icon="copy" onClick={() => void copyPrevious()}>
             {t('Copiar la semana anterior')}
           </Button>
@@ -177,6 +191,14 @@ export function MealsSection({ full, setFull, cfg, go, saved, errors }: SectionP
           </Button>
         </div>
       </Card>
+
+      {shop && own?.state && (
+        <MealsSheet
+          state={own.state} lists={own.lists} call={listsCall} base={LISTS_BASE} tr={listTexts(getLang())} lang={getLang()}
+          days={monday === thisMonday ? undefined : WEEK_DOWS.map((_, i) => addDays(monday, i))}
+          onState={(s) => lists.take(s)} onClose={() => setShop(false)} onDone={(text) => toast(text)}
+        />
+      )}
 
       <Card
         id="meals-template"

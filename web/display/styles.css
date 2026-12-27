@@ -2323,6 +2323,15 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .todo li.tap { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s ease-out; }
 .todo li.tap.is-pressed { transform: scale(0.98); opacity: 0.8; }
 .todo li.tap-fail .td-err { flex: none; font-size: 0.65em; font-style: normal; color: #ff8a7a; }
+/* the quantity of a shopping item, and the "+" of a list a touch screen may add to (listAdd.ts) */
+.todo li .td-qty, .bd-task .td-qty, .kf-task .td-qty { flex: none; margin-left: auto; font-size: 0.8em; font-weight: 650; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.todo .card-h.has-add { display: flex; align-items: center; gap: 0.6em; min-height: max(44px, 4.4rem); }
+.td-add {
+  flex: none; display: grid; place-items: center; margin-left: auto; width: max(44px, 4.8rem); height: max(44px, 4.8rem); padding: 0; border: 0; border-radius: 50%;
+  background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.td-add svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.td-add.is-pressed { transform: scale(0.92); background: color-mix(in srgb, currentColor 24%, transparent); }
 /* a subtask (#60): under its parent, one step in per level (--td-d, 1 to 4), with a faint line where it hangs from */
 .todo li.todo-sub, .bd-task.todo-sub, .kf-task.todo-sub { position: relative; margin-left: calc(var(--td-d, 1) * 1.2em); }
 /* the large card view: its rows are 100% wide, so the indent comes off the width */
@@ -2736,3 +2745,20 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cv-video { position: relative; overflow: hidden; border-radius: inherit; }
 .cv-video .vp { border-radius: inherit; }
 .cv-video .vp-note { font-size: 1rem; padding: 1em; }
+
+/* adding to a list from the screen (listAdd.ts): the sheet with what is bought often (the keyboard: styles-edit.css) */
+.cs-card.cs-la-card { width: min(94vw, 88rem); }
+.cs-la { display: flex; flex-direction: column; gap: 1.8rem; }
+.cs-la .cs-title { margin-bottom: 0; }
+.cs-la-tabs, .cs-la-chips { display: flex; flex-wrap: wrap; gap: max(8px, 1.2rem); }
+.cs-la-chip, .cs-la-type {
+  min-height: max(48px, 6rem); padding: 0.4rem max(18px, 2.4rem); border: 1px solid var(--cs-line); border-radius: 99rem; background: var(--cs-fill); color: inherit;
+  font: inherit; font-size: max(17px, 2.6rem); font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.cs-la-chip.is-on { background: var(--accent); border-color: transparent; color: #fff; }
+.cs-la-type { display: flex; align-items: center; justify-content: center; gap: 1.4rem; border-radius: 1.8rem; min-height: max(56px, 7.4rem); }
+.cs-la-type svg { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cs-la-note { min-height: 1.4em; margin: -0.6rem 0; font-size: max(15px, 2.2rem); color: var(--cs-fg-2); }
+.cs-la-note.is-bad { color: #ff8a7a; }
+.theme-light .cs-la-note.is-bad { color: #b42318; }
+:is(.cs-la-chip, .cs-la-type).is-pressed { transform: scale(0.97); background: color-mix(in srgb, currentColor 20%, transparent); }

@@ -182,6 +182,23 @@
 .kb-device p { margin: 0; font-size: max(17px, 2.5rem); color: var(--cs-fg-2); }
 .kb-back { display: inline-flex; align-items: center; gap: 1rem; min-height: var(--ee-h); padding: 0 2.4rem; border: 0; border-radius: 1.6rem; background: var(--cs-fill); color: inherit; font: inherit; font-size: max(17px, 2.4rem); font-weight: 600; cursor: pointer; }
 
+/* one line of text over everything (openKeyboard), at the bottom of the screen */
+#kbd {
+  --cs-bg: #1c1c21; --cs-fg: #f6f6f8; --cs-fg-2: rgb(246 246 248 / 0.68); --cs-fill: rgb(255 255 255 / 0.1); --cs-line: rgb(255 255 255 / 0.16);
+  position: fixed; inset: 0; z-index: 48; display: grid; place-items: end center; background: rgb(0 0 0 / 0.55); color: var(--cs-fg); font-family: var(--font-ui); touch-action: none;
+}
+.theme-light #kbd { --cs-bg: #f3f2ef; --cs-fg: #16161a; --cs-fg-2: rgb(22 22 26 / 0.7); --cs-fill: rgb(0 0 0 / 0.07); --cs-line: rgb(0 0 0 / 0.14); }
+.kbd-card { width: min(100vw, 128rem); padding: max(12px, 1.8rem); border-radius: 2.8rem 2.8rem 0 0; background: var(--cs-bg); display: flex; flex-direction: column; gap: max(8px, 1.3rem); }
+.kbd-top { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding-left: 0.6rem; font-size: max(18px, 2.7rem); }
+.kbd-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kbd-x { flex: none; width: max(46px, 5.8rem); height: max(46px, 5.8rem); border: 0; border-radius: 50%; background: var(--cs-fill); color: inherit; font: inherit; font-size: max(17px, 2.3rem); cursor: pointer; }
+#kbd input {
+  width: 100%; height: max(54px, 7.6rem); padding: 0 max(16px, 2.2rem); border: 0; border-radius: 1.8rem; outline: 0; background: var(--cs-fill); box-shadow: inset 0 0 0 3px var(--accent);
+  color: inherit; caret-color: var(--accent); -webkit-user-select: text; user-select: text; font: 650 max(22px, 3.4rem) / 1.2 var(--font-ui);
+}
+.kbd-keys { min-height: max(240px, 38rem); --ee-h: max(52px, 6.6rem); }
+@media (max-height: 520px) { .kbd-card { gap: 6px; padding: 8px 10px; } #kbd input { height: 48px; } .kbd-keys { min-height: 0; } }
+
 /* ---- "go on with what you were typing", for a minute ---- */
 #ee-resume {
   position: fixed;

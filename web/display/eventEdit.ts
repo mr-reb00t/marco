@@ -327,7 +327,7 @@ function openForm(form: EditForm, start: EditForm): void {
       body = el;
       input = el.querySelector('input') as HTMLInputElement;
       input.value = f.title;
-      new Keyboard(el.querySelector('.ee-keys') as HTMLElement, input, save).render();
+      new Keyboard(el.querySelector('.ee-keys') as HTMLElement, input, save, ctx.t('eeSave')).render();
       input.addEventListener('input', () => {
         f = { ...f, title: input.value };
         const box = input.parentElement!;
