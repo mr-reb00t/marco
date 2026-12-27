@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { defaultConfig, defaultScreenProfile } from '../server/core/defaults.js';
 import { validateConfig } from '../server/core/validate.js';
 import { hashPassword } from '../server/auth.js';
+import { newsSeenAt } from '../server/core/homeCore.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -331,6 +332,7 @@ fs.mkdirSync(path.join(dataDir, 'backups'), { recursive: true });
 fs.mkdirSync(path.join(dataDir, 'photos', '.thumbs'), { recursive: true });
 const write = (f, v) => fs.writeFileSync(path.join(dataDir, f), typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 value.revision = 14;
+value.admin = newsSeenAt(value.admin, JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
 write('config.json', value);
 write('cards.json', { notes: [{ id: 'nt_demo01', name: L('Kitchen', 'Cocina', 'Cozinha'), text: L('Lasagne is in the oven!', '¡Hay lasaña en el horno!', 'Há lasanha no forno!'), w: 0, h: 0, strokes: [], rev: 1, at: '' }], reminded: '' });
 

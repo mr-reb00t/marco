@@ -3,9 +3,10 @@
 // family page and of each person's page are in i18n-dict-phone.ts, so those pages do not load this file.
 // The person who reads is "tu". The apostrophe is ’, and no space goes before a sign.
 import { IT_MENU } from './i18n-dict-menu';
+import { IT_NEWS } from './i18n-dict-news';
 
 export const IT: Record<string, string> = {
-  ...IT_MENU,
+  ...IT_MENU, ...IT_NEWS,
   // The menu
   'Ajustes': 'Impostazioni',
   'Calendarios': 'Calendari',

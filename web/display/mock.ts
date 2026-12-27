@@ -282,7 +282,7 @@ export function mockConfig(show?: string): DisplayConfig {
     if (q.get('todoshowdone') === '0') for (const it of cfg.canvas.items) if (it.kind === 'todo') it.props = { ...it.props, showDone: false };
     if (q.get('todo') !== '0') cfg.todo.enabled = true;
     if (shot === 'todos') addDemoTodoLists(cfg);
-    if (shot === 'shopping') {
+    if (shot === 'shopping' || shot === 'shopList') {
       if (q.get('touch') === '1') cfg.screen.touch = true;
       addDemoShopping(cfg, q.get('touch') === '1');
     }
@@ -632,6 +632,9 @@ function diff(a: string, b: string) {
   return Math.round((keyToUTC(b).getTime() - keyToUTC(a).getTime()) / 86400000);
 }
 
+/** One of the demo's events, which demoPlay.ts also types. */
+export const DEMO_NEW_EVENT = L('Cinema night', 'Noche de cine', 'Noite de cinema');
+
 export function mockEvents(now = new Date()): EventsResponse {
   seq = 0;
   const T = dateKeyInTz(now, TZ);
@@ -688,7 +691,7 @@ export function mockEvents(now = new Date()): EventsResponse {
   out.push(ev('c_fam', L('Vet – Luna', 'Veterinario – Luna', 'Veterinário – Luna'), D(3), { at: [16, 15], dur: 30 }));
   out.push(ev('c_fam', L('Pay electricity bill', 'Pagar factura de la luz', 'Pagar fatura da luz'), D(4)));
   out.push(ev('c_fam', L('Car service', 'Revisión del coche', 'Revisão do carro'), D(6), { at: [8, 45], dur: 60 }));
-  out.push(ev('c_fam', L('Cinema night', 'Noche de cine', 'Noite de cinema'), D(8), { at: [21, 30], dur: 150 }));
+  out.push(ev('c_fam', DEMO_NEW_EVENT, D(8), { at: [21, 30], dur: 150 }));
   out.push(ev('c_work', L('Flight to Madrid', 'Vuelo a Madrid', 'Voo para Madrid'), D(12), { at: [7, 40], dur: 80 }));
   out.push(ev('c_fam', L('Concert in the park', 'Concierto en el parque', 'Concerto no parque'), D(15), { at: [21, 0], dur: 120 }));
   out.push(ev('c_fam', L('Vacation in the Algarve', 'Vacaciones en el Algarve', 'Férias no Algarve'), D(18), { endKey: D(22) }));
@@ -834,7 +837,7 @@ export function mockWeather(now = new Date(), wx?: string | null): WeatherRespon
   return w;
 }
 
-/** ?warn=yellow|orange|red (that warning and a lower one after it) or ?warn=none: the weather warnings, as IPMA writes them. */
+/** ?warn=yellow|orange|red (that warning and a lower one after it) or ?warn=none: the weather warnings. */
 function mockWarnings(now: Date): WeatherResponse['warnings'] {
   const level = new URLSearchParams(location.search).get('warn') as WeatherWarning['level'] | 'none' | null;
   if (!level) return undefined;
@@ -843,8 +846,8 @@ function mockWarnings(now: Date): WeatherResponse['warnings'] {
     type, level: lv, from: new Date(t0 + from * 3600_000).toISOString(), to: new Date(t0 + to * 3600_000).toISOString(), area: 'Lisboa', event: '', text, sent: null, sender: 'IPMA',
   });
   const items = level === 'none' ? [] : [
-    mk('wind', level, -2, 7, 'Vento forte de noroeste, com rajadas até 90 km/h, em especial na faixa costeira e nas terras altas.'),
-    mk('coastal', 'yellow', 5, 26, 'Ondas de noroeste com 4 a 5 metros.'),
+    mk('wind', level, -2, 7, L('Strong north-westerly wind, with gusts of up to 90 km/h.', 'Viento fuerte del noroeste, con rachas de hasta 90 km/h.', 'Vento forte de noroeste, com rajadas até 90 km/h.')),
+    mk('coastal', 'yellow', 5, 26, L('North-westerly waves of 4 to 5 metres.', 'Olas del noroeste de 4 a 5 metros.', 'Ondas de noroeste com 4 a 5 metros.')),
   ];
   return { pill: true, here: true, source: { id: 'ipma', name: 'IPMA' }, okAt: now.toISOString(), items };
 }

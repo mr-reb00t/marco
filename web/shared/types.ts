@@ -4406,6 +4406,8 @@ export interface AdminPrefs {
   noTouchAsk?: string[];
   /** the side menu, only what differs from the usual one (server/core/menuCore.js) */
   menu?: Partial<Menu>;
+  /** the version whose "What's new" was seen or closed (web/admin/news); absent on an install from before 1.0 */
+  newsSeen?: string;
 }
 
 /** What an own entry of the menu may run: actions of the command palette (`view` opens a screen). */

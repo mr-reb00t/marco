@@ -13,6 +13,8 @@ const params = new URLSearchParams(location.search);
  * where a real display runs (same browser) cannot replace that display's key, token or id.
  */
 export const isPreview = params.get('preview') === '1';
+/** A preview is only to look at, but for the demo in a frame of the admin ("What's new"): nothing in it is real. */
+export const lookOnly = isPreview && params.get('demo') !== '1';
 /** Admin preview of one widget (Widgets page): only the widget, on a plain backdrop (styles.css html.widget-only). */
 export const isWidgetOnly = isPreview && params.get('widgetOnly') === '1';
 

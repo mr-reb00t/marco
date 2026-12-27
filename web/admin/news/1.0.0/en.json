@@ -1,0 +1,118 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco began as a single idea and never stopped growing. With so much in it, this panel had become a bit of a mess, so we have put it in order.",
+      "points": [
+        "The pages are in groups, and each group has its tabs.",
+        "“Connections” has every service in one place and tells you when one is failing.",
+        "Your screens stay as they were: what is new for them is off until you turn it on."
+      ]
+    },
+    "menu": {
+      "title": "Your menu, your way",
+      "text": "If you like to fit things to yourself, the menu is yours too. And if it suits you as it is, touch nothing.",
+      "points": [
+        "Drag to put it in order, and hide what you do not use.",
+        "Pin a page with the pin beside its title.",
+        "Add an action, such as sending an alert, or a link of your own."
+      ],
+      "button": "Customize the menu"
+    },
+    "touch": {
+      "title": "A screen you can touch",
+      "text": "On a tablet or a touch panel you can do more with a finger. You turn it on in the settings of each screen.",
+      "points": [
+        "Swipe down from the top for the quick menu: brightness, volume, night mode and more.",
+        "Swipe through the months and drag an event to another day. A mistake? “Undo”.",
+        "Put a PIN on what not everybody should touch."
+      ],
+      "button": "Go to Touch screen"
+    },
+    "events": {
+      "title": "Events from the screen and the phone",
+      "text": "Add and change them wherever you are, in your Google, Outlook, iCloud and CalDAV calendars too.",
+      "points": [
+        "First turn on “Marco can write to this calendar” for each one you want.",
+        "Google and Outlook ask for one more permission, which you also add to your Google or Microsoft app: the guide says how. iCloud and CalDAV need an app password.",
+        "A letter from school? Marco finds the events in a photo, a PDF or a text, and you check them. For photos, first choose who reads them."
+      ],
+      "button": "Go to Calendars"
+    },
+    "lists": {
+      "title": "Shopping and other lists",
+      "text": "The shopping list sorts itself by aisle. It is on the screen and on the phone of anyone you choose.",
+      "points": [
+        "Type “2 milk” and it is added to what was already there.",
+        "No signal in the shop? Carry on with the page open: the changes are sent when it is back.",
+        "What you buy often goes on the list with one tap."
+      ],
+      "button": "Go to the lists"
+    },
+    "home": {
+      "title": "Everyday life at home",
+      "text": "New cards to know what is on today and who is at home.",
+      "points": [
+        "The school timetable, with what to bring tomorrow, and work shifts.",
+        "Which bin goes out tonight, with a reminder if you want one.",
+        "Kitchen timers, and the meals of the week, which you can now change with a tap."
+      ],
+      "button": "Go to Family"
+    },
+    "photos": {
+      "title": "Photos that move",
+      "text": "Live Photos and videos, among your photos: a Live Photo moves over its still, and a video plays when its turn comes. Without sound, unless you ask for it.",
+      "points": [
+        "From your Immich albums.",
+        "From folders on the server or a NAS. Marco only reads: it changes and deletes nothing there.",
+        "HEIC photos from an iPhone show when they come from Immich. From a folder, not yet."
+      ],
+      "button": "Go to Background"
+    },
+    "tells": {
+      "title": "It tells you",
+      "text": "What is good to know in time, on the screen.",
+      "points": [
+        "The official weather warnings for your area, in Europe and the United States, and the air and pollen.",
+        "“In 15 minutes: Dentist”. And with your Google Maps key, when to leave, given the traffic.",
+        "A message when a screen goes offline or a calendar stops updating."
+      ],
+      "button": "Go to Alerts"
+    },
+    "everybody": {
+      "title": "For everybody at home",
+      "text": "“Simple day” says in very large letters what day it is, what time it is and what comes next. It is made for older people or those with memory loss.",
+      "points": [
+        "High contrast, easier reading and less motion, on any layout.",
+        "With a photo and a note from the family, if you like.",
+        "Marco now speaks French and Italian too. That makes ten languages."
+      ],
+      "button": "Go to Layout"
+    },
+    "ha": {
+      "title": "With Home Assistant",
+      "text": "Marco can be installed as a Home Assistant app, and there is an integration for the one you already have.",
+      "points": [
+        "Home Assistant’s calendars and lists show on your screens.",
+        "With the integration each screen is a device: its night mode, what it shows and the messages you send it.",
+        "Over MQTT too, and with assistants such as Claude or ChatGPT, which read the agenda and the lists."
+      ],
+      "button": "See Connections"
+    },
+    "places": {
+      "title": "Marco in more places",
+      "text": "Every corner of the house asks for a different screen, and now there are more to choose from.",
+      "points": [
+        "An e-ink panel: the day, the events, the weather and the to-dos, drawn for paper. “This screen > E-ink” has its address, for ESPHome, TRMNL, Inkplate, Waveshare or a Kindle.",
+        "The Android app, for tablets and TVs. It is new and has had little testing on real devices: if you use it, tell us how it goes.",
+        "If the server is off, a screen starts with its last data. A browser needs https for that; the app does not."
+      ],
+      "button": "Go to E-ink"
+    },
+    "ready": {
+      "title": "All set",
+      "text": "Turn on only what is useful to you. You can see this again at any time under “What’s new”, in your account menu."
+    }
+  }
+}

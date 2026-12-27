@@ -760,6 +760,16 @@ h1 .scope {
 .hero p {
   margin: 4px 0 0;
 }
+.hero .hero__version {
+  font-weight: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+.hero .hero__version:hover {
+  color: var(--text);
+}
 .hero__stats {
   display: flex;
   gap: 8px;

@@ -1805,7 +1805,11 @@ function morePhotos(after: string): void {
 }
 
 async function fetchPhotos(after = photos.lastKey): Promise<void> {
-  if (state.demo) return set('photos', mockPhotos(ctx.cfg.background.stockTopic));
+  if (state.demo) {
+    // &photo=drawn|hills|moving: drawings in place of the stock photos, nothing asked to the internet (demoPhotos.ts)
+    const drawn = params.get('photo') ?? '';
+    return set('photos', ['drawn', 'hills', 'moving'].includes(drawn) ? (await import('./demoPhotos')).drawnPhotos(drawn) : mockPhotos(ctx.cfg.background.stockTopic));
+  }
   try {
     const sid = getActiveScreen();
     // the Personalizado sidebar's photo with photos of its own (#41): its list, not the Fondo's
@@ -3183,6 +3187,9 @@ function enterDemo(): void {
   // &doorbell=1 → doorbell ring with a drawn camera picture; &doorbell=nocam → a ring without a picture
   const db = params.get('doorbell');
   if (db) setTimeout(() => doorbell.show(mockDoorbellRing(db)), 900);
+  // &play=touch|event|list → a finger does it by itself (demoPlay.ts)
+  const act = params.get('play');
+  if (act) void import('./demoPlay').then((m) => m.play(act));
 }
 
 /**
@@ -3200,7 +3207,8 @@ async function boot(): Promise<void> {
   // The page bootstrap (boot.ts): the server wrote the config and the first answers of this screen into the page.
   const booted = !forceDemo && loadBoot();
   startTicker();
-  void healthOnce().then((h) => loadEmojiWebFont(h));
+  // (not the demo in a frame of the admin: what is new is told without asking anything to the internet)
+  if (!(forceDemo && isPreview)) void healthOnce().then((h) => loadEmojiWebFont(h));
   // ?demo=1&pair=1|invalid (&pairLen=6|8) → preview of the pairing / invalid-link screen with a sample code
   const demoPair = forceDemo ? params.get('pair') : null;
   if (demoPair) {
