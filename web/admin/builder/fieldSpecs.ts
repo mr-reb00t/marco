@@ -158,6 +158,10 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
     NAV_RETURN,
     { type: 'note', text: 'Si la pantalla de destino está en el carrusel de este dispositivo, salta a ella y el carrusel sigue desde ahí. Si no, la muestra y se queda en ella.' },
   ],
+  timers: [
+    { k: 'presets', type: 'bool', label: 'Botones para poner uno', hint: 'De 1 a 30 minutos y el tiempo que quieras. Necesita Pantalla táctil en los ajustes de la pantalla.' },
+    { type: 'note', text: 'Con esta tarjeta, la pantalla muestra los temporizadores de casa y suena al acabar cada uno.' },
+  ],
   'nav.pause': [
     NAV_SHOW_FIELD,
     { k: 'icon', type: 'navIcon', label: 'Icono' },

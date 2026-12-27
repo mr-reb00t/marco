@@ -11,6 +11,7 @@ import { getLang, initialLang, locale, setLang, t } from './i18n';
 import { ListsClient } from '../lists/client';
 import { listTexts } from '../lists/i18n';
 import { ListLinks, ListPage, useListRoute, useLists } from '../lists/Lists';
+import { TimersCard } from '../timers/TimersCard';
 import '../shared/emoji-font.css';
 import './styles.css';
 
@@ -942,6 +943,12 @@ function App() {
               <ListLinks view={listsView} tr={tl} onOpen={openList} />
             </section>
           )}
+          <TimersCard call={call} base="/api/family/timers" lang={getLang()} wrap={(title, body) => (
+            <section class="f-card f-lists" aria-labelledby="timers">
+              <h2 id="timers" class="f-h2">{title}</h2>
+              {body}
+            </section>
+          )} />
         </Home>
       )}
       {confirm && reward && who ? (

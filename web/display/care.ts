@@ -57,6 +57,8 @@ export class CareRunner {
   private sweepTimers: ReturnType<typeof setTimeout | typeof setInterval>[] = [];
   private blackEl: HTMLElement;
   private black = false;
+  /** "Black until touched" of the quick menu: any touch ends it, whatever the screen's settings */
+  private manual = false;
   private wokenUntil = 0;
   private wakeTimer: ReturnType<typeof setTimeout> | null = null;
   private blackTimer: ReturnType<typeof setTimeout> | null = null;
@@ -73,7 +75,10 @@ export class CareRunner {
     this.blackEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (calTouchOn()) this.wake();
+      if (this.manual) {
+        this.manual = false;
+        this.wake();
+      } else if (calTouchOn()) this.wake();
     });
     // while woken, every touch keeps it awake
     document.addEventListener('pointerdown', () => {
@@ -187,6 +192,12 @@ export class CareRunner {
   }
 
   // ------------------------------------------------------------------------------------------------ black at night
+  /** Black now, until somebody touches the screen (the quick menu). */
+  blackUntilTouched(): void {
+    this.manual = true;
+    this.syncBlack(this.minuteNow);
+  }
+
   private wake(): void {
     this.wokenUntil = Date.now() + touchIdleMs();
     if (this.wakeTimer) clearTimeout(this.wakeTimer);
@@ -198,7 +209,7 @@ export class CareRunner {
   }
 
   private syncBlack(n: number): void {
-    const on = !isPreview && !isWidgetOnly && n >= 0 && blackoutAt(this.care, n) && Date.now() >= this.wokenUntil;
+    const on = !isPreview && !isWidgetOnly && (this.manual || (n >= 0 && blackoutAt(this.care, n) && Date.now() >= this.wokenUntil));
     if (on === this.black) return;
     this.black = on;
     if (on) this.endSweep();

@@ -14,6 +14,7 @@ import type { FamilyDisplayState, FamilyMemberView } from '../../../shared/types
 import { diffDays, monthName, keyToUTC, weekdayName } from '../../../shared/i18n';
 import { calTouchOn, calTouchWakes, tapZone } from '../../calTouch';
 import { openRedeem } from '../../rewardRedeem';
+import { mealAttr } from '../../mealEdit';
 import { isTap } from '../../taps';
 import { ctx } from '../../ctx';
 import { esc, setHTML } from '../../dom';
@@ -665,9 +666,9 @@ function mealRowsOf(meals: NonNullable<FamilyDisplayState['meals']>, day: NonNul
 function mealsListHtml(meals: NonNullable<FamilyDisplayState['meals']>, today: string, days: NonNullable<FamilyDisplayState['meals']>['days']): string {
   const { t, lang } = ctx;
   const html = days.map((day) => {
-    const lines = meals.slots.filter((s) => day.meals[s]).map((s) => `<div class="cvf-mline"><span class="cvf-mline-em">${MEAL_EMOJI[s]}</span><span class="cvf-mline-t">${esc(day.meals[s]!)}</span></div>`);
+    const lines = meals.slots.filter((s) => day.meals[s]).map((s) => `<div class="cvf-mline"${mealAttr(meals, day.date, s)}><span class="cvf-mline-em">${MEAL_EMOJI[s]}</span><span class="cvf-mline-t">${esc(day.meals[s]!)}</span></div>`);
     const head = `<div class="cvf-mday-h"><span class="km-wd">${esc(day.date === today ? t('today') : weekdayName(lang, day.date, 'long').replace(/-feira$/i, ''))}</span><span class="km-dn">${Number(day.date.slice(8, 10))}</span></div>`;
-    return `<div class="cvf-mday${day.date === today ? ' is-today' : day.date < today ? ' is-past' : ''}">${head}${lines.join('') || `<div class="cvf-mline is-empty">${esc(t('kidsNoMeal'))}</div>`}</div>`;
+    return `<div class="cvf-mday${day.date === today ? ' is-today' : day.date < today ? ' is-past' : ''}">${head}${lines.join('') || `<div class="cvf-mline is-empty"${mealAttr(meals, day.date, meals.slots[meals.slots.length - 1])}>${esc(t('kidsNoMeal'))}</div>`}</div>`;
   });
   return `<div class="kf-list cvf-mlist">${html.join('')}</div><div class="kf-more"></div>`;
 }

@@ -8,6 +8,7 @@
 // says when the carousel rotates; outside it the display shows one fixed screen (offScreenId).
 import { enabledWindows, windowState, nextWindowBoundary } from './schedules.js';
 import { defaultScreenProfile } from './defaults.js';
+import { menuTargets } from './touchCore.js';
 
 export const CAROUSEL_PREFIX = 'v_';
 export const MAX_CAROUSELS = 6;
@@ -209,10 +210,13 @@ export function targetMembers(cfg, id) {
   return c ? carouselMembers(cfg, c) : [];
 }
 
-/** Screen ids the "Ir a pantalla" cards of a screen go to (canvasCore navTargets, kept here so this file stays small). */
+/**
+ * Screen ids the "Ir a pantalla" cards of a screen go to (canvasCore navTargets, kept here so this file stays small),
+ * and those the owner put in its quick menu (screen.touchMore.screens).
+ */
 function navTargetsOf(screen) {
-  if (screen?.layout?.preset !== 'canvas') return [];
-  const out = [];
+  const out = [...menuTargets(screen)];
+  if (screen?.layout?.preset !== 'canvas') return out;
   for (const it of screen.canvas?.items ?? []) {
     const t = it?.kind === 'nav.button' && !it.hidden ? it.props?.target : '';
     if (typeof t === 'string' && t && t !== 'home' && !out.includes(t)) out.push(t);
@@ -222,8 +226,8 @@ function navTargetsOf(screen) {
 
 /**
  * Screens a display may read when it starts from `ids` (the screen it is bound to, or its carousel's screens): those,
- * plus every screen their "Ir a pantalla" cards lead to, and the screens those lead to in turn. The owner put the
- * button there, so a device bound to one screen may show where it goes; nothing else. Unknown ids are left out.
+ * plus every screen their "Ir a pantalla" cards and quick menus lead to, and the screens those lead to in turn. The
+ * owner put it there, so a device bound to one screen may show where it goes; nothing else. Unknown ids are left out.
  */
 export function reachableScreens(cfg, ids) {
   const screens = cfg?.screens || [];

@@ -15,6 +15,17 @@ export interface HeartbeatSource {
   photoFrame?(): PhotoFrame | null;
 }
 
+/** Somebody touched this screen with a finger or a pen since the page loaded. */
+let touched = false;
+if (typeof document !== 'undefined') {
+  const on = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') return;
+    touched = true;
+    document.removeEventListener('pointerdown', on, true);
+  };
+  document.addEventListener('pointerdown', on, { capture: true, passive: true });
+}
+
 const bootAt = Date.now();
 let lastError: string | null = null;
 
@@ -42,6 +53,8 @@ export function buildHeartbeat(src: HeartbeatSource): DisplayHeartbeat {
     uptimeSec: Math.round((Date.now() - bootAt) / 1000),
     lastError,
     photoFrame: src.photoFrame?.() ?? null,
+    // the admin offers to turn the screen's touch on when there is one
+    touch: { points: Math.max(0, Math.min(64, Number(navigator.maxTouchPoints) || 0)), used: touched },
   };
 }
 

@@ -12,6 +12,7 @@ import { cssBytes, EMAIL_RE } from '../util';
 import { MIN_PASSWORD, passwordProblem } from '../../shared/password';
 import type { SectionProps } from './common';
 import { PrivacyCard } from './Privacy';
+import { PinCard, TouchCard } from '../components/TouchCard';
 import { TwoFactorCard } from '../components/TwoFactor';
 import { MonthDay } from './BackgroundRules';
 import { EinkCard } from './Eink';
@@ -22,7 +23,7 @@ import { defaultSeasons, OVERLAY_MAX, OVERLAY_NAME_MAX, OVERLAYS_MAX, SEASONS } 
 const kb = (n: number) => (Math.round((n / 1024) * 10) / 10).toLocaleString(locale());
 
 export function ScreenSection(props: SectionProps) {
-  const { cfg, set, errors, screenId, saved, go } = props;
+  const { cfg, set, errors, screenId, saved, full, go, commit } = props;
   const s = cfg.screen;
   const cssMax = limit('customCssBytes');
   const nm = s.nightMode;
@@ -57,47 +58,9 @@ export function ScreenSection(props: SectionProps) {
             <Slider value={s.fontScale} min={0.7} max={1.6} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set((d) => void (d.screen.fontScale = v))} />
           </Field>
         </div>
-        {/* #51: stored only when on (configs without it stay as they are) */}
-        <ToggleRow
-          label={t('Pantalla táctil')}
-          hint={t('Todo lo de esta pantalla responde al tocarlo: eventos y listas, el tiempo, las noticias y las fotos, marcar rutinas y tareas, y los botones y controles de una pantalla Personalizada. Los controles se pueden apagar luego en su sección.')}
-          checked={s.touch === true}
-          onChange={(v) => set((d) => {
-            // one switch (#51): it turns the screen's other touch switches on or off with it (marking routines,
-            // chores and to-dos; the Custom screen's controls); each can still be changed in its own section
-            if (v) d.screen.touch = true;
-            else {
-              delete d.screen.touch;
-              delete d.screen.touchBack;
-              delete d.screen.touchEdit;
-            }
-            d.family.touch = v;
-            if (d.canvas) d.canvas.touch = v;
-          })}
-        />
-        {s.touch === true && has('calendarWrite') && (
-          <ToggleRow
-            label={t('Añadir y cambiar eventos')}
-            hint={t('Al tocar un día se puede añadir un evento, y al tocar un evento se puede cambiar o eliminar. Vale para los eventos locales y para los calendarios en los que Marco puede escribir (se activa en cada uno, en Calendarios).')}
-            checked={s.touchEdit === true}
-            onChange={(v) => set((d) => { if (v) d.screen.touchEdit = true; else delete d.screen.touchEdit; })}
-          />
-        )}
-        {s.touch === true && (
-          <Field label={t('Volver solo tras')} hint={t('Sin tocar durante ese tiempo, se cierra lo abierto y todo vuelve a hoy y al principio de las listas.')}>
-            <Segmented
-              full
-              value={String(s.touchBack ?? 2)}
-              options={['1', '2', '5', '10'].map((m) => ({ value: m, label: `${m} min` }))}
-              onChange={(v) => set((d) => {
-                const m = Number(v);
-                if (m === 1 || m === 5 || m === 10) d.screen.touchBack = m;
-                else delete d.screen.touchBack;
-              })}
-            />
-          </Field>
-        )}
       </Card>
+      <TouchCard cfg={cfg} set={set} full={full} saved={saved} screenId={screenId} go={go} commit={commit} />
+      {has('touchPin') && <PinCard cfg={cfg} set={set} full={full} />}
       <PrivateLinkCard screenId={screenId} saved={saved} mode={saved.security?.displayAccess ?? 'open'} go={go} />
       <Card id="scr-night" scope="screen" title={t('Modo noche')} icon="moon" desc={t('Atenúa la pantalla, muestra la vista de mesilla o la deja en negro durante la noche.')}>
         <ToggleRow label={t('Activar modo noche')} checked={nm.enabled} onChange={(v) => set((d) => void (d.screen.nightMode.enabled = v))} />

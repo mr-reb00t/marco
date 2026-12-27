@@ -14,8 +14,9 @@
 //   private, from a display that may tap; only the calendars that screen shows:
 //     GET    /display/calendar/event?id=&start= → DisplayEventDetail
 //     POST   /display/calendar/create  { calendar, draft }            → { ok, id }
-//     POST   /display/calendar/update  { id, start, scope, v, draft } → { ok }
-//     POST   /display/calendar/delete  { id, start, scope, v }        → { ok }
+//     POST   /display/calendar/update  { id, start, scope, v, draft, hold? } → { ok, undo? }
+//     POST   /display/calendar/delete  { id, start, scope, v, hold? }        → { ok, undo? }
+//   (the two ask for the PIN when security.pinFor has 'events': 403 pin_required, touchPin.js)
 //   A change that was not made answers { error, code }: code is an EventWriteError.
 import { Router } from 'express';
 import { requireAuth } from '../auth.js';
@@ -26,7 +27,8 @@ import { screenPrivacy } from '../privacy.js';
 import { allowDisplayToggle, trustedDisplay } from '../family.js';
 import { jsonOnly } from './family.js';
 import { screenEdits, displayCalendarEdit } from '../core/calendarEditCore.js';
-import { createEvent, deleteEvent, findEvent, readEvent, updateEvent, writableSources, writeState } from '../calendarWrite.js';
+import { createEvent, deleteEvent, findEvent, holdDelete, holdUpdate, readEvent, updateEvent, writableSources, writeState } from '../calendarWrite.js';
+import { displayOwner, refusePin } from '../touchPin.js';
 import * as caldav from '../caldav.js';
 import { feedInfo, revokeFeed, rotateFeed, setFeedInclude } from '../calendarFeed.js';
 
@@ -109,7 +111,7 @@ export function calendarsDisplayRouter() {
     next();
   });
   const send = (res, out) => {
-    if (!out.error) return res.json({ ok: true, ...(out.id ? { id: out.id } : {}) });
+    if (!out.error) return res.json({ ok: true, ...(out.id ? { id: out.id } : {}), ...(out.undo ? { undo: out.undo } : {}) });
     if (out.status === 429) res.set('retry-after', '60');
     return res.status(out.status).json({ error: out.error, code: out.code });
   };
@@ -144,13 +146,19 @@ export function calendarsDisplayRouter() {
     const ref = await findEvent({ id: String(b.id || ''), start: String(b.start || ''), screen: req.editScreen });
     return ref && { ...ref, scope: b.scope === 'all' ? 'all' : 'one', v: typeof b.v === 'string' ? b.v.slice(0, 40) : '' };
   };
+  // `hold`: the screen offers Undo, so the change is shown now and made a few seconds later (undo.js); the answer has the
+  // id for POST /display/undo
   r.post('/display/calendar/update', change(async (req, res, b, draft) => {
+    if (refusePin(req, res, 'events')) return undefined;
     const ref = await refOf(req, b);
-    return ref ? send(res, await updateEvent(ref, draft, opts(req))) : gone(res);
+    if (!ref) return gone(res);
+    return send(res, b.hold === true ? await holdUpdate(ref, draft, { ...opts(req), owner: displayOwner(req) }) : await updateEvent(ref, draft, opts(req)));
   }));
   r.post('/display/calendar/delete', change(async (req, res, b) => {
+    if (refusePin(req, res, 'events')) return undefined;
     const ref = await refOf(req, b);
-    return ref ? send(res, await deleteEvent(ref, opts(req))) : gone(res);
+    if (!ref) return gone(res);
+    return send(res, b.hold === true ? await holdDelete(ref, { ...opts(req), owner: displayOwner(req) }) : await deleteEvent(ref, opts(req)));
   }));
   return r;
 }

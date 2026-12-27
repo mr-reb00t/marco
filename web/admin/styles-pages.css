@@ -532,3 +532,10 @@
 .mcp-list svg {
   color: var(--muted);
 }
+
+/* "turn touch on?" (components/TouchCard.tsx), on Home and on the screen's touch card */
+.touch-ask { align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.touch-ask > span { flex: 1 1 260px; }
+#scr-pin .btn-row { align-items: center; }
+#scr-pin .btn-row > :first-child { flex: 1 1 200px; }
+#scr-pin .btn-row > span { display: flex; align-items: center; gap: 6px; }

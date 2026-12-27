@@ -20,6 +20,7 @@ import { markEnds, touchScroll } from '../../touchScroll';
 import { showPhoto } from '../../photoTouch';
 import { clipSig, startClip, stillUrl, type Clip } from '../../photoClip';
 import { containRect, percentRect } from '../../photoFit';
+import { swipeArea } from '../../strokes';
 import { isTap } from '../../taps';
 import { News } from '../news';
 import { refreshMarquee } from '../../marquee';
@@ -454,6 +455,16 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
         showPhoto(shownPh.src, shownPh.p);
       });
       root.toggleAttribute('data-photo-tap', calTouchOn(env.cfg()));
+      swipeArea(root, {
+        setting: 'swipePhotos',
+        can: () => list().length > 1,
+        go: (dir) => {
+          const n = list().length;
+          // `show` goes one on from here: two back for the one before
+          if (dir < 0) idx = idx >= 1 ? idx - 2 : n - 2;
+          show();
+        },
+      });
       shade();
       const cap = document.createElement('div');
       cap.className = 'cv-ph-cap';
@@ -491,6 +502,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     destroy() {
       document.removeEventListener('visibilitychange', onVisibility);
       stopClip(0);
+      swipeArea(root, null);
       if (timer) clearTimeout(timer);
       timer = null;
       coming = null;

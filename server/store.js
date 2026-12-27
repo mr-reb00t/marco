@@ -39,6 +39,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.values = path.join(paths.data, 'values.json'); // values pushed by POST /api/hooks/values (server/values.js)
   paths.lists = path.join(paths.data, 'lists.json'); // what the shopping lists learnt (server/lists.js)
   paths.notices = path.join(paths.data, 'notices.json'); // what was already said: warnings, reminders, the watch (server/notices.js)
+  paths.timers = path.join(paths.data, 'timers.json'); // kitchen timers (server/timers.js)
   migratedOnLoad = null;
   for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
   config = loadConfig();

@@ -6,6 +6,7 @@
 //   createEvent(sourceId, draft, { by })   draft: core/eventDraft.js
 //   updateEvent(ref, patch, { by })        ref: findEvent(), or what createEvent returned
 //   deleteEvent(ref, { by })
+//   holdUpdate, holdDelete                 the same, made a few seconds later so a screen can undo it (undo.js)
 // All answer { ok: true, ref } or { error, code, status }. ref.scope: 'one' (only that day) or 'all' (the series).
 //
 // A change of a connected calendar shows on every screen at once (calendarPending.js), then goes to its server. When
@@ -21,6 +22,7 @@ import { adapterOf, mayWrite, WriteError, writeError } from './calendarRemote.js
 import { LOCAL_SOURCE_ID } from './core/defaults.js';
 import { newId } from './core/familyCore.js';
 import { graphEtag } from './core/microsoftGraph.js';
+import { hold } from './undo.js';
 import { addDays, localDate } from './core/lib/tz.js';
 import { changedFields, draftToItem, itemToDraft, mergeDraft, noRepeat, sanitizeDraft } from './core/eventDraft.js';
 
@@ -214,22 +216,32 @@ function sameVersion(ref, v, all) {
   return all && y ? b === y : a === x;
 }
 
-/** Changes an event: `patch` is a draft with only what changes, or a whole one. */
+/** What a change comes to over the event as it is now: { now, all, scope, base, draft, changed }. */
+async function planUpdate(ref, patch) {
+  const now = await open(ref);
+  const all = !now.all || ref.scope === 'all';
+  if (!sameVersion(ref, now.v, all)) throw new WriteError('conflict');
+  const base = now.all && all ? now.all : now.one;
+  const r = sanitizeDraft(mergeDraft(base, patch), { members: members() });
+  if (r.error) throw new WriteError(r.error);
+  const draft = now.all && !all ? { ...r.value, repeat: noRepeat() } : r.value;
+  if (draft.repeat.freq === 'custom' && base.repeat.freq !== 'custom') throw new WriteError('bad_repeat');
+  return { now, all, scope: all ? 'all' : 'one', base, draft, changed: changedFields(base, draft) };
+}
+
+/**
+ * Changes an event: `patch` is a draft with only what changes, or a whole one. `opts.release`: called when the change
+ * itself is about to show, for one that was shown before it was made (holdUpdate).
+ */
 export async function updateEvent(ref, patch, opts = {}) {
   const { sourceId, w } = ref;
   let draft = patch;
   try {
-    const now = await open(ref);
-    const all = !now.all || ref.scope === 'all';
-    if (!sameVersion(ref, now.v, all)) throw new WriteError('conflict');
-    const base = now.all && all ? now.all : now.one;
-    const r = sanitizeDraft(mergeDraft(base, patch), { members: members() });
-    if (r.error) throw new WriteError(r.error);
-    draft = now.all && !all ? { ...r.value, repeat: noRepeat() } : r.value;
-    if (draft.repeat.freq === 'custom' && base.repeat.freq !== 'custom') throw new WriteError('bad_repeat');
-    const changed = changedFields(base, draft);
+    const plan = await planUpdate(ref, patch);
+    const { now, all, scope, base, changed } = plan;
+    draft = plan.draft;
+    opts.release?.();
     if (!changed.length) return { ok: true, ref };
-    const scope = all ? 'all' : 'one';
     if (sourceId === LOCAL_SOURCE_ID) {
       const { item } = now;
       saveLocal((c) => {
@@ -254,16 +266,23 @@ export async function updateEvent(ref, patch, opts = {}) {
   }
 }
 
+/** What deleting comes to: { now, all, scope, draft }. */
+async function planDelete(ref) {
+  const now = await open(ref);
+  const all = !now.all || ref.scope === 'all';
+  if (!sameVersion(ref, now.v, all)) throw new WriteError('conflict');
+  return { now, all, scope: all ? 'all' : 'one', draft: now.all && all ? now.all : now.one };
+}
+
 /** Deletes an event, or one day of a series (ref.scope 'one'). */
 export async function deleteEvent(ref, opts = {}) {
   const { sourceId, w } = ref;
   let draft = null;
   try {
-    const now = await open(ref);
-    const all = !now.all || ref.scope === 'all';
-    draft = now.all && all ? now.all : now.one;
-    if (!sameVersion(ref, now.v, all)) throw new WriteError('conflict');
-    const scope = all ? 'all' : 'one';
+    const plan = await planDelete(ref);
+    const { now, all, scope } = plan;
+    draft = plan.draft;
+    opts.release?.();
     if (sourceId === LOCAL_SOURCE_ID) {
       saveLocal((c) => {
         if (all) c.localEvents.items = c.localEvents.items.filter((x) => x.id !== w.uid);
@@ -280,6 +299,54 @@ export async function deleteEvent(ref, opts = {}) {
     const out = failed(err);
     log('failed', { draft, sourceId, error: out.code }, opts);
     return out;
+  }
+}
+
+/**
+ * A change that shows on every screen now and is made a few seconds later, so it can be undone without ever reaching the
+ * calendar (server/undo.js). What can be refused is refused at once; what the calendar's server says comes from
+ * `commit()`. `owner`: the screen that may undo it. { ok: true, undo } or { error, code, status }.
+ */
+async function holdChange(ref, op, run, owner) {
+  const taken = showPending(ref.sourceId, op);
+  let on = true;
+  const release = () => {
+    if (!on) return;
+    on = false;
+    taken();
+  };
+  announce();
+  const id = hold({
+    owner,
+    run: async () => {
+      try {
+        return await run(release);
+      } finally {
+        release();
+        announce();
+      }
+    },
+    back: () => { release(); announce(); },
+  });
+  return { ok: true, undo: id };
+}
+
+export async function holdUpdate(ref, patch, { owner, ...opts }) {
+  try {
+    const { now, base, draft, scope, changed } = await planUpdate(ref, patch);
+    if (!changed.length) return { ok: true };
+    return await holdChange(ref, { kind: 'update', scope, w: ref.w, base, draft, item: now.item }, (release) => updateEvent(ref, patch, { ...opts, release }), owner);
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+export async function holdDelete(ref, { owner, ...opts }) {
+  try {
+    const { scope } = await planDelete(ref);
+    return await holdChange(ref, { kind: 'delete', scope, w: ref.w }, (release) => deleteEvent(ref, { ...opts, release }), owner);
+  } catch (err) {
+    return failed(err);
   }
 }
 

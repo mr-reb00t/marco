@@ -426,6 +426,49 @@ export function mealsForDate(meals, date, overlay = null) {
   return out;
 }
 
+/** The meals somebody outside decides (Mealie): not to be changed here. */
+export const mealIsExternal = (overlay, date, slot) => typeof overlay?.[date]?.[slot] === 'string' && overlay[date][slot] !== '';
+
+/**
+ * One meal changed ('' takes it away), as the admin does it: the first change to a week that shows the template starts
+ * from the template. `weeks` as it would be stored; a week left empty goes (it shows the template again).
+ */
+export function putMeal(meals, date, slot, text) {
+  const key = isoWeekKey(date);
+  const dow = String(dayOfWeek(date));
+  const week = structuredClone(meals.weeks?.[key] ?? (meals.useTemplate ? meals.template : null) ?? {});
+  const day = { ...week[dow] };
+  if (text) day[slot] = text;
+  else delete day[slot];
+  if (Object.keys(day).length) week[dow] = day;
+  else delete week[dow];
+  const weeks = { ...meals.weeks };
+  if (Object.keys(week).length) weeks[key] = week;
+  else delete weeks[key];
+  return weeks;
+}
+
+/** Dishes to offer for a meal: those of the weeks and the template, the ones of that meal first, the usual ones first. */
+export function pastMeals(meals, slot, max = 40) {
+  const seen = new Map();
+  const add = (days) => {
+    for (const d of Object.values(days ?? {})) {
+      for (const [s, text] of Object.entries(d ?? {})) {
+        const k = String(text).trim().toLowerCase();
+        if (!k) continue;
+        const x = seen.get(k) ?? { text, n: 0 };
+        x.n += s === slot ? 100 : 1;
+        // the latest way it was written
+        x.text = text;
+        seen.set(k, x);
+      }
+    }
+  };
+  add(meals?.template);
+  for (const k of Object.keys(meals?.weeks ?? {}).sort()) add(meals.weeks[k]);
+  return [...seen.values()].sort((a, b) => b.n - a.n || a.text.localeCompare(b.text)).slice(0, max).map((x) => x.text);
+}
+
 /** 7 days from `startDate`: [{ date, dow, meals }]. `overlay` as in mealsForDate(). */
 export function mealsOfWeek(meals, startDate, overlay = null) {
   return Array.from({ length: 7 }, (_, i) => {
@@ -1105,6 +1148,14 @@ const refreshOf = (rows) => rows.map((r) => r.readyAt).filter(Boolean).sort()[0]
  * names become initials and stars, rewards, touch and the QR go; with 'hide' routines and members go too
  * (`hidden`). Meals always stay. `qrUrl` = the family link, or null; it is only passed on by a kids layout.
  */
+/** `edit` when this screen may change meals by touch, with the ones Mealie decides (`fixed`: "YYYY-MM-DD|slot"). */
+function mealEdits(fam, screen, overlay, priv, start) {
+  // (core/touchCore.js touchMore, written out: the phone pages load this file and not the canvas)
+  if (priv || screen?.screen?.touch !== true || screen.screen.touchMore?.meals !== true) return {};
+  const fixed = Array.from({ length: 7 }, (_, i) => addDays(start, i)).flatMap((d) => fam.meals.slots.filter((s) => mealIsExternal(overlay, d, s)).map((s) => `${d}|${s}`));
+  return { edit: true, ...(fixed.length ? { fixed } : {}) };
+}
+
 /**
  * `photoUrl(id)` turns a member's photo id into the address the screen loads (default /media/avatars/<id>; the
  * server can answer null when the file is gone, Marco Cloud gives a signed address). Not called in privacy mode.
@@ -1169,7 +1220,7 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     // when a chore comes back: the screen asks for its data again then
     ...(refreshAt ? { refreshAt } : {}),
     meals: fam.meals.enabled
-      ? { slots: [...fam.meals.slots], days: mealsWeekView(fam.meals, weekStartOf(today, weekStart), mealOverlay, priv && screen.privacy?.hidePhotos ? null : mealPhotoUrl) }
+      ? { slots: [...fam.meals.slots], ...mealEdits(fam, screen, mealOverlay, priv, weekStartOf(today, weekStart)), days: mealsWeekView(fam.meals, weekStartOf(today, weekStart), mealOverlay, priv && screen.privacy?.hidePhotos ? null : mealPhotoUrl) }
       : null,
     ...(Object.keys(rewards).length ? { nextReward: rewards } : {}),
     // every reward (#53, the Rewards card's "All rewards"), and whether a kid may redeem one here: only with stars

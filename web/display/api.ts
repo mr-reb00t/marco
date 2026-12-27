@@ -3,8 +3,8 @@
 // display credential (private-link key or paired-device token) in X-Marco-Key.
 import { clipEnv } from './photoClip';
 import type {
-  CountdownsResponse, DisplayConfig, DisplayEventDetail, DisplayHeartbeat, EventsResponse, EventWriteError, FamilyDisplayState, HealthResponse, HeartbeatResponse, NewsResponse,
-  PhotosResponse, PollResponse, WeatherResponse,
+  CountdownsResponse, DisplayConfig, DisplayEventDetail, DisplayHeartbeat, EventsResponse, FamilyDisplayState, HealthResponse, HeartbeatResponse, NewsResponse,
+  PhotosResponse, PollResponse, TimerOp, TimersAnswer, TimersState, WeatherResponse,
 } from '../shared/types';
 import type { EventChange } from './eventEdit';
 import { authHeaders, kioskKey, withScreen, withTarget } from './identity';
@@ -80,6 +80,19 @@ export const paths = {
   countdowns: (screen?: string) => withScreen('/api/countdowns', screen),
 };
 
+/** A POST that never throws: the answer with its `status` (0: none) and `code` (why not, null when it went well). */
+async function post<T extends object>(path: string, body: unknown, screen?: string, timeoutMs = 10_000): Promise<Partial<T> & { status: number; code: string | null }> {
+  try {
+    const r = await fetch(withScreen(path, screen), {
+      method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify(body),
+    });
+    const j = (await r.json().catch(() => ({}))) as Partial<T> & { code?: string };
+    return { ...j, status: r.status, code: r.ok ? null : j.code || 'offline' };
+  } catch {
+    return { status: 0, code: 'network' } as Partial<T> & { status: number; code: string };
+  }
+}
+
 export const api = {
   config: (screen?: string) => getJSON<DisplayConfig>(paths.config(screen)),
   /** First config fetch at boot: short timeout so an unreachable server falls back to the cache quickly. */
@@ -99,9 +112,7 @@ export const api = {
     }, 8000),
   /** A kid redeems a reward on the screen (#53, family.allowRedeemOnScreen). */
   familyRedeem: (rewardId: string, memberId: string, screen?: string) =>
-    request<{ ok: boolean; state: FamilyDisplayState }>(withScreen('/api/display/redeem', screen), {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rewardId, memberId }),
-    }, 8000),
+    post<{ state: FamilyDisplayState; undo: string }>('/api/display/redeem', { rewardId, memberId }, screen, 8000),
   /**
    * A tap on a to-do: Marco's own, Microsoft To Do, Google Tasks or Todoist (`id`: the opaque id of the display config;
    * only screens with touch on). `moved`: a recurring Todoist task went on to its next date instead of being done.
@@ -112,18 +123,19 @@ export const api = {
     }, 15000),
   /** An event to change (B1), as its calendar has it now. */
   calendarEvent: (id: string, start: string) => getJSON<DisplayEventDetail>(withScreen(`/api/display/calendar/event?id=${encodeURIComponent(id)}&start=${encodeURIComponent(start)}`)),
-  /** Creates, changes or deletes an event (B1). Never throws: why it was not done, or null. */
-  calendarChange: async ({ action, ...body }: EventChange): Promise<EventWriteError | 'network' | null> => {
-    try {
-      const r = await fetch(withScreen(`/api/display/calendar/${action}`), {
-        method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(45_000), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify(body),
-      });
-      if (r.ok) return null;
-      return (((await r.json().catch(() => null)) as { code?: EventWriteError } | null)?.code) || 'offline';
-    } catch {
-      return 'network';
-    }
-  },
+  /** Creates, changes or deletes an event (B1). Never throws. `undo`: the id that takes back a change that is held. */
+  calendarChange: ({ action, ...body }: EventChange) => post<{ undo: string }>(`/api/display/calendar/${action}`, body, undefined, 45_000),
+  /** Touch screens (server/routes/touch.js): the PIN, this screen's private mode, Undo, the timers and the meals. */
+  pin: (pin: string) => post<{ pass: string; seconds: number; left: number }>('/api/display/pin', { pin }),
+  pinLock: () => post('/api/display/pin', { lock: true }),
+  privacy: (mode: 'on' | 'off', hours?: number) => post('/api/display/privacy', { mode, ...(hours ? { hours } : {}) }),
+  undo: (id: string) => post('/api/display/undo', { id }),
+  /** The change is final now; `code`: what the calendar said, when it said no. */
+  commit: (id: string) => post('/api/display/undo', { id, commit: true }, undefined, 45_000),
+  timers: (screen?: string) => getJSON<TimersState>(withScreen('/api/display/timers', screen), 8000),
+  timerOps: (ops: TimerOp[], screen?: string) => post<TimersAnswer>('/api/display/timers', { ops }, screen, 8000),
+  mealIdeas: (slot: string) => getJSON<{ items: string[] }>(withScreen(`/api/display/meal?slot=${encodeURIComponent(slot)}`), 8000),
+  meal: (date: string, slot: string, text: string) => post<{ undo: string }>('/api/display/meal', { date, slot, text }),
   /** Adding to an own list this screen shows (listAdd.ts): what to offer, and one item or a few. */
   todoSuggest: (list: string, screen?: string) => getJSON<{ items: string[] }>(withScreen(`/api/display/todo/suggest?list=${encodeURIComponent(list)}`, screen)),
   todoAdd: (list: string, text: string, screen?: string) =>

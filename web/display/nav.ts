@@ -370,6 +370,9 @@ export class CarouselGesture {
   }
 }
 
+/** The strokes the quick menu, a calendar, a photo or a drag took (strokes.ts sets it): never a tap nor a step. */
+export const strokeOwner: { owns(id: number): boolean } = { owns: () => false };
+
 /** Pointers remembered at once by TapTracker (a touch screen gives every new finger a new id). */
 const TAP_TRACK_MAX = 16;
 
@@ -387,8 +390,9 @@ export class TapTracker {
     if (this.downs.size > TAP_TRACK_MAX) this.downs.delete(this.downs.keys().next().value as number);
   }
 
-  /** The lift `e` is a tap: it is within HOLD_SLOP_PX of where it went down. */
+  /** The lift `e` is a tap: it is within HOLD_SLOP_PX of where it went down, and nothing took the stroke. */
   isTap(e: GesturePointer): boolean {
+    if (strokeOwner.owns(e.id)) return false;
     const d = this.downs.get(e.id);
     return !d || Math.hypot(e.x - d.x, e.y - d.y) <= HOLD_SLOP_PX;
   }

@@ -15,7 +15,7 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'touchActions', 'touchPin', 'timers',
   'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts',
   'timetable',
   'weatherWarnings', 'airQuality', 'reminders', 'watch',
@@ -64,6 +64,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  e-ink panels at an address of its own (server/eink.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
+ *  `touchActions`: the quick menu, moving events with a finger, changing meals and Undo on touch screens
+ *  (routes/touch.js; screen.touchMore). `touchPin`: a PIN for what the owner chooses on touch screens (server/touchPin.js).
+ *  `timers`: kitchen timers on screens, phones and through the hooks (server/timers.js).
  *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one
  *  (GET /api/admin/history, history.js). `designGallery`: the screen designs of marcohome.app in the editor's template
  *  picker (GET /api/admin/designs, server/designs.js), asked for only when the owner opens that part.

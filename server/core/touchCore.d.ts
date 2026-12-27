@@ -1,0 +1,12 @@
+import type { PinFor, StoredConfig, ScreenProfile, TouchMore, TouchSwitch } from '../../web/shared/types';
+export const TOUCH_MORE: readonly TouchSwitch[];
+export const PIN_FOR: readonly PinFor[];
+export const PIN_RE: RegExp;
+export const PIN_UNLOCK_MS: number;
+export const MENU_SCREENS_MAX: number;
+export function sanitizeTouchMore(raw: unknown, err?: (path: string, message: string) => void, path?: string): TouchMore | undefined;
+export function sanitizePinFor(raw: unknown, err?: (path: string, message: string) => void, path?: string): PinFor[] | undefined;
+export function touchMore(screen: Pick<ScreenProfile, 'screen'>, key: TouchSwitch): boolean;
+export function menuTargets(screen: Pick<ScreenProfile, 'screen'>): string[];
+export function showsTimers(screen: Pick<ScreenProfile, 'screen' | 'layout' | 'canvas'>): boolean;
+export function displayTouch(cfg: StoredConfig, screen: ScreenProfile, opts?: { pin?: { length: number } | null }): object;

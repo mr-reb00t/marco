@@ -21,13 +21,14 @@ import './styles-canvas-mini.css';
 import './styles-edit.css';
 import './styles-simple-day.css';
 import './styles-legible.css';
+import './styles-touch.css';
 import type {
   PhotoClips,
   Announcement, CountdownsResponse, DisplayConfig, EventsResponse, FamilyDisplayState, Lang, NewsResponse, NightCommand, Photo, PhotosResponse, PlannerBar, StreamHello, WeatherResponse,
 } from '../shared/types';
 import { addDays, LANGS } from '../shared/i18n';
 import { api, ApiError, paths, prefetchJSON } from './api';
-import { initTodoTaps, isListTask } from './todoTaps';
+import { initTodoTaps, isListTask, todoSet } from './todoTaps';
 import { initListAdd } from './listAdd';
 import { closeKeyboard } from './keyboard';
 import { parseColor, toHex } from './color';
@@ -91,7 +92,7 @@ import { isKidsPreset, Kids, withToggle } from './widgets/kids';
 import { refreshMarquee } from './marquee';
 import { CustomWidgets } from './widgets/custom';
 import { VideoLayout } from './widgets/videoLayout';
-import { holdVideos, videoEnv } from './videoPlayer';
+import { holdVideos, setVideoVolume, videoEnv, videosSound } from './videoPlayer';
 import { CareRunner } from './care';
 import { ScreenDecor } from './widgets/decor';
 import { Canvas, sidebarSide } from './widgets/canvas';
@@ -113,6 +114,13 @@ import { eventsWindow, nightViewOf } from '../../server/core/bootstrap.js';
 import { rotatorPins, rotatorTakes } from './widgets/canvas/rotator';
 import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calTouch';
 import { eventEditSync, setEventEditHost } from './eventEdit';
+import { initCalDrag } from './calDrag';
+import { initStrokes, setStrokeHost, strokeOwns, swipeArea, touchSwitch } from './strokes';
+import { closePin, withPin } from './pinPad';
+import { offerUndo, setUndoToast } from './undo';
+import { initMealEdit } from './mealEdit';
+import { initQuick, menuScreens, quickVolume, syncQuick } from './quickMenu';
+import { initTimers, openTimers, syncTimers, timers, timersTouch } from './timers';
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { clipEnv, stopClips } from './photoClip';
@@ -120,6 +128,8 @@ import { isTap } from './taps';
 import { watchPointer } from './pointer';
 
 const params = ctx.params;
+// (first: its listeners hear a finger before the carousel's and everybody else's)
+initStrokes();
 if (isWidgetOnly) document.documentElement.classList.add('widget-only');
 const forceDemo = params.get('demo') === '1';
 watchPointer(() => calTouchOn(), forceDemo && (params.get('touch') === '1' || (!params.has('shot') && !params.has('now'))));
@@ -687,6 +697,16 @@ function applyConfig(raw: DisplayConfig): void {
   const ptc = params.get('touch');
   if (ptc === '0') delete cfg.screen.touch;
   else if (ptc === '1') cfg.screen.touch = true;
+  // ?touchMore=menu,swipeCalendar,swipePhotos,hold,meals,undo (or all) and ?timers=1: the rest of the touch settings, in the demo
+  if (state.demo && cfg.screen.touch) {
+    const more = params.get('touchMore');
+    if (more) cfg.screen.touchMore = Object.fromEntries((more === 'all' ? ['menu', 'swipeCalendar', 'swipePhotos', 'hold', 'meals', 'undo'] : more.split(',')).map((k) => [k, true]));
+    if (cfg.screen.touchMore?.menu) cfg.touchMenu = { screens: [] };
+  }
+  if (state.demo && (params.get('timers') === '1' || cfg.canvas?.items.some((it) => it.kind === 'timers'))) cfg.timers = true;
+  // the volume somebody chose in the quick menu of this screen
+  const vol = quickVolume();
+  if (vol !== null && cfg.alerts) cfg.alerts = { ...cfg.alerts, volume: vol };
   const pnp = params.get('np');
   if (pnp === '0') cfg.screen.nowPlaying = '';
   else if (pnp && state.demo && !cfg.screen.nowPlaying) cfg.screen.nowPlaying = DEMO_NOW_PLAYING_ACCOUNT;
@@ -825,6 +845,8 @@ function applyConfig(raw: DisplayConfig): void {
   lastFrameKey = frameKey();
   calTouchSync(cfg);
   eventEditSync();
+  syncQuick();
+  syncTimers();
   setTimezone(ctx.tz);
   const root = document.documentElement;
   root.lang = ctx.lang;
@@ -1114,9 +1136,17 @@ initTodoTaps({
     renderTodo($('#todo'));
     canvasView.onData('config');
   },
-  send: async (id, done) => {
+  send: async (id, done, undoOf) => {
     const r = await api.todoToggle(id, done);
     void fetchConfig();
+    // (a task that repeats went on to its next date: ticking the other way would not bring this one back)
+    if (!undoOf && !r.moved && touchSwitch('undo')) {
+      const title = state.config?.todo?.items.find((x) => x.id === id)?.text ?? '';
+      offerUndo({
+        text: ctx.t(done ? 'undoTicked' : 'undoUnticked', { title }),
+        undo: async () => (await todoSet(id, !done) ? null : ctx.t('undoFailed')),
+      });
+    }
     return r;
   },
 });
@@ -1826,19 +1856,34 @@ async function redeemReward(rewardId: string, memberId: string): Promise<boolean
   }
   const sid = familyScreen;
   const seq = ++familySeq;
-  try {
-    const r = await api.familyRedeem(rewardId, memberId);
-    takeFamily(sid, seq, r.state);
-    return true;
-  } catch (e) {
-    if (e instanceof ApiError && (e.status === 401 || e.status === 403) && e.code !== 'redeem_off' && deniedBy(e)) return false;
-    console.warn('[family] redeem', (e as Error).message);
+  const r = await withPin('redeem', () => api.familyRedeem(rewardId, memberId));
+  // (nobody typed the PIN)
+  if (!r) return false;
+  if (r.code || !r.state) {
+    if ((r.status === 401 || r.status === 403) && r.code !== 'redeem_off' && deniedBy(new ApiError('redeem', r.status, r.code ?? ''))) return false;
+    console.warn('[family] redeem', r.code);
     void fetchFamily();
     return false;
   }
+  takeFamily(sid, seq, r.state);
+  if (r.undo && touchSwitch('undo')) offerServerUndo(r.undo, ctx.t('undoRedeem', { reward: fam.rewards?.find((x) => x.id === rewardId)?.title ?? '' }), () => void fetchFamily());
+  return true;
 }
 
-function toggleChore(choreId: string, done: boolean, memberId?: string): void {
+/** "Undo" of something the server can take back (POST /api/display/undo). */
+function offerServerUndo(id: string, text: string, after: () => void): void {
+  offerUndo({
+    text,
+    undo: async () => {
+      const { code } = await api.undo(id);
+      after();
+      return code ? ctx.t(code === 'too_late' || code === 'not_found' ? 'undoLate' : 'undoFailed') : null;
+    },
+  });
+}
+
+/** `quiet`: it is the undo of another tap, which offers none itself. */
+function toggleChore(choreId: string, done: boolean, memberId?: string, quiet = false): void {
   const fam = state.family;
   if (!fam || !kidsTouch()) return;
   kids.pop(choreId);
@@ -1852,7 +1897,20 @@ function toggleChore(choreId: string, done: boolean, memberId?: string): void {
   const settle = () => {
     if (familyPending.get(choreId)?.n === n) familyPending.delete(choreId);
   };
-  api.familyToggle(choreId, done, undefined, memberId).then(
+  const sent = api.familyToggle(choreId, done, undefined, memberId);
+  if (!quiet && touchSwitch('undo')) {
+    const title = [...fam.chores, ...(fam.grabs ?? [])].find((c) => c.id === choreId)?.title ?? '';
+    offerUndo({
+      text: ctx.t(done ? 'undoTicked' : 'undoUnticked', { title }),
+      // the other way once the first answer is in, so the two never cross
+      undo: async () => {
+        await sent.catch(() => undefined);
+        if (sid === familyScreen) toggleChore(choreId, !done, memberId, true);
+        return null;
+      },
+    });
+  }
+  sent.then(
     (r) => {
       settle();
       takeFamily(sid, seq, r.state);
@@ -2440,8 +2498,9 @@ function navWakes(): boolean {
 }
 
 /** "Ir a pantalla" with `target` (a screen id or 'home'). */
-async function navGo(target: string, returnMin: number): Promise<void> {
-  if (!navLive() || !navIdle || navWakes()) return;
+/** `menu`: from the quick menu, which needs no navigation card's permission of a Personalizado screen. */
+async function navGo(target: string, returnMin: number, menu = false): Promise<void> {
+  if (!(menu ? !isPreview && !accessDenied : navLive()) || !navIdle || navWakes()) return;
   const w = carousel?.where();
   const plan = planNav(target, {
     homeScreen: navHomeScreen,
@@ -2650,8 +2709,8 @@ document.addEventListener('pointerdown', (e) => {
   carGesture.down({ id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType, skip: gestureSkip(e.target) });
 }, { capture: true, passive: true });
 document.addEventListener('pointermove', (e) => carGesture.move({ id: e.pointerId, x: e.clientX, y: e.clientY }), { capture: true, passive: true });
-// (a stroke a Rotativa took, #59, is its own: the carousel does not step with it)
-document.addEventListener('pointerup', (e) => (rotatorTakes(e.pointerId) ? carGesture.cancel() : carGesture.up({ id: e.pointerId, x: e.clientX, y: e.clientY }, window.innerWidth)), { capture: true, passive: true });
+// (a stroke a Rotativa took, #59, or the calendar, a photo or the quick menu (strokes.ts), is its own: the carousel does not step with it)
+document.addEventListener('pointerup', (e) => (rotatorTakes(e.pointerId) || strokeOwns(e.pointerId) ? carGesture.cancel() : carGesture.up({ id: e.pointerId, x: e.clientX, y: e.clientY }, window.innerWidth)), { capture: true, passive: true });
 // the browser took the stroke (a vertical scroll) or the finger left: no step, a hold ends
 document.addEventListener('pointercancel', () => carGesture.cancel(), { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => {
@@ -2706,8 +2765,75 @@ setEventEditHost({
   now: () => ({ today: current().dayKey, hour: current().parts.hour }),
   detail: (id, start) => api.calendarEvent(id, start),
   send: (c) => api.calendarChange(c),
+  undo: (id) => api.undo(id),
+  commit: (id) => api.commit(id),
   refresh: () => void fetchEvents(),
 });
+
+// ---------------------------------------------------------------------------------------------
+// What else people do by touch (B9, screen.touchMore; server/core/touchCore.js): the strokes of the calendar and the
+// photos, moving events, the quick menu, meals, Undo and the kitchen timers.
+// ---------------------------------------------------------------------------------------------
+setStrokeHost({ ring: (on) => carPressRing(on), taken: () => carGesture.cancel() });
+setUndoToast(navToast);
+initCalDrag({ say: navToast });
+initTimers({ alerts: announcements, toast: navToast });
+// the photo of the Photo frame layout: its clock and events let the stroke through
+swipeArea($('#view'), {
+  setting: 'swipePhotos',
+  can: () => app.classList.contains('preset-photoFrame') && photos.several,
+  go: (dir) => void (dir > 0 ? photos.next() : photos.prev()),
+});
+initMealEdit({
+  meals: () => (state.config?.privacy?.active || isPreview || !(state.online || state.demo) || !calTouchOn() ? null : state.family?.meals ?? null),
+  today: () => current().dayKey,
+  ideas: async (slot) => (state.demo ? [...new Set((state.family?.meals?.days ?? []).map((d) => Object.values(d.meals)).flat())] : (await api.mealIdeas(slot)).items),
+  save: async (date, slot, text) => {
+    if (!state.demo) return api.meal(date, slot, text);
+    const f = state.family;
+    if (f?.meals) set('family', { ...f, meals: { ...f.meals, days: f.meals.days.map((d) => (d.date === date ? { ...d, meals: { ...d.meals, [slot]: text || undefined } } : d)) } });
+    return { code: null };
+  },
+  undo: (id) => api.undo(id),
+  refresh: () => { if (!state.demo) void fetchFamily(); },
+  toast: navToast,
+});
+initQuick({
+  night: () => ({ command: nightOverride, on: nightNow }),
+  setNight: (m) => {
+    // (a tap woke it for a minute: what is asked for now counts at once)
+    wakeUntil = 0;
+    setNightCommand(m);
+    heartbeat.soon();
+  },
+  privacy: () => ({ on: !!state.config?.privacy?.active, until: state.config?.privacy?.until ?? null }),
+  setPrivacy: async (mode, hours) => {
+    if (state.demo) return null;
+    const r = await withPin('menu', () => withPin(mode === 'off' ? 'private' : 'menu', () => api.privacy(mode, hours)).then((x) => x ?? { code: 'given_up' }));
+    if (!r || r.code === 'given_up') return null;
+    if (!r.code) refreshForPrivacy();
+    return r.code ? ctx.t(r.code === 'network' ? 'eeErrNetwork' : 'qmFailed') : null;
+  },
+  volume: () => (ctx.cfg.alerts?.sound === false && !videosSound() ? null : ctx.cfg.alerts?.volume ?? 0.6),
+  volumeChanged: () => {
+    if (ctx.cfg.alerts) ctx.cfg.alerts.volume = quickVolume() ?? ctx.cfg.alerts.volume;
+    setVideoVolume(quickVolume());
+  },
+  black: () => care.blackUntilTouched(),
+  screens: () => {
+    const now = getActiveScreen() || state.config?.screenId || '';
+    const list = [...(carousel?.carousel.steps ?? []).map((s) => ({ id: s.screenId, name: s.name })), ...menuScreens()];
+    return [...new Map(list.map((x) => [x.id, { ...x, on: x.id === now }])).values()].filter((x) => carousel || !x.on);
+  },
+  away: () => navIdle?.current?.mode === 'visit',
+  go: (id) => void navGo(id, Math.max(5, ctx.cfg.screen.touchBack ?? 2), true),
+  home: () => void navGoHome(),
+  timers: () => timersTouch(),
+  openTimers: () => openTimers(),
+  minute: () => { const p = current().parts; return p.hour * 60 + p.minute; },
+  toast: navToast,
+});
+setVideoVolume(quickVolume());
 
 // ---------------------------------------------------------------------------------------------
 // Privacy mode: the server already filtered the events; the display shows a small lock and asks again when the
@@ -2717,7 +2843,10 @@ const privacyLock = $('#privacy-lock');
 let privacyTimer: ReturnType<typeof setTimeout> | null = null;
 function applyPrivacy(p: DisplayConfig['privacy']): void {
   const on = !!p?.active;
-  if (on) closeKeyboard();
+  if (on) {
+    closeKeyboard();
+    closePin();
+  }
   document.documentElement.classList.toggle('is-private', on);
   privacyLock.classList.toggle('show', on && p?.lock !== false);
   privacyLock.title = on ? ctx.t('privateMode') : '';
@@ -2816,6 +2945,7 @@ onTick((tick) => {
   views.tick(tick);
   canvasView.tick(tick);
   if (tick.minuteChanged) {
+    syncQuick();
     // a new day may bring another special background: a few seconds after midnight, so the server sees the new day too
     if (ruleDay && ruleDay !== tick.dayKey) setTimeout(checkBgRule, 5_000 + Math.random() * 20_000);
     ruleDay = tick.dayKey;
@@ -3139,6 +3269,7 @@ function onHello(d: Partial<StreamHello>): void {
   void fetchEvents();
   void fetchCountdowns();
   void fetchFamily();
+  void timers.refresh();
   haFeed.refresh();
   valuesFeed.refresh();
   dataFeed.refresh();
@@ -3174,6 +3305,8 @@ const liveHandlers: StreamHandlers = {
   cards: () => houseFeed.refresh(),
   // a routine ticked (here, on a phone or in the admin), stars, a new family link
   family: () => void fetchFamily(),
+  // a kitchen timer set, changed or stopped somewhere
+  timers: () => void timers.refresh(),
   // a video added, replaced or removed in the admin: the players ask for their lists again (videoPlayer.ts)
   videos: () => void window.dispatchEvent(new Event('marco:videos')),
   // the tasks of the Microsoft To Do lists changed (they come in the config's to-do items)

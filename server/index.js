@@ -31,6 +31,7 @@ import { flushHouse, startHouse, stopHouse } from './house.js';
 import { startNotices, stopNotices } from './notices.js';
 import { startPhotoFolders, stopPhotoFolders } from './photoFolders.js';
 import { startMqtt, stopMqtt } from './mqtt.js';
+import { flushUndo } from './undo.js';
 
 // TRUST_PROXY: a value Express cannot read stops here with a plain message (not a stack trace later on)
 const trust = checkTrustProxy(process.env.TRUST_PROXY);
@@ -144,10 +145,13 @@ async function shutdown(sig) {
   stopPhotoFolders();
   serverUpdater(pkg.version).stop();
   try { flushDisplays(); flushTokenUsage(); flushValues(); flushHouse(); } catch { /* ignore */ }
+  // what a screen could still undo is made now, not lost
+  const held = flushUndo();
   closeAll();
   ingress?.close();
   setTimeout(() => process.exit(0), 3000).unref();
-  await stopMqtt(); // says "offline" to the broker (a second at most)
+  // (MQTT says "offline" to the broker, a second at most)
+  await Promise.allSettled([held, stopMqtt()]);
   server.close(() => process.exit(0));
 }
 // Photo uploads can be up to 100 MB (fallback when the browser cannot optimize them): allow slow uplinks.

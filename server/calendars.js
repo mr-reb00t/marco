@@ -485,8 +485,10 @@ function rawForSource(source, entry, fromDate, toDate, memberByName) {
 /** The local events, each saying what it is: { uid, recurring, occ } (the day it starts). */
 function localRaws(cfg, { from, to, tz }) {
   const repeats = new Set(cfg.localEvents.items.filter((it) => it.repeat?.freq && it.repeat.freq !== 'none').map((it) => it.id));
-  return expandLocalEvents(cfg.localEvents.items, { from, to, tz })
+  const raws = expandLocalEvents(cfg.localEvents.items, { from, to, tz })
     .map((r) => Object.assign(r, { w: { uid: r.uid, recurring: repeats.has(r.uid), occ: r.allDay ? r.start : localDate(r.start, tz) } }));
+  // a change a touch screen can still undo shows before it is made (calendarWrite.js holdUpdate)
+  return withPending(LOCAL_SOURCE_ID, raws, { from, to, tz });
 }
 
 /**
@@ -609,7 +611,7 @@ function dropMemo(sourceId) {
 }
 const genOf = (e) => (e ? `${e.key}|${e.version}|${e.sig}` : '');
 const memoKeyOf = (cfg, picked, from, to, lang) => [
-  from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? 'L' : '', picked.birthdays ? 'B' : '', picked.shifts ? 'S' : '', picked.only ? 'O' : '',
+  from, to, cfg.datetime.timezone, lang, cfg.revision, picked.local ? `L${pendingKey(LOCAL_SOURCE_ID)}` : '', picked.birthdays ? 'B' : '', picked.shifts ? 'S' : '', picked.only ? 'O' : '',
   ...picked.remote.map((s) => `${s.id}:${cache.get(s.id)?.version}:${cache.get(s.id)?.sig}${pendingKey(s.id)}`),
 ].join('|');
 

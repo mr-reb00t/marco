@@ -143,7 +143,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   // care (screen care, absent = all off, only the parts that are on are stored; core/careCore.js):
                   //   { "shift": "soft"|"normal"|"strong", "sweep": { "mode": "daily"|"every", "at": "HH:MM",
                   //   "hours": 2|4|6|12, "seconds": 10..300 }, "blackout": { "on": true, "from", "to" }, "dimStatic": true }
-                  // touch (absent = off), touchBack, touchEdit (only with touch, stored only when on: add and change events)
+                  // touch (absent = off), touchBack, touchEdit (only with touch, stored only when on: add and change events),
+                  //   touchMore (core/touchCore.js: menu, screens, swipeCalendar, swipePhotos, hold, meals, undo), timers (true: kitchen timers here)
                   // glass (Modern only): { "appearance": "auto", "opacity": 0.5, "blur": 18, "tint": "dark", "edge": true }
                   //   appearance auto | clear | tinted, opacity 0..1 (see-through to solid), blur 0..40, tint dark | light | photo.
                   //   web/shared/glass.ts turns it (plus the current photo) into --g-* CSS variables on <html>.
@@ -597,6 +598,26 @@ screenshots, and lists what is under `--min` (4.5).
 
 The *Simple day* layout is `web/display/simpleDay.ts` (the words, no DOM, tested in the eight languages) and
 `widgets/simpleDayView.ts`. Its phrases are the `sd*` strings of `web/shared/i18n.ts`.
+
+### What else people do by touch
+
+- **Who gets a stroke:** `gestures.ts` (pure: `StrokeArbiter`) fed by `strokes.ts`, whose document listeners are added
+  before every other. In order: down from the top edge (quick menu), held still 430 ms (picked up), sideways on a
+  `.sw-area` whose switch is on (calendar, photo; never inside a Rotativa that swipes), else nobody and the carousel,
+  the Rotativa and the lists do as always. A stroke it takes is no tap (`taps.ts`), no step and no Rotativa drag
+  (`strokeOwner` in `nav.ts`).
+- **Moving events:** `calDrag.ts` draws the event on its way and where it goes in boxes over the page, `calDragCore.ts`
+  works out the new draft, `eventEdit.ts moveEvent` asks and sends it with `hold`. The server shows a held change through
+  `calendarPending.js`, also for Marco's own calendar, and `undo.js` settles each one exactly once.
+- **Undo:** `undo.ts` is the only pill. Moves and deletes are held by the server; meals and rewards are done and have a
+  way back; a tick is undone by the opposite tick once the first was answered.
+- **PIN:** `touchPin.js` (hash in `secrets.json`, passes and tries in memory, monotonic clock); `refusePin` in the routes;
+  `pinPad.ts ensurePin` on the screen, with the pass in the page's memory only.
+- **Timers:** `core/timersCore.js` (the changes, used by the server and by the screen), `timers.js` (`data/timers.json`,
+  and the clock being set: running timers keep what they had left), `timersFeed.ts` (the screen's copy, its queue while
+  the server is away), `timers.ts` (pills, sheet, alert).
+- **Quick menu:** `quickMenu.ts`; the brightness and the volume live in this browser (`marco.quick.<screen>`), private
+  mode on the server.
 
 ## Carousels
 

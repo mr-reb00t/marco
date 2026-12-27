@@ -4,6 +4,7 @@ import type { AlertStyle, Announcement, DisplayConfig, IdentifyPayload, Schedule
 import { addDays, formatHM, weekdayOfKey } from '../../shared/i18n';
 import { ctx } from '../ctx';
 import { el, esc, reconcile, reducedMotion, type Spec } from '../dom';
+import { isTap } from '../taps';
 import type { Tick } from '../time';
 import { reminderWords } from '../../../server/core/noticeWords.js';
 import { chime } from './chime';
@@ -36,6 +37,14 @@ interface Live {
   inPage: boolean;
   /** a carousel waits for it until then (ms): urgent ones never settle into the corner, so the wait is capped */
   holdUntil: number;
+  /** made on this screen (a kitchen timer), with its buttons: the server knows nothing of it */
+  local?: LocalButtons | null;
+}
+
+/** The buttons of an alert made on this screen (touch screens only). */
+export interface LocalButtons {
+  actions: { id: string; label: string; main?: boolean }[];
+  tap(id: string): void;
 }
 
 /** Non-urgent announcements stay big for this long, then settle into a compact corner toast. */
@@ -59,6 +68,27 @@ export class Announcements {
     this.dim = root.querySelector('.an-dim')!;
     this.center = root.querySelector('.an-center')!;
     this.corner = root.querySelector('.an-corner')!;
+    root.addEventListener('pointerup', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-an-act]');
+      const id = b?.closest<HTMLElement>('.an')?.dataset.an;
+      const lv = id ? this.live.get(id) : undefined;
+      if (!b || !lv?.local || !isTap(e)) return;
+      const { local } = lv;
+      this.clear(id!);
+      local.tap(b.dataset.anAct!);
+    });
+  }
+
+  /** An alert of this screen's own (a timer that ended): it shows even with the announcements turned off. */
+  showLocal(a: Pick<Announcement, 'id' | 'title' | 'body' | 'emoji' | 'style' | 'durationSec'>, local: LocalButtons | null): void {
+    const now = serverNow();
+    this.show({ ...a, sound: false, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + a.durationSec * 1000).toISOString() } as Announcement, local);
+  }
+  has(id: string): boolean {
+    return this.live.has(id);
+  }
+  localIds(): string[] {
+    return [...this.live].filter(([, lv]) => lv.local !== undefined).map(([id]) => id);
   }
 
   get count(): number {
@@ -119,9 +149,9 @@ export class Announcements {
   }
 
   /** Show (or update) an announcement. Ignored when alerts are disabled on this screen or already expired. */
-  show(raw: Announcement): void {
+  show(raw: Announcement, local?: LocalButtons | null): void {
     const alerts = ctx.cfg.alerts;
-    if (alerts && !alerts.enabled) return;
+    if (alerts && !alerts.enabled && local === undefined) return;
     if (!raw || typeof raw.id !== 'string') return;
     if (raw.clearedAt) return this.clear(raw.id);
     // reminders and what the watch says never show while the screen is private (the server does not send them either)
@@ -150,7 +180,7 @@ export class Announcements {
     const age = Number.isFinite(created) ? serverNow() - created : 0;
     const node = el('div', `an an-${a.style}`);
     const lv: Live = {
-      a, el: node, expiresMs: expires, timer: null, settleTimer: null, compact: a.look === 'quiet' || (a.style !== 'urgent' && age > EXPANDED_MS), inPage: false,
+      a, local, el: node, expiresMs: expires, timer: null, settleTimer: null, compact: a.look === 'quiet' || (a.style !== 'urgent' && age > EXPANDED_MS), inPage: false,
       holdUntil: Math.max((Number.isFinite(created) ? created : serverNow()) + EXPANDED_MS, serverNow() + 15_000),
     };
     this.fill(lv);
@@ -162,7 +192,8 @@ export class Announcements {
   }
 
   clear(id: string | null): void {
-    const ids = id === null ? [...this.live.keys()] : [id];
+    // (clearing every announcement leaves a timer of this screen ringing)
+    const ids = id === null ? [...this.live].filter(([, lv]) => lv.local === undefined).map(([k]) => k) : [id];
     let quiet = false;
     for (const k of ids) {
       const lv = this.live.get(k);
@@ -183,12 +214,12 @@ export class Announcements {
    */
   sync(activeIds: string[]): void {
     const keep = new Set(activeIds);
-    for (const id of [...this.live.keys()]) if (!keep.has(id)) this.clear(id);
+    for (const [id, lv] of [...this.live]) if (!keep.has(id) && lv.local === undefined) this.clear(id);
   }
 
   /** Alerts disabled on this screen (config change) → remove everything. */
   applyConfig(cfg: DisplayConfig): void {
-    if (cfg.alerts && !cfg.alerts.enabled && this.live.size) this.clear(null);
+    if (cfg.alerts && !cfg.alerts.enabled) for (const [id, lv] of [...this.live]) if (lv.local === undefined) this.clear(id);
     if (cfg.privacy?.active) for (const lv of [...this.live.values()]) if (isPersonal(lv.a)) this.clear(lv.a.id);
   }
 
@@ -218,10 +249,11 @@ export class Announcements {
     let title = words.title.trim();
     if (a.emoji && title.endsWith(a.emoji)) title = title.slice(0, -a.emoji.length).trim();
     else if (a.emoji && title.startsWith(a.emoji)) title = title.slice(a.emoji.length).trim();
-    lv.el.className = `an an-${a.style}${lv.compact ? ' compact' : ''}${a.look === 'quiet' ? ' quiet' : ''}`;
+    lv.el.className = `an an-${a.style}${lv.compact ? ' compact' : ''}${a.look === 'quiet' ? ' quiet' : ''}${lv.local ? ' has-acts' : ''}`;
+    lv.el.dataset.an = a.id;
     lv.el.innerHTML = `<div class="an-glow"></div>
       <div class="an-em">${esc(emoji)}</div>
-      <div class="an-txt">${title ? `<div class="an-title">${esc(title)}</div>` : ''}${words.body ? `<div class="an-body">${esc(words.body)}</div>` : ''}</div>
+      <div class="an-txt">${title ? `<div class="an-title">${esc(title)}</div>` : ''}${words.body ? `<div class="an-body">${esc(words.body)}</div>` : ''}${lv.local ? `<div class="an-acts">${lv.local.actions.map((b) => `<button type="button" data-an-act="${esc(b.id)}"${b.main ? ' class="is-main"' : ''}>${esc(b.label)}</button>`).join('')}</div>` : ''}</div>
       <div class="an-bar"><i></i></div>`;
     // travel times come from Google, which asks for its name beside them
     if (a.event?.leaveAt) lv.el.querySelector('.an-txt')!.appendChild(googleMapsAttr());

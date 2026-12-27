@@ -89,6 +89,7 @@ function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: strin
   }
   // never part of "Todo": they open the agenda
   if (has('mcp')) out.push({ id: 'mcp:read', label: 'Asistentes: leer', hint: 'POST /mcp', apart: true }, { id: 'mcp:write', label: 'Asistentes: cambiar', hint: 'POST /mcp', apart: true });
+  if (has('timers')) out.push({ id: 'timers', label: 'Temporizadores', hint: 'GET, POST /api/hooks/timers' });
   return out;
 }
 

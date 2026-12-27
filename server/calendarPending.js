@@ -5,7 +5,8 @@ import { daysBetween } from './core/lib/tz.js';
 import { expandLocalEvents, zonedTime } from './core/localEvents.js';
 import { changedFields, draftToItem } from './core/eventDraft.js';
 
-/** sourceId → [{ kind: 'create' | 'update' | 'delete', scope: 'one' | 'all', w, draft, base, uid }] */
+/** sourceId → [{ kind: 'create' | 'update' | 'delete', scope: 'one' | 'all', w, draft, base, uid, item }] (`item`: one of Marco's own, for
+ *  its emoji and colour) */
 const pending = new Map();
 let rev = 0;
 
@@ -31,7 +32,7 @@ const isOne = (w, x) => x?.uid === w.uid && (w.occ === undefined || x.occ === w.
 export function withPending(sourceId, raws, { from, to, tz }) {
   let out = raws;
   for (const op of pending.get(sourceId) ?? []) {
-    const added = (draft, uid) => expandLocalEvents([draftToItem(draft, uid)], { from, to, tz });
+    const added = (draft, uid) => expandLocalEvents([draftToItem(draft, uid, op.item)], { from, to, tz });
     if (op.kind === 'create') {
       // the calendar was read again meanwhile and has it already
       if (!out.some((r) => r.w?.uid === op.uid || r.w?.series === op.uid)) out = [...out, ...added(op.draft, op.uid)];

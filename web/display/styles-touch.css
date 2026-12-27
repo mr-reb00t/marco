@@ -1,0 +1,213 @@
+/* What people do by touch (B9): the quick menu, the PIN pad, Undo, moving events, the kitchen timers and the meals.
+   Colours as the touch sheet's (#cal-sheet, styles.css). Controls are at least 11 mm on a 10 inch tablet (64 px).
+   Only transform and opacity move. */
+/* (a sideways stroke is never the browser's "back") */
+html, body { overscroll-behavior: none; }
+:root { --tt: max(60px, min(64px, 11vh), 6.6rem); }
+:is(#qm, #pin-pad, #undo-pill, #tm-pills, #q-grip, .dg-ghost, .dg-rail) {
+  --cs-bg: #1c1c21; --cs-fg: #f6f6f8; --cs-fg-2: rgb(246 246 248 / 0.7); --cs-fill: rgb(255 255 255 / 0.1); --cs-line: rgb(255 255 255 / 0.16);
+  color: var(--cs-fg); font-family: var(--font-ui); -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+}
+.theme-light :is(#qm, #pin-pad, #undo-pill, #tm-pills, #q-grip, .dg-ghost, .dg-rail) { --cs-bg: #f6f5f2; --cs-fg: #16161a; --cs-fg-2: rgb(22 22 26 / 0.7); --cs-fill: rgb(0 0 0 / 0.07); --cs-line: rgb(0 0 0 / 0.14); }
+html.care-black :is(#qm, #tm-pills, #undo-pill, #q-grip) { visibility: hidden; }
+html.widget-only :is(#qm, #tm-pills, #undo-pill, #q-grip, #q-dim) { display: none !important; }
+
+/* ---- this screen dimmed by hand: over everything but the alerts and the notes ---- */
+#q-dim { position: fixed; inset: 0; z-index: 51; background: #000; opacity: var(--d, 0); pointer-events: none; transition: opacity 0.2s linear; }
+
+/* a menu somebody has to read (not while the slider moves: that shows how dark it gets) */
+body:has(#qm.show:not(.is-sliding), #pin-pad) #q-dim { opacity: min(var(--d, 0), 0.5); }
+
+/* ---- the small handle at the top edge ---- */
+#q-grip { position: fixed; top: 0; left: 50%; z-index: 45; width: max(120px, 14rem); height: max(34px, 4rem); padding: 0; border: 0; background: none; opacity: 0; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.25s, transform 0.25s; touch-action: none; cursor: pointer; }
+#q-grip i { position: absolute; left: 22%; right: 22%; top: max(9px, 1rem); height: max(5px, 0.6rem); border-radius: 9px; background: rgb(255 255 255 / 0.75); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 1px 6px rgb(0 0 0 / 0.4); }
+#q-grip.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.theme-light #q-grip i { background: rgb(0 0 0 / 0.55); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5); }
+
+/* ---- the quick menu ---- */
+#qm { position: fixed; inset: 0; z-index: 47; visibility: hidden; pointer-events: none; touch-action: none; }
+#qm::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.2s; }
+#qm.show, #qm.is-drag { visibility: visible; }
+#qm.show { pointer-events: auto; }
+#qm.show::before { opacity: 1; }
+.qm-card {
+  position: absolute; top: 0; left: 50%; width: min(100vw, max(720px, 120rem)); margin-left: calc(min(100vw, max(720px, 120rem)) / -2); max-height: 100vh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none;
+  padding: max(14px, 2.2rem) max(16px, 2.8rem) 0; border-radius: 0 0 2.8rem 2.8rem; background: var(--cs-bg); box-shadow: 0 2rem 6rem rgb(0 0 0 / 0.5);
+  transform: translate3d(0, -102%, 0); transition: transform 0.26s cubic-bezier(.2,.8,.3,1);
+}
+#qm.show .qm-card { transform: none; }
+#qm.is-drag .qm-card { transition: none; }
+.qm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: max(12px, 1.8rem) max(18px, 3rem); }
+#qm h3 { display: flex; align-items: center; gap: 0.5em; margin: 0 0 max(6px, 0.8rem); font-size: max(15px, 2rem); font-weight: 600; color: var(--cs-fg-2); }
+#qm svg { flex: none; width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#qm > .qm-card > h3 { margin-top: max(12px, 1.8rem); }
+.qm-row { display: flex; flex-wrap: wrap; align-items: center; gap: max(8px, 1rem); }
+.qm-row p { flex: 1 1 10em; margin: 0; font-size: max(17px, 2.3rem); font-weight: 600; }
+#qm button {
+  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; min-width: max(72px, 9rem); min-height: var(--tt); padding: 0.4rem max(10px, 1.4rem); border: 0; border-radius: 1.6rem;
+  background: var(--cs-fill); color: inherit; font: 600 max(16px, 2.2rem) / 1.15 var(--font-ui); cursor: pointer; touch-action: manipulation;
+}
+#qm button[aria-pressed='true'], #qm button.is-main { background: var(--accent); color: var(--accent-ink, #fff); }
+#qm button.is-pressed { transform: scale(0.97); filter: brightness(1.15); }
+#qm .is-seg button { padding: 0.4rem 0.5rem; font-size: max(15px, 2rem); }
+.qm-acts { margin-top: max(12px, 1.8rem); }
+.qm-screens button { flex: 0 1 auto; padding: 0.4rem max(18px, 2.4rem); }
+.qm-slide { position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--tt); padding: 0 max(16px, 2.2rem); border-radius: 1.8rem; background: var(--cs-fill); overflow: hidden; touch-action: none; cursor: pointer; font-size: max(18px, 2.4rem); font-weight: 650; font-variant-numeric: tabular-nums; }
+.qm-slide > i { position: absolute; inset: 0; background: rgb(var(--accent-rgb) / 0.55); transform-origin: left; transform: scaleX(var(--v)); }
+.qm-slide > :not(i) { position: relative; }
+.qm-slide + .qm-row { margin-top: max(8px, 1rem); }
+.qm-grip { display: grid; place-items: center; height: max(30px, 4rem); margin-top: 0.4rem; cursor: pointer; }
+.qm-grip i { width: max(56px, 7rem); height: max(5px, 0.6rem); border-radius: 9px; background: var(--cs-fg-2); opacity: 0.7; }
+@media (max-width: 700px) { .qm-grid { grid-template-columns: 1fr; } }
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) { .qm-card { padding-top: 10px; } .qm-grid { gap: 8px 18px; } .qm-acts, #qm > .qm-card > h3 { margin-top: 8px; } }
+
+/* ---- the PIN: a number pad for the wall ---- */
+#pin-pad { position: fixed; inset: 0; z-index: 49; display: grid; place-items: center; background: rgb(0 0 0 / 0.6); touch-action: none; }
+.pk-card { --k: max(64px, min(13vh, 9.6rem)); display: flex; flex-direction: column; align-items: stretch; gap: max(12px, 1.8rem); padding: max(16px, 2.6rem); border-radius: 2.8rem; background: var(--cs-bg); box-shadow: 0 0 0 1px var(--cs-line), 0 2rem 6rem rgb(0 0 0 / 0.5); }
+.pk-head { width: calc(var(--k) * 3.9); text-align: center; }
+.pk-head b { font-size: max(22px, 3rem); }
+.pk-head p { min-height: 2.6em; margin: 0.6rem 0; font-size: max(16px, 2.1rem); line-height: 1.3; color: var(--cs-fg-2); }
+.pk-head p.is-bad { color: #ff8a8e; }
+.theme-light .pk-head p.is-bad { color: #b3262d; }
+.pk-dots { display: flex; justify-content: center; gap: max(14px, 2rem); height: max(18px, 2.4rem); align-items: center; }
+.pk-dots i { width: max(15px, 2rem); height: max(15px, 2rem); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--cs-fg-2); }
+.pk-dots i.is-on { background: var(--cs-fg); box-shadow: none; }
+.pk-keys { display: grid; grid-template-columns: repeat(3, calc(var(--k) * 1.2)); gap: calc(var(--k) * 0.15); }
+.pk-card button { display: grid; place-items: center; height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * 0.28); background: var(--cs-fill); color: inherit; font: 600 calc(var(--k) * 0.44) / 1 var(--font-ui); cursor: pointer; touch-action: none; }
+.pk-card button.fn { background: transparent; }
+.pk-card button:disabled { opacity: 0.25; }
+.pk-card button.is-down { background: color-mix(in srgb, currentColor 34%, transparent); }
+.pk-card button.ok:not(:disabled) { color: var(--accent); }
+.pk-card svg { width: 46%; height: 46%; }
+.pk-card .pk-no { height: max(56px, calc(var(--k) * 0.8)); font-size: max(17px, 2.3rem); }
+.is-locked .pk-keys { opacity: 0.3; pointer-events: none; }
+.pk-card.is-wrong { animation: pk-no 0.36s linear; }
+@keyframes pk-no { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+/* low and wide: what it says on one side, the keys on the other */
+@media (max-height: 700px) and (min-aspect-ratio: 1/1) {
+  .pk-card { --k: max(60px, 15vh); display: grid; grid-template: 'h k' 1fr 'n k' auto / auto auto; gap: 14px 28px; }
+  .pk-head { grid-area: h; align-self: center; width: min(34vw, 300px); }
+  .pk-keys { grid-area: k; }
+  .pk-no { grid-area: n; }
+}
+
+/* ---- Undo ---- */
+#undo-pill {
+  position: fixed; left: 50%; bottom: 3vmin; z-index: 46; display: flex; align-items: center; gap: max(12px, 1.8rem); max-width: 92vw; padding: 0.6rem 0.6rem 0.6rem max(20px, 2.8rem); border-radius: 99rem; overflow: hidden;
+  background: var(--cs-bg); box-shadow: 0 0 0 1px var(--cs-line), 0 1.2rem 4rem rgb(0 0 0 / 0.45); font-size: max(17px, 2.3rem); font-weight: 550;
+  opacity: 0; visibility: hidden; transform: translate(-50%, 1.6rem); pointer-events: none; transition: opacity 0.18s, transform 0.18s, visibility 0s 0.18s;
+}
+#undo-pill.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; transition-delay: 0s; }
+#undo-pill .up-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#undo-pill button { flex: none; min-height: var(--tt); padding: 0 max(22px, 3rem); border: 0; border-radius: 99rem; background: var(--accent); color: var(--accent-ink, #fff); font: 650 max(17px, 2.3rem) / 1 var(--font-ui); cursor: pointer; touch-action: manipulation; }
+#undo-pill > i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); opacity: 0.8; transform-origin: left; }
+#undo-pill.show > i { animation: up-left 6s linear forwards; }
+@keyframes up-left { to { transform: scaleX(0); } }
+/* the others at the bottom make room */
+body:has(#undo-pill.show) :is(#nav-toast, #ee-resume) { bottom: calc(3vmin + var(--tt) + 2.6rem); }
+
+/* ---- an event on its way, or where a new one goes ---- */
+.dg-ghost { position: fixed; top: 0; left: 0; z-index: 46; display: flex; flex-direction: column; gap: 0.2rem; max-width: min(70vw, 46rem); padding: max(8px, 1rem) max(14px, 1.8rem); border-radius: 1.4rem; background: var(--cs-bg); border-left: max(6px, 0.8rem) solid rgb(var(--c, var(--accent-rgb))); box-shadow: 0 0 0 1px var(--cs-line), 0 1.4rem 4rem rgb(0 0 0 / 0.5); font-size: max(16px, 2.1rem); pointer-events: none; }
+.dg-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dg-t .em { font-family: var(--font-emoji); margin-right: 0.4em; }
+.dg-t b { margin-right: 0.4em; color: var(--accent); }
+.dg-when { font-size: 1.2em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dg-ghost.is-dropped { opacity: 0.75; }
+.dg-target { position: fixed; z-index: 44; box-sizing: border-box; border: 3px solid var(--accent); border-radius: 1rem; background: rgb(var(--accent-rgb) / 0.26); pointer-events: none; }
+.dg-target.is-out, .dg-rail.is-out { opacity: 0; }
+.dg-rail { position: fixed; z-index: 43; border-radius: 1rem; background: color-mix(in srgb, var(--cs-bg) 88%, transparent); pointer-events: none; overflow: hidden; }
+.dg-rail i { position: absolute; left: 0; right: 0; padding-left: 0.6rem; border-top: 1px solid var(--cs-line); font: 600 max(13px, 1.5rem) / 1.3 var(--font-ui); color: var(--cs-fg-2); font-variant-numeric: tabular-nums; }
+.is-lifted { opacity: 0.35 !important; }
+html.is-dragging #app { cursor: grabbing; }
+html:has(.dg-area) body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* a calendar swiped with the finger: the days stay inside it */
+.is-swiping { overflow: hidden; overflow: clip; }
+
+/* ---- kitchen timers: pills in a corner, off the clock ---- */
+#tm-pills { position: fixed; z-index: 45; display: flex; gap: max(6px, 0.8rem); max-width: 96vw; pointer-events: none; }
+#tm-pills[data-at^='b'] { bottom: max(8px, 1.6vmin); flex-direction: column; }
+#tm-pills[data-at^='t'] { top: max(8px, 1.6vmin); flex-direction: column; }
+#tm-pills[data-at$='r'] { right: max(8px, 1.6vmin); align-items: flex-end; }
+#tm-pills[data-at$='l'] { left: max(8px, 1.6vmin); align-items: flex-start; }
+#tm-pills.is-touch .tm-pill { pointer-events: auto; cursor: pointer; min-height: max(48px, 5.4rem); }
+.tm-pill { display: flex; align-items: center; gap: 0.7em; box-sizing: border-box; min-height: max(38px, 4.4rem); padding: 0 max(14px, 1.8rem); border-radius: 99rem; background: var(--cs-bg); box-shadow: 0 0 0 1px var(--cs-line), 0 0.6rem 2rem rgb(0 0 0 / 0.35); font-size: max(16px, 2rem); }
+.tm-pill .tm-n { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cs-fg-2); }
+.tm-pill b { font-size: 1.25em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tm-pill.is-over { background: #c62f36; color: #fff; }
+.tm-pill.is-over .tm-n { color: rgb(255 255 255 / 0.85); }
+.tm-pill.is-paused b { opacity: 0.6; }
+.lite .tm-pill, html.low-power .tm-pill { box-shadow: 0 0 0 1px var(--cs-line); }
+
+/* a timer with its buttons, and the minutes to pick: in the sheet and in the Custom card */
+.tm-list { display: flex; flex-direction: column; gap: max(8px, 1rem); min-width: 0; }
+.tm-row { display: flex; align-items: center; gap: 0.8em; min-width: 0; font-size: max(17px, 2.4rem); }
+.tm-row .tm-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-row > b { font-size: 1.5em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tm-row.is-over > b { color: #ff6b70; }
+.tm-row.is-paused > b { opacity: 0.55; }
+.tm-btns { display: flex; gap: max(6px, 0.7rem); }
+.tm-btns button, .tm-presets button, .tm-steps button, .tm-name {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.25em; min-width: var(--tt); min-height: var(--tt); padding: 0 0.7em; border: 0; border-radius: 1.6rem; background: var(--cs-fill, color-mix(in srgb, currentColor 12%, transparent)); color: inherit; font: 650 max(18px, 2.5rem) / 1 var(--font-ui); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation;
+}
+.tm-btns svg { width: 1.2em; height: 1.2em; fill: none; }
+.tm-presets, .tm-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(84px, 11rem), 1fr)); gap: max(8px, 1rem); }
+:is(.tm-presets, .tm-steps, .tm-btns) button.is-pressed, .tm-name.is-pressed { background: color-mix(in srgb, currentColor 24%, transparent); }
+.tm-presets small, .tm-steps small { font-size: 0.6em; font-weight: 600; opacity: 0.7; }
+.tm-sheet .tm-presets { grid-template-columns: repeat(4, 1fr); }
+.tm-sheet .tm-presets .is-other { grid-column: span 2; }
+.tm-sheet .tm-steps { grid-template-columns: repeat(3, 1fr); }
+#cal-sheet .cs-card.tm-card { width: min(94vw, 88rem); max-height: 94vh; }
+.tm-sheet { display: flex; flex-direction: column; gap: max(12px, 1.8rem); }
+.tm-sheet h2, .tm-sheet h3 { margin-bottom: 0; }
+.tm-sheet h3 { margin-top: 0; font-size: max(16px, 2.2rem); color: var(--cs-fg-2); }
+.tm-sheet .tm-row { padding: 0.6rem 0.6rem 0.6rem max(14px, 1.8rem); border-radius: 1.8rem; background: var(--cs-fill); }
+.tm-name { justify-content: flex-start; font-weight: 550; font-size: max(17px, 2.2rem); }
+.tm-other { display: flex; flex-direction: column; gap: max(12px, 1.6rem); }
+.tm-other > b { text-align: center; font-size: max(34px, 6rem); line-height: 1.1; }
+.tm-other .cs-acts { margin-top: 0; flex-wrap: nowrap; }
+.tm-other .cs-act { flex: 1; }
+.cs-act:disabled { opacity: 0.4; }
+@media (max-aspect-ratio: 1/1) { .tm-sheet .tm-row { flex-wrap: wrap; } .tm-sheet .tm-btns { flex: 1 0 100%; } .tm-sheet .tm-btns button { flex: 1; } }
+
+/* the end of a timer: its buttons in the alert (widgets/alerts.ts) */
+.an-acts { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: 1.6rem; pointer-events: auto; }
+.an-acts button { flex: 1 1 auto; min-height: max(68px, 9rem); padding: 0 max(24px, 3.4rem); border: 0; border-radius: 2rem; background: rgb(255 255 255 / 0.16); color: #fff; font: 700 max(20px, 3.2rem) / 1 var(--font-ui); cursor: pointer; touch-action: manipulation; }
+.an-acts button.is-main { background: #fff; color: #16161a; }
+.an-acts button.is-pressed { transform: scale(0.97); filter: brightness(0.88); }
+.an.behind .an-acts { visibility: hidden; }
+
+/* ---- the Custom card ---- */
+#app.preset-canvas .cv-tm { display: flex; flex-direction: column; justify-content: center; gap: max(8px, 1.2rem); padding: max(8px, 1.4rem) max(10px, 1.8rem); overflow: hidden; }
+.cv-tm .tm-row { font-size: var(--tf); }
+.cv-tm :is(.tm-btns, .tm-presets) button { min-height: max(var(--tt), calc(var(--tf) * 2)); font-size: max(17px, calc(var(--tf) * 0.95)); }
+.cv-tm .tm-btns button { min-width: max(var(--tt), calc(var(--tf) * 2)); }
+.cv-tm.is-touch .tm-row { cursor: pointer; }
+.cv-tm .tm-none { display: flex; align-items: center; justify-content: center; gap: 0.6em; font-size: var(--tf); opacity: 0.8; text-align: center; }
+.cv-tm .tm-none .em { font-family: var(--font-emoji); font-size: 1.5em; }
+.cv-tm .tm-presets { grid-template-columns: repeat(auto-fit, minmax(max(var(--tt), calc(var(--tf) * 3.2)), 1fr)); }
+.cv-tm .tm-presets .is-other { padding: 0 0.3em; font-size: max(15px, calc(var(--tf) * 0.8)); }
+.cv-tm.is-tight .tm-list { gap: 4px; }
+.cv-tm.is-tight .tm-row { font-size: max(15px, 1.9rem); gap: 0.5em; }
+.cv-tm.is-tight [data-tm-act='add'] { display: none; }
+.cv-tm.no-btns .tm-btns { display: none; }
+
+/* ---- a meal changed on the screen ---- */
+[data-meal] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[data-meal].is-pressed { filter: brightness(1.12); transform: scale(0.98); }
+.kf-meal.is-none { opacity: 0.55; }
+.me-h { display: flex; align-items: baseline; gap: 1.2rem; flex: none; font-size: max(20px, 2.8rem); }
+.me-h span { color: var(--cs-fg-2); font-size: 0.8em; }
+.me-ideas { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--ee-gap); min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.me-ideas .ee-opt { flex: 0 1 auto; max-width: 100%; text-align: left; line-height: 1.15; }
+.ee-foot.is-three { grid-template-columns: 1fr 1fr 1.3fr; }
+.ee-foot.is-three .cs-act { padding: 0 1rem; }
+@media (max-aspect-ratio: 1/1) { .me-ideas { max-height: 24rem; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 620px) and (max-width: 900px) { .me-card .me-ideas, .me-card .me-h { display: none; } }
+
+.lite :is(#q-dim, #q-grip, .qm-card, #qm::before, #undo-pill), html.low-power .qm-card { transition: none; }
+.lite .pk-card.is-wrong { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  #q-grip, .qm-card, #qm::before, #undo-pill { transition: none; }
+  .pk-card.is-wrong { animation: none; }
+  #undo-pill.show > i { animation: none; transform: none; opacity: 0.3; }
+}

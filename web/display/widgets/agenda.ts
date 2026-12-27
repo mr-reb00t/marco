@@ -10,6 +10,7 @@ import { chipColors } from '../color';
 import { ctx } from '../ctx';
 import { esc, reconcile, type Spec } from '../dom';
 import { type NEvent, normalizeEvents, sortForDay, timeLabel } from '../eventModel';
+import { swipeArea } from '../strokes';
 import { isTap } from '../taps';
 import type { Tick } from '../time';
 
@@ -79,9 +80,16 @@ export class Agenda {
     if (on) {
       this.root.addEventListener('pointerup', this.onUp);
       this.leave = calTouchJoin({ away: () => this.navOff !== 0, home: () => this.move(0) });
+      swipeArea(this.root, {
+        setting: 'swipeCalendar',
+        can: (dir) => !!this.navSet && agendaAllowed(this.navSet.today, this.navOff + dir, this.navSet.horizon),
+        go: (dir) => this.move(dir),
+        parts: () => Array.from(this.root.querySelectorAll<HTMLElement>(':scope > .ag-day')),
+      });
       return;
     }
     this.root.removeEventListener('pointerup', this.onUp);
+    swipeArea(this.root, null);
     this.navOff = 0;
     this.awayNorm = null;
     this.root.classList.remove('ag-away', 'cal-loading');

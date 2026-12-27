@@ -8,6 +8,7 @@ import { addDays, diffDays, formatCountdown, formatDateLine, formatTime, keyToUT
 import { calTouchOn, cdKey, eidAttr, tapZone, tdayAttr } from '../calTouch';
 import { touchScroll } from '../touchScroll';
 import { chipColors } from '../color';
+import { dragSurface } from '../calDrag';
 import { ctx } from '../ctx';
 import { esc, setHTML } from '../dom';
 import { type NEvent, sortForDay } from '../eventModel';
@@ -237,6 +238,7 @@ export function renderTodayView(root: HTMLElement, d: ViewData, tick: Tick, cfg:
         <span class="td-l1"><b>${esc(hm(e.startMs, cfg))}</b>${e.emoji ? `<i>${esc(e.emoji)}</i>` : ''}<span>${esc(e.title)}</span></span>${loc}</div>`;
   });
   setHTML(box, rows.join(''));
+  dragSurface(root, touch ? { kind: 'today', events: () => evs, day: key, hours: [h0, h1] } : null);
   const nowEl = root.querySelector<HTMLElement>('.td-now')!;
   nowEl.style.top = pct(nowMin + p.second / 60);
   nowEl.firstElementChild!.textContent = hm(nowMs, cfg);
@@ -369,6 +371,7 @@ function fitMini(root: HTMLElement): void {
 
 /** Today in a small card: "Hoy" and the date, then today's events one per line, as many as fit and "+N más". */
 export function renderMiniToday(root: HTMLElement, d: ViewData, tick: Tick, cfg: DisplayConfig = ctx.cfg): void {
+  dragSurface(root, null);
   const today = tick.dayKey;
   const nowMs = tick.now.getTime();
   const date = keyToUTC(today);

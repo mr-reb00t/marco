@@ -18,7 +18,7 @@ import { photoUrl } from './familyPhotos.js';
 import { mealieMeals } from './mealie.js';
 import {
   FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyChore, applyRedeem, applyAdjust, undoEntry, applyAsk, applyAnswer, checkGoal,
-  adminFamily, phoneFamily, displayFamily, memberStars, hhmmOf,
+  adminFamily, phoneFamily, displayFamily, memberStars, hhmmOf, isoWeekKey, mealIsExternal, mealsForDate, MAX_MEAL_TEXT, pastMeals, putMeal,
 } from './core/familyCore.js';
 
 export const KEY_HEADER = 'x-family-key';
@@ -338,9 +338,67 @@ export function redeemReward({ rewardId, memberId, by = 'admin', force = false, 
     req, ...actorOf(by, screen),
     data: { member: r.member.name, reward: r.entry.title, cost: r.entry.cost, via: by, ...(by === 'display' && screen ? { screen: screen.slug } : {}) },
   });
+  const goal = r.member.goal === r.entry.rewardId;
   goalReached(r.member, r.entry.rewardId, req);
-  return { ok: true, entry: r.entry };
+  return {
+    ok: true,
+    entry: r.entry,
+    // a screen can take it back for a few seconds (undo.js): the stars, and the goal it had reached
+    back: () => {
+      const out = undoFamilyEntry({ kind: 'redemption', id: r.entry.id, req });
+      if (goal && !out.error && getConfig().family.members.find((m) => m.id === memberId && !m.goal)) writeGoal(memberId, rewardId, req);
+      return out;
+    },
+  };
 }
+
+/**
+ * Change a meal ('' takes it away). A meal Mealie decides stays. `back`: puts what there was back, unless somebody
+ * changed it again meanwhile.
+ * @returns {{ ok: true, changed: boolean, back?: () => object } | { error: string }}
+ */
+export function setMeal({ date, slot, text, by = 'admin', screen = null, req = null }) {
+  const cfg = getConfig();
+  const { meals } = cfg.family;
+  const { today } = familyClock(cfg);
+  if (!isDateStr(date) || date < addDays(today, -7) || date > addDays(today, 13)) return { error: 'bad_date' };
+  if (!meals.enabled || !meals.slots.includes(slot)) return { error: 'meals_off' };
+  if (mealIsExternal(mealieMeals(), date, slot)) return { error: 'mealie' };
+  const next = typeof text === 'string' ? [...text.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, MAX_MEAL_TEXT).join('') : '';
+  const was = mealsForDate(meals, date)[slot] ?? '';
+  if (next === was) return { ok: true, changed: false };
+  const key = isoWeekKey(date);
+  const before = meals.weeks[key] ?? null;
+  const write = (weeks) => {
+    const r = updateConfig((c) => { c.family.meals.weeks = weeks; }, { reason: 'family', req });
+    if (!r.ok) return { error: 'invalid' };
+    notifyFamily();
+    return { ok: true };
+  };
+  const r = write(putMeal(meals, date, slot, next));
+  if (r.error) return r;
+  const after = JSON.stringify(getConfig().family.meals.weeks[key] ?? null);
+  logActivity('family.meal', { req, ...actorOf(by, screen), data: { date, slot, text: next, via: by, ...(screen ? { screen: screen.slug } : {}) } });
+  return {
+    ok: true,
+    changed: true,
+    back: () => {
+      const m = getConfig().family.meals;
+      // nothing else changed in that week: exactly as it was (it may go back to showing the template)
+      if (JSON.stringify(m.weeks[key] ?? null) === after) {
+        const weeks = { ...m.weeks };
+        if (before) weeks[key] = before;
+        else delete weeks[key];
+        return write(weeks);
+      }
+      if ((mealsForDate(m, date)[slot] ?? '') !== next) return { error: 'too_late' };
+      return write(putMeal(m, date, slot, was));
+    },
+  };
+}
+
+/** The dishes to offer for `slot` (core pastMeals). */
+export const mealIdeas = (slot) => pastMeals(getConfig().family.meals, slot);
 
 /** The goal of a kid is redeemed (#53): it clears, so the screens go back to the next reward. */
 function goalReached(member, rewardId, req) {

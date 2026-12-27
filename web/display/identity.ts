@@ -101,8 +101,11 @@ export const kioskKey = ((): string => {
   }
 })();
 
-/** Request headers carrying the credential (fetch). */
-export const authHeaders = (): Record<string, string> => (credential ? { 'X-Marco-Key': credential } : {});
+/** What the PIN gave this page for five minutes (pinPad.ts); in memory only. */
+let unlock = '';
+export const setUnlock = (pass: string): void => { unlock = pass; };
+/** Request headers carrying the credential, and the PIN's pass while there is one (fetch). */
+export const authHeaders = (): Record<string, string> => ({ ...(credential ? { 'X-Marco-Key': credential } : {}), ...(unlock ? { 'X-Marco-Unlock': unlock } : {}) });
 
 /** Same-origin media URL with ?k= (an <img> / WebGL texture cannot send headers). Other URLs unchanged. */
 export function mediaUrl(url: string): string {

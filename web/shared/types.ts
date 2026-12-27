@@ -146,6 +146,63 @@ export interface ScreenConfig {
   easyReading?: true;
   /** Nothing on the screen moves by itself (effects, transitions, sliding text). Stored only when on. */
   lessMotion?: true;
+  /** What else people can do by touch (B9, server/core/touchCore.js): only the switches that are on, only with touch on. */
+  touchMore?: TouchMore;
+  /** "Temporizadores de cocina" (B9): the household's timers show on this screen and it rings. Stored only when on. */
+  timers?: boolean;
+}
+
+/** screen.touchMore: each switch is stored only when on. */
+export interface TouchMore {
+  /** the quick menu: swipe down from the top edge */
+  menu?: boolean;
+  /** the screens the quick menu leads to, besides those of the carousel */
+  screens?: string[];
+  /** a sideways swipe on the calendar changes the month, the week or the days (also in a carousel with swipes) */
+  swipeCalendar?: boolean;
+  /** a sideways swipe on the photos goes to the next or previous one */
+  swipePhotos?: boolean;
+  /** press and hold: a new event where the finger is, and moving events (needs touchEdit) */
+  hold?: boolean;
+  /** tapping a meal changes it */
+  meals?: boolean;
+  /** "Undo" for a few seconds after ticking or redeeming too (moving, deleting and meals always offer it) */
+  undo?: boolean;
+}
+export type TouchSwitch = Exclude<keyof TouchMore, 'screens'>;
+/** What the PIN of the touch screens may be asked for (config.security.pinFor). */
+export type PinFor = 'events' | 'redeem' | 'ha' | 'private' | 'menu';
+
+/** A kitchen timer: `endsAt` (epoch ms, the server's clock) while it runs, `left` (ms) while it is paused. */
+export interface KitchenTimer {
+  id: string;
+  /** '' = no name (or a private screen) */
+  name: string;
+  /** how long it was set for */
+  ms: number;
+  endsAt?: number;
+  left?: number;
+}
+/** GET /api/display/timers, /api/family/timers, /api/member/timers. `now`: the server's clock. */
+export interface TimersState {
+  rev: number;
+  now: number;
+  items: KitchenTimer[];
+  /** on a phone: no screen of the house uses timers, so there is nothing to show */
+  off?: true;
+}
+/** A change of the timers. `oid`: the same change sent twice counts once. `ago`: ms since it was made. */
+export type TimerOp = ({ op: 'start'; id: string; ms: number; name?: string } | { op: 'pause' | 'resume' | 'stop'; id: string } | { op: 'add'; id: string; ms: number }) & { oid?: string; ago?: number };
+export interface TimersAnswer {
+  ok: true;
+  results: ({ ok: true } | { error: string })[];
+  state: TimersState;
+}
+/** GET /api/admin/touch-pin: whether there is a PIN, never the PIN. */
+export interface TouchPinInfo {
+  set: boolean;
+  length: number | null;
+  setAt: string | null;
 }
 
 /** When the HTML overlay shows: always, or every year from one day to another (MM-DD, may run over New Year). */
@@ -1541,6 +1598,8 @@ export type DisplayAccessVia = 'key' | 'device' | 'session' | 'open';
 
 export interface SecurityConfig {
   displayAccess: DisplayAccessMode;
+  /** what asks for the PIN on touch screens (B9). Absent = nothing; the PIN itself is never in the config */
+  pinFor?: PinFor[];
 }
 
 /** GET /api/admin/display-links item: one private link per saved screen, then one per carousel. */
@@ -1764,6 +1823,8 @@ export type CanvasKind =
   | 'calendar.month' | 'calendar.week' | 'calendar.agenda' | 'calendar.today' | 'calendar.next' | 'calendar.people' | 'countdowns'
   | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind' | 'moon' | 'weather.alerts' | 'weather.air'
   | 'message' | 'todo' | 'news' | 'photo' | 'widget' | 'value' | 'spacer' | 'heading' | 'wifi' | 'note'
+  // the household's kitchen timers (B9)
+  | 'timers'
   // Rotativa: one slot that shows its cards one after another (RotatorProps)
   | 'rotator'
   // Navegación: touch screens go to another screen, pause the carousel or show where it is
@@ -2304,6 +2365,12 @@ export interface DisplayConfig {
   calendar: CalendarConfig<PublicCalendarSource>;
   /** events may be added and changed on this screen now (B1, screen.touchEdit): absent on every other screen */
   calendarEdit?: DisplayCalendarEdit;
+  /** the quick menu of this screen (B9): the screens it leads to. Absent: no quick menu */
+  touchMenu?: { screens: { id: string; name: string }[] };
+  /** kitchen timers show and ring on this screen (B9) */
+  timers?: boolean;
+  /** what asks for the PIN on this touch screen, and how many digits it has (B9). Absent: nothing does */
+  pin?: { for: PinFor[]; length: number };
   datetime: DateTimeConfig;
   weather: WeatherConfig;
   news: { enabled: boolean; rotateSec: number };
@@ -2873,7 +2940,9 @@ export interface FamilyDisplayState {
   /** the first time a chore comes back (ISO): the screen asks for its data again then */
   refreshAt?: string;
   /** `photo`: address of the day's dinner photo (a Mealie recipe, /media/mealie/<id>?v=…), only when there is one */
-  meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[] } | null;
+  meals: { slots: MealSlot[]; days: { date: string; dow: number; meals: Partial<Record<MealSlot, string>>; photo?: string }[];
+    /** this screen may change them (screen.touchMore.meals), all but those Mealie decides (`fixed`: "YYYY-MM-DD|slot") */
+    edit?: boolean; fixed?: string[] } | null;
   /** `goal`: it is the kid's goal (#53), not the cheapest one they cannot afford yet */
   nextReward?: Record<string, { title: string; emoji: string; cost: number; missing: number; goal?: boolean }>;
   /** every reward (#53): only with stars shown and some rewards */
@@ -3373,6 +3442,12 @@ export interface Features {
   photoFolders: boolean;
   mqtt: boolean;
   eink: boolean;
+  /** what people do by touch besides opening things: the quick menu, moving events, meals, Undo (screen.touchMore, B9) */
+  touchActions: boolean;
+  /** a PIN for what the owner chooses on touch screens (/api/admin/touch-pin, B9) */
+  touchPin: boolean;
+  /** kitchen timers on screens, phones and through the hooks (B9) */
+  timers: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -4290,6 +4365,8 @@ export interface AdminPrefs {
   home?: { cards: HomeCard[] };
   /** present once the list was started (the setup wizard does); done: settled elsewhere, skip: dismissed */
   firstSteps?: { done?: FirstStepId[]; skip?: FirstStepId[] };
+  /** the screens Marco does not ask about any more ("turn touch on?", B9) */
+  noTouchAsk?: string[];
 }
 
 /** PUT /api/admin/config body: the whole config plus the revision the admin loaded it at. A stale `baseRevision`
@@ -4413,7 +4490,11 @@ export interface DisplayHeartbeat {
    * "canvas:group"), at most 200. Only a hint for the admin.
    */
   supports?: string[];
+  /** how many fingers the screen says it takes, and whether somebody touched it since the page loaded */
+  touch?: DisplayTouchReport;
 }
+export interface DisplayTouchReport { points: number; used: boolean }
+
 
 export interface HeartbeatResponse {
   ok: true;
@@ -4457,6 +4538,8 @@ export interface DisplayInfo {
   client?: DisplayClient;
   /** what a native app said it can draw (DisplayHeartbeat.supports); null = it said nothing (older servers: absent) */
   supports?: string[] | null;
+  /** whether it has a touch screen, as far as it knows (older servers and builds: absent or null) */
+  touch?: DisplayTouchReport | null;
   /** how the display got in: private link, paired device, admin session or open mode (no key) */
   access?: DisplayAccessVia;
   deviceId?: string | null;
@@ -4693,7 +4776,7 @@ export interface ApiTokenInfo {
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'status' | 'screen' | 'mcp:read' | 'mcp:write';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'lists' | 'status' | 'timers' | 'screen' | 'mcp:read' | 'mcp:write';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
@@ -4946,6 +5029,10 @@ export type ActivityType =
   | 'family.goal'
   | 'family.points'
   | 'family.undone'
+  | 'family.meal'
+  | 'timer'
+  | 'pin.changed'
+  | 'pin.locked'
   | 'family.link'
   | 'family.key_rejected'
   | 'family.access'

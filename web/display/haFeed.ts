@@ -14,6 +14,7 @@ import { canvasCards } from '../../server/core/canvasCore.js';
 import type { DisplayConfig, HaActionResponse, HaControl, HaHistory, HaSnapshot, HaState, HaStatistic } from '../shared/types';
 import { ApiError, getJSON } from './api';
 import { authHeaders, isPreview, withScreen } from './identity';
+import { askPin, ensurePin, pinExpired, pinWaits } from './pinPad';
 import { DEMO_RAW, demoArt, demoHaHidden, demoHaHistory, demoHaStates, demoHaStatistic } from './mockHa';
 
 /** What the canvas adapters read (widgets/canvas/types.ts AdapterEnv.ha). */
@@ -386,6 +387,7 @@ export class HaFeed implements HaSource {
    */
   send(alias: string, control: HaControl, value?: unknown, confirm = false): void {
     if (!this.touch()) return;
+    if (pinWaits('ha')) return void ensurePin('ha').then((ok) => { if (ok) this.send(alias, control, value, confirm); });
     const [item, slotStr] = alias.split(':');
     const slot = Number(slotStr);
     const s = this.state(alias);
@@ -424,6 +426,13 @@ export class HaFeed implements HaSource {
         const err = json && !json.ok ? json.error : status >= 500 ? 'ha_down' : 'ha_error';
         if (err === 'touch_off' || err === 'private') this.touchOff = true;
         if (mine) this.pend.delete(alias);
+        if ((err as string) === 'pin_required') {
+          // the five minutes ended, or the PIN is new: typed again, the same is sent
+          pinExpired();
+          this.changed();
+          void askPin('ha').then((ok) => { if (ok) this.send(alias, control, value, confirm); });
+          return;
+        }
         if (mine || err === 'touch_off') this.say(item, ERROR_KEY[err] ?? 'haErrFailed');
         this.changed();
       },

@@ -203,7 +203,7 @@ function blankEntry(clientId, now) {
   return {
     clientId, screenKey: '', screenId: '', ip: '', userAgent: '', firstSeen: now, lastSeen: now,
     viewport: null, screenRes: null, dpr: null, webgl: null, lite: null, version: null, build: null,
-    night: null, nightOverride: null, uptimeSec: null, lastError: null, lastConnectAt: null,
+    night: null, nightOverride: null, uptimeSec: null, lastError: null, lastConnectAt: null, touch: null,
     streams: 0, connectedAt: null, access: 'open', deviceId: null, showingScreenId: null, client: null, supports: null,
   };
 }
@@ -532,8 +532,15 @@ export function sanitizeHeartbeat(body) {
       photoFrame: sanitizePhotoFrame(body.photoFrame),
       client: sanitizeClient(body.client),
       supports: sanitizeSupports(body.supports),
+      touch: sanitizeTouch(body.touch),
     },
   };
+}
+
+/** What the display knows of its own touch: { points: how many fingers the screen says it takes, used: somebody touched it }. */
+function sanitizeTouch(t) {
+  if (!t || typeof t !== 'object') return null;
+  return { points: Math.round(finite(t.points, 0, 64) ?? 0), used: t.used === true };
 }
 
 /** Photo panel geometry measured by the display ({ aspect, targetY, freeTop, freeBottom, blocks }), or null. */
@@ -589,6 +596,8 @@ export function recordHeartbeat(body, req) {
     version: hb.version, build: hb.build, night: hb.night, nightOverride: hb.nightOverride,
     uptimeSec: hb.uptimeSec, lastError: hb.lastError, photoFrame: hb.photoFrame,
     client: hb.client, supports: hb.supports,
+    // once somebody touched it, it is a touch screen: a restart of the page does not forget that
+    touch: hb.touch && { points: hb.touch.points, used: hb.touch.used || d.touch?.used === true },
   });
   scheduleSave();
   return { ok: true, now: nowIso, revision: cfg.revision };
@@ -631,6 +640,7 @@ function toInfo(d, cfg) {
     photoFrame: d.photoFrame ?? null,
     client,
     supports: Array.isArray(d.supports) ? d.supports : null,
+    touch: d.touch ?? null,
     // How the display got in: private link ('key'), paired device ('device'), admin session or open (no key).
     access: d.access || 'open',
     deviceId: d.deviceId || null,
