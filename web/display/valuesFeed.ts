@@ -8,6 +8,7 @@
 import { canvasCards } from '../../server/core/canvasCore.js';
 import type { DisplayConfig, DisplayValue, ValuesSnapshot } from '../shared/types';
 import { getJSON } from './api';
+import { keepPushed } from './offline/answers';
 import { isPreview, withScreen } from './identity';
 
 /** What the canvas adapters read (widgets/canvas/types.ts AdapterEnv.values). */
@@ -102,7 +103,12 @@ export class ValuesFeed implements ValueSource {
     const hide = Array.isArray(snap.hide) ? new Set(snap.hide.filter((x): x is string => typeof x === 'string')) : snap.full || !cur ? new Set<string>() : cur.hide;
     this.stores.set(id, { rev: Math.max(snap.rev, cur?.rev ?? 0), values, hide });
     if (this.stores.size > 12) this.stores.delete(this.stores.keys().next().value!);
-    if (id === this.screenId) this.changed();
+    if (id !== this.screenId) return;
+    keepPushed(withScreen('/api/display/values'), () => {
+      const s = this.stores.get(id);
+      return s && !this.demo ? { rev: s.rev, values: s.values, hide: [...s.hide], screenId: id, full: true } : null;
+    });
+    this.changed();
   }
 
   /** Ask the server for the values of the screen on display. */

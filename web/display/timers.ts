@@ -367,6 +367,11 @@ export function syncTimers(): void {
   draw();
 }
 
+/** The server says they changed, or it is back: only a screen that shows timers asks. */
+export function timersNews(): void {
+  if (on) void timers.refresh();
+}
+
 export function initTimers(o: { alerts: Announcements; toast(text: string): void }): void {
   alerts = o.alerts;
   toast = o.toast;

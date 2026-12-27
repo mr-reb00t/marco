@@ -782,6 +782,11 @@ export interface DisplayPrivacy {
   lock: boolean;
   /** ask again at this time even without a live event (a period ends, a rule starts); null = nothing planned */
   next: string | null;
+  /**
+   * only on a screen with a privacy schedule that is not private now: the coming periods [from, to] (ISO) in which it
+   * will be, for a display that cannot ask the server; the last one has no end (nothing is known after it)
+   */
+  ahead?: [string, string | null][];
 }
 
 /** One screen in GET /api/admin/privacy (and /api/hooks/privacy). */
@@ -2378,6 +2383,8 @@ export interface DisplayConfig {
   message: MessageConfig;
   /** privacy mode of this screen (servers without it leave it out) */
   privacy?: DisplayPrivacy;
+  /** false: this display may not keep files or photos to start without the server (an admin session, MARCO_OFFLINE=0) */
+  offline?: false;
   /** what the display is bound to: this screen, or a carousel this screen belongs to (older servers: absent) */
   target?: DisplayTarget;
   /** the carousel the display runs (null or absent: a plain screen) */

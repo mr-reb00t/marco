@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Conecta esta pantalla con tu Marco</string>
+    <string name="setup_lead">Elige el servidor de tu red o escribe su dirección. Después verás un código para vincular la pantalla.</string>
+    <string name="setup_now">Ahora muestra %1$s. Elige otro servidor o vuelve.</string>
+    <string name="searching">Buscando Marco en tu red…</string>
+    <string name="found">En tu red</string>
+    <string name="none_found">No se ha encontrado ningún Marco en esta red</string>
+    <string name="search_again">Buscar otra vez</string>
+    <string name="type_address">Dirección del servidor</string>
+    <string name="address_hint">192.168.1.20 o marco.ejemplo.com</string>
+    <string name="connect">Conectar</string>
+    <string name="cloud">Uso Marco Cloud</string>
+    <string name="connecting">Conectando con %1$s…</string>
+    <string name="no_answer">Ningún Marco responde en %1$s. Comprueba que está encendido y que este aparato está en la misma red.</string>
+    <string name="bad_address">Eso no es una dirección. Ejemplo: 192.168.1.20</string>
+    <string name="boot">Abrir al encender este aparato</string>
+    <string name="boot_help">Android pide el permiso «Mostrar sobre otras aplicaciones» para abrir la pantalla solo. Si tu tele no tiene esa página, ejecuta esto desde un ordenador:
+%1$s</string>
+    <string name="menu_back">Volver a la pantalla</string>
+    <string name="menu_reload">Cargar de nuevo</string>
+    <string name="menu_settings">Ajustes</string>
+    <string name="menu_exit">Salir</string>
+    <string name="menu_hint">Mantén pulsado Atrás para salir directamente</string>
+    <string name="no_server">%1$s no responde. Reintentando…</string>
+    <string name="bad_certificate">Este aparato no confía en el certificado de %1$s. Instálalo en los ajustes de Android o usa la dirección http.</string>
+    <string name="old_webview">El motor web de este aparato es demasiado antiguo (versión %1$d, Marco necesita la %2$d). Actualiza «Android System WebView» o «Google Chrome» en la tienda.</string>
+    <string name="no_webview">Este aparato no tiene motor web ahora mismo. Reintentando…</string>
+    <string name="starting">Arrancando…</string>
+    <string name="bye">Marco cerrado</string>
+</resources>

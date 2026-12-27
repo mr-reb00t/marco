@@ -9,6 +9,8 @@ import { containRect, coverRect, photoCaption, wantsBlurFill } from '../photoFit
 import { clipSig, clipsAllowed, startClip, stillUrl, type Clip } from '../photoClip';
 import { ctx } from '../ctx';
 import { el, esc, reducedMotion } from '../dom';
+import { mediaUrl } from '../identity';
+import { photoShown } from '../offline/answers';
 import { noPhotoFade } from '../pageAway';
 import type { PhotoLayer } from '../gl/photoLayer';
 import { TONE_H, TONE_W, sampleStats, validStats, type ToneStats } from '../../../server/core/photoTone.js';
@@ -717,6 +719,7 @@ export class Photos {
     let after = 150;
     this.shown = true;
     this.onScreen = { src: img.src, p };
+    photoShown(p.url);
     this.shownFile = p.file || '';
     if (p.file || p.id) this.lastShown = p.file || p.id || '';
     // a composed frame is already framed: no focal point

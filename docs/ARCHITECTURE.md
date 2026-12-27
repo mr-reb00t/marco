@@ -33,6 +33,7 @@ display and the server guarantee. The HTTP endpoints and event formats are in [A
 | `server/test/` | `node --test` suites and fixtures |
 | `web/index.html`, `web/display/` | The display (vanilla TypeScript + three.js) |
 | `web/admin/` | The admin panel (Preact + TypeScript) |
+| `apps/android/` | The app for Android phones, tablets and TVs (Kotlin, a WebView with the display page; its own [README](../apps/android/README.md)) |
 | `web/shared/` | Types shared by server contracts, display and admin; i18n; emoji rules; screen projection; focal-point crop |
 | `install.sh` | One-line installer (`curl -fsSL https://marcohome.app/install \| bash`): modes all / server / kiosk, prebuilt release with checksum, `--dry-run`, update with rollback, uninstall. See *Installer and releases* below |
 | `deploy/` | `marco` command, systemd unit, kiosk script, HDMI schedule, Caddy example; `deploy/install.sh` installs a git checkout in place (wrapper around `install.sh --source`) |
@@ -619,6 +620,54 @@ The *Simple day* layout is `web/display/simpleDay.ts` (the words, no DOM, tested
 - **Quick menu:** `quickMenu.ts`; the brightness and the volume live in this browser (`marco.quick.<screen>`), private
   mode on the server.
 
+## Starting without the server
+
+A display that is running keeps its data on screen when the server goes away. One that is **started** then (a reload, a
+power cut) needs its page, its data and its photos from somewhere else. Three parts, all in `web/display/offline/`:
+
+- **Data: the page itself.** `store.ts` always kept the last config, events, weather, news, countdowns and family data
+  in `localStorage`; `answers.ts` adds the other answers worth showing old (photo lists, Home Assistant states, pushed
+  values, prices, rates, travel times, data cards), under the same `cs.cache.<screen>.` prefix, at most 1.2 MB with the
+  oldest dropped first. They are written at most once a minute each, only where a page can start without its server
+  (`canStartAlone`), and only read on a page that did (`offlineBoot`). A photo list comes down to the photos that were
+  on screen, the last one first (`photoShown`): their files are the ones that are kept.
+- **Files and photos in a browser: a worker** (`worker.js`, served as `/sw.js`), only where browsers allow one: https,
+  or localhost. The build writes it with that build's file list (`scripts/vite-offline.mjs`, which follows the names from
+  the display page; about 3.5 MB). Registered by `keeper.ts` a few seconds after the server let the screen in, with the
+  narrowest scope (`/d/`, `/pair`, or `/` only when the display is at `/`).
+- **Files and photos in the Android app: the app** (`apps/android`, `Keeper.kt`), which reads the same list from
+  `/offline.json` and works on plain http too. The page knows the app by its user agent and registers no worker there.
+
+Rules both keepers follow:
+
+- The server comes first. A page navigation goes to the network, and the kept page only answers when the server cannot
+  be reached in 8 s or a proxy says it is down (502 to 504, 520 to 530), so a new version is never answered with the old
+  one. Files with a content hash in their name are answered from what is kept, since they are the same file. An old page
+  that started without the server reloads itself when the server that comes back has another version (the version check
+  on `hello`). A new worker is complete before it takes over, and then deletes the older version's files.
+- What is kept has no key and no data: the page is the plain `/pair` page fetched without credentials (never the one with
+  the bootstrap block), photos are stored under their address without `k`, and nothing of `/api`, the admin, the family
+  pages, previews, videos or cameras goes through the worker. Photos: at most 60 and 60 MB (80 and 80 MB in the app),
+  never one sent with `no-store` (the server does that while a screen is private).
+- Lost access leaves nothing: on a 401, a 403 or a screen that no longer exists, the page wipes its data, the files, the
+  photos and the worker (`leaveNothing`); the worker also deletes the photos by itself on a 401 or 403.
+- Private mode: when a screen goes private, its kept events, countdowns, family data, other answers and all photos are
+  forgotten before the filtered ones are kept (`notePrivacy`), also when it happened while the display was off. A
+  display that starts with the server there forgets what it kept of a carousel's other screens and gets them again. For a
+  schedule that begins while the server is away, the config carries the coming private periods (`privacy.ahead`, two
+  weeks): inside one, a display without its server shows only the clock and the date.
+- A way out: `MARCO_OFFLINE=0` answers 404 for `/sw.js` and `/offline.json` and puts `offline: false` in the display
+  config, as it is for a display let in by an admin session. The page then removes the worker, and a worker that finds
+  its script gone (that setting, or an older Marco) deletes what it kept and unregisters itself.
+
+On screen: the offline dot as before, and next to it a small note with how old the data is ("Offline · last updated 3
+hours ago", `note.ts`), at once on a screen that started without the server and after 15 minutes on one that was
+running. Controls that need the server are off meanwhile. When it answers again everything is asked for anew
+(`serverBack`), with no reload.
+
+Limits: a browser on plain `http://<address>` cannot start without the server (a browser rule, not Marco's); the
+Raspberry Pi kiosk runs incognito and keeps nothing across restarts; stock photos come from the internet as always.
+
 ## Carousels
 
 A carousel shows several screens one after another on the same TV (`server/core/carousels.js`, shared with the admin
@@ -686,7 +735,8 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
     `Engine.snapshot()` draws a frame and copies the GL canvas (photo, ambient backdrop) into the overlay, so the old
     screen is opaque; without it the overlay takes the page background.
   - The copy stays hidden until its images are decoded and its fonts loaded (a layout of the copy asks for them; at
-    most 600 ms), so it never shows in a fallback font; `#app` still shows the same screen meanwhile. Then the new
+    most 600 ms, after which it is thrown away and the switch is the light fade below), so it never shows in a
+    fallback font; `#app` still shows the same screen meanwhile. Then the new
     screen renders into the real `#app`, and both layers animate with the Web Animations API on
     transform and opacity only. For `slide` and `zoom` the GL canvas moves with `#app` and the engine keeps the panel
     rects of the new layout (`holdRects`). The wipe moves a masked shell (a soft diagonal gradient) one way and its

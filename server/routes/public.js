@@ -27,7 +27,7 @@ import { lanAddresses } from '../setup.js';
 import { ingressOf } from '../ingress.js';
 import { screensOrigin } from '../haApp.js';
 import { hostAllowed, hostnameOf, publicOrigin, untrustedProxy } from '../lib/net.js';
-import { screenPrivacy, screenPrivacyNext } from '../privacy.js';
+import { screenPrivacy, screenPrivacyAhead, screenPrivacyNext } from '../privacy.js';
 import { privatizeEvents } from '../core/privacy.js';
 import { shiftStrips } from '../core/shiftsCore.js';
 import { hash } from '../lib/text.js';
@@ -42,11 +42,12 @@ import { calendarEditOf } from './calendars.js';
 import { editableEvents } from '../calendarWrite.js';
 import { displayTouch } from '../core/touchCore.js';
 import { pinBlock } from '../touchPin.js';
+import { mayKeep } from '../offline.js';
 
 /** How long the display's price request waits for a first fetch of grid tariffs (its own timeout is 15 s). */
 const GRID_WAIT_MS = 5_000;
-/** Privacy of a screen as displayConfig() takes it ({ status, next }). */
-const privacyOf = (cfg, screen) => ({ status: screenPrivacy(cfg, screen), next: screenPrivacyNext(cfg, screen) });
+/** Privacy of a screen as displayConfig() takes it ({ status, next, ahead }). */
+const privacyOf = (cfg, screen) => ({ status: screenPrivacy(cfg, screen), next: screenPrivacyNext(cfg, screen), ahead: screenPrivacyAhead(cfg, screen) });
 
 /** GET /api/display/config payload for `screenKey` (screen or carousel slug or id; empty → default screen). */
 export function displayConfig(cfg, screenKey) {
@@ -57,7 +58,7 @@ export function displayConfig(cfg, screenKey) {
 function displayConfigFor(cfg, req) {
   const { screen, carousel } = requestScreen(cfg, req);
   const calendarEdit = calendarEditOf(req, cfg, screen);
-  return {
+  const out = {
     ...projectDisplayConfig(cfg, screen, {
       privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg), listsRev: listsRev(),
     }),
@@ -66,6 +67,7 @@ function displayConfigFor(cfg, req) {
     // the quick menu, the timers and what asks for the PIN (core/touchCore.js)
     ...displayTouch(cfg, screen, { pin: pinBlock() }),
   };
+  return mayKeep(req.displayAccess) ? out : { ...out, offline: false };
 }
 
 /**

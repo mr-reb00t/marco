@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Liga este ecrã ao teu Marco</string>
+    <string name="setup_lead">Escolhe o servidor da tua rede ou escreve o endereço. A seguir aparece um código para emparelhar o ecrã.</string>
+    <string name="setup_now">A mostrar %1$s. Escolhe outro servidor ou volta atrás.</string>
+    <string name="searching">A procurar o Marco na tua rede…</string>
+    <string name="found">Na tua rede</string>
+    <string name="none_found">Nenhum Marco encontrado nesta rede</string>
+    <string name="search_again">Procurar de novo</string>
+    <string name="type_address">Endereço do servidor</string>
+    <string name="address_hint">192.168.1.20 ou marco.exemplo.com</string>
+    <string name="connect">Ligar</string>
+    <string name="cloud">Uso o Marco Cloud</string>
+    <string name="connecting">A ligar a %1$s…</string>
+    <string name="no_answer">Nenhum Marco responde em %1$s. Confirma que está ligado e que este aparelho está na mesma rede.</string>
+    <string name="bad_address">Isso não é um endereço. Exemplo: 192.168.1.20</string>
+    <string name="boot">Abrir quando este aparelho liga</string>
+    <string name="boot_help">O Android pede a permissão «Sobrepor a outras apps» para abrir o ecrã sozinho. Se a tua TV não tiver essa página, corre isto num computador:
+%1$s</string>
+    <string name="menu_back">Voltar ao ecrã</string>
+    <string name="menu_reload">Carregar de novo</string>
+    <string name="menu_settings">Definições</string>
+    <string name="menu_exit">Sair</string>
+    <string name="menu_hint">Mantém premido Voltar para sair logo</string>
+    <string name="no_server">%1$s não responde. A tentar de novo…</string>
+    <string name="bad_certificate">Este aparelho não confia no certificado de %1$s. Instala-o nas definições do Android ou usa o endereço http.</string>
+    <string name="old_webview">O motor web deste aparelho é demasiado antigo (versão %1$d, o Marco precisa da %2$d). Atualiza «Android System WebView» ou «Google Chrome» na loja.</string>
+    <string name="no_webview">Este aparelho não tem motor web neste momento. A tentar de novo…</string>
+    <string name="starting">A arrancar…</string>
+    <string name="bye">Marco fechado</string>
+</resources>

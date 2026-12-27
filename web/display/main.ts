@@ -36,7 +36,7 @@ import { ctx, setCtxConfig } from './ctx';
 import { normalizeAgendaDays, normalizeConfig, normalizeWeekdays, pastOpacity } from './defaults';
 import { Heartbeat, noteError } from './heartbeat';
 import {
-  authHeaders, clearDeviceToken, clientId, credential, credentialKind, getActiveScreen, isPreview, isWidgetOnly, screenKey, screenNs, setActiveScreen, storedDeviceToken, withScreen,
+  authHeaders, clearCaches, clearDeviceToken, clientId, credential, credentialKind, getActiveScreen, isPreview, isWidgetOnly, screenKey, screenNs, setActiveScreen, storedDeviceToken, withScreen,
 } from './identity';
 import { CarouselController, emptyBundle, type Bundle, type BundlePart } from './carousel';
 import { CarouselGesture, carouselTouch, GESTURE_SKIP, HOLD_MS, NavIdle, PRESS_RING_DELAY_MS, planNav, type CarouselTouch, type NavMemo } from './nav';
@@ -58,7 +58,10 @@ import { GL_IDLE_FPS_LOW, GL_SCALE_LOW, GL_TIER_NAMES, GlTuner, parseGlScale, ti
 import {
   mockAnnouncements, mockCarouselConfigs, mockConfig, mockCountdowns, mockEvents, mockFamily, mockNavScreens, mockNews, mockPhotos, mockWeather, mockPlaceWeather, DEMO_SUGGEST,
 } from './mock';
-import { loadCache, loadScreenCache, on, saveCache, saveScreenCache, set, setConfigOverlay, state } from './store';
+import { dropScreenCache, dropScreenData, loadCache, loadScreenCache, on, saveCache, saveScreenCache, set, setConfigOverlay, state } from './store';
+import { dropAnswers, lastSeen, serverSeen, useOldAnswers } from './offline/answers';
+import { forgetPhotos, keepScreen, leaveNothing } from './offline/keeper';
+import { OfflineNote } from './offline/note';
 import { detectLiveMode, startConfigPoll, startPoll, type StreamHandlers } from './live';
 import { connectStream, pollUrl } from './stream';
 import { current, freezeClock, onTick, setClockOffset, setTimezone, startTicker, type Tick } from './time';
@@ -120,7 +123,7 @@ import { closePin, withPin } from './pinPad';
 import { offerUndo, setUndoToast } from './undo';
 import { initMealEdit } from './mealEdit';
 import { initQuick, menuScreens, quickVolume, syncQuick } from './quickMenu';
-import { initTimers, openTimers, syncTimers, timers, timersTouch } from './timers';
+import { initTimers, openTimers, syncTimers, timersNews, timersTouch } from './timers';
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { clipEnv, stopClips } from './photoClip';
@@ -321,6 +324,7 @@ custom.onSideChange = () => {
   sideFitT = setTimeout(() => fitSide(), 50);
 };
 const statusDot = $('#status');
+const offlineNote = new OfflineNote($('#offline-note'));
 const night = $('#night');
 // Screen care (care.ts): pixel shift, refresh sweep, black at night, dimmer fixed parts
 const care = new CareRunner(app, {
@@ -1494,6 +1498,80 @@ function setOnline(ok: boolean): void {
     canvasView.onData('ha');
   }
   statusDot.classList.toggle('show', !ok && !state.demo);
+  if (state.demo || isPreview) return;
+  if (!ok) offlineNote.start(lastSeen(), offlineBoot);
+  else {
+    offlineNote.stop();
+    if (offlineBoot) void serverBack();
+    else serverSeen();
+  }
+  syncOfflinePrivacy();
+}
+
+/**
+ * The server answers a screen that started without it: everything on it is old, so all of it is asked for again
+ * (what is private now, too), not only what the live channel says changed.
+ */
+let comingBack = false;
+async function serverBack(): Promise<void> {
+  if (comingBack) return;
+  comingBack = true;
+  useOldAnswers(false);
+  // not there after all: old answers go on standing in
+  if (!(await fetchConfig())) useOldAnswers(!accessDenied);
+  else {
+    offlineBoot = false;
+    serverSeen();
+    carousel?.invalidate();
+    void fetchEvents();
+    void fetchWeather();
+    void fetchNews();
+    void fetchPhotos();
+    ownPhotos.refresh();
+    void fetchCountdowns();
+    void fetchFamily();
+    for (const f of [haFeed, valuesFeed, dataFeed, nowPlayingFeed, commuteFeed]) f.refresh();
+    if (state.config) keepScreen(state.config);
+  }
+  comingBack = false;
+}
+
+/**
+ * A screen with a privacy schedule goes private on time without the server too. What is on it was not filtered for
+ * that, so it shows only the clock and the date until the period ends or the server is back.
+ */
+let offlinePrivate = false;
+function syncOfflinePrivacy(c: DisplayConfig | null = state.config): void {
+  const p = c?.privacy;
+  const t = serverNow();
+  const on = !state.online && !state.demo && !isPreview && !p?.active && !!p?.ahead?.some(([from, to]) => t >= Date.parse(from) && (!to || t < Date.parse(to)));
+  if (on === offlinePrivate) return;
+  offlinePrivate = on;
+  document.documentElement.classList.toggle('offline-private', on);
+  if (on) armBootShell(c, document, true);
+  else hideBootShell();
+}
+
+/** Screens whose privacy this page or this browser knows of: true = private the last time the server said. */
+const wasPrivate = new Map<string, boolean>();
+const storedPrivate = (id: string): boolean | undefined => {
+  const c = loadScreenCache<DisplayConfig>(id, 'config') ?? loadCache<DisplayConfig>('config');
+  return c?.screenId === id ? !!c.privacy?.active : undefined;
+};
+/**
+ * A config the server just sent, before it is kept: when its screen went private since the last one, what this
+ * browser kept of it before then may be hidden now, and is forgotten. `before`: when that was at the latest (ms).
+ */
+function notePrivacy(c: DisplayConfig, before = Date.now()): void {
+  if (state.demo || isPreview || !c.screenId) return;
+  const active = !!c.privacy?.active;
+  if (active && (wasPrivate.get(c.screenId) ?? storedPrivate(c.screenId)) === false) forgetHidden(c.screenId, before);
+  wasPrivate.set(c.screenId, active);
+}
+function forgetHidden(id: string, before = Date.now()): void {
+  dropScreenData(id, loadCache<DisplayConfig>('config')?.screenId === id);
+  dropAnswers(before);
+  forgetPhotos();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1509,6 +1587,8 @@ function denyAccess(status: number): void {
   // A dead private link (kiosk URL) but this browser was paired since: use the device token instead.
   // Marco Cloud continues at /pair, where "/" is not the display (pairing.ts afterPairUrl).
   if (status === 403 && credentialKind === 'key' && storedDeviceToken()) {
+    clearCaches();
+    void leaveNothing();
     void pairHealth().then((h) => location.replace(afterPairUrl(h)));
     return;
   }
@@ -1527,6 +1607,8 @@ function stopDisplay(): Lang {
   heartbeat.stop();
   const lang = state.config ? ctx.lang : pairingLang(params);
   hideBootShell();
+  offlineNote.stop();
+  document.documentElement.classList.remove('offline-private');
   for (const k of ['config', 'events', 'weather', 'news', 'photos', 'countdowns', 'family'] as const) state[k] = null;
   return lang;
 }
@@ -1539,6 +1621,9 @@ function stopDisplay(): Lang {
 function screenMissing(): void {
   if (accessDenied || state.demo) return;
   accessDenied = true;
+  // the screen is gone, and with it what was kept to show it without the server
+  clearCaches();
+  void leaveNothing();
   showScreenMissing(stopDisplay(), async () => {
     try {
       // the carousel itself (or the screen in the URL), never one of its screens
@@ -1946,6 +2031,7 @@ async function fetchConfig(): Promise<boolean> {
         throw e2;
       }
     }
+    notePrivacy(c);
     setOnline(true);
     if (sid && c.target?.kind === 'carousel' && c.screenId === sid) carousel?.put(sid, 'config', c);
     if (sid && (sid !== getActiveScreen() || (!!switchPending && sid === switchPending))) return true; // kept for that screen; the one on display is not touched
@@ -2094,6 +2180,13 @@ function syncCarousel(c: DisplayConfig): void {
       if (!st.screenId || st.screenId === c.screenId || carousel.bundles.has(st.screenId)) continue;
       const cfg = loadScreenCache<DisplayConfig>(st.screenId, 'config');
       if (!cfg) continue;
+      // the server is there: each screen comes from it before it shows, and one that went private while this display
+      // was off never shows what was kept of it before
+      if (!offlineBoot) {
+        wasPrivate.set(st.screenId, !!cfg.privacy?.active);
+        dropScreenCache(st.screenId);
+        continue;
+      }
       carousel.put(st.screenId, 'config', cfg, 0);
       const ev = loadScreenCache<EventsResponse>(st.screenId, 'events');
       if (ev) carousel.put(st.screenId, 'events', ev, 0);
@@ -2140,7 +2233,10 @@ async function fetchBundle(id: string, parts: BundlePart[], known: DisplayConfig
   const cfg = parts.includes('config') ? await one(() => api.config(id)) : known;
   // the server answers with another screen when this one left the carousel: keep nothing
   if (!cfg || cfg.screenId !== id) return {};
-  if (parts.includes('config')) out.config = cfg;
+  if (parts.includes('config')) {
+    notePrivacy(cfg);
+    out.config = cfg;
+  }
   const [from, to] = eventsRange(cfg);
   const [events, countdowns, ph] = await Promise.all([
     parts.includes('events') ? one(() => api.events(from, to, id)) : null,
@@ -2954,6 +3050,7 @@ onTick((tick) => {
     renderCountdowns(tick);
     announcements.minute();
     schedules.render(tick);
+    syncOfflinePrivacy();
     updateNight(tick);
     care.minute(tick);
     placeQuiet();
@@ -3136,14 +3233,19 @@ async function boot(): Promise<void> {
   } else first = answer.c;
   if (first) {
     setOnline(true);
+    notePrivacy(first, performance.timeOrigin);
     saveCache('config', first);
     set('config', first);
+    keepScreen(first);
     void goLive();
     return;
   }
   const cached = loadCache<DisplayConfig>('config');
   if (cached) {
     offlineBoot = true;
+    useOldAnswers(true);
+    state.online = false;
+    syncOfflinePrivacy(cached);
     // on a carousel, take the copy kept for that screen, so its events never come from another step
     const own = cached.target?.kind === 'carousel' && cached.screenId ? cached.screenId : '';
     set('events', own ? loadScreenCache<EventsResponse>(own, 'events') : loadCache<EventsResponse>('events'));
@@ -3152,10 +3254,15 @@ async function boot(): Promise<void> {
     set('countdowns', own ? loadScreenCache<CountdownsResponse>(own, 'countdowns') : loadCache<CountdownsResponse>('countdowns'));
     set('family', cached.screenId ? loadScreenCache<FamilyDisplayState>(cached.screenId, 'family') : null);
     set('config', cached);
+    setOnline(false);
+    void fetchConfig();
+    void goLive();
+    return;
   }
   const ok = await fetchConfig();
   if (accessDenied) return;
-  if (!ok && !cached) {
+  if (ok && state.config) keepScreen(state.config);
+  if (!ok) {
     if (import.meta.env.DEV) {
       console.info('[display] /api unreachable, running with the built-in demo dataset');
       enterDemo();
@@ -3269,7 +3376,7 @@ function onHello(d: Partial<StreamHello>): void {
   void fetchEvents();
   void fetchCountdowns();
   void fetchFamily();
-  void timers.refresh();
+  timersNews();
   haFeed.refresh();
   valuesFeed.refresh();
   dataFeed.refresh();
@@ -3306,7 +3413,7 @@ const liveHandlers: StreamHandlers = {
   // a routine ticked (here, on a phone or in the admin), stars, a new family link
   family: () => void fetchFamily(),
   // a kitchen timer set, changed or stopped somewhere
-  timers: () => void timers.refresh(),
+  timers: timersNews,
   // a video added, replaced or removed in the admin: the players ask for their lists again (videoPlayer.ts)
   videos: () => void window.dispatchEvent(new Event('marco:videos')),
   // the tasks of the Microsoft To Do lists changed (they come in the config's to-do items)
@@ -3341,7 +3448,10 @@ const liveHandlers: StreamHandlers = {
   // privacy mode turned on or off: new config (lock, photo source), filtered events and countdowns
   // (a carousel only refetches now when it is the screen on display; the others before they show)
   privacy: (d) => {
-    if (carousel && d.screenId && d.screenId !== getActiveScreen()) return carousel.invalidate(d.screenId);
+    if (carousel && d.screenId && d.screenId !== getActiveScreen()) {
+      if (d.active) forgetHidden(d.screenId);
+      return carousel.invalidate(d.screenId);
+    }
     refreshForPrivacy();
   },
   // Doorbell: full screen above the night layer while it lasts (it wakes a dimmed screen, see widgets/doorbell.ts).
@@ -3390,8 +3500,12 @@ const heartbeat = new Heartbeat(
     nightOverride: () => nightOverride,
     demo: () => state.demo,
     photoFrame: () => photos.frame,
+    layouts: () => PRESETS,
   },
-  (now) => setServerNow(now),
+  (now) => {
+    setServerNow(now);
+    if (!offlineBoot) serverSeen();
+  },
 );
 // The admin preview shows unsaved settings: the admin posts this screen's config as it would be once saved, and it is
 // laid over what the server sends until the admin takes it back (null) or reloads the preview after a save. Only the

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- with a remote the focused control is the light one, as everywhere on a TV -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/ink" android:state_focused="true" />
+    <item android:color="@color/ink" android:state_pressed="true" />
+    <item android:color="#6B7380" android:state_enabled="false" />
+    <item android:color="@color/text" />
+</selector>

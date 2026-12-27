@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error plain ESM helper without types
 import { displayPreload } from './scripts/vite-preload.mjs';
+// @ts-expect-error plain ESM helper without types
+import { offlineDisplay } from './scripts/vite-offline.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
@@ -32,6 +34,8 @@ export default defineConfig({
     preact(),
     // the display page preloads its WebGL chunks and first fonts (scripts/vite-preload.mjs)
     displayPreload(),
+    // what a display keeps to start while the server is down: /sw.js and /offline.json (scripts/vite-offline.mjs)
+    offlineDisplay(),
     // Dev server only: /f and /f/<key> open the family page, /my and /my/<link> the dashboard of a person, as the
     // Express server does in production (app.js).
     {
@@ -64,6 +68,9 @@ export default defineConfig({
     // The HEIC decoder (heic-to, ~3 MB) is its own lazily imported chunk, loaded only when a HEIC photo is picked.
     chunkSizeWarningLimit: 3300,
     rollupOptions: {
+      // Android 5 and 6 tablets stay at Chromium 95 and 106 (apps/android), and structuredClone came with 98. In every
+      // chunk, because a chunk runs before the one that imports it
+      output: { banner: 'globalThis.structuredClone ??= (v) => JSON.parse(JSON.stringify(v));' },
       input: {
         display: resolve(root, 'web/index.html'),
         admin: resolve(root, 'web/admin/index.html'),

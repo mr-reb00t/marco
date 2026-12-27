@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Verbinde diesen Bildschirm mit deinem Marco</string>
+    <string name="setup_lead">Wähle den Server in deinem Netzwerk oder gib seine Adresse ein. Danach siehst du einen Code zum Koppeln.</string>
+    <string name="setup_now">Zeigt jetzt %1$s. Wähle einen anderen Server oder geh zurück.</string>
+    <string name="searching">Suche Marco in deinem Netzwerk…</string>
+    <string name="found">In deinem Netzwerk</string>
+    <string name="none_found">Kein Marco in diesem Netzwerk gefunden</string>
+    <string name="search_again">Erneut suchen</string>
+    <string name="type_address">Adresse des Servers</string>
+    <string name="address_hint">192.168.1.20 oder marco.beispiel.de</string>
+    <string name="connect">Verbinden</string>
+    <string name="cloud">Ich nutze Marco Cloud</string>
+    <string name="connecting">Verbinde mit %1$s…</string>
+    <string name="no_answer">Unter %1$s antwortet kein Marco. Prüfe, ob er läuft und ob dieses Gerät im selben Netzwerk ist.</string>
+    <string name="bad_address">Das ist keine Adresse. Beispiel: 192.168.1.20</string>
+    <string name="boot">Beim Einschalten des Geräts öffnen</string>
+    <string name="boot_help">Android verlangt die Berechtigung „Über anderen Apps einblenden“, damit sich der Bildschirm von selbst öffnet. Hat dein Fernseher diese Seite nicht, führe das auf einem Computer aus:
+%1$s</string>
+    <string name="menu_back">Zurück zum Bildschirm</string>
+    <string name="menu_reload">Neu laden</string>
+    <string name="menu_settings">Einstellungen</string>
+    <string name="menu_exit">Beenden</string>
+    <string name="menu_hint">„Zurück“ gedrückt halten, um sofort zu beenden</string>
+    <string name="no_server">%1$s antwortet nicht. Neuer Versuch…</string>
+    <string name="bad_certificate">Dieses Gerät vertraut dem Zertifikat von %1$s nicht. Installiere es in den Android-Einstellungen oder nimm die http-Adresse.</string>
+    <string name="old_webview">Die Web-Engine dieses Geräts ist zu alt (Version %1$d, Marco braucht %2$d). Aktualisiere „Android System WebView“ oder „Google Chrome“ im Store.</string>
+    <string name="no_webview">Dieses Gerät hat gerade keine Web-Engine. Neuer Versuch…</string>
+    <string name="starting">Startet…</string>
+    <string name="bye">Marco beendet</string>
+</resources>

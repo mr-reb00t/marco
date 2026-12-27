@@ -53,10 +53,18 @@ export function shellText(s: ReturnType<typeof shellSettings>, at: Date): { time
   return { time, date: formatDateLine(s.lang, dateKeyInTz(at, s.tz), s.dateFormat, s.dateCustom) };
 }
 
-/** Start the shell for this page load (once): it shows after a moment unless the screen is already there. */
-export function armBootShell(cfg: Partial<DisplayConfig> | null | undefined, doc: Document = document): void {
+/**
+ * Start the shell for this page load (once): it shows after a moment unless the screen is already there. `hold`: show
+ * it now and until hideBootShell(), whatever the screen does (a screen that may only show the time, main.ts).
+ */
+export function armBootShell(cfg: Partial<DisplayConfig> | null | undefined, doc: Document = document, hold = false): void {
   const app = doc.getElementById('app');
-  if (el || !app || !app.classList.contains('booting')) return;
+  if (hold && observer) {
+    observer.disconnect();
+    observer = null;
+    el?.classList.add('show');
+  }
+  if (el || !app || (!hold && !app.classList.contains('booting'))) return;
   const s = shellSettings(cfg);
   el = doc.createElement('div');
   el.id = 'boot-shell';
@@ -72,6 +80,7 @@ export function armBootShell(cfg: Partial<DisplayConfig> | null | undefined, doc
   };
   draw();
   doc.body.appendChild(el);
+  if (hold) return void el.classList.add('show');
   showTimer = setTimeout(() => el?.classList.add('show'), SHOW_AFTER_MS);
   observer = new MutationObserver(() => {
     if (!app.classList.contains('booting')) hideBootShell();

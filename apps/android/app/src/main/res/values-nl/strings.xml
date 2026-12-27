@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Verbind dit scherm met je Marco</string>
+    <string name="setup_lead">Kies de server in je netwerk of typ het adres. Daarna zie je een code om het scherm te koppelen.</string>
+    <string name="setup_now">Toont nu %1$s. Kies een andere server of ga terug.</string>
+    <string name="searching">Marco zoeken in je netwerk…</string>
+    <string name="found">In je netwerk</string>
+    <string name="none_found">Geen Marco gevonden in dit netwerk</string>
+    <string name="search_again">Opnieuw zoeken</string>
+    <string name="type_address">Adres van de server</string>
+    <string name="address_hint">192.168.1.20 of marco.voorbeeld.nl</string>
+    <string name="connect">Verbinden</string>
+    <string name="cloud">Ik gebruik Marco Cloud</string>
+    <string name="connecting">Verbinden met %1$s…</string>
+    <string name="no_answer">Er antwoordt geen Marco op %1$s. Controleer of hij aan staat en of dit apparaat in hetzelfde netwerk zit.</string>
+    <string name="bad_address">Dat is geen adres. Voorbeeld: 192.168.1.20</string>
+    <string name="boot">Openen als dit apparaat aangaat</string>
+    <string name="boot_help">Android vraagt om de toestemming ‘Weergeven vóór andere apps’ om het scherm vanzelf te openen. Heeft je tv die pagina niet, voer dit dan uit op een computer:
+%1$s</string>
+    <string name="menu_back">Terug naar het scherm</string>
+    <string name="menu_reload">Opnieuw laden</string>
+    <string name="menu_settings">Instellingen</string>
+    <string name="menu_exit">Afsluiten</string>
+    <string name="menu_hint">Houd Terug ingedrukt om meteen af te sluiten</string>
+    <string name="no_server">%1$s antwoordt niet. Opnieuw proberen…</string>
+    <string name="bad_certificate">Dit apparaat vertrouwt het certificaat van %1$s niet. Installeer het in de Android-instellingen of gebruik het http-adres.</string>
+    <string name="old_webview">De webengine van dit apparaat is te oud (versie %1$d, Marco heeft %2$d nodig). Werk ‘Android System WebView’ of ‘Google Chrome’ bij in de winkel.</string>
+    <string name="no_webview">Dit apparaat heeft nu geen webengine. Opnieuw proberen…</string>
+    <string name="starting">Starten…</string>
+    <string name="bye">Marco afgesloten</string>
+</resources>

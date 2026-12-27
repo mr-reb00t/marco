@@ -130,6 +130,30 @@ export function privacyNextChange(cfg, screen, state, now = new Date()) {
   return c.length ? Math.min(...c) : null;
 }
 
+/** How far ahead a display knows its screen's schedule: longer than the longest wait between two of its configs. */
+const AHEAD_MS = 14 * 24 * 3600_000;
+
+/**
+ * The periods [from, to] (ISO) of the next two weeks in which `screen` will be private, so a display that cannot ask
+ * goes private on time; the last entry has no end, nothing is known after it. Null without a schedule.
+ */
+export function privacyAhead(cfg, screen, state, now = new Date()) {
+  if (!enabledRules(screen).length) return null;
+  const end = now.getTime() + AHEAD_MS;
+  const out = [];
+  let at = now.getTime();
+  while (at !== null && at < end) {
+    const s = privacyStatus(cfg, screen, state, new Date(at));
+    if (!s.active) at = privacyNextChange(cfg, screen, state, new Date(at));
+    else {
+      out.push([new Date(at).toISOString(), s.until && new Date(s.until).toISOString()]);
+      at = s.until ? Date.parse(s.until) : null;
+    }
+  }
+  if (at !== null) out.push([new Date(end).toISOString(), null]);
+  return out;
+}
+
 /**
  * Validate a privacy request body ({ mode, hours?, until?, untilTime?, screens? }).
  * @returns {{ value: { mode, end: string | null | undefined, screens } } | { error: string }}
@@ -205,12 +229,13 @@ export function privacyOverview(cfg, states, now = new Date()) {
 }
 
 /**
- * The `privacy` block of GET /api/display/config. `status` = privacyStatus(); `nextMs` = privacyNextChange().
+ * The `privacy` block of GET /api/display/config. `status` = privacyStatus(); `nextMs` = privacyNextChange();
+ * `ahead` = privacyAhead(), sent while the screen is not private.
  * `next`: when the display should ask again even without a live event (a period ends, a rule starts).
  */
-export function displayPrivacy(screen, status, nextMs = null) {
+export function displayPrivacy(screen, status, nextMs = null, ahead = null) {
   const next = nextMs ? new Date(nextMs).toISOString() : null;
   return status?.active
     ? { active: true, until: status.until, lock: screen.privacy?.showLock !== false, next }
-    : { active: false, until: null, lock: false, next };
+    : { active: false, until: null, lock: false, next, ...(ahead ? { ahead } : {}) };
 }

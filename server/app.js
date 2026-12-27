@@ -51,6 +51,7 @@ import { sourcesAdminRouter } from './routes/sources.js';
 import { folderClipMedia, folderMedia } from './photoFolders.js';
 import { einkImage } from './eink.js';
 import { touchAdminRouter, touchDisplayRouter } from './routes/touch.js';
+import { offlineFiles, WORKER_CSP } from './offline.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -258,11 +259,15 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
 
   // --- frontend (production build) ---
   if (fs.existsSync(path.join(dist, 'index.html'))) {
+    app.get(['/sw.js', '/offline.json'], offlineFiles);
     app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: (res, p) => {
       if (p.includes(`${path.sep}assets${path.sep}`)) res.set('cache-control', 'public, max-age=31536000, immutable');
       // The display and admin pages (also as /index.html, /admin/index.html) are never cached: a new build or a
       // revoked link takes effect on the next load.
       else if (p.endsWith('.html')) res.set('cache-control', 'no-store');
+      // the display's worker and its file list (offline.js): always this build's
+      else if (p === path.join(dist, 'sw.js')) res.set({ 'cache-control': 'no-cache', 'content-security-policy': WORKER_CSP });
+      else if (p === path.join(dist, 'offline.json')) res.set('cache-control', 'no-cache');
       // the display page, asked for as /index.html
       if (p === path.join(dist, 'index.html')) res.set('content-security-policy', displayCsp(getConfig()));
     } }));

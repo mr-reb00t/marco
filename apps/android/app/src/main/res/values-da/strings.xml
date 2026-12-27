@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Forbind denne skærm med din Marco</string>
+    <string name="setup_lead">Vælg serveren på dit netværk, eller skriv dens adresse. Bagefter vises en kode til at parre skærmen.</string>
+    <string name="setup_now">Viser nu %1$s. Vælg en anden server, eller gå tilbage.</string>
+    <string name="searching">Leder efter Marco på dit netværk…</string>
+    <string name="found">På dit netværk</string>
+    <string name="none_found">Ingen Marco fundet på dette netværk</string>
+    <string name="search_again">Søg igen</string>
+    <string name="type_address">Serverens adresse</string>
+    <string name="address_hint">192.168.1.20 eller marco.eksempel.dk</string>
+    <string name="connect">Forbind</string>
+    <string name="cloud">Jeg bruger Marco Cloud</string>
+    <string name="connecting">Forbinder til %1$s…</string>
+    <string name="no_answer">Ingen Marco svarer på %1$s. Tjek, at den er tændt, og at denne enhed er på samme netværk.</string>
+    <string name="bad_address">Det er ikke en adresse. Eksempel: 192.168.1.20</string>
+    <string name="boot">Åbn, når enheden tændes</string>
+    <string name="boot_help">Android beder om tilladelsen “Vis over andre apps” for at åbne skærmen af sig selv. Har dit tv ikke den side, så kør dette fra en computer:
+%1$s</string>
+    <string name="menu_back">Tilbage til skærmen</string>
+    <string name="menu_reload">Indlæs igen</string>
+    <string name="menu_settings">Indstillinger</string>
+    <string name="menu_exit">Afslut</string>
+    <string name="menu_hint">Hold Tilbage nede for at afslutte med det samme</string>
+    <string name="no_server">%1$s svarer ikke. Prøver igen…</string>
+    <string name="bad_certificate">Enheden har ikke tillid til certifikatet for %1$s. Installér det i Android-indstillingerne, eller brug http-adressen.</string>
+    <string name="old_webview">Enhedens webmotor er for gammel (version %1$d, Marco kræver %2$d). Opdater “Android System WebView” eller “Google Chrome” i butikken.</string>
+    <string name="no_webview">Enheden har ingen webmotor lige nu. Prøver igen…</string>
+    <string name="starting">Starter…</string>
+    <string name="bye">Marco lukket</string>
+</resources>
