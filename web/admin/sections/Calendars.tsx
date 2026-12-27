@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
-import type { AppConfig, CalendarSource, GridLines, GoogleCalendarListItem, EventFill, MicrosoftCalendarListItem, PastEvents, SourceKind, TestIcsResponse } from '../../shared/types';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { AppConfig, CalendarSource, GridLines, GoogleCalendarListItem, EventFill, MicrosoftCalendarListItem, PastEvents, SourceKind, SourceStatus, TestIcsResponse } from '../../shared/types';
 import { api, ApiError, UNAUTHORIZED_EVENT } from '../api';
-import { fetchErrorText } from '../apiErrors';
+import { sourceErrorText } from '../sourceError';
 import { choiceDialog, confirmDialog, toast } from '../components/feedback';
 import { GoogleG, Icon, MicrosoftLogo } from '../components/icons';
 import {
@@ -18,6 +18,7 @@ import {
   Segmented,
   Select,
   Slider,
+  StatusDot,
   TextInput,
   Toggle,
   ToggleRow,
@@ -28,7 +29,7 @@ import { defaultPrivacyOf, privacyModeOptions } from './Privacy';
 import { LimitNote } from '../components/LimitNote';
 import { AgendaDaysField, EventStyleField, WeeksField } from '../components/PlannerFields';
 import { WeekdaysField } from '../components/ShownDaysField';
-import { t } from '../i18n';
+import { relTime, t } from '../i18n';
 import { allSourceOptions, builtinNameClashes, guessKind, HOLIDAY_PRESETS, isGoogleIcalUrl, isHttpUrl, KIND_EMOJI, moveItem, SWATCHES, uid } from '../util';
 import { setIntent } from '../intent';
 import type { SectionProps } from './common';
@@ -121,11 +122,34 @@ function pushIcs(d: { calendar: { sources: CalendarSource[] } }, name = '', url 
   });
 }
 
+/** How a calendar is doing, in a few words: its last read, or why it could not be read. */
+function SourceState({ src, status, saved }: { src: Source; status: SourceStatus | undefined; saved: boolean }) {
+  if (!src.enabled) return <span class="src__state">{t('Desactivado')}</span>;
+  if (!saved) return <span class="src__state">{t('Se leerá al guardar')}</span>;
+  if (!status) return null;
+  if (!status.ok && status.error)
+    return (
+      <span class="src__state is-err">
+        <StatusDot state="error" /> <span>{sourceErrorText(status.error).text}</span>
+      </span>
+    );
+  if (!status.lastFetch) return <span class="src__state">{t('Pendiente de leer')}</span>;
+  return (
+    <span class="src__state">
+      <StatusDot state="ok" /> <span>{t('Leído {when} · {n} eventos', { when: relTime(status.lastFetch), n: status.count })}</span>
+    </span>
+  );
+}
+
 function SourceRow({
   src,
   index,
   count,
   errors,
+  status,
+  saved,
+  open,
+  onToggle,
   update,
   remove,
   move,
@@ -136,6 +160,12 @@ function SourceRow({
   index: number;
   count: number;
   errors: Record<string, string>;
+  /** the server's last read of it (undefined: not known yet) */
+  status: SourceStatus | undefined;
+  /** it is in the saved config, so the server reads it */
+  saved: boolean;
+  open: boolean;
+  onToggle: () => void;
   update: (fn: (s: Source) => void) => void;
   remove: () => void;
   move: (from: number, to: number) => void;
@@ -158,154 +188,175 @@ function SourceRow({
       setTest({ loading: false, res: { ok: false, error: (e as ApiError).message } });
     }
   };
+  const failed = src.enabled && saved && status && !status.ok && status.error ? sourceErrorText(status.error) : null;
+  const tested = test.res && !test.res.ok ? sourceErrorText(test.res.error) : null;
   return (
-    <div class={`src ${src.enabled ? '' : 'is-off'}`} {...(reorder.rowProps(index) as any)} style={{ '--src-color': src.color } as any}>
+    <div class={`src ${src.enabled ? '' : 'is-off'} ${open ? 'is-open' : ''}`} {...(reorder.rowProps(index) as any)} style={{ '--src-color': src.color } as any}>
       <div class="src__head">
         <span class="grip" title={t('Arrastra para reordenar')} {...reorder.handleProps(index)}>
           <Icon name="grip" size={16} />
         </span>
         <EmojiPicker value={src.emoji ?? ''} allowNone onChange={(v) => update((s) => void (s.emoji = v))} />
         <ColorPicker compact value={src.color} error={!!errors[`${p}.color`]} onChange={(v) => update((s) => void (s.color = v ?? s.color))} />
-        <TextInput
-          class="src__name"
-          value={src.name}
-          error={!!errors[`${p}.name`]}
-          placeholder={t('Nombre')}
-          onValue={(v) => update((s) => void (s.name = v))}
-        />
-        <span class={`badge ${src.type !== 'ics' ? 'badge--google' : ''}`}>
-          {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : 'ICS'}
-        </span>
-        <Toggle checked={src.enabled} onChange={(v) => update((s) => void (s.enabled = v))} label={t('Activo')} />
+        <div class="src__main">
+          <TextInput
+            class="src__name"
+            value={src.name}
+            error={!!errors[`${p}.name`]}
+            placeholder={t('Nombre')}
+            aria-label={t('Nombre')}
+            onValue={(v) => update((s) => void (s.name = v))}
+          />
+          <div class="src__meta">
+            <span class="src__type">
+              {src.type === 'google' ? <GoogleG size={12} /> : src.type === 'microsoft' ? <MicrosoftLogo size={12} /> : null}
+              {src.type === 'google' ? 'Google' : src.type === 'microsoft' ? 'Microsoft' : 'iCal'}
+            </span>
+            <SourceState src={src} status={status} saved={saved} />
+          </div>
+        </div>
+        <Toggle checked={src.enabled} onChange={(v) => update((s) => void (s.enabled = v))} label={`${t('Activo')}: ${src.name}`} />
         <ReorderButtons index={index} count={count} onMove={move} />
-        <button type="button" class="icon-btn icon-btn--danger" onClick={remove} aria-label={t('Eliminar')} title={t('Eliminar')}>
-          <Icon name="trash" size={16} />
+        <button type="button" class="src__toggle" aria-expanded={open} aria-controls={`src-${src.id}`} aria-label={`${t('Más opciones')}: ${src.name}`} onClick={onToggle}>
+          <span class="src__toggle-text">{t('Más opciones')}</span>
+          <Icon name="chevron" size={16} class={open ? 'rot-180' : ''} />
         </button>
       </div>
-      <div class="src__body">
-        {src.type === 'ics' ? (
-          <Field
-            error={errors[`${p}.url`]}
-            class="src__url"
-            hint={
-              hidden ? (
-                <>
-                  {t('Por seguridad, la dirección solo se muestra si has iniciado sesión hace poco.')}{' '}
-                  <button type="button" class="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))}>
-                    {t('Volver a iniciar sesión')}
-                  </button>
-                </>
-              ) : undefined
-            }
-          >
-            <TextInput
-              mono
-              value={src.url ?? ''}
-              placeholder={hidden ? t('Dirección guardada (oculta)') : 'https://…/calendar.ics'}
-              error={!!errors[`${p}.url`]}
-              onValue={(v) => {
-                update((s) => {
-                  s.url = v;
-                  if (s.kind === 'generic' && /airbnb|booking|reservations/i.test(v)) s.kind = 'airbnb';
-                });
-                setTest({ loading: false });
-              }}
-              prefix={<Icon name="link" size={14} />}
-              suffix={
-                src.url ? (
-                  <span class={urlValid ? 'ok-text' : 'err-text'} title={urlValid ? t('URL válida') : t('URL no válida')}>
-                    <Icon name={urlValid ? 'check' : 'x'} size={14} />
-                  </span>
+      {open && (
+        <div class="src__body" id={`src-${src.id}`}>
+          {failed && (
+            <Callout kind="error">
+              {failed.text}
+              {status?.lastSuccess && ` ${t('Se siguen mostrando los eventos de la última lectura buena ({when}).', { when: relTime(status.lastSuccess) })}`}
+              {failed.detail && <div class="src__detail mono small">{failed.detail}</div>}
+            </Callout>
+          )}
+          {src.type === 'ics' ? (
+            <Field
+              label={t('Dirección')}
+              error={errors[`${p}.url`]}
+              class="src__url"
+              hint={
+                hidden ? (
+                  <>
+                    {t('Por seguridad, la dirección solo se muestra si has iniciado sesión hace poco.')}{' '}
+                    <button type="button" class="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT))}>
+                      {t('Volver a iniciar sesión')}
+                    </button>
+                  </>
                 ) : undefined
               }
-            />
-          </Field>
-        ) : src.type === 'microsoft' ? (
-          <div class="src__google">
-            <MicrosoftLogo size={14} />
-            <span class="muted">{src.microsoftAccount}</span>
-          </div>
-        ) : (
-          <div class="src__google">
-            <GoogleG size={14} />
-            <span class="muted">{src.googleAccount}</span>
-            <span class="mono small muted">{src.googleCalendarId}</span>
-          </div>
-        )}
-        {src.type === 'ics' && isGoogleIcalUrl(src.url ?? '') && (
-          <Callout kind="info">
-            {t('La dirección secreta de Google no incluye los cumpleaños de Google Contactos. Para verlos:')}{' '}
-            {googleCanConnect && (
-              <>
-                <a href="#/calendars/cal-accounts">{t('Vincular tu cuenta de Google')}</a>
-                {' · '}
-              </>
-            )}
-            <a href="#/birthdays" onClick={() => setIntent('birthdays', 'vcard')}>
-              {t('Importar contactos')}
-            </a>
-          </Callout>
-        )}
-        <div class="src__opts">
-          <label class="mini-field">
-            <span>{t('Tipo')}</span>
-            <div class="src__kind">
-              <Select value={src.kind} options={KINDS.map((k) => ({ ...k, label: `${KIND_EMOJI[k.value] || '📅'} ${t(k.label)}` }))} onChange={(v) => update((s) => void (s.kind = v))} />
-            </div>
-          </label>
-          {has('privacy') && (
-            <label class="mini-field" title={t('Qué se ve de este calendario en las pantallas en modo privado')}>
-              <span>{t('En modo privado')}</span>
-              <div class="src__kind">
-                <Select value={src.privacy ?? defaultPrivacyOf(src.kind)} options={privacyModeOptions()} onChange={(v) => update((s) => void (s.privacy = v))} />
+            >
+              <div class="src__addr">
+                <TextInput
+                  mono
+                  value={src.url ?? ''}
+                  placeholder={hidden ? t('Dirección guardada (oculta)') : 'https://…/calendar.ics'}
+                  aria-label={t('Dirección')}
+                  error={!!errors[`${p}.url`]}
+                  onValue={(v) => {
+                    update((s) => {
+                      s.url = v;
+                      if (s.kind === 'generic' && /airbnb|booking|reservations/i.test(v)) s.kind = 'airbnb';
+                    });
+                    setTest({ loading: false });
+                  }}
+                  prefix={<Icon name="link" size={14} />}
+                  suffix={
+                    src.url ? (
+                      <span class={urlValid ? 'ok-text' : 'err-text'} title={urlValid ? t('URL válida') : t('URL no válida')}>
+                        <Icon name={urlValid ? 'check' : 'x'} size={14} />
+                      </span>
+                    ) : undefined
+                  }
+                />
+                <Button icon="play" loading={test.loading} disabled={!urlValid} onClick={runTest}>
+                  {t('Probar')}
+                </Button>
               </div>
-            </label>
+            </Field>
+          ) : (
+            <Field label={t('Cuenta')}>
+              <div class="src__google">
+                {src.type === 'microsoft' ? <MicrosoftLogo size={14} /> : <GoogleG size={14} />}
+                <span class="muted">{src.type === 'microsoft' ? src.microsoftAccount : src.googleAccount}</span>
+                {src.type === 'google' && <span class="mono small muted">{src.googleCalendarId}</span>}
+              </div>
+            </Field>
           )}
-          <label class="mini-field" title={t('Cada cuántos minutos se vuelve a descargar')}>
-            <span>{t('Actualizar cada')}</span>
-            <NumberInput value={src.refreshMin} min={1} max={1440} suffix="min" error={!!errors[`${p}.refreshMin`]} onValue={(v) => update((s) => void (s.refreshMin = v))} />
-          </label>
+          {test.res && (
+            <div class={`test-result ${tested ? 'is-err' : 'is-ok'}`}>
+              {tested ? (
+                <span>
+                  <Icon name="alert" size={14} /> {tested.text}
+                </span>
+              ) : (
+                <>
+                  <strong>
+                    <Icon name="check" size={14} /> {t('{n} eventos encontrados', { n: test.res.count ?? 0 })}
+                  </strong>
+                  {!!test.res.sample?.length && (
+                    <ul>
+                      {test.res.sample.slice(0, 5).map((s) => (
+                        <li>{s}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {src.type === 'ics' && isGoogleIcalUrl(src.url ?? '') && (
+            <Callout kind="info">
+              {t('La dirección secreta de Google no incluye los cumpleaños de Google Contactos. Para verlos:')}{' '}
+              {googleCanConnect && (
+                <>
+                  <a href="#/calendars/cal-accounts">{t('Vincular tu cuenta de Google')}</a>
+                  {' · '}
+                </>
+              )}
+              <a href="#/birthdays" onClick={() => setIntent('birthdays', 'vcard')}>
+                {t('Importar contactos')}
+              </a>
+            </Callout>
+          )}
+          <div class="src__opts">
+            <Field label={t('Tipo')}>
+              <Select value={src.kind} options={KINDS.map((k) => ({ ...k, label: `${KIND_EMOJI[k.value] || '📅'} ${t(k.label)}` }))} onChange={(v) => update((s) => void (s.kind = v))} />
+            </Field>
+            {has('privacy') && (
+              <Field label={t('En modo privado')}>
+                <Select value={src.privacy ?? defaultPrivacyOf(src.kind)} options={privacyModeOptions()} onChange={(v) => update((s) => void (s.privacy = v))} />
+              </Field>
+            )}
+            <Field label={t('Actualizar cada')} error={errors[`${p}.refreshMin`]}>
+              <NumberInput value={src.refreshMin} min={1} max={1440} suffix="min" error={!!errors[`${p}.refreshMin`]} onValue={(v) => update((s) => void (s.refreshMin = v))} />
+            </Field>
+          </div>
           {src.type === 'ics' && (has('insecureTls') || !!src.insecureTls) && (
-            <label class="mini-toggle" title={t('Acepta certificados HTTPS autofirmados (solo en tu red local)')}>
-              <Toggle size="sm" checked={!!src.insecureTls} onChange={(v) => update((s) => void (s.insecureTls = v))} />
-              <span>{t('Certificado autofirmado')}</span>
-            </label>
+            <ToggleRow
+              label={t('Certificado autofirmado')}
+              hint={t('Acepta certificados HTTPS autofirmados (solo en tu red local)')}
+              checked={!!src.insecureTls}
+              onChange={(v) => update((s) => void (s.insecureTls = v))}
+            />
           )}
           {has('eventNotes') && (
-            <label class="mini-toggle" title={t('Al tocar un evento en una pantalla táctil se ven sus notas. Nunca en modo privado.')}>
-              <Toggle size="sm" checked={src.notes !== false} onChange={(v) => update((s) => void (s.notes = v ? undefined : false))} />
-              <span>{t('Mostrar notas en pantallas táctiles')}</span>
-            </label>
+            <ToggleRow
+              label={t('Mostrar notas en pantallas táctiles')}
+              hint={t('Al tocar un evento en una pantalla táctil se ven sus notas. Nunca en modo privado.')}
+              checked={src.notes !== false}
+              onChange={(v) => update((s) => void (s.notes = v ? undefined : false))}
+            />
           )}
-          {src.type === 'ics' && (
-            <Button size="sm" icon="play" loading={test.loading} disabled={!urlValid} onClick={runTest}>
-              {t('Probar')}
+          <div class="row-foot">
+            <ReorderButtons index={index} count={count} onMove={move} />
+            <Button size="sm" variant="ghost" icon="trash" class="btn--remove" onClick={remove}>
+              {t('Eliminar calendario')}
             </Button>
-          )}
-        </div>
-        {test.res && (
-          <div class={`test-result ${test.res.ok ? 'is-ok' : 'is-err'}`}>
-            {test.res.ok ? (
-              <>
-                <strong>
-                  <Icon name="check" size={14} /> {t('{n} eventos encontrados', { n: test.res.count ?? 0 })}
-                </strong>
-                {!!test.res.sample?.length && (
-                  <ul>
-                    {test.res.sample.slice(0, 5).map((s) => (
-                      <li>{s}</li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            ) : (
-              <span>
-                <Icon name="alert" size={14} /> {fetchErrorText(test.res.error) || t('No se pudo leer el calendario')}
-              </span>
-            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -696,6 +747,54 @@ export function CalendarsSection(props: SectionProps) {
   const googleCanConnect = googleProvider(props.me).configured;
   const addIcs = (name = '', url = '', kind: SourceKind = 'generic') => set((d) => pushIcs(d, name, url, kind));
 
+  // ---- each calendar's last read, and which rows are open
+  const savedIds = new Set(props.saved.calendar.sources.map((s) => s.id));
+  const [status, setStatus] = useState<Map<string, SourceStatus>>(() => new Map());
+  // a calendar with an address to fill in opens by itself; so does one that fails, once, when that is first known
+  const isNew = (s: Source) => s.type === 'ics' && !savedIds.has(s.id);
+  const [open, setOpen] = useState<Set<string>>(() => new Set(sources.filter(isNew).map((s) => s.id)));
+  const openAlso = (ids: string[]) => ids.length && setOpen((o) => new Set([...o, ...ids]));
+  const known = useRef(new Set(sources.map((s) => s.id)));
+  const failedOnce = useRef(new Set<string>());
+  const revision = props.saved.revision;
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      api.status().then(
+        (st) => {
+          if (!live) return;
+          setStatus(new Map(st.sources.map((s) => [s.id, s])));
+          const failed = st.sources.filter((s) => s.enabled !== false && !s.ok && s.error && !failedOnce.current.has(s.id)).map((s) => s.id);
+          failed.forEach((id) => failedOnce.current.add(id));
+          openAlso(failed);
+        },
+        () => undefined,
+      );
+    void load();
+    // a save starts a download: its result is there a moment later
+    const soon = window.setTimeout(load, 3000);
+    const id = window.setInterval(load, 30_000);
+    return () => {
+      live = false;
+      clearTimeout(soon);
+      clearInterval(id);
+    };
+  }, [revision]);
+  useEffect(() => {
+    const added = sources.filter((s) => !known.current.has(s.id));
+    added.forEach((s) => known.current.add(s.id));
+    openAlso(added.filter(isNew).map((s) => s.id));
+  }, [sources]);
+  // an error opens the row it belongs to, and the row stays open once it is fixed
+  const wrong = sources.filter((s) => ['name', 'color', 'url', 'refreshMin'].some((k) => errors[`source.${s.id}.${k}`])).map((s) => s.id);
+  useEffect(() => void openAlso(wrong), [wrong.join()]);
+  const toggle = (id: string) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+
   const removeSource = async (s: Source) => {
     const ok = await confirmDialog({ title: t('Eliminar “{name}”', { name: s.name || 'calendario' }), body: t('Sus eventos dejarán de mostrarse.'), confirm: t('Eliminar'), danger: true });
     if (ok) set((d) => void (d.calendar.sources = d.calendar.sources.filter((x) => x.id !== s.id)));
@@ -747,6 +846,10 @@ export function CalendarsSection(props: SectionProps) {
                 index={i}
                 count={sources.length}
                 errors={errors}
+                status={status.get(s.id)}
+                saved={savedIds.has(s.id)}
+                open={open.has(s.id)}
+                onToggle={() => toggle(s.id)}
                 reorder={reorder}
                 move={move}
                 googleCanConnect={googleCanConnect}

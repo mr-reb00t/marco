@@ -1723,92 +1723,7 @@ input[type='number']::-webkit-inner-spin-button {
   }
 }
 
-/* ---------------------------------------------------------------- calendar sources */
-.src-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.src {
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface-2);
-  padding: 10px 12px 12px 14px;
-  overflow: visible;
-  transition: opacity 0.2s, box-shadow 0.2s;
-}
-.src::before {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--src-color);
-}
-.src.is-off {
-  opacity: 0.6;
-}
-.src__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.src__name {
-  flex: 1;
-  min-width: 100px;
-  font-weight: 600;
-}
-.src__kind {
-  width: 220px;
-  flex: none;
-}
-.src__body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
-  padding-left: 28px;
-}
-.src__url {
-  flex: 1;
-}
-.src__google {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--r);
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.src__google .mono {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.src__opts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-.mini-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--text-2);
-}
-.mini-field .input-group {
-  width: 120px;
-  height: 32px;
-}
+/* ---------------------------------------------------------------- a small label beside its switch */
 .mini-toggle {
   display: flex;
   align-items: center;
@@ -1816,9 +1731,6 @@ input[type='number']::-webkit-inner-spin-button {
   font-size: 12.5px;
   color: var(--text-2);
   cursor: pointer;
-}
-.src__opts .btn {
-  margin-left: auto;
 }
 .test-result {
   font-size: 12.5px;
@@ -2034,25 +1946,6 @@ input:checked + .check-box {
   align-items: center;
   gap: 6px;
 }
-.rule-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.rule {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px 8px 6px;
-  border-radius: 13px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  transition: border-color 0.25s, box-shadow 0.25s;
-}
-.rule.is-hit {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
-}
 .rule__n {
   width: 22px;
   text-align: center;
@@ -2077,10 +1970,6 @@ select.rule__n--pick {
   cursor: pointer;
 }
 select.rule__n--pick:hover { border-color: var(--accent); }
-.rule__chips {
-  flex: 1;
-  min-width: 0;
-}
 
 /* ---------------------------------------------------------------- date/time */
 .clock-preview {
@@ -3232,64 +3121,6 @@ select.rule__n--pick:hover { border-color: var(--accent); }
   .preset-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .src {
-    padding: 10px;
-  }
-  .src__head {
-    flex-wrap: wrap;
-  }
-  .src__name {
-    flex-basis: calc(100% - 140px);
-  }
-  .src__opts .mini-field:first-child {
-    width: 100%;
-  }
-  .src__kind {
-    flex: 1;
-    width: auto;
-  }
-  .src__name {
-    min-width: 0;
-  }
-  .src__head .badge {
-    order: 4;
-  }
-  .src__head .toggle {
-    order: 6;
-  }
-  .src__head .reorder {
-    order: 7;
-    flex-direction: row;
-  }
-  .src__head .icon-btn--danger {
-    order: 8;
-  }
-  .src__head .grip {
-    display: none;
-  }
-  .src__body {
-    padding-left: 0;
-  }
-  .src__opts .btn {
-    margin-left: 0;
-  }
-  .rule {
-    flex-wrap: wrap;
-  }
-  .rule .grip {
-    display: none;
-  }
-  .rule__chips {
-    flex-basis: calc(100% - 100px);
-  }
-  .rule .reorder {
-    flex-direction: row;
-    margin-left: auto;
-  }
-  .rule .reorder .icon-btn {
-    width: 32px;
-    height: 30px;
-  }
   .tester__row {
     flex-direction: column;
     align-items: stretch;
@@ -3311,10 +3142,6 @@ select.rule__n--pick:hover { border-color: var(--accent); }
   .reorder .icon-btn {
     width: 30px;
     height: 28px;
-  }
-  .src__head .reorder .icon-btn {
-    width: 30px;
-    height: 30px;
   }
   .photo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

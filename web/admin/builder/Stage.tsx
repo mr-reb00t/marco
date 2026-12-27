@@ -3,7 +3,7 @@
 // a drop (green when it fits, red when it does not) and a badge on cards whose content does not fit. The iframe never
 // takes pointer events; every gesture lands on the overlay (dnd.ts).
 import { postDraftWeather } from '../weatherPreview';
-import { HIDDEN_TEXT, type HiddenWhy } from './hiddenWhy';
+import { HIDDEN_TEXT, WHY_ICON, type HiddenWhy } from './hiddenWhy';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { HaPreview } from './haPreview';
 import type { CanvasConfig, CanvasKind, CanvasPos, CanvasSize, DataItemData, DisplayConfig, DisplayValue } from '../../shared/types';
@@ -586,6 +586,7 @@ export function Stage(props: {
   const sel = props.selected && pl.get(props.selected) ? props.selected : null;
   const selBox = sel ? boxOf(sel) : null;
   const selPos = sel ? pl.get(sel) : null;
+  const selWhy = sel ? (props.why?.get(sel) ?? null) : null;
   const px = (b: Box) => ({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
   const sizeTag = (id: string) => {
     const p = pl.get(id);
@@ -659,14 +660,10 @@ export function Stage(props: {
                 >
                   {(!props.url || it.hidden || soon || isVoid) && (
                     <span class="bld-it__name">
-                      <Icon name={itemIcon(it)} size={18} />
+                      {/* the mark of a card not on the screen goes here: beside the name there is no room for both */}
+                      <Icon name={why ? WHY_ICON[why] : itemIcon(it)} size={18} />
                       {name}
                       {vtext && props.url && <span class="bld-it__void">{vtext}</span>}
-                    </span>
-                  )}
-                  {why && (
-                    <span class={`bld-badge bld-badge--muted bld-badge--${why}`} title={t(HIDDEN_TEXT[why].long)}>
-                      <Icon name={why === 'schedule' ? 'clock' : 'eyeOff'} size={14} /> {t(HIDDEN_TEXT[why].badge)}
                     </span>
                   )}
                   {props.picks?.has(id) && (
@@ -674,18 +671,29 @@ export function Stage(props: {
                       <Icon name="alert" size={14} /> {t(props.picks.get(id)!)}
                     </span>
                   )}
-                  {!it.hidden && cramped.has(id) && (
-                    <span
-                      class={`bld-badge bld-badge--warn ${props.onFit && !ro ? 'is-tap' : ''}`}
-                      title={props.onFit && !ro ? t('El contenido no cabe entero. Pulsa para ajustar el tamaño.') : t('El contenido no cabe entero; selecciónalo y pulsa Ajustar tamaño')}
-                      onPointerDown={(e) => props.onFit && !ro && e.stopPropagation()}
-                      onClick={(e) => {
-                        if (!props.onFit || ro) return;
-                        e.stopPropagation();
-                        props.onFit(id);
-                      }}
-                    >
-                      <Icon name="alert" size={14} /> {t('No cabe')}
+                  {(why || (!it.hidden && cramped.has(id))) && (
+                    <span class="bld-badges">
+                      {why && (
+                        // a small mark that leaves the card readable; its words show on hover, and by the selection (below)
+                        <span class={`bld-badge bld-badge--muted bld-badge--mark bld-badge--${why}`} role="img" aria-label={t(HIDDEN_TEXT[why].badge)} title={t(HIDDEN_TEXT[why].long)}>
+                          <Icon name={WHY_ICON[why]} size={14} />
+                          <span class="bld-badge__text">{t(HIDDEN_TEXT[why].badge)}</span>
+                        </span>
+                      )}
+                      {!it.hidden && cramped.has(id) && (
+                        <span
+                          class={`bld-badge bld-badge--warn ${props.onFit && !ro ? 'is-tap' : ''}`}
+                          title={props.onFit && !ro ? t('El contenido no cabe entero. Pulsa para ajustar el tamaño.') : t('El contenido no cabe entero; selecciónalo y pulsa Ajustar tamaño')}
+                          onPointerDown={(e) => props.onFit && !ro && e.stopPropagation()}
+                          onClick={(e) => {
+                            if (!props.onFit || ro) return;
+                            e.stopPropagation();
+                            props.onFit(id);
+                          }}
+                        >
+                          <Icon name="alert" size={14} /> {t('No cabe')}
+                        </span>
+                      )}
                     </span>
                   )}
                 </button>
@@ -694,6 +702,12 @@ export function Stage(props: {
             {sel && selBox && (
               <div class={`bld-selection ${selBox.h < cellBox(geo, orient, 0, 0, 1, 2).h - 1 ? 'is-short' : ''}`} style={px(selBox)} aria-hidden="true">
                 <span class="bld-selection__tag">{sizeTag(sel)}</span>
+                {selWhy && (
+                  // over the card, or under one at the top of the screen: inside it the size handle would cover the words
+                  <span class={`bld-badge bld-badge--muted bld-badge--${selWhy} bld-selection__why ${selBox.y * s > 30 ? '' : 'is-under'}`}>
+                    <Icon name={WHY_ICON[selWhy]} size={14} /> {t(HIDDEN_TEXT[selWhy].badge)}
+                  </span>
+                )}
                 {!ro && sel !== backdrop && (
                   <span
                     class="bld-handle"

@@ -18,7 +18,7 @@ import { DE_PHOTOSOURCE } from './i18n-dict-photosource';
 import { DE_SINGULAR_VCARD, DE_VCARD } from './i18n-dict-vcard';
 import { DE_MEALIE } from './i18n-dict-mealie';
 import { DE_SHELL } from './i18n-dict-shell';
-import { DE_PAGES } from './i18n-dict-pages';
+import { DE_PAGES, DE_SINGULAR_PAGES } from './i18n-dict-pages';
 import { DE_CALEDIT } from './i18n-dict-caledit';
 import { DE_LISTS } from './i18n-dict-lists';
 import { DE_CARDS } from './i18n-dict-cards';
@@ -2254,6 +2254,7 @@ export const DE: Record<string, string> = {
 export const DE_SINGULAR: Record<string, string> = {
   ...DE_SINGULAR_BUILDER,
   ...DE_SINGULAR_VCARD,
+  ...DE_SINGULAR_PAGES,
   'Funciona: {n} eventos en los próximos meses': 'Funktioniert: 1 Termin in den nächsten Monaten',
   'Timbre enviado a {n} pantallas': 'Türklingel an 1 Bildschirm gesendet',
   '{n} fotos': '1 Foto',

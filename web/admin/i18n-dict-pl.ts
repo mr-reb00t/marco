@@ -11,7 +11,7 @@ import { PL_PHOTOSOURCE } from './i18n-dict-photosource';
 import { PL_FEW_VCARD, PL_SINGULAR_VCARD, PL_VCARD } from './i18n-dict-vcard';
 import { PL_MEALIE } from './i18n-dict-mealie';
 import { PL_SHELL } from './i18n-dict-shell';
-import { PL_PAGES } from './i18n-dict-pages';
+import { PL_FEW_PAGES, PL_PAGES, PL_SINGULAR_PAGES } from './i18n-dict-pages';
 import { PL_CALEDIT } from './i18n-dict-caledit';
 import { PL_LISTS } from './i18n-dict-lists';
 import { PL_CARDS } from './i18n-dict-cards';
@@ -3292,6 +3292,7 @@ export const PL: Record<string, string> = {
 /** Singular forms (n = 1): Spanish key → Polish. */
 export const PL_SINGULAR: Record<string, string> = {
   ...PL_SINGULAR_VCARD,
+  ...PL_SINGULAR_PAGES,
   'cumple {n}': 'kończy 1 rok',
   '{n} archivos ignorados (solo JPG, PNG o WebP de hasta 100 MB)': '1 plik pominięty (tylko JPG, PNG lub WebP do 100 MB)',
   '{n} días': '1 dzień',
@@ -3365,6 +3366,7 @@ export const PL_SINGULAR: Record<string, string> = {
 /** "Few" forms (2-4, 22-24…): Spanish key → Polish. A count key missing here uses its row in PL. */
 export const PL_FEW: Record<string, string> = {
   ...PL_FEW_VCARD,
+  ...PL_FEW_PAGES,
   'cumple {n}': 'kończy {n} lata',
   'Una Rotativa tiene al menos {n} tarjetas.': 'Karta rotująca ma co najmniej {n} karty.',
   'Hacen falta al menos {n} lugares.': 'Potrzebne są co najmniej {n} miejsca.',

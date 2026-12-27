@@ -2,6 +2,7 @@
 // hand, a kind this edition does not offer, a button on a screen that cannot be touched, no room in this orientation, outside its schedule, or its condition.
 // The first reason that applies wins, in that order.
 import type { CanvasItem } from '../../shared/types';
+import type { IconName } from '../components/icons';
 import { CANVAS_KINDS } from '../../../server/core/canvasCore.js';
 
 export type HiddenWhy = 'hand' | 'edition' | 'touch' | 'orient' | 'schedule' | 'cond';
@@ -15,6 +16,9 @@ export const HIDDEN_TEXT: Record<HiddenWhy, { badge: string; long: string }> = {
   schedule: { badge: 'Fuera de horario', long: 'Ahora no se ve en la pantalla: está fuera de su horario.' },
   cond: { badge: 'Oculto ahora', long: 'Ahora no se ve en la pantalla: no se cumple la condición.' },
 };
+
+/** The mark of each reason on the stage and in the list of cards. */
+export const WHY_ICON: Record<HiddenWhy, IconName> = { hand: 'eyeOff', edition: 'eyeOff', touch: 'eyeOff', orient: 'noPortrait', schedule: 'clock', cond: 'eyeOff' };
 
 export function hiddenWhy(item: CanvasItem, ctx: { allowed: readonly string[]; omitted: Set<string>; portraitMatters: boolean; schedOff: Set<string>; condOff: Set<string>; touch?: boolean }): HiddenWhy | null {
   if (item.hidden) return 'hand';

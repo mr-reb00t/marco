@@ -128,6 +128,8 @@ export interface InspectorProps {
   glass: GlassConfig;
   orient: Orient;
   screenOrientation: 'landscape' | 'portrait' | 'auto';
+  /** the screen's orientation is chosen here (a phone or a tablet; elsewhere it is in the editor's bar) */
+  onScreenOrientation?: (o: 'landscape' | 'portrait' | 'auto') => void;
   /** where the screen's photos come from (its Fondo section): named under Foto */
   photoSource: { source: string; stockTopic: string };
   /** how often the screen's photo changes (its Fondo section): the sidebar's photo too, until it has its own (#41) */
@@ -210,6 +212,20 @@ function PagePanel(p: InspectorProps) {
   return (
     <div class="stack bld-page">
       <h4 class="bld-h">{t('Página')}</h4>
+      {p.onScreenOrientation && (
+        <Field label={t('Orientación de la pantalla')} hint={t('Lo mismo que Orientación en los ajustes de la pantalla.')}>
+          <Segmented
+            full
+            value={p.screenOrientation}
+            options={[
+              { value: 'auto', label: t('Automática') },
+              { value: 'landscape', label: t('Siempre horizontal') },
+              { value: 'portrait', label: t('Siempre vertical') },
+            ]}
+            onChange={p.onScreenOrientation}
+          />
+        </Field>
+      )}
       <Field label={t('Densidad')} hint={t('Compacta junta más las tarjetas y deja menos margen dentro de ellas.')}>
         <Segmented
           full
