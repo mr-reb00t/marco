@@ -666,7 +666,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
                   <div class="gaccount__who">
                     <strong>{a.name || a.email}</strong>
                     <span class="muted small">
-                      {a.provider === 'microsoft' ? <MicrosoftLogo size={12} /> : a.provider === 'google' ? <GoogleG size={12} /> : <Icon name="calendar" size={12} />} {byId(a.provider).label}
+                      {a.provider === 'microsoft' ? <MicrosoftLogo size={12} /> : a.provider === 'google' ? <GoogleG size={12} /> : null} {byId(a.provider).label}
                       {a.caldav ? ` · ${a.caldav.host}` : a.name && a.name !== a.email ? ` · ${a.email}` : ''}
                     </span>
                   </div>

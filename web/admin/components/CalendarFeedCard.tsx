@@ -77,7 +77,7 @@ export function CalendarFeedCard() {
             {url && isHomeOnly(base) && (
               <Callout kind="info">{t('Esta dirección solo funciona en tu red. Google Calendar y Outlook la leen desde Internet: necesitan que Marco tenga una dirección pública con HTTPS (PUBLIC_URL).')}</Callout>
             )}
-            <div>
+            <div class="stack">
               <ToggleRow label={t('Eventos locales')} checked={info.include.events} onChange={include('events')} />
               <ToggleRow label={t('Cumpleaños')} checked={info.include.birthdays} onChange={include('birthdays')} />
               {info.mealsOn && <ToggleRow label={t('Menú de la semana')} checked={info.include.meals} onChange={include('meals')} />}

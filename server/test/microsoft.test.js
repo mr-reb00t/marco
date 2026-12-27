@@ -128,6 +128,19 @@ describe('self-hosted Microsoft calendars', () => {
     assert.deepEqual(microsoft.listAccounts(), [{ email: 'ana@outlook.com', tasks: false, tasksWrite: false, calendarWrite: false }]);
   });
 
+  test('permission to change events: asked for only from a calendar\'s switch, and told when it was not given', async () => {
+    const finish = async () => {
+      const { loc, sess } = await connect(session(), { write: '1', back: 'sources', account: 'ana@outlook.com' });
+      assert.ok(loc.searchParams.get('scope').endsWith('Calendars.ReadWrite Calendars.ReadWrite.Shared'));
+      return redirectOf(microsoftCallbackHandler, req({ session: sess, query: { state: loc.searchParams.get('state'), code: 'c' } }));
+    };
+    assert.equal(await finish(), '/admin/?error=microsoft_write_denied#/calendars/cal-sources');
+    assert.equal(microsoft.accountWritesCalendars('ana@outlook.com'), false);
+    fake.connectScope += ' Calendars.ReadWrite Calendars.ReadWrite.Shared';
+    assert.equal(await finish(), '/admin/?microsoft=ana%40outlook.com#/calendars/cal-sources');
+    assert.equal(microsoft.accountWritesCalendars('ana@outlook.com'), true);
+  });
+
   test('connect errors map to microsoft_ codes; without the app nothing is offered', async () => {
     const { loc, sess } = await connect();
     const q = { state: loc.searchParams.get('state'), error: 'access_denied' };

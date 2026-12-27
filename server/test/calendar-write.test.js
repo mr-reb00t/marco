@@ -12,7 +12,8 @@ import { changedFields, hourLater, mergeDraft, sanitizeDraft } from '../core/eve
 import { repeatToRrule, rruleToRepeat } from '../core/icsWrite.js';
 import { graphBody, graphRepeat, refreshScopes, windowsZone } from '../core/microsoftGraph.js';
 import { validateConfig } from '../core/validate.js';
-import { ensurePassword } from '../auth.js';
+import { ensurePassword, googleCallbackHandler, googleConnectHandler, startSession } from '../auth.js';
+import { memberEvent } from '../familyAccess.js';
 import { createApp } from '../app.js';
 import { closeAll } from '../sse.js';
 import { _resetDisplayAccess, displayKeyFor, syncDisplayKeys } from '../displayAccess.js';
@@ -282,6 +283,54 @@ describe('writing events', () => {
     await refreshSource(src, { force: true });
     assert.equal(writeState(src), 'read_only');
     assert.deepEqual(await can(), []);
+  });
+
+  test('Google is asked for more only from the switch; leaving the box unticked keeps the account reading', async () => {
+    const src = await add('google', { scope: false });
+    assert.equal(await writeState(src), 'needs_permission');
+    store.updateSecrets((s) => { Object.assign(s, { passwordHash: 'scrypt$aaaa$bbbb', passwordIsDefault: false, sessionEpoch: 'epoch-1' }); });
+    const admin = { session: {} };
+    startSession(admin, { method: 'password', email: 'admin', name: 'Admin' });
+    const req = (query) => ({ query, session: admin.session, ip: '192.168.1.10', protocol: 'http', get: () => 'localhost:3000', headers: {}, socket: {} });
+    const redirectOf = async (handler, r) => { let to = ''; await handler(r, { redirect: (u) => { to = u; } }); return to; };
+    const asks = async (query) => new URL(await redirectOf(googleConnectHandler, req(query)));
+    const read = 'https://www.googleapis.com/auth/calendar.readonly', write = 'https://www.googleapis.com/auth/calendar.events';
+    assert.ok(!(await asks({})).searchParams.get('scope').includes(write));
+    const finish = async (scope) => {
+      const to = await asks({ write: '1', account: 'ana@gmail.com' });
+      assert.ok(to.searchParams.get('scope').split(' ').includes(write));
+      assert.equal(to.searchParams.get('login_hint'), 'ana@gmail.com');
+      const through = globalThis.fetch;
+      globalThis.fetch = async (url, init) => {
+        if (String(url).startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'AT2', expires_in: 3600, scope });
+        if (String(url).includes('userinfo')) return Response.json({ email: 'ana@gmail.com', email_verified: true, name: 'Ana' });
+        return through(url, init);
+      };
+      try { return await redirectOf(googleCallbackHandler, req({ state: to.searchParams.get('state'), code: 'c' })); } finally { globalThis.fetch = through; }
+    };
+    assert.equal(await finish(`openid ${read}`), '/admin/?error=google_write_denied#/calendars/cal-sources');
+    assert.equal(store.getSecrets().google.accounts['ana@gmail.com'].refresh_token, 'RT');
+    assert.equal(await finish(`openid ${read} ${write}`), '/admin/?connected=ana%40gmail.com#/calendars/cal-sources');
+    assert.equal(await writeState(src), 'ok');
+  });
+
+  test('a phone of the family adds to a calendar Marco can write, for a person and repeating, and to no other', async () => {
+    const src = await add('google');
+    const off = await add('google', { write: false });
+    const person = { id: 'fp_write', name: 'Ana', memberId: 'm_an', perms: { events: true } };
+    const body = { title: 'Piscina', date: day(5), allDay: false, startTime: '17:00', endTime: '18:00', memberId: 'm_lu', repeat: { freq: 'weekly', interval: 2, until: null, weekdays: [] } };
+    const out = await memberEvent({ person }, { ...body, calendar: src.id });
+    assert.equal(out.ok, true, JSON.stringify(out));
+    const sent = google.log.findLast((l) => l.method === 'POST').body;
+    assert.equal(sent.summary, 'Piscina');
+    assert.match(sent.recurrence[0], /FREQ=WEEKLY;INTERVAL=2/);
+    assert.equal(sent.extendedProperties.private.marcoMember, 'm_lu');
+    const [entry] = listActivity({ type: 'family.event' }).items;
+    assert.deepEqual([entry.data.person, entry.data.title, entry.data.calendar], ['Ana', 'Piscina', 'Familia']);
+    const before = google.log.length;
+    assert.equal((await memberEvent({ person }, { ...body, calendar: off.id })).code, 'not_allowed');
+    assert.equal(google.log.length, before);
+    assert.equal(store.getConfig().localEvents.items.length, 0);
   });
 
   describe('from a touch screen', () => {

@@ -116,7 +116,7 @@ export function CalDavDialog({ preset: first = 'icloud', account, onClose, onDon
         {p.steps.length > 0 && <ol class="howto">{p.steps.map((s) => <li key={s}>{t(s)}</li>)}</ol>}
         {!account && !p.url && (
           <Field label={t('Dirección del servidor')} hint={preset === 'nextcloud' ? undefined : t('La que da tu servicio para CalDAV. También vale solo el nombre del servidor.')}>
-            <TextInput mono inputMode="url" autocomplete="off" value={url} placeholder={preset === 'nextcloud' ? 'https://nube.example.com' : 'https://calendario.example.com/dav'} onValue={setUrl} />
+            <TextInput mono inputMode="url" autocomplete="off" value={url} placeholder={preset === 'nextcloud' ? 'https://cloud.example.com' : 'https://dav.example.com'} onValue={setUrl} />
           </Field>
         )}
         <Field label={t(p.user)}>

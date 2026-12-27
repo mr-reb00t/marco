@@ -56,8 +56,8 @@ export function WriteRow({ src, state, update, dirty, save }: {
       />
       {on && now === 'needs_permission' && account && (
         <Callout kind="warn">
-          {t('Falta el permiso de {provider} para escribir. Lo pide una vez y vuelves aquí.', { provider: src.type === 'google' ? 'Google' : 'Microsoft' })}{' '}
-          <Button size="sm" icon="key" onClick={grant}>{dirty ? t('Guardar y dar permiso') : t('Dar permiso')}</Button>
+          {t('Falta el permiso de {provider} para escribir. Lo pide una vez y vuelves aquí.', { provider: src.type === 'google' ? 'Google' : 'Microsoft' })}
+          <div class="write-grant"><Button size="sm" icon="key" onClick={grant}>{dirty ? t('Guardar y dar permiso') : t('Dar permiso')}</Button></div>
         </Callout>
       )}
       {on && now === 'read_only' && <Callout kind="warn">{t('La cuenta solo puede leer este calendario, así que Marco no puede escribir en él.')}</Callout>}
