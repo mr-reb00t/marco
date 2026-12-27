@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error plain ESM helper without types
 import { displayPreload } from './scripts/vite-preload.mjs';
+// @ts-expect-error plain ESM helper without types
+import { offlineDisplay } from './scripts/vite-offline.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
@@ -32,6 +34,8 @@ export default defineConfig({
     preact(),
     // the display page preloads its WebGL chunks and first fonts (scripts/vite-preload.mjs)
     displayPreload(),
+    // what a display keeps to start while the server is down: /sw.js and /offline.json (scripts/vite-offline.mjs)
+    offlineDisplay(),
     // Dev server only: /f and /f/<key> open the family page, /my and /my/<link> the dashboard of a person, as the
     // Express server does in production (app.js).
     {

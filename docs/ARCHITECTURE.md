@@ -569,7 +569,8 @@ goes (link keys, `device.screenId`, the display registry); the `v_` prefix tells
     `Engine.snapshot()` draws a frame and copies the GL canvas (photo, ambient backdrop) into the overlay, so the old
     screen is opaque; without it the overlay takes the page background.
   - The copy stays hidden until its images are decoded and its fonts loaded (a layout of the copy asks for them; at
-    most 600 ms), so it never shows in a fallback font; `#app` still shows the same screen meanwhile. Then the new
+    most 600 ms, after which it is thrown away and the switch is the light fade below), so it never shows in a
+    fallback font; `#app` still shows the same screen meanwhile. Then the new
     screen renders into the real `#app`, and both layers animate with the Web Animations API on
     transform and opacity only. For `slide` and `zoom` the GL canvas moves with `#app` and the engine keeps the panel
     rects of the new layout (`holdRects`). The wipe moves a masked shell (a soft diagonal gradient) one way and its

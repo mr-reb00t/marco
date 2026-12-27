@@ -25,7 +25,7 @@ import { addDays, localDate, isDateStr, daysBetween } from '../core/lib/tz.js';
 import { healthBody } from '../capabilities.js';
 import { lanAddresses } from '../setup.js';
 import { hostAllowed, hostnameOf, untrustedProxy } from '../lib/net.js';
-import { screenPrivacy, screenPrivacyNext } from '../privacy.js';
+import { screenPrivacy, screenPrivacyAhead, screenPrivacyNext } from '../privacy.js';
 import { privatizeEvents } from '../core/privacy.js';
 import { hash } from '../lib/text.js';
 import { allowDisplayToggle, familyQrUrl, trustedDisplay } from '../family.js';
@@ -33,11 +33,12 @@ import { haStreamHello, haStreamClose } from './ha.js';
 import { valuesStreamHello } from '../values.js';
 import { todoTasks, toggleTask } from '../microsoftTodo.js';
 import { jsonOnly } from './family.js';
+import { mayKeep } from '../offline.js';
 
 /** How long the display's price request waits for a first fetch of grid tariffs (its own timeout is 15 s). */
 const GRID_WAIT_MS = 5_000;
-/** Privacy of a screen as displayConfig() takes it ({ status, next }). */
-const privacyOf = (cfg, screen) => ({ status: screenPrivacy(cfg, screen), next: screenPrivacyNext(cfg, screen) });
+/** Privacy of a screen as displayConfig() takes it ({ status, next, ahead }). */
+const privacyOf = (cfg, screen) => ({ status: screenPrivacy(cfg, screen), next: screenPrivacyNext(cfg, screen), ahead: screenPrivacyAhead(cfg, screen) });
 
 /** GET /api/display/config payload for `screenKey` (screen or carousel slug or id; empty → default screen). */
 export function displayConfig(cfg, screenKey) {
@@ -47,9 +48,10 @@ export function displayConfig(cfg, screenKey) {
 /** Display config for a request (screen or carousel bound to its key / device, else ?screen=). */
 function displayConfigFor(cfg, req) {
   const { screen, carousel } = requestScreen(cfg, req);
-  return projectDisplayConfig(cfg, screen, {
+  const out = projectDisplayConfig(cfg, screen, {
     privacy: privacyOf(cfg, screen), carousel, familyQr: familyQrUrl(req), trusted: trustedDisplay(req), todoTasks: todoTasks(cfg),
   });
+  return mayKeep(req.displayAccess) ? out : { ...out, offline: false };
 }
 
 /**

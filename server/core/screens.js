@@ -181,7 +181,7 @@ export function displayWidgets(cfg, screen, { isPrivate = false, widgetSrc = nul
 /**
  * GET /api/display/config payload for one screen (no secrets, no HA entity ids, no URLs except two: the family page's,
  * which the TV draws as a QR code, and the widgets' addresses on a server whose TVs load them directly).
- * `privacy` = { status, next } from core/privacy.js (privacyStatus, privacyNextChange); absent = not private.
+ * `privacy` = { status, next, ahead } from core/privacy.js (privacyStatus, privacyNextChange, privacyAhead); absent = not private.
  * While private with `hidePhotos`, the background only uses stock photos.
  * `carousel` = the carousel this display runs (the screen is one of its members), else null: the payload then says
  * which carousel (`target`, `carousel`) so the display can rotate through its screens.
@@ -194,7 +194,7 @@ export function displayWidgets(cfg, screen, { isPrivate = false, widgetSrc = nul
  */
 export function displayConfig(cfg, screen, { privacy = null, carousel = null, familyQr = null, widgetSrc = null, canvasKinds, haControls, trusted, todoTasks = [] } = {}) {
   const f = flatView(cfg, screen);
-  const priv = displayPrivacy(screen, privacy?.status, privacy?.next ?? null);
+  const priv = displayPrivacy(screen, privacy?.status, privacy?.next ?? null, privacy?.ahead ?? null);
   // the special background rules stay on the server (their words name events): /api/photos applies them. The display
   // only learns that there are some (`special`), so it asks for its photos again when the events or the day change.
   const { rules, ...rest } = f.background;

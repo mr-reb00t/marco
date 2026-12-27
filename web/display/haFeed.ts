@@ -13,6 +13,7 @@
 import { canvasCards } from '../../server/core/canvasCore.js';
 import type { DisplayConfig, HaActionResponse, HaControl, HaHistory, HaSnapshot, HaState, HaStatistic } from '../shared/types';
 import { ApiError, getJSON } from './api';
+import { keepPushed } from './offline/answers';
 import { authHeaders, isPreview, withScreen } from './identity';
 import { DEMO_RAW, demoArt, demoHaHidden, demoHaHistory, demoHaStates, demoHaStatistic } from './mockHa';
 
@@ -264,7 +265,12 @@ export class HaFeed implements HaSource {
     const off = snap.off === true || (!snap.full && conn === 'down' && !!cur?.off);
     this.stores.set(id, { rev: snap.rev, conn, off, states, hide });
     if (this.stores.size > 12) this.stores.delete(this.stores.keys().next().value!);
-    if (id === this.screenId) this.changed();
+    if (id !== this.screenId) return;
+    keepPushed(withScreen('/api/display/ha'), () => {
+      const s = this.stores.get(id);
+      return s && !this.demo ? { rev: s.rev, conn: s.conn, off: s.off, states: s.states, hide: [...s.hide], screenId: id, full: true } : null;
+    });
+    this.changed();
   }
 
   /** Ask the server for the full snapshot of the screen on display. */

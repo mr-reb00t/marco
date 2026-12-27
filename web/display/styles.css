@@ -1115,6 +1115,29 @@ body {
   transition: opacity 1s;
 }
 #status.show { opacity: 0.75; animation: blink 3s ease-in-out infinite; }
+/* how old the data is while the server is away (web/display/offline/note.ts), left of the dot */
+#offline-note {
+  position: fixed;
+  right: 2.1rem;
+  bottom: 0.45rem;
+  z-index: 60;
+  max-width: calc(100vw - 6rem);
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: calc(0.82rem * var(--fs, 1));
+  line-height: 1.3;
+  color: rgb(255 255 255 / 0.88);
+  background: rgb(0 0 0 / 0.5);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1s, visibility 0s 1s;
+}
+#offline-note.show { opacity: 1; visibility: visible; transition: opacity 1s; }
+.theme-light #offline-note { color: rgb(29 29 31 / 0.86); background: rgb(255 255 255 / 0.72); }
+/* a privacy period that began while the server is away (main.ts syncOfflinePrivacy): only the clock and the date */
+html.offline-private :is(#app, #gl, #decor, .html-overlay, #car-dots, #car-hold, #car-press) { visibility: hidden !important; opacity: 0 !important; }
 
 /* privacy mode: a small, quiet lock in the bottom-right corner (the offline dot moves next to it) */
 #privacy-lock {
@@ -1136,13 +1159,14 @@ body {
 }
 #privacy-lock.show { opacity: 0.85; }
 .is-private #status { right: 3.6rem; }
+.is-private #offline-note { right: 4.9rem; }
 .theme-light #privacy-lock { color: #1d1d1f; background: rgb(255 255 255 / 0.6); border-color: rgb(0 0 0 / 0.12); }
 
 /* night mode "En negro" (#38, main.ts updateNight): the offline dot and the lock sit above #night and would glow on
    the black screen. A doorbell ring or an announcement still wakes it, as dim as the night's brightness setting
    (--night-wake), or not at all when the screen should stay black (night-nowake). Identify and the access code are
    the owner's own actions and keep their full brightness. */
-html.night-black #status, html.night-black #privacy-lock { visibility: hidden; }
+html.night-black :is(#status, #offline-note, #privacy-lock) { visibility: hidden; }
 html.night-black #alerts, html.night-black #doorbell { filter: brightness(var(--night-wake, 0.35)); }
 html.night-black.night-nowake #alerts, html.night-black.night-nowake #doorbell { visibility: hidden !important; }
 
@@ -1190,7 +1214,7 @@ html.care-shift-calm #app { transition: opacity 1.4s var(--ease); }
 }
 #care-black.show { opacity: 1; pointer-events: auto; cursor: none; }
 .lite #care-black { transition: none; }
-html.care-black :is(#app, #gl, #decor, .html-overlay, #car-dots, #car-hold, #car-press, #night, #status, #privacy-lock) { visibility: hidden; }
+html.care-black :is(#app, #gl, #decor, .html-overlay, #car-dots, #car-hold, #car-press, #night, #status, #offline-note, #privacy-lock) { visibility: hidden; }
 html.care-black #app * { animation-play-state: paused !important; }
 /* Dim fixed parts: the big clocks, the calendar's lines and the light edge of the glass cards, a little lower */
 html.care-dim .clock { opacity: 0.85; }

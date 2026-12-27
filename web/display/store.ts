@@ -98,6 +98,23 @@ export function saveScreenCache(screenId: string, part: string, v: unknown): voi
     localStorage.setItem(`${LS_PREFIX}m.${screenId}.${part}`, JSON.stringify(v));
   } catch { /* quota / private mode */ }
 }
+/** Forget what one screen showed (private mode began): its events, countdowns and family, not its settings. */
+export function dropScreenData(screenId: string, onDisplay: boolean): void {
+  if (isPreview) return;
+  try {
+    for (const part of ['events', 'countdowns', 'family']) {
+      localStorage.removeItem(`${LS_PREFIX}m.${screenId}.${part}`);
+      if (onDisplay) localStorage.removeItem(LS_PREFIX + part);
+    }
+  } catch { /* storage off: nothing kept */ }
+}
+/** Forget everything kept of one carousel screen, its settings too. */
+export function dropScreenCache(screenId: string): void {
+  if (isPreview) return;
+  try {
+    for (const part of CAROUSEL_PARTS) localStorage.removeItem(`${LS_PREFIX}m.${screenId}.${part}`);
+  } catch { /* storage off */ }
+}
 export function loadScreenCache<T>(screenId: string, part: string): T | null {
   if (isPreview || !/^[A-Za-z0-9_-]{1,64}$/.test(screenId)) return null;
   try {

@@ -32,6 +32,7 @@ With the one-line installer, `.env` is in the install folder (`~/marco/.env` or 
 | `GOOGLE_MAPS_API_KEY` | none | Google Maps key (Routes API) for the commute times widget, used when none is saved in the admin ([details](INTEGRATIONS.md#commute-times-and-exchange-rates)) |
 | `NODE_EXTRA_CA_CERTS` | none | Extra CA certificates for iCal feeds with a private CA |
 | `MARCO_LIVE` | `sse` | `poll` = displays get no `/api/stream` connection and poll `/api/display/poll` instead (every 30 s, every 5 s while *Connected devices* is open). Alerts and display commands (refresh, night mode, identify) still arrive, a little later than over the stream. Useful behind a proxy that buffers server-sent events |
+| `MARCO_OFFLINE` | on | `0` = screens keep no files or photos to start with while the server is down ([details](GUIDE.md#when-the-server-is-down)). What they kept before is deleted the next time they load |
 | `TZ` | the zone set in *Date & time* (follows changes live) | Process time zone (used for "floating" iCal times). Setting it here pins it |
 | `MARCO_UPDATE_CHECK` | on | `0` = never ask GitHub for a newer release (no update banner) |
 

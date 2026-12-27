@@ -4,6 +4,8 @@ import type { PhotoFrame } from '../shared/focus';
 import type { DisplayHeartbeat, NightCommand } from '../shared/types';
 import { api } from './api';
 import { clientId, isPreview, screenKey } from './identity';
+import { nativeApp } from './offline/keeper';
+import { CANVAS_KINDS } from '../../server/core/canvasCore.js';
 
 export interface HeartbeatSource {
   screenId(): string;
@@ -13,6 +15,8 @@ export interface HeartbeatSource {
   nightOverride(): NightCommand;
   demo(): boolean;
   photoFrame?(): PhotoFrame | null;
+  /** every layout this page can draw */
+  layouts(): string[];
 }
 
 const bootAt = Date.now();
@@ -42,6 +46,8 @@ export function buildHeartbeat(src: HeartbeatSource): DisplayHeartbeat {
     uptimeSec: Math.round((Date.now() - bootAt) / 1000),
     lastError,
     photoFrame: src.photoFrame?.() ?? null,
+    // Marco's own app shows this page, so it draws every layout and card there is
+    ...(nativeApp ? { client: nativeApp, supports: [...src.layouts(), ...Object.keys(CANVAS_KINDS).map((k) => `canvas:${k}`), 'canvas:group'] } : {}),
   };
 }
 

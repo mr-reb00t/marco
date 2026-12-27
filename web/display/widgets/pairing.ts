@@ -10,6 +10,7 @@ import type { HealthResponse, Lang, PairStartResponse, PairStatusResponse } from
 import { LANGS, LOCALES } from '../../shared/i18n';
 import { healthOnce } from '../health';
 import { clearCaches, saveDeviceToken } from '../identity';
+import { leaveNothing } from '../offline/keeper';
 
 const TEXT: Record<Lang, Record<string, string>> = {
   en: {
@@ -275,6 +276,7 @@ const DEMO_CODE = 'K7M3QXWD';
 export function showPairing(kind: 'pair' | 'invalid', lang: Lang, demo?: { length: number }): void {
   const T = TEXT[lang] ?? TEXT.en;
   clearCaches();
+  if (!demo) void leaveNothing();
   document.documentElement.classList.add('needs-setup', 'needs-pairing');
   root ??= document.body.appendChild(document.createElement('div'));
   root.id = 'welcome';

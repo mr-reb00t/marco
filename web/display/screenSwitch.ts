@@ -8,7 +8,8 @@
 //    so the old screen is complete and opaque.
 // 2. The copy stays hidden until it is ready (its images decoded and its fonts loaded, a few frames at most; the real
 //    #app still shows the same screen meanwhile), so it is never drawn in a fallback font. Then it shows and the new
-//    screen is rendered into the real #app underneath.
+//    screen is rendered into the real #app underneath. A copy that is not ready after READY_MAX (a very busy or slow
+//    device) is thrown away and the switch is the light one below.
 // 3. Both layers are animated with the Web Animations API, on transform and opacity only (the wipe's soft edge is a
 //    gradient mask that moves with a transform), so the compositor does the work. 'dissolve' instead hands the GL copy to
 //    the GL dissolve layer (web/display/gl/dissolveLayer.ts) and crossfades the content above it.
@@ -33,7 +34,7 @@ export interface SwitchGL {
 }
 
 const EASE = 'cubic-bezier(0.45, 0, 0.2, 1)';
-/** Longest wait for the copy's images and fonts before the switch goes on anyway (ms). */
+/** Longest wait for the copy's images and fonts before the switch goes on without the copy (ms). */
 const READY_MAX = 600;
 /** A running animation with at most this left (ms) is shown in the copy as it ends (endsSoon). */
 const SETTLE_MS = 400;
@@ -56,7 +57,8 @@ export class ScreenSwitcher {
 
   /**
    * Put the new screen on (apply renders it into #app) with the planned animation. `photos`: the new screen has other
-   * photos than the one that leaves (the light fade takes the GL canvas with #app then, see fade()).
+   * photos than the one that leaves (the light fade takes the GL canvas with #app then, see fade()). `plan.light` is
+   * set when the switch had to become the light one.
    */
   switch(plan: SwitchPlan, apply: () => void, photos = false): void {
     this.finish();
@@ -78,8 +80,16 @@ export class ScreenSwitcher {
     // the copy covers #app already: the new screen goes in once the copy is fully drawn (finish() puts it in sooner)
     const run: Running = { overlay: shot.overlay, anims: [], gl, pending: apply, timer: setTimeout(() => this.finish(), plan.ms + READY_MAX + 600) };
     this.run = run;
-    const go = () => {
+    const go = (ready: boolean) => {
       if (this.run !== run || !run.pending) return;
+      if (!ready) {
+        // shown now it would be the old screen in a fallback font, or with pictures missing: no copy at all
+        this.run = null;
+        clearTimeout(run.timer);
+        shot.overlay.remove();
+        plan.light = true;
+        return this.fade(plan.ms, apply, photos);
+      }
       const put = run.pending;
       run.pending = null;
       shot.overlay.style.visibility = '';
@@ -91,7 +101,7 @@ export class ScreenSwitcher {
       }
       this.animate(run, plan, effect, glShot);
     };
-    void Promise.race([shot.ready, new Promise((r) => setTimeout(r, READY_MAX))]).then(go, go);
+    void Promise.race([shot.ready.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), READY_MAX))]).then(go, () => go(false));
   }
 
   /** Run the planned animation: the copy in `run.overlay` leaves, the new screen in #app comes in. */

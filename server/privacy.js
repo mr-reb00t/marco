@@ -7,7 +7,7 @@ import { publish } from './pollHub.js';
 import { logActivity } from './activity.js';
 import { resolveScreenList } from './displays.js';
 import {
-  applyPrivacyRequest, pruneStates, privacyStatus, privacyNextChange, privacyOverview, sanitizePrivacyRequest,
+  applyPrivacyRequest, pruneStates, privacyAhead, privacyStatus, privacyNextChange, privacyOverview, sanitizePrivacyRequest,
 } from './core/privacy.js';
 
 let states = null;
@@ -52,6 +52,12 @@ export function screenPrivacy(cfg, screen, now = new Date()) {
 export function screenPrivacyNext(cfg, screen, now = new Date()) {
   load(cfg);
   return privacyNextChange(cfg, screen, states[screen.id], now);
+}
+
+/** The coming periods in which `screen` will be private by its schedule (core/privacy.js privacyAhead). */
+export function screenPrivacyAhead(cfg, screen, now = new Date()) {
+  load(cfg);
+  return privacyAhead(cfg, screen, states[screen.id], now);
 }
 
 /** PrivacyResponse. */

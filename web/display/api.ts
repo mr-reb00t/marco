@@ -7,6 +7,7 @@ import type {
 } from '../shared/types';
 import { authHeaders, kioskKey, withScreen, withTarget } from './identity';
 import { early, takeSeed } from './boot';
+import { keepAnswer, oldAnswer } from './offline/answers';
 
 export class ApiError extends Error {
   constructor(message: string, public status = 0, public code = '') {
@@ -34,7 +35,10 @@ async function send<T>(path: string, init: RequestInit = {}, timeoutMs = 15000):
     }
     const ct = r.headers.get('content-type') || '';
     if (!ct.includes('json')) throw new ApiError(`${path} → not JSON`, r.status);
-    return (await r.json()) as T;
+    const body = (await r.json()) as T;
+    // for a start without the server (offline/answers.ts keeps only what is worth showing old)
+    if (!init.method || init.method === 'GET') keepAnswer(path, body);
+    return body;
   } catch (e) {
     if (e instanceof ApiError) throw e;
     throw new ApiError(`${path} → ${(e as Error).message || 'network error'}`);
@@ -43,11 +47,17 @@ async function send<T>(path: string, init: RequestInit = {}, timeoutMs = 15000):
   }
 }
 
-/** A GET is answered by what boot.ts keeps for that exact path (the page bootstrap, an early request) when it can. */
+/**
+ * A GET is answered by what boot.ts keeps for that exact path (the page bootstrap, an early request) when it can, and
+ * on a screen that started without the server by the last answer kept from before (offline/answers.ts).
+ */
 function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15000): Promise<T> {
   if (!init.method || init.method === 'GET') {
+    const old = oldAnswer<T>(path);
+    if (old) return Promise.resolve(old);
     const kept = takeSeed(path);
-    if (kept) return kept as Promise<T>;
+    // (the page bootstrap's answers did not come through send)
+    if (kept) return (kept as Promise<T>).then((v) => (keepAnswer(path, v), v));
   }
   return send<T>(path, init, timeoutMs);
 }
