@@ -571,6 +571,12 @@ test('doorbell: a Marco camera on the ring, its pictures only while ringing', as
     assert.equal(f.status, 200, f.text);
     assert.deepEqual(f.buf, FAKE_JPEG);
     assert.equal((await display('/api/display/doorbell/frame')).status, 404, 'the screen that does not ring');
+    // the home network rule is the one of every camera picture, while it rings too
+    const outside = () => display('/api/display/doorbell/frame', 'hall', { 'x-forwarded-for': '203.0.113.9' });
+    const out = await outside();
+    assert.deepEqual([out.status, out.json?.error], [403, 'lan_only']);
+    store.updateConfig((c) => { c.homeassistant.cameraLanOnly = false; });
+    assert.equal((await outside()).status, 200, 'the owner lifted it');
   }, { mutate: (c) => { c.homeassistant.doorbell.camera = 'cam_front'; } });
 });
 

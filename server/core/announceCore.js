@@ -101,6 +101,12 @@ export function activeFor(active, screenId, now = Date.now()) {
   return active.filter((a) => Date.parse(a.expiresAt) > now && (!a.screenIds.length || a.screenIds.includes(screenId)));
 }
 
+/** An announcement as the screens get it: without who sent it (an email, a name of Home Assistant or of a token). */
+export function announceView(a) {
+  const { by, ...shown } = a;
+  return shown;
+}
+
 /** Kinds that name events, calendars or screens of the household: never on a screen that is private now. */
 const PERSONAL_KINDS = ['reminder', 'watch'];
 export const isPersonal = (a) => PERSONAL_KINDS.includes(a?.kind);

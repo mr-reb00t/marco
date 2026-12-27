@@ -211,12 +211,12 @@ test('unknown, foreign, future and restarted cursors get a reset, never old comm
 test('preview polls get commands but are not registered or counted', async () => {
   await withServer(async ({ call, login, key }) => {
     const cookie = await login();
-    const first = await call('GET', '/api/display/poll?client=kiosk-p&preview=1', { headers: { 'x-marco-key': key('kitchen') } });
+    const first = await call('GET', '/api/display/poll?client=kiosk-p&preview=1', { cookie, headers: { 'x-marco-key': key('kitchen') } });
     assert.equal(first.status, 200);
     assert.equal(listDisplays().length, 0);
     const r = await call('POST', '/api/admin/displays/command', { cookie, body: { action: 'reload', screens: ['kitchen'] } });
     assert.equal(r.json.delivered, 0);
-    const next = await call('GET', `/api/display/poll?client=kiosk-p&preview=1&cursor=${first.json.cursor}`, { headers: { 'x-marco-key': key('kitchen') } });
+    const next = await call('GET', `/api/display/poll?client=kiosk-p&preview=1&cursor=${first.json.cursor}`, { cookie, headers: { 'x-marco-key': key('kitchen') } });
     assert.deepEqual(types(next.json), ['reload']);
     assert.equal(listDisplays().length, 0);
   });

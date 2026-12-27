@@ -6,6 +6,7 @@ import { events, getConfig, paths, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { logActivity } from './activity.js';
 import { resolveScreenList } from './displays.js';
+import { carouselList, readableScreens } from './core/carousels.js';
 import {
   applyPrivacyRequest, pruneStates, privacyAhead, privacyStatus, privacyNextChange, privacyOverview, sanitizePrivacyRequest,
 } from './core/privacy.js';
@@ -66,10 +67,13 @@ export function privacyResponse(now = new Date()) {
   return { screens: privacyOverview(getConfig(), states, now) };
 }
 
+/** The screens and carousels whose displays may be showing `screenId`: its own, and those that lead to it by touch. */
+const leadTo = (cfg, screenId) => [...cfg.screens, ...carouselList(cfg)].map((x) => x.id).filter((id) => readableScreens(cfg, id).includes(screenId));
+
 /**
- * Tell the displays of every screen whose privacy changed since they were last told (`privacy` live event: they
- * refetch config, events, countdowns and photos) and the parts of the server that say something of them elsewhere (the
- * store's `privacy` event, with [{ id, active }]), then arm the timer for the next change.
+ * Tell the displays of every screen whose privacy changed since they were last told, and those that may open it
+ * (`privacy` live event: they refetch config, events, countdowns and photos) and the parts of the server that say
+ * something of them elsewhere (the store's `privacy` event, with [{ id, active }]), then arm the timer for the next change.
  */
 export function syncPrivacy(now = new Date()) {
   load();
@@ -83,7 +87,7 @@ export function syncPrivacy(now = new Date()) {
     told.set(s.id, active);
   }
   for (const id of told.keys()) if (!cfg.screens.some((s) => s.id === id)) told.delete(id);
-  for (const c of changed) publish('privacy', { active: c.active, screenId: c.id }, { screenIds: [c.id] });
+  for (const c of changed) publish('privacy', { active: c.active, screenId: c.id }, { screenIds: leadTo(cfg, c.id) });
   if (changed.length) events.emit('privacy', changed);
   arm(now);
   return changed;

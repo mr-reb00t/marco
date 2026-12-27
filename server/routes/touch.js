@@ -90,12 +90,13 @@ export function touchDisplayRouter() {
     const b = body(req);
     if (b.mode !== 'on' && b.mode !== 'off') return no(res, 400, 'bad_mode');
     if (b.hours !== undefined && b.hours !== null && !PRIVATE_HOURS.includes(b.hours)) return no(res, 400, 'bad_hours');
-    // while it is private, turning it on again would also set when it ends
-    if (refusePin(req, res, 'menu', ...(b.mode === 'off' || at.isPrivate ? ['private'] : []))) return;
-    if (!allowDisplayToggle(at.screen.id)) return tooMany(res);
-    const end = b.mode === 'on' && b.hours ? new Date(Date.now() + b.hours * 3600_000).toISOString() : null;
     // a carousel brings its other screens on by itself: what one hides, all of them do
     const screenIds = [...new Set([at.screen.id, ...(at.carousel ? targetMembers(at.cfg, at.carousel.id) : [])])];
+    // while any of them is private, turning it on again would also set when that one ends
+    const ends = at.cfg.screens.some((s) => screenIds.includes(s.id) && screenPrivacy(at.cfg, s).active);
+    if (refusePin(req, res, 'menu', ...(b.mode === 'off' || ends ? ['private'] : []))) return;
+    if (!allowDisplayToggle(at.screen.id)) return tooMany(res);
+    const end = b.mode === 'on' && b.hours ? new Date(Date.now() + b.hours * 3600_000).toISOString() : null;
     const { targets } = applyPrivacy({ mode: b.mode, end, screenIds, by: 'display' });
     logActivity('privacy.changed', {
       req, actor: `display:${at.screen.slug}`,

@@ -228,8 +228,10 @@ function navTargetsOf(screen) {
  * Screens a display may read when it starts from `ids` (the screen it is bound to, or its carousel's screens): those,
  * plus every screen their "Ir a pantalla" cards and quick menus lead to, and the screens those lead to in turn. The
  * owner put it there, so a device bound to one screen may show where it goes; nothing else. Unknown ids are left out.
+ * `isPrivate(screen)`: who is private now. A private screen then leads only to other private ones, so what it hides
+ * cannot be read on the screen next to it. The screens of `ids` are always in: a carousel brings its own by itself.
  */
-export function reachableScreens(cfg, ids) {
+export function reachableScreens(cfg, ids, isPrivate = null) {
   const screens = cfg?.screens || [];
   const byId = new Map(screens.map((s) => [s.id, s]));
   const out = [];
@@ -238,16 +240,23 @@ export function reachableScreens(cfg, ids) {
     const id = queue.shift();
     if (out.includes(id)) continue;
     out.push(id);
-    for (const t of navTargetsOf(byId.get(id))) if (byId.has(t) && !out.includes(t)) queue.push(t);
+    const targets = navTargetsOf(byId.get(id)).filter((t) => byId.has(t) && !out.includes(t));
+    const closed = targets.length > 0 && Boolean(isPrivate?.(byId.get(id)));
+    for (const t of targets) if (!closed || isPrivate(byId.get(t))) queue.push(t);
   }
   return out;
 }
 
 /** Screen ids a display bound to `boundId` (a screen or a carousel) may read: reachableScreens of it. */
-export function readableScreens(cfg, boundId) {
-  if ((cfg?.screens || []).some((s) => s.id === boundId)) return reachableScreens(cfg, [boundId]);
-  const c = carouselList(cfg).find((x) => x.id === boundId);
-  return c ? reachableScreens(cfg, carouselMembers(cfg, c)) : [];
+export const readableScreens = (cfg, boundId, isPrivate = null) => reachableScreens(cfg, targetMembers(cfg, boundId), isPrivate);
+
+/**
+ * The screens the quick menu of `screen` may offer now (core/touchCore.js displayTouch `only`): null for all of them;
+ * while it is private, the private ones and those of the carousel the display runs.
+ */
+export function menuOpens(cfg, screen, carousel, isPrivate) {
+  if (!isPrivate(screen)) return null;
+  return new Set([...(carousel ? carouselMembers(cfg, carousel) : []), ...reachableScreens(cfg, [screen.id], isPrivate)]);
 }
 
 /**

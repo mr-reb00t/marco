@@ -130,13 +130,20 @@ export const suggestionsOf = (boardId, max = 40) => suggestItems(load().history,
 /** The lists as a phone and the admin draw them. `ids`: only those (a Set), or null for every list. */
 export function listsState(ids = null) {
   const cfg = getConfig();
+  const lists = listBoards().filter((b) => !ids || ids.has(b.id)).map((b) => ({
+    ...b, items: listItems(b.id), ...(b.kind === 'shopping' ? { suggest: suggestionsOf(b.id) } : {}),
+  }));
+  let aisles = cfg.todo.aisles ?? {};
+  if (ids) {
+    // the corrections are of the whole house and each one names an item: only those of what these lists have or offer
+    const known = new Set(lists.flatMap((l) => [...l.items.map((i) => i.text), ...(l.suggest ?? [])]).map(itemKey));
+    aisles = Object.fromEntries(Object.entries(aisles).filter(([k]) => known.has(k)));
+  }
   return {
     rev: listsRev(),
     lang: langNow(),
-    lists: listBoards().filter((b) => !ids || ids.has(b.id)).map((b) => ({
-      ...b, items: listItems(b.id), ...(b.kind === 'shopping' ? { suggest: suggestionsOf(b.id) } : {}),
-    })),
-    aisles: cfg.todo.aisles ?? {},
+    lists,
+    aisles,
     applied: Object.fromEntries(Object.entries(load().alias).slice(-APPLIED_SENT)),
     // the week's meals can go on a list
     meals: Boolean(cfg.family?.enabled && cfg.family.meals?.enabled),

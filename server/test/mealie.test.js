@@ -19,7 +19,7 @@ import { hashPassword, ensurePassword } from '../auth.js';
 import { createApp } from '../app.js';
 import { closeAll } from '../sse.js';
 import { _resetDisplays, setServerVersion } from '../displays.js';
-import { _resetPrivacy } from '../privacy.js';
+import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { _resetFamily, familyClock } from '../family.js';
 import { syncDisplayKeys, displayKeyFor } from '../displayAccess.js';
 import { addDays } from '../core/lib/tz.js';
@@ -279,6 +279,9 @@ test('display: Mealie meals replace Marco\'s per meal, the photo is served, the 
     const before = fake.count(/\/images\//);
     assert.equal((await call('GET', `${day.photo}&k=${k}`)).status, 200);
     assert.equal(fake.count(/\/images\//), before, 'served from memory');
+    applyPrivacy({ mode: 'on' });
+    assert.equal((await call('GET', `${day.photo}&k=${k}`)).headers.get('cache-control'), 'private, no-store');
+    applyPrivacy({ mode: 'off' });
     // never an open proxy: unknown recipes, odd ids, no credential
     assert.equal((await call('GET', `/media/mealie/${recipeId(3)}?k=${k}`)).status, 404, 'a recipe in the plan without a photo');
     assert.equal((await call('GET', `/media/mealie/${recipeId(77)}?k=${k}`)).status, 404);

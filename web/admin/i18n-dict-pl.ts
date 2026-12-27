@@ -2755,7 +2755,7 @@ export const PL: Record<string, string> = {
   'Por ejemplo un sensor de movimiento o el timbre: la tarjeta se ve solo mientras está activo.': 'Na przykład czujnik ruchu lub dzwonek: karta jest widoczna tylko, gdy jest aktywny.',
   'Siempre': 'Zawsze',
   'Cámaras solo en la red de casa': 'Kamery tylko w sieci domowej',
-  'Las tarjetas de cámara solo se ven en pantallas conectadas directamente a la red de casa. Una pantalla que llega desde fuera o a través de un proxy no las ve. Si lo desactivas, cualquier pantalla con su enlace privado las ve.': 'Karty kamer są widoczne tylko na ekranach połączonych bezpośrednio z siecią domową. Ekran łączący się z zewnątrz lub przez proxy ich nie widzi. Po wyłączeniu widzi je każdy ekran z prywatnym linkiem.',
+  'Las tarjetas de cámara y las imágenes del timbre y del movimiento solo se ven en pantallas conectadas directamente a la red de casa. Una pantalla que llega desde fuera o a través de un proxy no las ve. Si lo desactivas, cualquier pantalla con su enlace privado las ve.': 'Karty kamer oraz obrazy z dzwonka i alertów ruchu są widoczne tylko na ekranach połączonych bezpośrednio z siecią domową. Ekran łączący się z zewnątrz lub przez proxy ich nie widzi. Po wyłączeniu widzi je każdy ekran z prywatnym linkiem.',
   'css plantilla código': 'css szablon kod',
   'Home Assistant': 'Home Assistant',
   'La hora': 'Godzina',
