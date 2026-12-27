@@ -14,13 +14,15 @@ import type { SectionProps } from './common';
 import { PrivacyCard } from './Privacy';
 import { TwoFactorCard } from '../components/TwoFactor';
 import { MonthDay } from './BackgroundRules';
+import { EinkCard } from './Eink';
 import type { CareShift, CareSweepMode, DecorMode, NightAction as NightActionKind, ScreenCare, ScreenOverlay } from '../../shared/types';
 import { CARE_DEFAULTS, CARE_SWEEP_HOURS } from '../../../server/core/careCore.js';
 import { defaultSeasons, OVERLAY_MAX, OVERLAY_NAME_MAX, OVERLAYS_MAX, SEASONS } from '../../../server/core/decorCore.js';
 
 const kb = (n: number) => (Math.round((n / 1024) * 10) / 10).toLocaleString(locale());
 
-export function ScreenSection({ cfg, set, errors, screenId, saved, go }: SectionProps) {
+export function ScreenSection(props: SectionProps) {
+  const { cfg, set, errors, screenId, saved, go } = props;
   const s = cfg.screen;
   const cssMax = limit('customCssBytes');
   const nm = s.nightMode;
@@ -112,6 +114,7 @@ export function ScreenSection({ cfg, set, errors, screenId, saved, go }: Section
       <CareCard cfg={cfg} set={set} errors={errors} screenId={screenId} />
       {has('privacy') && <PrivacyCard cfg={cfg} set={set} errors={errors} go={go} />}
       <DecorationCard cfg={cfg} set={set} errors={errors} />
+      {has('eink') && <EinkCard {...props} />}
       {has('htmlOverlay') && <OverlayCard cfg={cfg} set={set} errors={errors} />}
       {has('customCss') && (
         <Card id="scr-css" scope="screen" title={t('CSS personalizado')} icon="wand" desc={t('Para usuarios avanzados: se inyecta en la pantalla.')}>

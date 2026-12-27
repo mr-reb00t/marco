@@ -13,7 +13,9 @@ test('sections missing from the file are unchanged in the preview and kept on me
   delete other.auth; delete other.homeassistant;
   other.weather = { ...other.weather, locationName: 'Madrid' };
   const bundle = makeBundle(other, { appVersion: '0.5.0' });
-  assert.deepEqual([...absentSections(bundle)].sort(), ['auth', 'bins', 'homeassistant']); // (bins: a household without any has no such section)
+  assert.deepEqual([...absentSections(bundle)].sort(), ['auth', 'homeassistant']);
+  // a section that only exists once it is set up is not "missing" from the file: the current one stays
+  cur.bins = { items: [] };
   const prev = importPreview(bundle, cur, 'en');
   assert.equal(prev.sections.find((s) => s.key === 'auth').changed, false);
   assert.equal(prev.sections.find((s) => s.key === 'homeassistant').changed, false);
@@ -22,6 +24,7 @@ test('sections missing from the file are unchanged in the preview and kept on me
   for (const sections of [undefined, ['weather', 'auth', 'homeassistant']]) {
     const merged = mergeImport(cur, parsed.value, sections, absentSections(bundle));
     assert.deepEqual(merged.auth, cur.auth);
+    assert.deepEqual(merged.bins, cur.bins);
     assert.deepEqual(merged.homeassistant, cur.homeassistant);
     assert.equal(merged.weather.locationName, 'Madrid');
   }

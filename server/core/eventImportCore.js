@@ -7,6 +7,7 @@
 //
 // config.ai = { provider, model, url? }, absent until the owner picks one. The key is in secrets.json (`ai`:
 // { key, origin }), sent only to the address it was saved for.
+import { originOf } from './lib/url.js';
 import { addDays, daysBetween, isDateStr } from './lib/tz.js';
 import { fold } from './lib/text.js';
 import { isPrivateHost } from './cameraCore.js';
@@ -60,7 +61,6 @@ export function normalizeAiUrl(v) {
     return '';
   }
 }
-export const originOf = (url) => { try { return new URL(url).origin; } catch { return ''; } };
 
 /** Why an address cannot be used by a provider, or '': 'invalid_url', 'https_required'. Names are checked again when they resolve. */
 export function aiUrlError(provider, url) {

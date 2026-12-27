@@ -1,0 +1,337 @@
+/* Photo folders (Galería), MQTT (API y webhooks) and the e-ink image (Ajustes de la pantalla). */
+
+.pf-list,
+.pf-pick,
+.mqtt-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pf-list {
+  display: grid;
+  gap: 10px;
+}
+.pf {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.pf__pics {
+  display: grid;
+  grid-template-columns: repeat(2, 36px);
+  gap: 3px;
+  width: 75px;
+  height: 75px;
+  overflow: hidden;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.pf__pics img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+.pf__pics img:only-child {
+  grid-column: 1 / -1;
+  width: 75px;
+  height: 75px;
+}
+.pf__pics > svg {
+  grid-column: 1 / -1;
+  place-self: center;
+}
+.pf__pics:not(:has(img)) {
+  align-content: center;
+  background: var(--surface-3);
+}
+.pf__text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.pf__place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf__acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pf-browse {
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.pf-browse > p {
+  margin: 0;
+  padding: 10px 12px;
+}
+.pf-browse__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pf-browse__row:last-child {
+  border-bottom: 0;
+}
+.pf-browse__row:hover {
+  background: var(--surface-2);
+}
+.pf-browse__row > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-browse__row svg {
+  flex: none;
+  color: var(--muted);
+}
+
+/* the rows of the special backgrounds: the shared .rule is a plain block since the compact icon rules */
+.bg-rule {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px 8px 6px;
+}
+@media (max-width: 680px) {
+  .bg-rule {
+    flex-wrap: wrap;
+  }
+  .bg-rule > .bg-rule__body {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+/* five sources do not fit beside each other where there is little room: a phone, the settings of a card */
+.pf-source {
+  container-type: inline-size;
+}
+.pf-source .seg button {
+  gap: 5px;
+  padding-inline: 5px;
+}
+@container (max-width: 560px) {
+  .pf-source .seg {
+    grid-auto-flow: row;
+    grid-auto-rows: 1fr;
+  }
+  .pf-source .seg__thumb {
+    right: 3px;
+    width: auto;
+    bottom: auto;
+    height: calc((100% - 6px) / var(--seg-n));
+    transform: translateY(calc(100% * var(--seg-i)));
+  }
+  .pf-source .seg button {
+    min-height: 38px;
+  }
+}
+
+.pf-pick {
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.pf-pick__row {
+  display: flex;
+  align-items: stretch;
+  padding-left: calc(6px + var(--depth, 0) * 20px);
+  border-bottom: 1px solid var(--border);
+}
+.pf-pick__row:last-child {
+  border-bottom: 0;
+}
+.pf-pick__row.is-active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.pf-pick__more {
+  flex: none;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+button.pf-pick__more {
+  cursor: pointer;
+}
+.pf-pick__more svg {
+  transition: transform 0.15s;
+}
+.pf-pick__more.is-open svg {
+  transform: rotate(90deg);
+}
+.pf-pick__name {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 6px 12px 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pf-pick__name:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.pf-pick__name > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-pick__name > small {
+  text-align: right;
+}
+/* why a folder cannot be read goes under its name */
+.pf-pick__name > small.err-text {
+  flex-basis: 100%;
+  padding-left: 25px;
+  text-align: left;
+}
+.pf-pick__name > svg {
+  flex: none;
+  color: var(--muted);
+}
+.pf-pick__name > svg:last-child {
+  color: var(--accent);
+}
+
+.mqtt-state {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.mqtt-state > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mqtt-state__why {
+  display: block;
+  margin-top: 3px;
+}
+.mqtt-host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px;
+  gap: 14px;
+}
+.mqtt-more > summary {
+  padding: 4px 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mqtt-more[open] > summary {
+  margin-bottom: 10px;
+}
+.mqtt-topics {
+  display: grid;
+  gap: 7px;
+}
+.mqtt-topics code {
+  overflow-wrap: anywhere;
+}
+
+.eink {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px 24px;
+  align-items: start;
+}
+.eink__view {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.eink__view > p {
+  margin: 0;
+  text-align: center;
+}
+.eink__frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  overflow: hidden;
+  border: 10px solid #d9d6cf;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.eink__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.15s;
+}
+.eink__frame.is-loading img {
+  opacity: 0.35;
+}
+.eink__frame .muted {
+  padding: 16px;
+  color: #555;
+}
+.eink__more,
+.eink__link {
+  grid-column: 1 / -1;
+}
+.eink__link {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+  .pf {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pf__acts {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .eink {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mqtt-host {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+}
+
+.pf-clips > summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.pf-clips[open] > summary {
+  margin-bottom: 12px;
+}

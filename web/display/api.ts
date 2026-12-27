@@ -1,6 +1,7 @@
 // API client for the public display endpoints (docs/API.md).
 // Every per-screen endpoint gets `?screen=<key>` when the display was opened with one; every request carries the
 // display credential (private-link key or paired-device token) in X-Marco-Key.
+import { clipEnv } from './photoClip';
 import type {
   CountdownsResponse, DisplayConfig, DisplayEventDetail, DisplayHeartbeat, EventsResponse, EventWriteError, FamilyDisplayState, HealthResponse, HeartbeatResponse, NewsResponse,
   PhotosResponse, PollResponse, WeatherResponse,
@@ -75,7 +76,7 @@ export const paths = {
   news: () => '/api/news',
   /** `forId`: a Personalizado photo card's id or 'sidebar', for the photos it has of its own (#41) */
   photos: (count = 20, after = '', screen?: string, forId?: string) =>
-    withScreen(`/api/photos?count=${count}${after ? `&after=${encodeURIComponent(after)}` : ''}${forId ? `&for=${encodeURIComponent(forId)}` : ''}`, screen),
+    withScreen(`/api/photos?count=${count}${after ? `&after=${encodeURIComponent(after)}` : ''}${forId ? `&for=${encodeURIComponent(forId)}` : ''}${clipEnv.noVideo ? '&stills=1' : ''}`, screen),
   countdowns: (screen?: string) => withScreen('/api/countdowns', screen),
 };
 

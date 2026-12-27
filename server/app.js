@@ -47,6 +47,9 @@ import { houseAdminRouter, houseDisplayRouter } from './routes/house.js';
 import { noticesAdminRouter } from './routes/notices.js';
 import { eventImportAdminRouter, importReadRoutes } from './routes/eventImport.js';
 import { mcpRouter } from './routes/mcp.js';
+import { sourcesAdminRouter } from './routes/sources.js';
+import { folderClipMedia, folderMedia } from './photoFolders.js';
+import { einkImage } from './eink.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -202,7 +205,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }), houseAdminRouter(), noticesAdminRouter(), eventImportAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }), houseAdminRouter(), noticesAdminRouter(), eventImportAdminRouter(), sourcesAdminRouter());
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));
@@ -221,16 +224,21 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Profile photos of the family members: their own rules (family key, admin session, or a display that shows that
   // member), so before the /media guard. routes/family.js familyPhotoMedia
   app.get('/media/avatars/:id', familyPhotoMedia);
+  // The e-ink image of a screen (server/eink.js): its own key in the path, no cookie
+  app.get('/eink/:key', (req, res, next) => einkImage(req, res).catch(next));
   // Family photos: private mode → display key / device token (?k=) or admin session; open mode → LAN clients or
   // an admin session (and valid keys). displayAccess.js mediaAuth
   app.use('/media', mediaAuth);
   // Immich photos (server/immich.js): proxied with the server's API key, only assets of albums a screen plays.
   app.get('/media/immich/:id', (req, res, next) => immichMedia(req, res).catch(next));
+  // Photos of a folder of this server or a NAS (server/photoFolders.js), by hash, only of folders a screen plays.
+  app.get('/media/folders/:id', (req, res, next) => folderMedia(req, res).catch(next));
   // Videos (server/videos.js): the library's files and posters (Range requests answered with 206), and Immich videos
   // streamed with the server's key; a display gets only the videos a screen its credential may read plays.
   app.get('/media/videos/:name', videoMedia);
   app.get('/media/video-posters/:name', videoPosterMedia);
   app.get('/media/immich-video/:id', immichVideoMedia);
+  app.get('/media/folder-clips/:id', (req, res, next) => folderClipMedia(req, res).catch(next));
   // Mealie recipe photos (server/mealie.js): the dinner's photo of the meal plan, only recipes in the cached plan.
   app.get('/media/mealie/:id', (req, res, next) => mealieMedia(req, res).catch(next));
   // Gallery URLs carry ?v=<mtime> (replaced photos get a new URL), so they can be cached for long, privately. A

@@ -50,7 +50,7 @@ const CHOICES: Record<string, Record<string, string>> = {
     board: 'Tablero', bigTime: 'Hora grande', photoFrame: 'Marco de fotos', bedside: 'Mesilla', planner: 'Planificador', widget: 'Widget', video: 'Vídeos', kidsRoutines: 'Rutinas',
     kidsFamily: 'Familia', kidsMeals: 'Semana de comidas', canvas: 'Personalizado',
   },
-  'background.source': { stock: 'Stock', gallery: 'Mi galería', mixed: 'Mezcla', immich: 'Immich' },
+  'background.source': { stock: 'Stock', gallery: 'Mi galería', mixed: 'Mezcla', immich: 'Immich', folder: 'Carpetas' },
   'background.ambient': { none: 'Ninguno', aurora: 'Aurora', particles: 'Partículas' },
   'calendar.view': { month: 'Mensual', week: 'Semanal', agenda: 'Agenda' },
   'calendar.weeks': { auto: 'Auto' },

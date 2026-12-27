@@ -8,8 +8,10 @@ import { hash } from './lib/text.js';
 import { IMMICH_ID_RE, MAX_IMMICH_ALBUMS } from './immichCore.js';
 import { MAX_BG_RULE_PHOTOS, sanitizeBackgroundRules } from './bgRules.js';
 import { isGalleryFile } from './imageInfo.js';
+import { sanitizeFolderPicks } from './folderCore.js';
+import { sanitizeClips } from './clipsCore.js';
 
-export const PHOTO_SOURCES = ['stock', 'gallery', 'mixed', 'immich'];
+export const PHOTO_SOURCES = ['stock', 'gallery', 'mixed', 'immich', 'folder'];
 export const PHOTO_ORDERS = ['random', 'newest', 'name'];
 export const WEATHER_FXS = ['off', 'simple', 'rich'];
 /** 'screen': the screen's Fondo (the default); 'own': the block's own settings */
@@ -60,8 +62,9 @@ function objOf(err, path, v) {
 /**
  * The photo keys a block shares with the screen's Fondo: source, stockTopic, order, immich and rules. `D` = the
  * defaults (the screen's: defaultScreenProfile().background); `sourceIds` = calendars a rule may name (null = any);
- * `immichAvailable` false refuses the Immich source and Immich rules (Marco Cloud). Errors go to `err(path, message)`
- * under `path` (`${path}.source`, `${path}.immich.albumIds`, `${path}.rules[i]...`).
+ * `immichAvailable` false refuses the Immich and folder sources and their rules (Marco Cloud: both need the home
+ * network). Errors go to `err(path, message)` under `path` (`${path}.source`, `${path}.immich.albumIds`,
+ * `${path}.rules[i]...`).
  */
 export function sanitizePhotoPick(raw, D = PHOTO_PICK_DEFAULTS, { err = () => {}, path = 'background', sourceIds = null, immichAvailable = true } = {}) {
   const x = isObj(raw) ? raw : {};
@@ -90,7 +93,12 @@ export function sanitizePhotoPick(raw, D = PHOTO_PICK_DEFAULTS, { err = () => {}
       }
     }
   }
+  // the folders it plays (core/folderCore.js), kept with another source too, like the gallery's photos
+  const folders = sanitizeFolderPicks(x.folders, err, `${path}.folders`);
+  // Live Photos that move and videos in turn, with an album or a folder (core/clipsCore.js)
+  const clips = sanitizeClips(x.clips, err, `${path}.clips`);
   if (immichAvailable === false && source === 'immich') err(`${path}.source`, 'Immich is not available');
+  if (immichAvailable === false && source === 'folder') err(`${path}.source`, 'photo folders are not available');
   return {
     source,
     stockTopic: str(err, `${path}.stockTopic`, x.stockTopic, D.stockTopic, 60),
@@ -101,6 +109,8 @@ export function sanitizePhotoPick(raw, D = PHOTO_PICK_DEFAULTS, { err = () => {}
     },
     // only when some are chosen: a block saved before stays exactly as it was
     ...(files.length ? { files } : {}),
+    ...(folders.length ? { folders } : {}),
+    ...(clips ? { clips } : {}),
     // "Fondos especiales" (#14, core/bgRules.js): other photos on some days; the first rule that matches wins
     rules: sanitizeBackgroundRules(x.rules, { err, path: `${path}.rules`, sourceIds, immichAvailable: immichAvailable !== false }),
   };
@@ -137,7 +147,13 @@ const rulesForSig = (rules) => (Array.isArray(rules) ? rules.map(({ intervalSec,
  */
 export function photoSourceSig(b) {
   const files = pickedFiles(b);
-  return hash({ source: b?.source ?? 'stock', stockTopic: b?.stockTopic ?? '', order: b?.order ?? 'random', immich: b?.immich ?? null, rules: rulesForSig(b?.rules), ...(files ? { files } : {}) }, 12);
+  return hash({ source: b?.source ?? 'stock', stockTopic: b?.stockTopic ?? '', order: b?.order ?? 'random', immich: b?.immich ?? null, rules: rulesForSig(b?.rules), ...(files ? { files } : {}), ...(b?.source === 'folder' ? { folders: b.folders ?? [] } : {}), ...(b?.clips ? { clips: b.clips } : {}) }, 12);
+}
+
+/** The folders of a block for a display: a signature, so another choice is a new list; never their names or paths. */
+export function withoutFolders(b) {
+  const { folders, ...rest } = b ?? {};
+  return b?.source === 'folder' ? { ...rest, foldersSig: hash(folders ?? [], 12) } : rest;
 }
 
 /**
@@ -146,7 +162,7 @@ export function photoSourceSig(b) {
  * edited rule is a new list; its pace alone is not).
  */
 export function displayPhotoSource(b) {
-  const { rules, ...rest } = b;
+  const { rules, ...rest } = withoutFolders(b);
   const list = Array.isArray(rules) ? rules : [];
   return { ...rest, special: list.length > 0, rulesSig: list.length ? hash(rulesForSig(list), 12) : '' };
 }
@@ -167,3 +183,7 @@ export function rulesAlbumIds(rules) {
   for (const r of Array.isArray(rules) ? rules : []) if (r?.photos?.source === 'immich' && r.photos.albumId) out.add(r.photos.albumId);
   return [...out];
 }
+
+/** Folders the rules of a list play: [{ id, sub, clips? }]. */
+export const rulesFolderPicks = (rules) => (Array.isArray(rules) ? rules : [])
+  .filter((r) => r?.photos?.source === 'folder' && r.photos.folderId).map((r) => ({ id: r.photos.folderId, sub: r.photos.sub ?? '', clips: r.photos.clips }));

@@ -86,7 +86,7 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/events?screen=&from=YYYY-MM-DD&to=YYYY-MM-DD` | `{ generatedAt, hash, events: CalEvent[], errors: [{ sourceId, message }] }`. While the screen is private, events are already filtered (busy blocks, hidden calendars) and `hash` starts with `p`. `description` (the event's notes, plain text up to 1000 characters; a calendar's are cleaned of HTML and of a meeting invitation's joining block, and left out when its `notes` is `false`) is only sent to a screen with `screen.touch` on that is not private now |
 | `GET /api/weather?screen=` | `{ updatedAt, locationName, current, today, daily[], hourly[], wind, indoor, source, warnings?, air? }` (localized descriptions). `warnings` and `air`: see [Weather warnings, reminders and monitoring](#weather-warnings-reminders-and-monitoring). `wind` (the *Wind* card) = `{ from, kmh[], gust[], dir[], dirs }` or `null`: one entry an hour from the current hour, up to 72, while the source's hours follow one another (MET Norway: its first two or three days); km/h, `dir` the degrees the wind comes from, `dirs` the eight compass names (N, NE … NW) in the screen's language; `null` entries where the source has none (MET Norway gives gusts only in its Nordic area). `current.gustKmh`: the gusts now, or `null`. `source` = `{ provider, name, model, modelName, url, licence, licenceUrl, also? }`: where the data comes from, for the credit line. Values a source does not give are `null` (MET Norway: no chance of rain outside the Nordics; some Open-Meteo models: no UV). Cached per place for at least 10 minutes (15 for Pirate Weather, MET Norway's `Expires` when longer), the last answer is kept for 6 hours when the source fails. Since 0.17 the answer is for the screen's own place (`screens[].weather.place`, the household's when it is `null`), with `placeKey` (rounded coordinates, `"41.15,-8.61"`) and `places`: the other places the screen's Personalizado cards show (a weather card with its own `place`, every place of a `weather.cities` card), by `placeKey`, each a full answer of this shape; a place whose source fails is left out. A screen shows its own place and at most 8 others; the whole config at most 32. One forecast per place is fetched for every screen, card and language that shows it, and the forecasts of places no screen shows any more are dropped. Home Assistant's current conditions and indoor sensors only go with the household's place |
 | `GET /api/news` | `{ updatedAt, items: [{ id, title, summary, source, date, image? }] }` (cache 15 min) |
-| `GET /api/photos?screen=&count=20&after=&for=` | `{ photos: [{ url, author?, title?, source: "stock"\|"gallery"\|"immich", file?, focusX?, focusY?, id?, takenAt?, place?, tone?, toneTop?, rgb? }], rule, intervalSec? }`. `tone`, `toneTop` and `rgb`: see [Photo sizes, light and colour](#photo-sizes-light-and-colour). Immich photos (`background.source: "immich"`) have `id` (asset id), `takenAt` (`YYYY-MM-DD`, local date taken) and `place` (`"City, Country"`) and their `url` is `/media/immich/<id>?v=`; `after` may be an Immich `id` too, and with no Immich photo to show (not set up, no albums, unreachable with nothing cached) the answer is stock photos. Gallery photos follow the screen's `background.order` (`random` \| `newest` \| `name`); hidden photos are never returned. `after` = gallery `file` the display showed last: sequential orders continue right after it (wrapping around), `random` avoids starting with it. Without `after`, the server remembers where the previous batch for that screen ended. Falls back to stock when no gallery photo is in rotation. `rule` = a signature of the special background rule (`background.rules`, see [ARCHITECTURE.md](ARCHITECTURE.md)) that holds on the screen now, `""` without one: the photos are then that rule's (its gallery files still in rotation, or its Immich album), or the screen's source as usual when it has none to show. `intervalSec` (#45, only while the rule's own photos are in the batch and the rule has a pace of its own): seconds between photos (10 to 86400) instead of the screen's, card's or sidebar's interval; absent = as configured. The rules themselves never reach a display. While private with *hide photos*: stock and `rule: ""`. `for` (#41): the photos of one *Personalizado* photo card (its id, a card inside a Rotativa too) or of the sidebar's photo (`sidebar`) on that screen, read from the card's saved `photoSource` (source, order, Immich albums, its own special backgrounds and `rule`); a card or sidebar on the screen's photos (`mode: "screen"`, or no block) gets the screen's list. The display never sends a source, a file or a URL. Cards with the same settings share the server's rotation memory (`after` works as above). `400 { error: "invalid_for" }` for an id that is not `sidebar` or 1 to 64 of `A-Za-z0-9_-`; `404 { error: "photo_card_not_found" }` when the screen shows no such photo card (another layout, hidden, not a photo card). Privacy with *hide photos* applies the same way. A server without the feature `photoSources` ignores `for` |
+| `GET /api/photos?screen=&count=20&after=&for=` | `{ photos: [{ url, author?, title?, source: "stock"\|"gallery"\|"immich"\|"folder", file?, focusX?, focusY?, id?, takenAt?, place?, tone?, toneTop?, rgb?, clip? }], rule, intervalSec? }`. `clip`: see [Photos that move](#photos-that-move). `tone`, `toneTop` and `rgb`: see [Photo sizes, light and colour](#photo-sizes-light-and-colour). Immich photos (`background.source: "immich"`) have `id` (asset id), `takenAt` (`YYYY-MM-DD`, local date taken) and `place` (`"City, Country"`) and their `url` is `/media/immich/<id>?v=`; photos of a folder (`"folder"`) have `id`, `takenAt`, `focusX`/`focusY` and the `url` `/media/folders/<id>?v=`, never a file name (the display config says `background.source: "folder"` and no more about which folder); `after` may be an Immich `id` too, and with no Immich photo to show (not set up, no albums, unreachable with nothing cached) the answer is stock photos. Gallery photos follow the screen's `background.order` (`random` \| `newest` \| `name`); hidden photos are never returned. `after` = gallery `file` the display showed last: sequential orders continue right after it (wrapping around), `random` avoids starting with it. Without `after`, the server remembers where the previous batch for that screen ended. Falls back to stock when no gallery photo is in rotation. `rule` = a signature of the special background rule (`background.rules`, see [ARCHITECTURE.md](ARCHITECTURE.md)) that holds on the screen now, `""` without one: the photos are then that rule's (its gallery files still in rotation, or its Immich album), or the screen's source as usual when it has none to show. `intervalSec` (#45, only while the rule's own photos are in the batch and the rule has a pace of its own): seconds between photos (10 to 86400) instead of the screen's, card's or sidebar's interval; absent = as configured. The rules themselves never reach a display. While private with *hide photos*: stock and `rule: ""`. `for` (#41): the photos of one *Personalizado* photo card (its id, a card inside a Rotativa too) or of the sidebar's photo (`sidebar`) on that screen, read from the card's saved `photoSource` (source, order, Immich albums, its own special backgrounds and `rule`); a card or sidebar on the screen's photos (`mode: "screen"`, or no block) gets the screen's list. The display never sends a source, a file or a URL. Cards with the same settings share the server's rotation memory (`after` works as above). `400 { error: "invalid_for" }` for an id that is not `sidebar` or 1 to 64 of `A-Za-z0-9_-`; `404 { error: "photo_card_not_found" }` when the screen shows no such photo card (another layout, hidden, not a photo card). Privacy with *hide photos* applies the same way. A server without the feature `photoSources` ignores `for` |
 | `GET /api/countdowns?screen=` | `{ generatedAt, today, hash, items: [{ id, title, emoji, color, date, days, origin, age? }] }`. An admin session is still accepted here in 0.5 for admin pages loaded before the update; the admin itself uses `GET /api/admin/countdowns` |
 | `POST /api/display/todo/toggle` | A tap on an item of an own list, or on a Microsoft To Do, Google Tasks, Todoist or Home Assistant task: `{ id, done }` (JSON, 2 KB at most; `id` is the task's opaque `ms_…`, `gt_…`, `td_…` or `ht_…` id from `todo.items`) → `{ ok: true }`, after the task is marked `completed` (or `notStarted`) at Microsoft, done at Google, or closed (reopened) at Todoist. A recurring Todoist task answers `{ ok: true, moved: true }`: Todoist moved it to its next date (its project was read again), so it is not done; undoing it sends nothing. Only for a screen that shows the to-do list, has its touch setting on (`screens[].family.touch`), is not private, and a display that may tap (open mode: the local network): else `403 { code: "touch_off" }`. `404 { code: "not_found" }` for a task this server does not show now, `403 { code: "read_only" }` for an account that granted only `Tasks.Read`, `409 { code: "microsoft_reconnect" }` (`google_reconnect`, `todoist_reconnect`), `429 { code: "rate_limited" }` (shared with routine taps: 30 a minute per screen), `502 { code: "microsoft_unavailable" }` (`google_unavailable`, `todoist_unavailable`). Logged as `todo.task` (`{ task, list, done, screen }`) |
 | `GET /api/display/calendar/event?id=&start=&screen=` | An event to change, as its calendar has it now: `DisplayEventDetail` `{ sourceId, one, all, v }`. See [Changing events](#changing-events) |
@@ -121,6 +121,8 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/display/data/crest/<token>` | A team crest a data answer named by token (PNG, JPEG or WebP, 256 KB at most, `Cache-Control: private, max-age=86400`, `nosniff`), fetched by this server from ESPN's image host and kept a day. `404` for a token the server never handed out; `403` while the screen is private |
 | `GET /media/photos/<file>`, `GET /media/thumbs/<file>` | Gallery images (a display: only photos in the rotation of a screen it may read that shows the gallery, in its *Fondo* or in a *Personalizado* photo card or sidebar photo with photos of its own, and is not private with *hide photos*; or a file a special background of that screen names) and thumbnails (admin session only). `/media/photos/<file>?w=&h=`: cut to that size, see [Photo sizes, light and colour](#photo-sizes-light-and-colour) |
 | `GET /media/immich/<assetId>?v=` | Immich preview image, proxied with the server's API key and cached on disk (`Cache-Control: private, max-age=2592000`). `404` for an id that is not in an album some screen plays, in its *Fondo*, a special background, or a photo card or sidebar photo with photos of its own (a display key or device token: its own screen's albums only), and while that screen is private with *hide photos*; `503` when Immich is not set up; `502` when Immich fails or answers something that is not an image of up to 8 MB. `?s=thumb`: album cover thumbnail, admin session only. `?w=&h=`: cut to that size, see [Photo sizes, light and colour](#photo-sizes-light-and-colour) |
+| `GET /media/folders/<id>?v=` | A photo of a folder ([Photos from a folder](INTEGRATIONS.md#photos-from-a-folder-or-a-nas)): upright, at most 2560 px, without metadata. `<id>` is a hash. `404` for a photo that is not in a folder (and subfolder) the asking screen plays, and while that screen is private with *hide photos*; `502` when the file cannot be read. `?w=&h=`: cut to that size around its focal point |
+| `GET /eink/<key>` | The e-ink image of a screen, see [E-ink image](#e-ink-image) |
 | `GET /media/mealie/<recipeId>?v=` | The photo of a dinner in the Mealie meal plan (Mealie's `min-original.webp` of that recipe), fetched with the server's token and kept in memory (`Cache-Control: private, max-age=86400`, `nosniff`). `?v=` is the recipe's image key from Mealie and only changes the address when the photo changes. `404` for an id that is not a UUID or not a recipe with a photo in the meal plan the server holds now, while *Show the dinner's photo* is off or Mealie is not set up, and for a display whose screens are all private with *hide photos*; `502` when Mealie fails or answers something that is not an image of up to 3 MB. See [Meal plan from Mealie](#meal-plan-from-mealie) |
 | `GET /ical/<key>.ics` | The private iCal link of Marco's own calendar (`features.calendarFeed`), for a phone or another calendar; `<key>` is the only credential. See [Private iCal link](#private-ical-link) |
 
@@ -163,9 +165,10 @@ For displays that are not a browser (a native TV app) and small devices. Both ne
 ([sharp](https://sharp.pixelplumbing.com/), installed with Marco on Linux x64 and ARM); without it the server answers
 as if they were not asked: the photo as it is, and no `tone`.
 
-**A photo cut to size.** `GET /media/photos/<file>?w=&h=` and `GET /media/immich/<assetId>?v=&w=&h=` answer a JPEG
+**A photo cut to size.** `GET /media/photos/<file>?w=&h=`, `GET /media/folders/<id>?v=&w=&h=` and
+`GET /media/immich/<assetId>?v=&w=&h=` answer a JPEG
 (quality 82, no metadata) of `w`×`h` pixels, cut to cover that box around the photo's focal point (`focusX`, `focusY`
-of a gallery photo; the centre otherwise, and always for Immich), as `object-fit: cover` would. A photo with fewer
+of a gallery or folder photo; the centre otherwise, and always for Immich), as `object-fit: cover` would. A photo with fewer
 pixels than that is never enlarged: the answer keeps the shape `w`:`h` at the size the photo has. `w` and `h` are
 whole numbers from 64 to 3840 and come together; anything else (one of them only, a number out of range, a repeated
 parameter) is `400`. Who may read the photo and the `Cache-Control` are the same as without them (a gallery photo of
@@ -174,7 +177,7 @@ a screen that is private with *hide photos*: `private, no-store`). The cut photo
 recently used go first), so a new focal point or a replaced photo gets a new one. At most two photos are cut at once.
 Without `w` and `h`, the photo as it was always served.
 
-**Light and colour.** Gallery and Immich photos in `GET /api/photos` carry, once the server measured them:
+**Light and colour.** Gallery, folder and Immich photos in `GET /api/photos` carry, once the server measured them:
 
 | Field | |
 |---|---|
@@ -189,6 +192,40 @@ cached (kept in `data/immich/stats.json`). A photo listed for the first time may
 has them. The web display uses them instead of reading the photo itself and still reads it when they are missing,
 for a frame of two photos side by side, and for the cards of a *Personalizado* screen (each card reads the part of
 the photo behind it).
+
+### Photos that move
+
+With `clips` on in the photo setting that answers, a photo of Immich or a folder in `GET /api/photos` may have
+`clip: { kind, src, loop?, maxSec?, sec?, sound?, volume?, still? }`:
+
+- `kind: "live"`: the clip of a Live Photo, to play over the photo without sound, once or (`loop`) while it shows.
+- `kind: "video"`: a video in the rotation. `url` is its still, the next photo waits for its end or `maxSec` seconds, and `sec` is its
+  length when known. `still: false` (videos of a folder): there is no picture of it, `url` is the video too.
+
+`src` is `/media/immich-video/<assetId>` or `/media/folder-clips/<id>?v=`. Both take a single `Range`, are read with the same
+credential as the photo and only for a screen whose settings play them (`404` otherwise, and while it is private with
+*hide photos*), and answer `502` when the other server or the file fails. A client that plays no video ignores `clip`; with
+`GET /api/photos?stills=1` the videos of a folder, which have no still, are left out.
+
+`clips` (`background`, a `photoSource`, the `photos` of a special background with `immich` or `folder`), stored only where it differs
+from the default: `{ live: "off"|"once"|"loop", videos: "off"|"also"|"only", maxSec: 10|20|30|60|0, sound, volume }` (`"off"`, `"off"`, `20`,
+`false`, `60`; `0` = whole).
+
+### E-ink image
+
+`GET /eink/<key>` (also `/eink/<key>.png` and `.bmp`): the picture of one screen for a panel that only shows pictures
+(`features.eink`). No session and no cookie: the key (`ek_` and 24 characters) belongs to the screen, is made in the admin and
+opens nothing else. `HEAD` works too.
+
+- Parameters: `width`, `height` (200..2000, at most 2.4 million pixels; 800×480), `rotate` (`0`, `90`, `180`, `270`),
+  `colors` (`2`, `4`, `16`, `bwr`, `bwry`, `6`, `7`), `format` (`png`, `bmp`, `bmp24`), `dither` (`0`, `1`), `zoom` (70..160).
+  Anything else is `400` with the reason in plain text. Examples: [INTEGRATIONS.md](INTEGRATIONS.md#e-ink-image).
+- PNG with a palette of 1, 2 or 4 bits per pixel, BMP of 1 or 4, or 24 bits. Only the exact colours of the panel are used.
+- `ETag` (of what is drawn and the parameters; `If-None-Match` → `304`), `Refresh-After` (seconds until it may change, on
+  `200` and `304`), `Cache-Control: private, no-cache`.
+- `404` unknown key, `429` with `Retry-After` after 30 pictures a minute for a key or 20 wrong keys in ten minutes from an
+  address, `501` when the server has no image library.
+- Settings, stored only when changed: `screen.eink` = `{ weather, birthday, todo, refreshMin }` (`true`, `true`, `false`, `60`).
 
 ### Capabilities in `/api/health`
 
@@ -232,8 +269,10 @@ The admin and the display read these fields to decide which sections, actions an
   anywhere else), `weatherWarnings`, `airQuality`, `reminders` and `watch` (each part of
   [Weather warnings, reminders and monitoring](#weather-warnings-reminders-and-monitoring); the admin hides a part
   without its key), `eventImport` (events
-  from a photo, a PDF or a text, see [Events from a document](#events-from-a-document)) and `mcp` (assistants, see
-  [Assistants (MCP)](#assistants-mcp)). A self-hosted server turns all of them on, except `haApp`,
+  from a photo, a PDF or a text, see [Events from a document](#events-from-a-document)), `mcp` (assistants, see
+  [Assistants (MCP)](#assistants-mcp)), `photoFolders` (photos
+  from a folder or a WebDAV server, `/api/admin/photo-folders*`), `mqtt` (the MQTT client, `/api/admin/mqtt*`) and `eink` (the
+  [e-ink image](#e-ink-image) of a screen); Marco Cloud answers `false` to the three. A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -278,7 +317,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -307,7 +346,7 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   `X-Content-Type-Options: nosniff` and `Cache-Control: private`. Allowed for an admin session, or for a display
   whose screen plays that video (its layout or one of its cards, all videos when the settings name none). Refused
   while that screen is private with *hide photos*.
-- `GET /media/immich-video/<assetId>`: an Immich video of an album that a screen plays, streamed from Immich's
+- `GET /media/immich-video/<assetId>`: an Immich video of an album that a screen plays (here or [among its photos](#photos-that-move)), streamed from Immich's
   `/api/assets/<id>/video/playback` with no copy on disk. A valid `Range` header is passed on, and the status
   (`200`, `206`, `416`), length, range and type come back as Immich sends them. Any other asset is `404`. The
   poster is the asset's thumbnail through `/media/immich/<assetId>`.
@@ -657,6 +696,18 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/immich/status` | `ImmichStatus`: `{ usable, albums: [{ id, favoritesOnly, count, updatedAt, error, missing }], cache: { files, bytes } }` (albums some screen plays) |
 | `POST /api/admin/immich/refresh` | Fetch the albums in use again now, then tell the displays (live `photos` event) → `ImmichStatus` |
 | `DELETE /api/admin/immich/cache` | Empty the image cache → `{ ok, freed }` (bytes) |
+| `GET /api/admin/photo-folders` | `PhotoFoldersStatus`: `{ roots, heic, sharp, cache: { files, bytes }, folders: [{ id, name, photos, videos, live, dirs: [{ path, count, videos? }], skipped: { heic, large, format }, partial, samples, scannedAt, scanning, error, inUse, password }] }`. The folders themselves are `config.photoFolders`. Passwords are never sent back: `password` is `{ set, otherUrl }` (`features.photoFolders`) |
+| `GET /api/admin/photo-folders/browse?path=` | Folders of the server to choose from, inside the allowed roots only (`''` = the roots) → `{ path, parent, dirs: [{ name, path }], photos }` or `{ error }` |
+| `POST /api/admin/photo-folders/test` | `{ id?, type: "local"\|"webdav", path?, url?, user?, password?, insecureTls? }` (unsaved values; a missing password is the stored one, if it is for that address) → `{ ok, photos?, dirs?, heic?, error? }`: what is directly inside. `error`: `not_allowed`, `denied`, `not_found`, `auth`, `unreachable`, `timeout`, `tls`, `redirect`, `not_webdav`, `too_large`, `invalid_url` |
+| `PUT /api/admin/photo-folders/:id/password` | `{ password, url, user }`: stored for that address and user only; `""` removes it |
+| `POST /api/admin/photo-folders/:id/scan` | Read the list of files again now → `PhotoFoldersStatus` |
+| `DELETE /api/admin/photo-folders/cache` | Empty the cache of photos → `{ ok, freed }` (bytes) |
+| `GET /api/admin/mqtt` | `MqttStatus`: `{ state: "off"\|"connecting"\|"connected"\|"offline", error, since, lastMessage: { topic, ok, reason, at } \| null, targets, password: { set, otherUrl } }`. The settings are `config.mqtt`; topics in [INTEGRATIONS.md](INTEGRATIONS.md#mqtt) (`features.mqtt`) |
+| `POST /api/admin/mqtt/test` | `{ host, port, tls, insecureTls, version, user, password? }` → `{ ok, error? }`: connects and leaves |
+| `PUT /api/admin/mqtt/password` | `{ password, host, port, tls, user }`: stored for that broker and user only; `""` removes it |
+| `GET /api/admin/eink` | `EinkStatus`: `{ available, maxPixels, screens: [{ screenId, path, createdAt, last }] }` (`last`: the last picture a panel asked for, `null` after a restart) (`features.eink`) |
+| `POST /api/admin/eink/:screenId/key` · `DELETE /api/admin/eink/:screenId/key` | A new address for the image (the one before stops) / none → `EinkStatus` |
+| `GET /api/admin/eink/:screenId/image` | The preview, with the parameters of [the image](#e-ink-image) and `weather`, `birthday`, `todo` (`0`, `1`) for switches not saved yet |
 | `GET /api/admin/weather/key` | `{ set, hint }`: whether an API key for a weather source that needs one (Pirate Weather) is stored, and its last 4 characters. The key itself is never sent back |
 | `POST /api/admin/weather/preview` | `{ places: [{ name, lat, lon }], lang }` (at most 8): the weather of places not saved yet, for the admin preview (a screen's place, a weather card's place) → `{ places: { <placeKey>: <the /api/weather answer> } }`. Through the same cache as the screens; a place that fails is left out. `400 { error: "invalid_places" }` for anything else |
 | `PUT /api/admin/weather/key` | `{ key }` (letters, digits, `-` and `_`, 8 to 128; `""` removes it). A new key is tried once at the configured place: `400 { error: "key_invalid" }` when the source refuses it (nothing is stored); `{ set, hint, checked }` otherwise (`checked: false` when the source could not be reached). Saving the config with `weather.provider: "pirate-weather"` while no key is stored answers `400` with `weather.apiKey` |
@@ -1837,8 +1888,8 @@ centred on it. The sidebar's own photo (`sidebar.fill: "photo"`) may have `sideb
 set; without them it changes with the screen's `background.intervalSec` and is darkened by `canvas.dim`, as before. The
 photos of the card and of the sidebar come from the screen's background source (`/api/photos?screen=`) unless they have
 photos of their own (#41): `props.photoSource` of a photo card and `sidebar.photoSource`, each
-`{ mode: "screen"|"own", source: "stock"|"gallery"|"mixed"|"immich", stockTopic, order: "random"|"newest"|"name",
-immich: { albumIds, favoritesOnly }, rules, weatherFx: "off"|"simple"|"rich" }` with the same checks as `background`
+`{ mode: "screen"|"own", source: "stock"|"gallery"|"mixed"|"immich"|"folder", stockTopic, order: "random"|"newest"|"name",
+immich: { albumIds, favoritesOnly }, folders: [{ id, sub }], clips, rules, weatherFx: "off"|"simple"|"rich" }` with the same checks as `background`
 (`server/core/photoSource.js`; Marco Cloud refuses Immich there too). Stored only when set: no block, or `mode:
 "screen"`, is the screen's photos, the look it always had. With `mode: "own"` the display asks `/api/photos?for=<card
 id>` (or `for=sidebar`); the sidebar's photo is then the screen's slideshow with these settings and its weather effect,

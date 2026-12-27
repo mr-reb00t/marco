@@ -5,10 +5,10 @@
 import { coverPosition, coverWindow, freeBand, type PhotoFrame } from '../../shared/focus';
 import type { PhotoStats } from '../../shared/glass';
 import type { BackgroundConfig, Photo } from '../../shared/types';
-import { photoCaption, wantsBlurFill } from '../photoFit';
+import { containRect, coverRect, photoCaption, wantsBlurFill } from '../photoFit';
+import { clipSig, clipsAllowed, startClip, stillUrl, type Clip } from '../photoClip';
 import { ctx } from '../ctx';
 import { el, esc, reducedMotion } from '../dom';
-import { mediaUrl } from '../identity';
 import { noPhotoFade } from '../pageAway';
 import type { PhotoLayer } from '../gl/photoLayer';
 import { TONE_H, TONE_W, sampleStats, validStats, type ToneStats } from '../../../server/core/photoTone.js';
@@ -16,6 +16,8 @@ import { TONE_H, TONE_W, sampleStats, validStats, type ToneStats } from '../../.
 const MAX_TEX = 2560;
 /** Longest side of a composed (blurred fill) frame. */
 const MAX_COMPOSED = 1920;
+/** The photo in the middle of a blurred fill leaves this much of the frame, so the slow zoom does not cut it. */
+const FILL_FIT = 0.94;
 
 /** Decoded photo ready for a layer: the image itself, or a canvas with the blurred fill composed around it. */
 interface Loaded {
@@ -70,8 +72,8 @@ function composeBlurFill(img: HTMLImageElement, fw: number, fh: number): HTMLCan
   g.drawImage(small, 0, 0, fw, fh);
   g.fillStyle = 'rgba(0, 0, 0, 0.28)';
   g.fillRect(0, 0, fw, fh);
-  // the photo itself, whole, with a small margin so the slow zoom does not cut it
-  const fit = Math.min(fw / iw, fh / ih) * 0.94;
+  // the photo itself, whole
+  const fit = Math.min(fw / iw, fh / ih) * FILL_FIT;
   const pw = Math.round(iw * fit), ph = Math.round(ih * fit);
   g.shadowColor = 'rgba(0, 0, 0, 0.45)';
   g.shadowBlur = Math.round(Math.min(fw, fh) * 0.03);
@@ -115,6 +117,9 @@ export class Photos {
   private domCur: HTMLElement | null = null;
   private meta: HTMLElement;
   private failures = 0;
+  /** what moves over the photo on screen, and whether the next photo waits for its end (a video) */
+  private clip: Clip | null = null;
+  private waiting = false;
   private shownFile = '';
   private lastShown = '';
   private fitSig = '';
@@ -214,7 +219,7 @@ export class Photos {
   }
 
   setList(photos: Photo[]): void {
-    const sig = (l: Photo[]) => l.map((p) => `${p.url}@${p.focusX ?? ''},${p.focusY ?? ''}`).join('|');
+    const sig = (l: Photo[]) => l.map((p) => `${p.url}@${p.focusX ?? ''},${p.focusY ?? ''}${clipSig(p.clip)}`).join('|');
     if (sig(photos) === sig(this.list)) return;
     // The photo on screen got a new focal point (edited in the admin): re-frame it right away.
     const shown = this.list[this.idx];
@@ -224,7 +229,11 @@ export class Photos {
     this.list = photos.slice();
     this.idx = -1;
     // nothing on screen yet (the first list, or one that came while photos were off): show its first photo now
-    if (first || !this.shown) void this.next();
+    if (first || !this.shown) {
+      // the list before is still being tried (none of its photos would load): this one takes its place
+      if (this.loading && !first) this.restart();
+      void this.next();
+    }
     else if (refocus && updated) {
       this.list = [updated, ...photos.filter((p) => p !== updated)];
       this.idx = 0;
@@ -245,6 +254,7 @@ export class Photos {
     if (!changed) return;
     this.frame = f;
     if (this.glLayer) this.glLayer.targetY = f?.targetY ?? 0.5;
+    this.clip?.layout();
     const n = this.domCur as PhNode | null;
     if (n?._ph) this.frameDom(n, n._ph.w, n._ph.h, n._ph.p);
     this.onFrameChange?.();
@@ -297,11 +307,18 @@ export class Photos {
     const b = ctx.cfg.background;
     const now = Date.now();
     if (!b.enabled) {
+      this.stopClip(0);
       if (this.timer) clearTimeout(this.timer);
       this.timer = null;
       return;
     }
     const sec = this.every(b);
+    // a video goes on to its end, and then comes the next photo
+    if (this.waiting && !document.hidden) {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      return;
+    }
     if (document.hidden) {
       if (this.timer) clearTimeout(this.timer);
       this.timer = null;
@@ -328,6 +345,7 @@ export class Photos {
 
   /** The page went out of sight: the photo stays, the next one loads. A load under way would only end once it shows. */
   private onHidden(): void {
+    this.stopClip(0);
     const cut = this.loading;
     if (cut) this.cancel();
     if (cut || !this.shown) void this.next();
@@ -413,11 +431,11 @@ export class Photos {
   }
 
   private async load(p: Photo, b: BackgroundConfig = ctx.cfg.background, gl = this.usingGL): Promise<Loaded> {
-    const url = p.url;
+    const url = await stillUrl(p);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
-    img.src = mediaUrl(url);
+    img.src = url;
     const arrived = (e: unknown) => new Promise<void>((res, rej) => {
       img.onload = () => res();
       img.onerror = () => rej(e);
@@ -558,6 +576,7 @@ export class Photos {
       return;
     }
     this.loading = true;
+    this.waiting = false;
     const gen = this.gen;
     try {
       let tries = 0;
@@ -575,6 +594,8 @@ export class Photos {
         if (this.idx >= this.list.length) this.idx = 0;
         const p = this.list[this.idx];
         this.trying = p;
+        // its first frame is taken from the video: the one on screen makes room
+        if (p.clip?.still === false) this.clip?.freeze();
         try {
           const loaded = await this.load(p).catch(async () => {
             await new Promise((r) => setTimeout(r, 1500)); // one retry for transient network/decoder hiccups
@@ -613,6 +634,38 @@ export class Photos {
   restart(): void {
     this.gen++;
     this.loading = false;
+    this.stopClip(300);
+  }
+
+  private stopClip(ms: number): void {
+    this.clip?.leave(ms);
+    this.clip = null;
+    this.waiting = false;
+  }
+
+  /** The clip of the photo that was just put on screen, once its transition is over. */
+  private playClip(p: Photo, l: Loaded, after: number): void {
+    if (!p.clip) return;
+    const { naturalWidth: iw, naturalHeight: ih } = l.img;
+    const mine = startClip({
+      root: this.area,
+      before: () => this.area.querySelector('.scrim'),
+      rect: () => {
+        const bw = this.area.clientWidth || 1, bh = this.area.clientHeight || 1;
+        if (l.composed) return containRect(iw, ih, bw, bh, FILL_FIT);
+        return ctx.cfg.background.cover ? coverRect(iw, ih, bw, bh, p.focusX, p.focusY, this.frame?.targetY ?? 0.5) : containRect(iw, ih, bw, bh);
+      },
+    }, p.clip, {
+      delay: after,
+      onEnd: (played) => {
+        if (this.clip !== mine || !this.waiting) return;
+        this.waiting = false;
+        if (played) void this.next();
+        else this.schedule(true);
+      },
+    });
+    this.clip = mine;
+    this.waiting = !!mine && p.clip.kind === 'video';
   }
 
   /**
@@ -621,6 +674,7 @@ export class Photos {
    * (the old one must not show in the new layout meanwhile).
    */
   clear(): void {
+    this.stopClip(0);
     this.glLayer?.clear();
     // a photo still fading out under the current one goes too
     for (const n of Array.from(this.area.querySelectorAll<PhNode>('.ph-stack > .ph'))) dropNode(n);
@@ -642,6 +696,10 @@ export class Photos {
   private display(p: Photo, l: Loaded, cut: number | undefined = noPhotoFade() ? 0 : undefined): void {
     const { img, src, composed } = l;
     const b = ctx.cfg.background;
+    // the clip before fades away over the photo that comes in under it
+    this.stopClip(cut === 0 ? 0 : 900);
+    const hold = !!p.clip && clipsAllowed();
+    let after = 150;
     this.shown = true;
     this.onScreen = { src: img.src, p };
     this.shownFile = p.file || '';
@@ -651,13 +709,14 @@ export class Photos {
     if (this.usingGL && this.glLayer) {
       // composed for the CSS path before WebGL came back: its blob URL is not used here
       if (composed?.url) URL.revokeObjectURL(composed.url);
-      this.glLayer.show(src, focus, cut);
+      this.glLayer.show(src, focus, cut, hold);
+      if (cut !== 0) after += (cut ?? this.glLayer.duration) * 1000;
       if (this.domCur) {
         dropNode(this.domCur);
         this.domCur = null;
       }
     } else {
-      const node = el('div', `ph${b.cover ? '' : ' contain'}`) as PhNode;
+      const node = el('div', `ph${b.cover ? '' : ' contain'}${hold ? ' hold' : ''}`) as PhNode;
       const bgUrl = composed?.url || img.src;
       if (composed?.url) node._blob = composed.url;
       node.style.backgroundImage = `url("${bgUrl.replace(/"/g, '%22')}")`;
@@ -673,6 +732,7 @@ export class Photos {
       this.domCur = node;
       const fade = cut === undefined && b.transition !== 'none' && !reducedMotion();
       if (fade) {
+        after += 2200;
         node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2200, easing: 'ease-in-out', fill: 'backwards' }).onfinish = () =>
           dropNode(old);
       } else dropNode(old);
@@ -681,6 +741,7 @@ export class Photos {
     const showMeta = !!text;
     this.meta.style.display = showMeta ? '' : 'none';
     if (showMeta) this.meta.innerHTML = esc(text);
+    this.playClip(p, l, after);
   }
 }
 

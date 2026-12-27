@@ -81,6 +81,28 @@ const STRINGS = {
   meal_lunch: { es: 'Comida', en: 'Lunch', pt: 'Almoço', nl: 'Lunch', da: 'Frokost', pl: 'Obiad', de: 'Mittagessen', ca: 'Dinar' },
   meal_snack: { es: 'Merienda', en: 'Snack', pt: 'Lanche', nl: 'Tussendoortje', da: 'Mellemmåltid', pl: 'Podwieczorek', de: 'Snack', ca: 'Berenar' },
   meal_dinner: { es: 'Cena', en: 'Dinner', pt: 'Jantar', nl: 'Avondeten', da: 'Aftensmad', pl: 'Kolacja', de: 'Abendessen', ca: 'Sopar' },
+  // the e-ink image of a screen (server/eink/layout.js)
+  einkToday: { es: 'Hoy', en: 'Today', pt: 'Hoje', nl: 'Vandaag', da: 'I dag', pl: 'Dziś', de: 'Heute', ca: 'Avui' },
+  einkTomorrow: { es: 'Mañana', en: 'Tomorrow', pt: 'Amanhã', nl: 'Morgen', da: 'I morgen', pl: 'Jutro', de: 'Morgen', ca: 'Demà' },
+  einkNoEvents: { es: 'Sin eventos', en: 'No events', pt: 'Sem eventos', nl: 'Geen afspraken', da: 'Ingen begivenheder', pl: 'Brak wydarzeń', de: 'Keine Termine', ca: 'Sense esdeveniments' },
+  einkMore: { es: '+{n} más', en: '+{n} more', pt: '+{n} mais', nl: '+{n} meer', da: '+{n} mere', pl: '+{n} więcej', de: '+{n} weitere', ca: '+{n} més' },
+  einkInDays: { es: 'en {n} días', en: 'in {n} days', pt: 'daqui a {n} dias', nl: 'over {n} dagen', da: 'om {n} dage', pl: 'za {n} dni', de: 'in {n} Tagen', ca: "d'aquí a {n} dies" },
+  einkUntil: { es: 'hasta el {d}', en: 'until {d}', pt: 'até {d}', nl: 't/m {d}', da: 'til {d}', pl: 'do {d}', de: 'bis {d}', ca: 'fins al {d}' },
+  // an event whose title is in letters the image does not have (Arabic, Chinese...)
+  einkEvent: { es: 'Evento', en: 'Event', pt: 'Evento', nl: 'Afspraak', da: 'Begivenhed', pl: 'Wydarzenie', de: 'Termin', ca: 'Esdeveniment' },
+  // the names of the MQTT entities in Home Assistant (core/mqttCore.js discovery)
+  mqttOnline: { es: 'En línea', en: 'Online', pt: 'Online', nl: 'Online', da: 'Online', pl: 'Online', de: 'Online', ca: 'En línia' },
+  mqttNight: { es: 'De noche', en: 'At night', pt: 'De noite', nl: 'Nachtstand', da: 'Nattilstand', pl: 'Noc', de: 'Nachts', ca: 'De nit' },
+  mqttNightMode: { es: 'Modo noche', en: 'Night mode', pt: 'Modo noite', nl: 'Nachtmodus kiezen', da: 'Vælg nattilstand', pl: 'Tryb nocny', de: 'Nachtmodus', ca: 'Mode nit' },
+  mqttPrivacy: { es: 'Modo privado', en: 'Private mode', pt: 'Modo privado', nl: 'Privémodus', da: 'Privat tilstand', pl: 'Tryb prywatny', de: 'Privatmodus', ca: 'Mode privat' },
+  mqttScreen: { es: 'Pantalla', en: 'Screen', pt: 'Ecrã', nl: 'Scherm', da: 'Skærm', pl: 'Ekran', de: 'Bildschirm', ca: 'Pantalla' },
+  mqttCarousel: { es: 'Carrusel', en: 'Carousel', pt: 'Carrossel', nl: 'Carrousel', da: 'Karrusel', pl: 'Karuzela', de: 'Karussell', ca: 'Carrusel' },
+  mqttBrightness: { es: 'Brillo', en: 'Brightness', pt: 'Brilho', nl: 'Helderheid', da: 'Lysstyrke', pl: 'Jasność', de: 'Helligkeit', ca: 'Brillantor' },
+  mqttNextEvent: { es: 'Próximo evento', en: 'Next event', pt: 'Próximo evento', nl: 'Volgende afspraak', da: 'Næste begivenhed', pl: 'Następne wydarzenie', de: 'Nächster Termin', ca: 'Pròxim esdeveniment' },
+  mqttShow: { es: 'Ir a pantalla', en: 'Go to screen', pt: 'Ir para o ecrã', nl: 'Ga naar scherm', da: 'Gå til skærm', pl: 'Przejdź do ekranu', de: 'Zu Bildschirm wechseln', ca: 'Ves a la pantalla' },
+  mqttReload: { es: 'Recargar', en: 'Reload', pt: 'Recarregar', nl: 'Opnieuw laden', da: 'Genindlæs', pl: 'Odśwież', de: 'Neu laden', ca: 'Recarrega' },
+  mqttIdentify: { es: 'Identificar', en: 'Identify', pt: 'Identificar', nl: 'Identificeren', da: 'Identificer', pl: 'Zidentyfikuj', de: 'Identifizieren', ca: 'Identifica' },
+  mqttAnnounce: { es: 'Aviso', en: 'Alert', pt: 'Aviso', nl: 'Melding', da: 'Besked', pl: 'Powiadomienie', de: 'Hinweis', ca: 'Avís' },
   // the Spotify callback opened on the server itself in paste mode (routes/spotify.js)
   spotifyPaste: {
     es: 'Copia la dirección de esta página y pégala en la página Spotify del panel de Marco.',

@@ -49,6 +49,10 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Optional: Google Maps / Routes API key for the commute time widget (can also be entered in Admin → Widgets).
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      # Optional: the folders photos may be shown from, as the container sees them (":" between several). See the volume below.
+      MARCO_PHOTO_ROOTS: ${MARCO_PHOTO_ROOTS:-/photos}
+      # Optional: the room for the smaller copies of those photos, in MB (default 500).
+      MARCO_FOLDER_CACHE_MB: ${MARCO_FOLDER_CACHE_MB:-}
       # Optional: process time zone for "floating" iCal times (default: the zone set in the admin, applied live).
       # TZ: Europe/Lisbon
       # Optional: extra CA certificates for iCal feeds behind a private CA. Mount the file and point to it:
@@ -56,6 +60,8 @@ services:
     # volumes for NODE_EXTRA_CA_CERTS:  - ./ca.pem:/certs/ca.pem:ro
     volumes:
       - marco-data:/data
+      # Optional: show the photos of a folder of this server (read only), then add /photos in Admin → Connections.
+      # - /path/to/photos:/photos:ro
 
 volumes:
   marco-data:

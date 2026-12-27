@@ -1,6 +1,7 @@
 // CalDAV (RFC 4791) without the network: the XML asked for and read back, which address the password may go to, and the
 // presets of the admin. Nextcloud, Fastmail, Radicale, Baikal, iCloud (with an app-specific password) and any other
 // CalDAV server. The requests are server/caldav.js. Pure.
+import { originOf } from './lib/url.js';
 import { XMLParser } from 'fast-xml-parser';
 import { cameraUrlError } from './cameraCore.js';
 import { icsUtc } from './icsWrite.js';
@@ -21,7 +22,6 @@ export function caldavAddress(address) {
   return cameraUrlError(s) ? null : new URL(s).href;
 }
 
-export const originOf = (url) => { try { return new URL(url).origin; } catch { return ''; } };
 
 const ICLOUD = /^(?:p\d{1,4}-)?caldav\.icloud\.com$/;
 /**

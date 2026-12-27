@@ -19,6 +19,7 @@ import './styles-house.css';
 import './styles-canvas-mini.css';
 import './styles-edit.css';
 import type {
+  PhotoClips,
   Announcement, CountdownsResponse, DisplayConfig, EventsResponse, FamilyDisplayState, Lang, NewsResponse, NightCommand, Photo, PhotosResponse, PlannerBar, StreamHello, WeatherResponse,
 } from '../shared/types';
 import { addDays, LANGS } from '../shared/i18n';
@@ -110,6 +111,7 @@ import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calT
 import { eventEditSync, setEventEditHost } from './eventEdit';
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
+import { clipEnv, stopClips } from './photoClip';
 import { isTap } from './taps';
 import { watchPointer } from './pointer';
 
@@ -1885,15 +1887,15 @@ let privateSig = '';
  * What decides the photo list of a screen (a carousel keeps the list when the next screen has the same): its photo
  * settings and the special background that holds on it (`rule`, the signature /api/photos answers with).
  */
-const photoSigOf = (b: { enabled: boolean; source: string; stockTopic: string; order?: string; immich?: { albumIds?: string[]; favoritesOnly?: boolean }; files?: string[]; own?: string }, rule = '') =>
-  `${b.enabled}|${b.source}|${b.stockTopic}|${b.order ?? 'random'}|${(b.immich?.albumIds ?? []).join(',')}|${b.immich?.favoritesOnly ? 1 : 0}|${rule}${b.own ? `|${b.own}` : ''}${b.files?.length ? `|${b.files.join('/')}` : ''}`;
+const photoSigOf = (b: { enabled: boolean; source: string; stockTopic: string; order?: string; immich?: { albumIds?: string[]; favoritesOnly?: boolean }; files?: string[]; foldersSig?: string; clips?: PhotoClips; own?: string }, rule = '') =>
+  `${b.enabled}|${b.source}|${b.stockTopic}|${b.order ?? 'random'}|${(b.immich?.albumIds ?? []).join(',')}|${b.immich?.favoritesOnly ? 1 : 0}|${rule}${b.own ? `|${b.own}` : ''}${b.files?.length ? `|${b.files.join('/')}` : ''}${b.foldersSig ? `|${b.foldersSig}` : ''}${b.clips ? `|${JSON.stringify(b.clips)}` : ''}`;
 /**
  * A screen's photo settings as its slideshow uses them: the Fondo, or the Personalizado sidebar's own photos (#41).
  * ctx.cfg.background already is this for the screen on display (applyConfig); a carousel's other screens need it too.
  */
 function slideBgOf(cfg: DisplayConfig): DisplayConfig['background'] {
   const own = effectivePreset(cfg) === 'canvas' ? sidebarOwnPhotos(cfg.canvas, isPortrait(cfg)) : null;
-  return own ? { ...cfg.background, source: own.source, stockTopic: own.stockTopic, order: own.order, immich: own.immich, files: own.files, own: 'sidebar' } : cfg.background;
+  return own ? { ...cfg.background, source: own.source, stockTopic: own.stockTopic, order: own.order, immich: own.immich, files: own.files, foldersSig: 'foldersSig' in own ? own.foldersSig : undefined, clips: own.clips, own: 'sidebar' } : cfg.background;
 }
 on('config', (s) => {
   if (!s.config) return;
@@ -1911,6 +1913,7 @@ on('config', (s) => {
   const privSig = priv?.active ? 'on' : 'off';
   const privChanged = privateSig !== '' && privSig !== privateSig;
   privateSig = privSig;
+  if (privChanged && priv?.active) stopClips();
   applyPrivacy(priv);
   armCanvasSchedule(s.config.canvas?.next);
   // photo source changed in the admin → fetch a fresh list right away; privacy mode with "hide photos" also
@@ -2763,6 +2766,13 @@ on('family', () => {
   renderKids(current());
 });
 photos.onExhausted = () => fetchPhotos();
+// (not canvasLow: a Raspberry Pi counts there, and it plays a video well)
+clipEnv.low = () => switchLight || ctx.cfg?.canvas?.perf === 'low';
+// this browser cannot open the videos of a folder: lists without them
+window.addEventListener('marco:clips-off', () => {
+  void fetchPhotos();
+  ownPhotos.refresh();
+});
 // a carousel switch and a new photo at the same moment look like a glitch: the slideshow steps around switches
 photos.switchAt = () => {
   const at = carousel?.nextSwitchAt() ?? null;

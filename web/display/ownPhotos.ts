@@ -70,7 +70,7 @@ export class OwnPhotos {
   }
 
   private keyOf(b: DisplayPhotoSource): string {
-    return `${this.deps.screen()}|${JSON.stringify([b.source, b.stockTopic, b.order, b.immich?.albumIds ?? [], !!b.immich?.favoritesOnly, b.rulesSig ?? '', b.files ?? []])}`;
+    return `${this.deps.screen()}|${JSON.stringify([b.source, b.stockTopic, b.order, b.immich?.albumIds ?? [], !!b.immich?.favoritesOnly, b.rulesSig ?? '', b.files ?? [], b.foldersSig ?? '', b.clips ?? 0])}`;
   }
 
   private fondoKey(): string {

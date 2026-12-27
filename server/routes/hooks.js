@@ -69,15 +69,20 @@ function jsonOnly(req, res, next) {
   next();
 }
 
-function command(req, res, action) {
+/** Run a display command of the hooks API or of MQTT (server/mqtt.js) and log it. Returns [status, body]. */
+export function handleCommand(req, action) {
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   const out = runCommand({ action, mode: b.mode, screens: b.screens });
-  if (out.error) return res.status(out.status || 400).json({ error: out.error, ...(out.unknown ? { unknown: out.unknown } : {}) });
+  if (out.error) return [out.status || 400, { error: out.error, ...(out.unknown ? { unknown: out.unknown } : {}) }];
   logActivity('display.command', {
     req,
     data: { action, ...(b.mode ? { mode: b.mode } : {}), ...(out.target.screenIds.length ? { screens: out.target.screenIds } : {}), delivered: out.delivered, via: 'hook' },
   });
-  res.json({ ok: true, delivered: out.delivered });
+  return [200, { ok: true, delivered: out.delivered }];
+}
+function command(req, res, action) {
+  const [status, body] = handleCommand(req, action);
+  res.status(status).json(body);
 }
 
 export function hooksRouter() {

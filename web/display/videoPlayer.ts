@@ -48,6 +48,8 @@ const notAllowed = (e: unknown) => (e as { name?: string } | null)?.name === 'No
 
 /** Screen care's black at night (care.ts): every player pauses while it lasts, and none counts it as a stall. */
 let held = false;
+/** Nothing plays now: the screen is black (screen care, holdVideos). */
+export const videosHeld = (): boolean => held;
 const players = new Set<VideoPlayer>();
 export function holdVideos(on: boolean): void {
   if (held === on) return;

@@ -9,12 +9,13 @@
 // the versions of the events in the window, then only the events that are new or different. A server with no version
 // for the calendar answers the list of event versions, still one request. Home network addresses are allowed on
 // purpose, as for iCal links. Every request has a timeout and a size cap (lib/http.js requestBuffer).
+import { originOf } from './core/lib/url.js';
 import crypto from 'node:crypto';
 import { requestBuffer } from './lib/http.js';
 import { getSecrets, updateSecrets } from './store.js';
 import {
   CALENDAR_STATE, FIND_HOME, FIND_PRINCIPAL, LIST_CALENDARS, MAX_CALDAV_ACCOUNTS, MAX_OBJECTS, MULTIGET, caldavAddress, getEvents, listEvents,
-  mayFollow, originOf, readCalendars, readEvents, readMultistatus, readPrincipal, readState,
+  mayFollow, readCalendars, readEvents, readMultistatus, readPrincipal, readState,
 } from './core/caldavCore.js';
 
 const TIMEOUT = 20_000;

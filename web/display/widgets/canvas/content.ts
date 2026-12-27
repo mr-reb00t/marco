@@ -18,6 +18,8 @@ import { BIG_MAX } from './big';
 import { calTouchOn } from '../../calTouch';
 import { markEnds, touchScroll } from '../../touchScroll';
 import { showPhoto } from '../../photoTouch';
+import { clipSig, startClip, stillUrl, type Clip } from '../../photoClip';
+import { containRect, percentRect } from '../../photoFit';
 import { isTap } from '../../taps';
 import { News } from '../news';
 import { refreshMarquee } from '../../marquee';
@@ -242,15 +244,24 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   let fx: CardWeather | null = null;
   /** the photo on screen, for a tap to open it whole (touch, #51) */
   let shownPh: { src: string; p: Photo } | null = null;
+  /** what moves over it, and whether the next photo waits for its end (a video) */
+  let clip: Clip | null = null;
+  let waiting = false;
+  const stopClip = (ms: number) => {
+    clip?.leave(ms);
+    clip = null;
+    waiting = false;
+  };
   // spread items over the list, so two photo cards do not show the same one
   const offset = [...item0.id].reduce((n, c) => n + c.charCodeAt(0), 0);
   const ownBlock = (): DisplayPhotoSource | null => {
     const ps = (env.item().props as Props).photoSource as DisplayPhotoSource | undefined;
     return ps && ps.mode === 'own' ? ps : null;
   };
-  const srcOf = (b: DisplayPhotoSource | null) => (b ? JSON.stringify([b.source, b.stockTopic, b.order, b.immich, b.rulesSig, b.files ?? []]) : 'screen');
+  const srcOf = (b: DisplayPhotoSource | null) => (b ? JSON.stringify([b.source, b.stockTopic, b.order, b.immich, b.rulesSig, b.files ?? [], b.foldersSig, b.clips]) : 'screen');
   const resp = (): PhotosResponse | null => ownResp;
   const list = (): Photo[] => resp()?.photos ?? [];
+  const sigOf = () => list().map((p) => p.url + clipSig(p.clip)).join('|');
   /**
    * Its list: its own, or the screen's photos. A card on the screen's photos keeps nothing and starts nothing, except
    * while the sidebar's photo has photos of its own: it then gets the Fondo's list, not the sidebar's (ownPhotos.ts).
@@ -280,7 +291,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     if (timer) clearTimeout(timer);
     timerMs = everyMs();
     dueAt = Date.now() + ms;
-    timer = document.hidden && cur ? null : setTimeout(change, ms);
+    timer = (document.hidden && cur) || waiting ? null : setTimeout(change, ms);
   };
   /** The next photo now, or as soon as it loads. */
   const show = () => bring(true);
@@ -306,6 +317,8 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     root.classList.remove('is-empty');
     idx = idx < 0 ? offset % photos.length : (idx + 1) % photos.length;
     const p = photos[idx];
+    if (p.clip?.still === false) clip?.freeze();
+    waiting = false;
     // the whole batch has been on screen: the next one comes in for the next change (it continues from this photo)
     if (++round >= photos.length && photos.length > 1) {
       if (!env.moreOwnPhotos(p.file || p.id || '')) env.morePhotos(p.file || p.id || '');
@@ -329,7 +342,9 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     };
     // a gallery photo carries the display's credential (?k=): an <img> sends no header, and without it a screen on a
     // private link or a paired device gets 401 and the card stays black (only an admin session's cookie got through)
-    img.src = mediaUrl(p.url);
+    const src = stillUrl(p);
+    if (typeof src === 'string') img.src = src;
+    else src.then((u) => { img.src = u; }, () => img.onerror?.(new Event('error')));
     if (due) arm();
   };
   /** A loaded photo on screen, over the one before. */
@@ -351,6 +366,31 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
         setTimeout(() => old.remove(), 1250);
       }
     }
+    stopClip(old && !reducedMotion() && !env.low() && !noPhotoFade() ? 900 : 0);
+    if (p.clip) {
+      const mine = startClip({
+        root,
+        before: () => root.querySelector('.cv-phfx') ?? root.querySelector('.cv-ph-cap'),
+        rect: () => {
+          const [w, h] = [root.clientWidth || 1, root.clientHeight || 1];
+          return props.fit === 'contain' ? containRect(img.naturalWidth, img.naturalHeight, w, h) : percentRect(img.naturalWidth, img.naturalHeight, w, h, p.focusX, p.focusY);
+        },
+      }, p.clip, {
+        delay: old ? 1350 : 150,
+        onEnd: (played) => {
+          if (clip !== mine || !waiting) return;
+          waiting = false;
+          if (played) change();
+          else arm();
+        },
+      });
+      clip = mine;
+      waiting = !!mine && p.clip.kind === 'video';
+      if (waiting && timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
     shownPh = { src: img.src, p };
     const cap = root.querySelector<HTMLElement>('.cv-ph-cap')!;
     const day = env.cfg().background.showDate ? takenDay(p.takenAt, ctx.lang) : '';
@@ -360,6 +400,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   };
   /** The page is hidden: no timer, the next photo loads and waits. */
   const hold = () => {
+    stopClip(0);
     if (timer) clearTimeout(timer);
     timer = null;
     if (!coming) bring(false);
@@ -382,7 +423,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   };
   /** A list came (the screen's or its own): from its start at the next change, or at once for another source or rule. */
   const onList = () => {
-    const sig = list().map((p) => p.url).join('|');
+    const sig = sigOf();
     const src = srcOf(ownBlock());
     if (timer && cur && everyMs() !== timerMs) arm();
     if (sig === listSig) return;
@@ -419,7 +460,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
       root.appendChild(cap);
       syncOwn();
       syncFx();
-      listSig = list().map((p) => p.url).join('|');
+      listSig = sigOf();
       listSrc = srcOf(ownBlock());
       rule = resp()?.rule ?? '';
       document.addEventListener('visibilitychange', onVisibility);
@@ -449,6 +490,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     },
     destroy() {
       document.removeEventListener('visibilitychange', onVisibility);
+      stopClip(0);
       if (timer) clearTimeout(timer);
       timer = null;
       coming = null;

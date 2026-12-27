@@ -1,5 +1,5 @@
 // Background photos: picsum.photos stock (with author info), the local gallery in data/photos/ and Immich albums
-// (server/immich.js).
+// (server/immich.js) and folders of this server or a NAS (server/photoFolders.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -8,11 +8,14 @@ import { requestJson } from './lib/http.js';
 import { defaultScreen } from './core/screens.js';
 import { getConfig, paths, writeFileAtomic } from './store.js';
 import { immichItems, immichStats, warm } from './immich.js';
+import { folderItems, folderPhoto, readAhead } from './photoFolders.js';
 import { galleryFileAllowed, mediaScreens } from './displayAccess.js';
 import { screenPrivacy } from './privacy.js';
 import { IMMICH_ID_RE, placeOf } from './core/immichCore.js';
 import { pickedFiles } from './core/photoSource.js';
+import { FOLDER_PHOTO_RE } from './core/folderCore.js';
 import { DATE_HEADER_BYTES, fileNameDate, jpegDateTaken, photoTitle } from './core/photoDate.js';
+import { clipFor, wantsLive } from './core/clipsCore.js';
 import { validStats } from './core/photoTone.js';
 import { badSize, loadSharp, parseSize, sendSized, toneStatsOf } from './imageOps.js';
 import {
@@ -394,7 +397,7 @@ const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
  *  Keyed by screen, or by a photo card's own settings (core/screens.js photoTarget): up to 12 screens and a few more each. */
 const recent = new Map();
 const RECENT_MAX = 96;
-export function resetPhotoHistory() { recent.clear(); }
+export function resetPhotoHistory() { recent.clear(); planned.clear(); }
 
 function sortFor(list, order) {
   if (order === 'name') list.sort((a, b) => collator.compare(a.file, b.file) || a.file.localeCompare(b.file));
@@ -467,7 +470,7 @@ function pickGallery(order, n, key, after, only = null) {
   }));
 }
 
-/** Immich items in rotation order: newest = date taken, name = original file name (never shown). */
+/** Immich items (and a folder's) in rotation order: newest = date taken, name = original file name (never shown). */
 function sortImmich(list, order) {
   if (order === 'name') list.sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
   else if (order === 'newest') list.sort((a, b) => b.t.localeCompare(a.t) || a.id.localeCompare(b.id));
@@ -475,32 +478,71 @@ function sortImmich(list, order) {
 }
 
 /** Photo sent to the display for an Immich asset: the server proxies the image, captions get date and place. */
-const immichPhoto = (it) => ({
+const immichPhoto = (it, clips) => ({
   url: `/media/immich/${it.id}?v=${it.v}`,
   source: 'immich',
   id: it.id,
   ...(it.t ? { takenAt: it.t.slice(0, 10) } : {}),
   ...(placeOf(it) ? { place: placeOf(it) } : {}),
   ...immichStats(it.id, it.v),
+  ...('d' in it ? { clip: clipFor('video', `/media/immich-video/${it.id}`, clips, { sec: it.d }) }
+    : it.l && wantsLive(clips) ? { clip: clipFor('live', `/media/immich-video/${it.l}`, clips) } : {}),
 });
 
-async function pickImmich(bg, order, n, key, after, sel = bg.immich) {
-  const items = await immichItems(sel);
+async function pickImmich(bg, order, n, key, after, sel = bg.immich, clips = bg.clips) {
+  const items = await immichItems(sel, clips);
   const picked = pickFrom(items, order, n, `${key}|immich`, after, { idOf: (it) => it.id, sort: (l) => sortImmich(l, order) });
   warm(picked);
-  return picked.map(immichPhoto);
+  return picked.map((it) => immichPhoto(it, clips));
+}
+
+/**
+ * The next batch of each rotation of folder photos, chosen when the one before was served: key → { sig, ref, ids }. A
+ * folder has thousands of photos and each is only known once it is read (its day, its light, where its subject is), so
+ * they are read while the batch before is on screen.
+ */
+const planned = new Map();
+const FOLDER_WAIT = 2;
+
+async function pickFolder(order, n, key, after, picks, clips) {
+  const items = await folderItems(picks, clips);
+  if (!items.length) return [];
+  const k = `${key}|folder`;
+  const sig = JSON.stringify([picks, order, n, clips ?? null]);
+  const choose = (from) => pickFrom(items, order, n, k, from, { idOf: (it) => it.id, sort: (l) => sortImmich(l, order) });
+  const plan = planned.get(k);
+  let picked = [];
+  // in order, the plan goes on from the last photo of the batch before: a display that is elsewhere gets its own
+  if (plan?.sig === sig && (order === 'random' || !after || after === plan.ref)) {
+    const byId = new Map(items.map((it) => [it.id, it]));
+    picked = plan.ids.map((id) => byId.get(id)).filter(Boolean);
+    if (picked.length > 1 && picked[0].id === after) picked.push(picked.shift());
+  }
+  if (!picked.length) {
+    picked = choose(after);
+    await Promise.race([readAhead(picked.slice(0, FOLDER_WAIT), FOLDER_WAIT), new Promise((r) => setTimeout(r, 4000).unref?.())]);
+  }
+  const out = picked.map((it) => folderPhoto(it, clips));
+  const ref = picked[picked.length - 1].id;
+  const next = choose(ref);
+  planned.delete(k);
+  planned.set(k, { sig, ref, ids: next.map((it) => it.id) });
+  if (planned.size > RECENT_MAX) planned.delete(planned.keys().next().value);
+  readAhead([...picked.slice(0, 3), ...next]);
+  return out;
 }
 
 /**
  * The photos of a special background rule (core/bgRules.js) in the screen's order: its gallery files that still
- * exist and are not hidden, or its Immich album. [] when there is nothing to show (the normal background then).
+ * exist and are not hidden, its Immich album or its folder. [] when there is nothing to show (the normal background then).
  */
 async function rulePhotos(rule, bg, order, n, key, after) {
   const k = `${key}|rule|${rule.id}`;
   if (rule.photos?.source === 'immich') {
     if (!IMMICH_ID_RE.test(rule.photos.albumId || '')) return [];
-    return pickImmich(bg, order, n, k, IMMICH_ID_RE.test(after) ? after.toLowerCase() : '', { albumIds: [rule.photos.albumId], favoritesOnly: false });
+    return pickImmich(bg, order, n, k, IMMICH_ID_RE.test(after) ? after.toLowerCase() : '', { albumIds: [rule.photos.albumId], favoritesOnly: false }, rule.photos.clips);
   }
+  if (rule.photos?.source === 'folder') return pickFolder(order, n, k, FOLDER_PHOTO_RE.test(after) ? after : '', [{ id: rule.photos.folderId, sub: rule.photos.sub ?? '' }], rule.photos.clips);
   const files = new Set(rule.photos?.files || []);
   return files.size ? pickGallery(order, n, k, isGalleryFile(after) ? after : '', files) : [];
 }
@@ -509,15 +551,23 @@ async function rulePhotos(rule, bg, order, n, key, after) {
  * One batch for the display. `opts.key` identifies the screen (rotation memory), `opts.after` = gallery file or
  * Immich asset id the display showed last, `opts.rule` = the special background rule that holds now (its photos
  * replace the source's; when it has none to show, the source as usual). Hidden photos never appear; a gallery with
- * nothing in rotation, or an Immich source with no photos (not set up, no albums, unreachable with nothing cached),
+ * nothing in rotation, or an Immich or folder source with no photos (not set up, nothing chosen, unreachable with
+ * nothing cached),
  * falls back to stock.
  */
 export async function getPhotos(count = 20, bg = defaultScreen(getConfig()).background, opts = {}) {
   return (await photoBatch(count, bg, opts)).photos;
 }
 
+const withoutBareVideos = (b) => (b?.source === 'folder' && b.clips ? { ...b, clips: { ...b.clips, videos: 'off' } } : b);
+
 /** getPhotos plus `fromRule`: true when the batch is the rule's own photos (so its interval applies, #45). */
-export async function photoBatch(count = 20, bg = defaultScreen(getConfig()).background, { key = '', after = '', rule = null } = {}) {
+export async function photoBatch(count = 20, bg = defaultScreen(getConfig()).background, { key = '', after = '', rule = null, stills = false } = {}) {
+  // a browser that cannot open the videos of a folder (they have no picture of their own): its photos alone
+  if (stills) {
+    bg = withoutBareVideos(bg);
+    if (rule) rule = { ...rule, photos: withoutBareVideos(rule.photos) };
+  }
   count = Math.max(1, Math.min(100, count | 0 || 20));
   const order = PHOTO_ORDERS.includes(bg.order) ? bg.order : 'random';
   key = String(key || 'default');
@@ -531,6 +581,10 @@ export async function photoBatch(count = 20, bg = defaultScreen(getConfig()).bac
 async function sourcePhotos(count, bg, order, key, after) {
   if (bg.source === 'immich') {
     const p = await pickImmich(bg, order, count, key, IMMICH_ID_RE.test(after) ? after.toLowerCase() : '');
+    return p.length ? p : stockPhotos(count);
+  }
+  if (bg.source === 'folder') {
+    const p = await pickFolder(order, count, key, FOLDER_PHOTO_RE.test(after) ? after : '', bg.folders, bg.clips);
     return p.length ? p : stockPhotos(count);
   }
   if (!isGalleryFile(after)) after = '';

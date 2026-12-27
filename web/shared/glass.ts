@@ -218,7 +218,7 @@ export function effectiveBackground<B extends { enabled?: boolean; scope?: strin
   // its own photos (#41): the sidebar's source, order, special backgrounds and weather effect, over the Fondo's
   const own = side ? sidebarOwnPhotos(canvas, portrait) : null;
   const mine = own
-    ? { source: own.source, stockTopic: own.stockTopic, order: own.order, immich: own.immich, weatherFx: own.weatherFx, special: 'special' in own ? own.special : (own.rules?.length ?? 0) > 0, own: 'sidebar' as const }
+    ? { source: own.source, stockTopic: own.stockTopic, order: own.order, immich: own.immich, foldersSig: 'foldersSig' in own ? own.foldersSig : undefined, weatherFx: own.weatherFx, special: 'special' in own ? own.special : (own.rules?.length ?? 0) > 0, own: 'sidebar' as const }
     : {};
   return { ...bg, enabled: photo || side, scope: photo ? 'screen' : 'side', ...every, ...mine };
 }

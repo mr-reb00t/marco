@@ -12,7 +12,7 @@ test('the slideshow shows a photo when photos come on, not after the interval', 
   const src = read('web/display/widgets/photos.ts');
   assert.match(src, /const turnedOn = b\.enabled && this\.wasOn === false;/);
   assert.match(src, /if \(b\.enabled && \(turnedOn \|\| !this\.shown\) && this\.list\.length && !this\.loading\) void this\.next\(\);/);
-  assert.match(src, /if \(first \|\| !this\.shown\) void this\.next\(\);/);
+  assert.match(src, /if \(first \|\| !this\.shown\) \{[^}]*void this\.next\(\);/);
 });
 
 const chrome = findChrome();

@@ -20,6 +20,7 @@ export const FEATURE_KEYS = Object.freeze([
   'timetable',
   'weatherWarnings', 'airQuality', 'reminders', 'watch',
   'eventImport', 'mcp',
+  'photoFolders', 'mqtt', 'eink',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -58,6 +59,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  the work shifts and the school timetable. Nothing in them needs the home network. `caldav`: CalDAV calendars (server/caldav.js).
  *  `calendarWrite`: adding and changing events from touch screens and phones, also in the connected calendars the owner
  *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
+ *  `photoFolders`: photos from a folder of this machine or a WebDAV server (server/photoFolders.js). `mqtt`: the state of
+ *  the screens on the household's MQTT broker, and orders from it (server/mqtt.js). `eink`: a picture of a screen for
+ *  e-ink panels at an address of its own (server/eink.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
  *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one

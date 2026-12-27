@@ -5,6 +5,7 @@
 //
 // The document lives in the memory of one request: it is never written to disk, and neither it nor the model's answer
 // is ever in a log or in an error. One document at a time per person, a few at once in all, HOURLY per person.
+import { originOf } from './core/lib/url.js';
 import { getConfig, getSecrets, updateSecrets } from './store.js';
 import { requestBuffer } from './lib/http.js';
 import { logActivity } from './activity.js';
@@ -14,7 +15,7 @@ import { householdLang } from './core/familyAccessCore.js';
 import { addDays, localDate } from './core/lib/tz.js';
 import { readEvents } from './core/eventText.js';
 import {
-  addressAllowed, AI_KEY_RE, aiSettings, answerText, buildRequest, failureOf, IMPORT_LIMITS, markDuplicates, originOf, readAnswer, sanitizeAi,
+  addressAllowed, AI_KEY_RE, aiSettings, answerText, buildRequest, failureOf, IMPORT_LIMITS, markDuplicates, readAnswer, sanitizeAi,
 } from './core/eventImportCore.js';
 
 export const HOURLY = 40;

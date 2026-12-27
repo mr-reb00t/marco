@@ -1,6 +1,6 @@
 // "Fondos especiales" (#14): the screen's background.rules, other photos on some days. Each rule is a "when" (an
 // event today whose title has a word, a yearly range of days, one day, a birthday) and its photos (gallery files or an
-// Immich album). The server checks them in order (server/core/bgRules.js): the first that matches wins.
+// Immich album or a folder). The server checks them in order (server/core/bgRules.js): the first that matches wins.
 import { useEffect, useState } from 'preact/hooks';
 import type { AdminPhoto, AppConfig, BackgroundRule, BackgroundRuleWhen, ImmichAlbum } from '../../shared/types';
 import { api } from '../api';
@@ -12,6 +12,8 @@ import { locale, t } from '../i18n';
 import { INTERVALS, intervalLabel, intervalsWith } from '../intervals';
 import { allSourceOptions, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
+import { FolderSelect } from './PhotoFolders';
+import { ClipFields, clipsLabel } from './ClipOptions';
 
 /** Caps of server/core/bgRules.js. */
 export const MAX_BG_RULES = 30;
@@ -95,7 +97,7 @@ export function PhotoPicker({ gallery, value, onClose }: { gallery: AdminPhoto[]
 
 export function BackgroundRulesCard({ cfg, set, errors, full }: Pick<SectionProps, 'cfg' | 'set' | 'errors' | 'full'>) {
   const rules = cfg.background.rules ?? [];
-  if (!has('gallery') && !has('immich') && !rules.length) return null;
+  if (!has('gallery') && !has('immich') && !has('photoFolders') && !rules.length) return null;
   const write = (fn: (list: BackgroundRule[]) => BackgroundRule[]) => set((d: AppConfig) => void (d.background.rules = fn(d.background.rules ?? [])));
   const sources = allSourceOptions(full).filter((o) => !Array.isArray(cfg.calendar.sourceIds) || cfg.calendar.sourceIds.includes(o.id));
   return (
@@ -119,7 +121,7 @@ export function BackgroundRulesCard({ cfg, set, errors, full }: Pick<SectionProp
 
 /** A new rule: an event rule with no words yet, with gallery photos (Immich where there is no gallery). */
 export function newRule(): BackgroundRule {
-  return { id: uid('bg'), when: { type: 'event', text: '', calendars: [] }, photos: has('gallery') ? { source: 'gallery', files: [] } : { source: 'immich', albumId: '' } };
+  return { id: uid('bg'), when: { type: 'event', text: '', calendars: [] }, photos: has('gallery') ? { source: 'gallery', files: [] } : has('immich') ? { source: 'immich', albumId: '' } : { source: 'folder', folderId: '', sub: '' } };
 }
 
 /**
@@ -140,6 +142,7 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
 }) {
   const galleryOn = has('gallery');
   const immichOn = has('immich');
+  const foldersOn = has('photoFolders');
   const [gallery, setGallery] = useState<AdminPhoto[] | null>(null);
   const [albums, setAlbums] = useState<ImmichAlbum[] | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
@@ -223,15 +226,16 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                     {w.type === 'birthday' && <span class="muted small">{t('Cuando alguien de Cumpleaños cumple años hoy.')}</span>}
                   </div>
                   <div class="bg-rule__line">
-                    {(immichOn || ph.source === 'immich') && galleryOn && (
+                    {(immichOn || foldersOn || ph.source !== 'gallery') && galleryOn && (
                       <Segmented
                         size="sm"
                         value={ph.source}
                         options={[
                           { value: 'gallery' as const, label: t('Galería'), icon: 'photos' as const },
-                          { value: 'immich' as const, label: 'Immich', icon: 'image' as const },
+                          ...(immichOn || ph.source === 'immich' ? [{ value: 'immich' as const, label: 'Immich', icon: 'image' as const }] : []),
+                          ...(foldersOn || ph.source === 'folder' ? [{ value: 'folder' as const, label: t('Carpeta'), icon: 'folder' as const }] : []),
                         ]}
-                        onChange={(v) => upd(r.id, (x) => void (x.photos = v === 'immich' ? { source: 'immich', albumId: '' } : { source: 'gallery', files: [] }))}
+                        onChange={(v) => upd(r.id, (x) => void (x.photos = v === 'immich' ? { source: 'immich', albumId: '' } : v === 'folder' ? { source: 'folder', folderId: '', sub: '' } : { source: 'gallery', files: [] }))}
                       />
                     )}
                     {ph.source === 'gallery' ? (
@@ -247,6 +251,8 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                           {files.length ? t('{n} fotos', { n: files.length }) : t('Elegir fotos')}
                         </Button>
                       </>
+                    ) : ph.source === 'folder' ? (
+                      <FolderSelect error={!!err('photos')} value={{ id: ph.folderId, sub: ph.sub }} onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'folder', folderId: v.id, sub: v.sub, ...(ph.clips ? { clips: ph.clips } : {}) }))} />
                     ) : immichOn ? (
                       <Select
                         error={!!err('photos')}
@@ -256,7 +262,7 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                           ...(albums ?? []).map((a) => ({ value: a.id, label: `${a.name || a.id} (${a.count})` })),
                           ...(ph.albumId && albums && !albums.some((a) => a.id === ph.albumId) ? [{ value: ph.albumId, label: t('Álbum no encontrado') }] : []),
                         ]}
-                        onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'immich', albumId: v }))}
+                        onChange={(v) => upd(r.id, (x) => void (x.photos = { source: 'immich', albumId: v, ...(ph.clips ? { clips: ph.clips } : {}) }))}
                       />
                     ) : (
                       <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: 'Immich' })}</Callout>
@@ -272,6 +278,16 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
                       onChange={(v) => upd(r.id, (x) => (v === '' ? void delete x.intervalSec : void (x.intervalSec = v)))}
                     />
                   </div>
+                  {ph.source !== 'gallery' && (
+                    <details class="pf-clips">
+                      <summary>
+                        {t('Movimiento y vídeos')} <span class="muted">{clipsLabel(ph.clips)}</span>
+                      </summary>
+                      <div class="stack">
+                        <ClipFields folder={ph.source === 'folder'} value={ph.clips} onChange={(v) => upd(r.id, (x) => { if (x.photos.source === 'gallery') return; if (v) x.photos.clips = v; else delete x.photos.clips; })} />
+                      </div>
+                    </details>
+                  )}
                   {(err('text') || err('photos') || err('interval')) && (
                     <div class="field__error">
                       <Icon name="alert" size={13} /> {t(err('text') || err('photos') || err('interval') || '')}
@@ -288,7 +304,7 @@ export function RuleList({ rules, write, errors = {}, errPrefix = '', sources, p
         </div>
       )}
       {rules.length > 0 && privacy && <p class="muted small">{t('En modo privado se usan fotos de stock')}</p>}
-      {inline && (galleryOn || immichOn) && (
+      {inline && (galleryOn || immichOn || foldersOn) && (
         <Button size="sm" icon="plus" disabled={rules.length >= MAX_BG_RULES} onClick={() => write((list) => [...list, newRule()])}>
           {t('Añadir regla')}
         </Button>
