@@ -124,8 +124,10 @@ Outlook and CalDAV calendars, the e-ink image, photos from a NAS and MQTT. If so
   another screen and the assistants are ticked on their own.
 - On a device that asks for reduced motion, screens and photos change at once.
 - Displays work on Chromium 93 and later.
-- **A screen that opens Marco through a reverse proxy or from outside shows the doorbell without its picture.** To see it
-  there as before, turn off *Home Assistant* > *Cameras* > *Cameras on the home network only*.
+- **The doorbell may show without its picture** on screens that reach Marco through a reverse proxy, or with Docker when the
+  screen is on the same computer, with Docker Desktop or with rootless Docker: Marco cannot tell whether those screens are at
+  home. *Alerts* > *Doorbell and motion* and *Connected devices* name them, with the switch next to them that brings the
+  pictures back (*Cameras on the home network only*).
 - The data folder can be read only by the user Marco runs as. If another user of that computer copies it, for a backup for
   example, run that copy as Marco's user or as root.
 - A calendar on the internet that redirects to an address in your home is refused: type the home address instead.
