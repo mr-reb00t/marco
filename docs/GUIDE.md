@@ -222,6 +222,14 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
 | ![Photo gallery: upload area, rotation counter, filters and per-photo eye toggles](screenshots/admin-photos.webp) | ![Focal point editor with previews for the photo panel and full screen](screenshots/admin-photos-focus.webp) |
 | ![Connected devices with browser, resolution, heartbeat and night mode controls](screenshots/admin-displays.webp) | ![API tokens and a Home Assistant example for the webhook](screenshots/admin-api.webp) |
 
+- **Menu:** *Home*, *This screen* (layout, background, settings, date and time and message of the screen picked at the
+  top) and, for the whole house, *Screens*, *Calendar*, *Family*, *Photos and videos*, *Alerts*, *Weather and news*,
+  *Connections* and *System*. Entries with several pages show them as tabs, and what is switched off is dimmed. On a
+  phone, a bar at the bottom has *Home*, *Alerts*, *Family* and *More* (the whole menu).
+- **First steps:** a new install shows a short list on Home (connect a calendar, put Marco on a screen, choose a layout,
+  add your family). Each step ticks itself when it is done, can be skipped, and the list goes away at the end.
+- **Connections:** every service Marco can connect, what it gives and how it is now (connected, not connected, or what
+  is wrong), with one button to connect it, fix it or open its settings.
 - **Home dashboard:** connected screens, next events, calendar health, weather, active alerts, recent activity and
   quick actions (refresh, identify, night mode, send an alert).
   **Customize** (at the bottom of Home) changes it: drag the cards by their handle (mouse or finger) or move them
@@ -547,7 +555,7 @@ makes Marco safe on shared networks (flat-share Wi-Fi, office) and lets you reac
 | ![Screen settings with the private link, QR code, regenerate button and Raspberry Pi command](screenshots/admin-private-link.webp) | ![Pairing a screen: code, screen to show and device name](screenshots/admin-pairing-dialog.webp) |
 | ![A new screen without a key shows a pairing code and a QR code](screenshots/display-pairing.webp) | ![Regenerated link or revoked device: the screen says the link is no longer valid and shows a new pairing code](screenshots/display-invalid-link.webp) |
 
-- **Private link:** *Screen → Settings → Private link* shows the selected screen's link, e.g.
+- **Private link:** *This screen → Settings → Private link* shows the selected screen's link, e.g.
   `http://homeserver.lan:3000/d/3f6c0a52-9d1e-4b7a-a2c4-0e5b8f1d2c37`, with **Copy**, a **QR code**, **Open**,
   **Regenerate link** and the ready-to-paste Raspberry Pi command. Bookmark it on a tablet, use it as the kiosk URL, or
   scan the QR with the device. The link is the key: whoever has it sees that screen (and only that one, since
@@ -628,7 +636,7 @@ than the server waits for one request (30 minutes).
 
 ## Screens and connected devices
 
-Create several **screens** in *System → Screens* ("Living room", "Kitchen", "Hallway"). Each has its own layout,
+Create several **screens** in *Screens* ("Living room", "Kitchen", "Hallway"). Each has its own layout,
 theme, background, widgets and set of calendars; calendars, rules and integrations are shared. A device shows a screen
 through that screen's [private link](#private-display-links--pairing) or by being paired to it (in open mode also
 `http://<server-ip>:3000/?screen=<slug>`; without `?screen` the default one ★, but only on the server itself, such as

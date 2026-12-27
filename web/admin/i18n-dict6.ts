@@ -116,11 +116,6 @@ export const ROWS6: [string, string, string][] = [
   ['Entra sin clave (modo abierto)', 'No key (open mode)', 'Sem chave (modo aberto)'],
   ['Sin clave', 'No key', 'Sem chave'],
   [
-    'Abre en el dispositivo el enlace privado de la pantalla (Pantalla → Ajustes) o vincúlalo con un código y aparecerá aquí.',
-    'Open the screen’s private link on the device (Screen → Settings) or pair it with a code and it will show up here.',
-    'Abre no dispositivo a ligação privada do ecrã (Ecrã → Definições) ou emparelha-o com um código e aparecerá aqui.',
-  ],
-  [
     'Las URLs de los calendarios, los tokens y las claves de las pantallas nunca se envían a otras pantallas ni aparecen en el registro de actividad.',
     'Calendar URLs, tokens and screen keys are never sent to other screens and never appear in the activity log.',
     'Os URLs dos calendários, os tokens e as chaves dos ecrãs nunca são enviados a outros ecrãs nem aparecem no registo de atividade.',
@@ -140,19 +135,9 @@ export const ROWS6: [string, string, string][] = [
   ['Acceso a las pantallas', 'Display access', 'Acesso aos ecrãs'],
   ['Quién puede ver el calendario familiar en una pantalla.', 'Who can see the family calendar on a screen.', 'Quem pode ver o calendário familiar num ecrã.'],
   [
-    'Al guardar, las pantallas que ahora entran sin clave mostrarán un código de vinculación. Abre en cada una su enlace privado (Pantalla → Ajustes) o vincúlala desde Dispositivos conectados. En un kiosco Raspberry Pi pon el enlace privado en KIOSK_URL (~/.config/marco/kiosk.env): allí la vinculación se pierde al reiniciarse.',
-    'When you save, screens that get in without a key will show a pairing code. Open each one’s private link (Screen → Settings) or pair it from Connected devices. On a Raspberry Pi kiosk put the private link in KIOSK_URL (~/.config/marco/kiosk.env): there a pairing is lost when it restarts.',
-    'Ao guardar, os ecrãs que agora entram sem chave mostrarão um código de emparelhamento. Abre em cada um a sua ligação privada (Ecrã → Definições) ou emparelha-o em Dispositivos ligados. Num quiosque Raspberry Pi põe a ligação privada em KIOSK_URL (~/.config/marco/kiosk.env): aí o emparelhamento perde-se ao reiniciar.',
-  ],
-  [
     'Al guardar, cualquiera que llegue a la dirección del servidor podrá ver el calendario sin clave. Las pantallas que muestran un código de vinculación vuelven solas en menos de un minuto.',
     'When you save, anyone who reaches the server’s address will be able to see the calendar without a key. Screens showing a pairing code come back by themselves within a minute.',
     'Ao guardar, qualquer pessoa que chegue ao endereço do servidor poderá ver o calendário sem chave. Os ecrãs que mostram um código de emparelhamento voltam sozinhos em menos de um minuto.',
-  ],
-  [
-    'Los enlaces privados están en Pantalla → Ajustes; los dispositivos vinculados, en Dispositivos conectados.',
-    'Private links are in Screen → Settings; paired devices in Connected devices.',
-    'As ligações privadas estão em Ecrã → Definições; os dispositivos emparelhados, em Dispositivos ligados.',
   ],
   ['Ver el enlace de esta pantalla', 'See this screen’s link', 'Ver a ligação deste ecrã'],
   [
@@ -169,11 +154,6 @@ export const ROWS6: [string, string, string][] = [
     'Abre en el dispositivo el enlace privado de su pantalla (botón copiar de arriba, o',
     'On the device, open its screen’s private link (copy button above, or',
     'No dispositivo, abre a ligação privada do seu ecrã (botão copiar acima, ou',
-  ],
-  [
-    'Pantalla → Ajustes → Enlace privado',
-    'Screen → Settings → Private link',
-    'Ecrã → Definições → Ligação privada',
   ],
   [
     ', con su código QR).',

@@ -230,11 +230,10 @@ card and webhooks work on both.
 ### Doorbell camera
 
 When someone rings, Home Assistant tells Marco and the screens show the camera full screen for a few seconds, with a
-door chime. It also wakes screens in night mode while it lasts. Set it up in *Admin → Home Assistant → Doorbell and
-camera*: the camera (`camera.*`; without one the screens only show the notice), the time on screen (10 to 300
+door chime. It also wakes screens in night mode while it lasts. Set it up in *Admin → Alerts → Doorbell
+and motion*: the camera (`camera.*`; without one the screens only show the notice), the time on screen (10 to 300
 seconds; ringing again makes it longer), which screens, the door chime, and a test button. The camera can also be
-one of [Marco's own cameras](#cameras-without-home-assistant); without Home Assistant the doorbell card is on
-*Admin → Cameras*, and any doorbell or script can ring. Your Home Assistant
+one of [Marco's own cameras](#cameras-without-home-assistant), and any doorbell or script can ring. Your Home Assistant
 automation then calls `POST /api/hooks/doorbell` with an API token; the fields and examples are in
 [API.md](API.md#doorbell-camera).
 

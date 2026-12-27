@@ -508,6 +508,7 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
     const map: Record<string, string> = { screen: 'screen', layout: 'layout', background: 'background', message: 'message', calendar: 'calendars', datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', countdowns: 'countdowns', alerts: 'alerts', privacy: 'screen', family: 'family', widgets: 'layout', canvas: 'layout' };
     return { screenIndex: Number(m[1]), section: map[sec] ?? 'screens' };
   }
+  if (path.startsWith('homeassistant.doorbell')) return { screenIndex: null, section: 'doorbell' };
   const top = path.split(/[.[]/)[0];
   const map: Record<string, string> = {
     calendar: path.includes('iconRules') ? 'icons' : 'calendars',
@@ -542,6 +543,7 @@ export function sectionForError(key: string): string {
   if (key.startsWith('datetime.')) return 'datetime';
   if (key.startsWith('weather.')) return 'weather';
   if (key.startsWith('feed.') || key.startsWith('news.')) return 'news';
+  if (key.startsWith('homeassistant.doorbell.')) return 'doorbell';
   if (key.startsWith('homeassistant.')) return 'homeassistant';
   if (key.startsWith('immich.')) return 'immich';
   if (key.startsWith('auth.')) return 'security';

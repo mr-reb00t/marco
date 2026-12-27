@@ -106,6 +106,8 @@ The stored config has **global** sections shared by every screen and a list of *
                   // weather, events, health, activity, alerts, shortcuts, redeem, stars, todo, requests); width
                   // half | full; shortcuts may have "sections": admin page ids (at most 12). Unknown ids are dropped,
                   // missing ones go last, hidden. Half cards fill two columns in turn (homeRows); a full one breaks them.
+                  // firstSteps: { "done": [...], "skip": [...] } of calendar, screen, layout, family: the "First steps" list
+                  // was started (an empty object counts); done = settled in the wizard, skip = dismissed.
 }
 ```
 
@@ -910,10 +912,15 @@ starts normally once the screen exists. A credential's own screen always wins ov
 
 - Draft model: the full `StoredConfig` is edited locally and saved with `PUT /api/admin/config`; per-screen pages edit
   the screen chosen in the header switcher ("Editing: Living room ▾").
-- Navigation groups: Home (dashboard) · Screen (layout, background, settings, date & time, per screen) · Content
-  (calendars, local events, birthdays, filters, icons, countdowns, weather, news, to-do, message) · Alerts ·
-  Integrations (photos, Home Assistant, API & webhooks) · System (screens, connected displays, backups, activity,
-  security, status).
+- Navigation (`web/admin/navFilter.ts`): every page is one `NAV_ITEMS` entry with its own `#/<id>` address, in one of the
+  `NAV_GROUPS`: Home · This screen (layout, background, settings, date & time, message, per screen) · and for the whole
+  house Screens · Calendar · Family · Photos and videos · Alerts · Weather and news · Connections · System. The menu lists
+  the groups and `components/NavMenu.tsx` shows the pages of a group as tabs (and the phone's bottom bar). A group with no
+  page the server offers is left out. A card that moves to another page gets a line in `MOVED`, so old links keep working.
+- Connections (`web/admin/connections.tsx`): one `defineConnection({...})` object per service (what it gives, its feature
+  gate, where it is set up, how to read its state). The page, its search words and the "needs attention" list come from it.
+- First steps on Home (`web/admin/firstSteps.ts`): `config.admin.firstSteps`, written by the setup wizard, starts the
+  list; `skip` holds the dismissed steps. An install without it shows the list only without a calendar or a screen.
 - Command palette (Ctrl/Cmd+K or `/`): pages, individual settings, screens and actions.
 - Photo pipeline in the browser (`web/admin/photoTools.ts`): EXIF rotation, resize to ≤ 2560 px JPEG, 480 px
   thumbnail, HEIC decoding through a lazily loaded chunk, automatic focal point (spectral saliency + skin tones,
@@ -1062,7 +1069,7 @@ Marco's own cameras (#57), for a home without Home Assistant. The routes and fie
   5 s (cards inside a Rotativa too). go2rtc plays outside the server: the address route checks them before each play,
   the display stops when its own state says so, and every play ends after 10 minutes.
 - **Admin**: `web/admin/sections/Cameras.tsx` (list, edit, Test, user name and password, the go2rtc help, the
-  doorbell card when Home Assistant is off); the builder offers Marco cameras on the Cámara card
+  home network switch); the doorbell that uses them is `Doorbell.tsx`; the builder offers Marco cameras on the Cámara card
   (`CameraSourceField` in `builder/fields.tsx`) and previews them through `/api/admin/cameras/:id/frame`.
 
 ## Kiosk and power cards

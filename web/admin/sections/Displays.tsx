@@ -320,7 +320,7 @@ export function DisplaysSection({ saved, go }: SectionProps) {
                 {t('Abre')} <code>{absUrl(screenHref(saved, filter || saved.defaultScreen, links))}</code> {t('en el dispositivo y aparecerá aquí.')}
               </>
             ) : (
-              t('Abre en el dispositivo el enlace privado de la pantalla (Pantalla → Ajustes) o vincúlalo con un código y aparecerá aquí.')
+              t('Abre en el dispositivo el enlace privado de la pantalla (Esta pantalla → Ajustes) o vincúlalo con un código y aparecerá aquí.')
             )}
           </Empty>
         </Card>
