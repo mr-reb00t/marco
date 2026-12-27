@@ -169,6 +169,40 @@ test('to-do lists: open tasks, ticking with the screen\'s touch permission, and 
   }, { ha: haData(), mut: config });
 });
 
+test('each screen gets, and may tick, only the tasks of its lists; the admin\'s preview gets them all', async () => {
+  await withHaServer(async ({ call, login }) => {
+    await reread();
+    const cookie = await login();
+    const cfg = async (q, headers = {}) => (await call('GET', `/api/display/config?${q}`, { headers })).json;
+    const texts = async (q) => (await cfg(q)).todo.items.map((i) => i.text);
+    assert.deepEqual([await texts('screen=kitchen'), await texts('screen=hall'), await texts('screen=guests')], [['Bread', 'Milk'], ['Sweep'], []]);
+    // the next screen of a carousel is asked for before it comes on: it brings its own
+    assert.deepEqual([await texts('screen=hall&via=loop'), await texts('screen=guests&via=loop')], [['Sweep'], []]);
+    const milk = (await cfg('screen=kitchen')).todo.items.find((i) => i.text === 'Milk');
+    const tap = (screen, id) => call('POST', `/api/display/todo/toggle?screen=${screen}`, { body: { id, done: true } });
+    assert.equal((await tap('hall', milk.id)).json.code, 'not_found');
+    assert.equal((await tap('hall', 't_typed')).json.code, 'not_found');
+    assert.equal(store.getConfig().todo.items[0].done, false);
+    assert.equal((await tap('kitchen', milk.id)).status, 200);
+    // what a draft in the admin may still pick
+    assert.deepEqual((await cfg('screen=guests&preview=1', { cookie })).previewTasks.map((i) => i.text), ['Bread', 'Milk', 'Sweep']);
+    assert.equal((await cfg('screen=guests', { cookie })).previewTasks, undefined);
+    assert.equal((await cfg('screen=guests&preview=1')).previewTasks, undefined, 'nobody else');
+  }, {
+    ha: haData(),
+    mut: (c) => {
+      config(c);
+      c.todo.items = [{ id: 't_typed', text: 'Typed', done: false }];
+      const [kitchen] = c.screens;
+      kitchen.todo.listIds = ['tl_shop'];
+      const hall = Object.assign(structuredClone(kitchen), { id: 's_hall', slug: 'hall', name: 'Hall', todo: { ...kitchen.todo, listIds: ['tl_chores'] } });
+      const guests = Object.assign(structuredClone(kitchen), { id: 's_guests', slug: 'guests', name: 'Guests', todo: { ...kitchen.todo, enabled: false } });
+      c.screens.push(hall, guests);
+      c.carousels = { items: [{ id: 'v_loop', slug: 'loop', name: 'Loop', enabled: true, steps: [{ screenId: kitchen.id, seconds: 30 }, { screenId: 's_hall', seconds: 30 }, { screenId: 's_guests', seconds: 30 }], schedule: [] }] };
+    },
+  });
+});
+
 test('a list that goes away keeps its last tasks and shows in the status; Home Assistant off: its tasks go', async () => {
   await withHaServer(async ({ call, ha }) => {
     await reread();
@@ -181,7 +215,7 @@ test('a list that goes away keeps its last tasks and shows in the status; Home A
   }, { ha: haData(), mut: config });
 });
 
-test('a phone with the to-do permission adds to a list that takes new tasks, and to no other', async () => {
+test('a phone that may add and see the lists adds to one that takes new tasks, and to no other', async () => {
   await withHaServer(async ({ call, login, ha }) => {
     await reread();
     const cookie = await login();
@@ -191,7 +225,12 @@ test('a phone with the to-do permission adds to a list that takes new tasks, and
       const link = JSON.stringify(p.json).match(/fa_[A-Za-z0-9_-]{32}/)[0];
       return (await call('POST', '/api/member/redeem', { body: { link } })).json.token;
     };
-    const token = await person({ todo: true });
+    // adding to-dos alone is for Marco's own list, and says nothing of the others
+    const only = { 'x-member-token': await person({ todo: true }) };
+    assert.equal((await call('GET', '/api/member/state', { headers: only })).json.todoLists, undefined);
+    assert.equal((await call('POST', '/api/member/todo', { headers: only, body: { text: 'x', list: 'tl_shop' } })).json.code, 'not_allowed');
+    assert.equal((await call('POST', '/api/member/todo', { headers: only, body: { text: 'Own' } })).status, 200);
+    const token = await person({ todo: true, lists: true });
     const headers = { 'x-member-token': token };
     const st = await call('GET', '/api/member/state', { headers });
     assert.deepEqual(st.json.todoLists, [{ id: 'tl_shop', name: 'Shopping' }]);

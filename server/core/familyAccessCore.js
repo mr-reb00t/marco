@@ -1,7 +1,8 @@
 // Family access (#16): each person of the household gets their own small dashboard on the phone (/my), opened with a
 // private link or authorised with a code shown on one of the screens, without the admin password. The admin picks
 // what each person may do: send a message to the screens, turn privacy mode on or off, switch night, day or auto
-// mode (on every screen or the ones the admin chose), add to-dos and add events to the local calendar. Pure functions: no fs, no express, no store, so Marco Cloud
+// mode (on every screen or the ones the admin chose), add to-dos, see and change the household's lists, and add events to
+// the local calendar. Pure functions: no fs, no express, no store, so Marco Cloud
 // runs the same rules. server/familyAccess.js keeps the people in secrets.json and runs the actions; Marco Cloud keeps
 // them in D1 (src/cloud/familyAccess.ts). See docs/API.md ("Family access") and docs/ARCHITECTURE.md.
 //
@@ -13,8 +14,11 @@ import { addDays, isDateStr } from './lib/tz.js';
 import { CODE_ALPHABET } from './pairCore.js';
 import { defaultScreen } from './screens.js';
 
-/** What a person may be allowed to do, in the order the admin lists them. */
-export const ACCESS_PERMS = Object.freeze(['message', 'privacy', 'night', 'todo', 'events']);
+/**
+ * What a person may be allowed to do, in the order the admin lists them. `todo` only adds to the original list; `lists`
+ * sees and changes every own list (a person saved before it existed does not have it).
+ */
+export const ACCESS_PERMS = Object.freeze(['message', 'privacy', 'night', 'todo', 'lists', 'events']);
 export const MAX_PEOPLE = 20;
 export const MAX_DEVICES_PER_PERSON = 10;
 export const NAME_MAX = 40;
@@ -55,7 +59,7 @@ const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 export const cleanLine = (v) => (typeof v === 'string' ? v.replace(CONTROL, ' ').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
 /** No permission at all (a new person starts like this until the admin ticks something). */
-export const emptyPerms = () => ({ message: false, messageScreens: [], privacy: false, night: false, nightScreens: [], todo: false, events: false });
+export const emptyPerms = () => ({ message: false, messageScreens: [], privacy: false, night: false, nightScreens: [], todo: false, lists: false, events: false });
 
 const screenIds = (cfg) => new Set((cfg?.screens ?? []).map((s) => s.id));
 
@@ -78,6 +82,7 @@ export function sanitizePerms(raw, cfg) {
     night: p.night === true,
     nightScreens: chosen(p.nightScreens),
     todo: p.todo === true,
+    lists: p.lists === true,
     events: p.events === true,
   };
 }
@@ -167,7 +172,7 @@ export function importAccessPeople(list) {
       id: p.id, name,
       memberId: typeof p.memberId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(p.memberId) ? p.memberId : null,
       perms: {
-        ...Object.fromEntries(['message', 'privacy', 'night', 'todo', 'events'].map((k) => [k, perms[k] === true])),
+        ...Object.fromEntries(ACCESS_PERMS.map((k) => [k, perms[k] === true])),
         ...Object.fromEntries(Object.values(SCREEN_LISTS).map((k) => [k, Array.isArray(perms[k]) ? perms[k].filter((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 12) : []])),
       },
       createdAt: ISO(p.createdAt) ?? now, lastUsedAt: ISO(p.lastUsedAt),
@@ -224,12 +229,12 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
     lang,
     avatar: member?.avatar || '',
     color: member?.color || '',
-    can: { message: p.message, privacy: p.privacy, night: p.night, todo: p.todo, events: p.events },
+    can: { message: p.message, privacy: p.privacy, night: p.night, todo: p.todo, lists: p.lists, events: p.events },
     screens: p.message ? messageTargets(person, cfg) : [],
     nightScreens: p.night ? nightTargets(person, cfg) : [],
     privacy: p.privacy ? { on: privacy.on, total: privacy.total } : null,
     // the lists of other apps that take new to-dos (besides Marco's own), only when there are
-    ...(p.todo && todoLists.length ? { todoLists } : {}),
+    ...(p.todo && p.lists && todoLists.length ? { todoLists } : {}),
     calendarOn: cfg.localEvents?.enabled !== false,
     durations: [...MESSAGE_DURATIONS],
     // a person linked to a kid sees their stars and rewards (#53, familyCore.js memberStars), only when given

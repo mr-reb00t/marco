@@ -350,7 +350,7 @@ card and webhooks work on both.
 - **To-do lists.** *Admin → To-dos and lists → Home Assistant lists* adds `todo.*` entities: the shopping list, Todoist, Bring!, local
   lists and so on. A change shows on the screens at once. Tasks can be ticked on a screen under the same conditions as
   the other lists: touch allowed on that screen, and not in privacy mode. A person with a phone dashboard and the
-  to-do permission can also add to the lists that take new tasks.
+  permissions *Add to-dos* and *See and change the lists* can also add to the lists that take new tasks.
 - If Home Assistant stops, the last events and tasks stay on screen and *Status* says since when. If an entity is
   removed or renamed there, *Status* and the list say so.
 
@@ -377,7 +377,8 @@ It needs Home Assistant 2026.8 or later and Marco 0.71 or later.
 **Connect it.** If Marco runs as an app of the same Home Assistant, it shows up under *Settings → Devices & services*
 as discovered: press *Add*. Otherwise press *Add integration → Marco* and give it Marco's address and a token from
 *Admin → API & webhooks → New token*, with *Home Assistant* ticked: that gives it the five permissions it needs and no
-more.
+more. A token with *All* is not enough: reading the state of the screens is ticked separately. *Create token*, on the *Home
+Assistant* page, opens it with the right ones ticked.
 
 **Messages** with an icon and a level go through its action, `marco.announce`:
 
@@ -507,7 +508,8 @@ On Marco Cloud only *Photo* cameras on a public `https` address work; cameras at
 
 ## API tokens and webhooks
 
-Create a token in *Admin → API & webhooks* (shown once; only a hash is stored). In Home Assistant the
+Create a token in *Admin → API & webhooks* (shown once; only a hash is stored) and choose what it may do
+([Token scopes](API.md#token-scopes)). In Home Assistant the
 [integration](#marco-inside-home-assistant) does this for you; without it:
 
 ```yaml
@@ -620,7 +622,7 @@ its address).
 |---|---|
 | `marco/status` | `online`, or `offline` when Marco stops or its connection is lost (last will) |
 | `marco/kitchen/state` | JSON: `online`, `displays` (how many are connected), `night` (night mode now), `night_mode` (`auto`, `on`, `off`), `private`, `screen` (what is on show), `showing` (another screen shown on purpose, or `null`), `brightness` (%), `last_seen` |
-| `marco/kitchen/next_event` | JSON: `title`, `start`, `end`, `all_day`, `location`. Only with *Publish the next event*, which is off by default because anyone who can read the broker can read it. Private mode applies |
+| `marco/kitchen/next_event` | JSON: `title`, `start`, `end`, `all_day`, `location`. Only with *Publish the next event*, which is off by default because anyone who can read the broker can read it. Private mode applies as soon as it starts or ends |
 
 `brightness` is what night mode does to the page (100 by day). A web page cannot read the backlight of a panel.
 

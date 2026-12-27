@@ -327,7 +327,10 @@ export async function mealIngredients(keys, boardId) {
   return Promise.all(mealsAhead().filter((m) => wanted.has(m.key)).map(async ({ dishes, ...m }) => {
     let error = '';
     const lists = await Promise.all(dishes.map(async (d) => {
-      if (!d.id) return mem.recipes[itemKey(d.text)]?.map(parseItem) ?? textItems(d.text, lang);
+      if (!d.id) {
+        const k = itemKey(d.text);
+        return Object.hasOwn(mem.recipes, k) ? mem.recipes[k].map(parseItem) : textItems(d.text, lang);
+      }
       try {
         return await recipeIngredients(d.id);
       } catch (err) {

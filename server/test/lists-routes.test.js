@@ -84,7 +84,7 @@ const texts = (list) => itemsOf(list).map((i) => i.text);
 test('an admin with an old copy of the config, and two phones at once: nothing is lost', async () => {
   await withServer(async ({ admin, person }) => {
     const old = (await admin('GET', '/api/admin/config')).json;
-    const ana = await person({ todo: true });
+    const ana = await person({ lists: true });
     const add = (who, text) => who.call('POST', '/api/member/lists/ops', { ops: [{ op: 'add', list: SHOP, text }] });
     const rs = await Promise.all(Array.from({ length: 30 }, (_, i) => add(ana, `cosa ${String.fromCharCode(97 + (i % 26))}${i}`)));
     assert.ok(rs.every((r) => r.status === 200), rs.find((r) => r.status !== 200)?.text);
@@ -110,7 +110,7 @@ test('an admin with an old copy of the config, and two phones at once: nothing i
 
 test('a batch sent again after a lost answer changes nothing, also after a restart', async () => {
   await withServer(async ({ person }) => {
-    const ana = await person({ todo: true });
+    const ana = await person({ lists: true });
     const ops = [{ op: 'add', id: 't_0123456789ab', list: SHOP, text: '2 leches' }, { op: 'add', id: 't_ba9876543210', list: SHOP, text: 'leche' }];
     await ana.call('POST', '/api/member/lists/ops', { ops });
     const rev = listsRev();
@@ -125,7 +125,7 @@ test('a batch sent again after a lost answer changes nothing, also after a resta
 
 test('waiting for news: the answer comes with the change, a permission taken away ends it', async () => {
   await withServer(async ({ admin, person }) => {
-    const ana = await person({ todo: true });
+    const ana = await person({ lists: true });
     const first = (await ana.call('GET', '/api/member/lists')).json;
     assert.deepEqual(first.lists.map((l) => [l.id, l.name, l.kind]), [['local', 'Tareas', 'todo'], [SHOP, 'Compra', 'shopping'], [HOME, 'Casa', 'todo']]);
     let got = null;
@@ -137,7 +137,7 @@ test('waiting for news: the answer comes with the change, a permission taken awa
     assert.deepEqual(got.json.lists[1].items.map((i) => [i.text, i.aisle]), [['huevos', 'dairy']]);
     const late = ana.call('GET', `/api/member/lists?rev=${got.json.rev}`);
     await new Promise((r) => setTimeout(r, 50));
-    await admin('PATCH', `/api/admin/family-access/${ana.id}`, { perms: { todo: false } });
+    await admin('PATCH', `/api/admin/family-access/${ana.id}`, { perms: { lists: false } });
     addItems(SHOP, ['pan']);
     assert.equal((await late).status, 403);
     assert.equal((await ana.call('POST', '/api/member/lists/ops', { ops: [{ op: 'add', list: SHOP, text: 'x' }] })).json.code, 'not_allowed');
@@ -150,10 +150,18 @@ test('who may: no session, no permission, the family page only its lists, a dele
     assert.equal((await call('GET', '/api/admin/lists')).status, 401);
     assert.equal((await call('POST', '/api/admin/lists/ops', { body: add })).status, 401);
     assert.equal((await call('GET', '/api/member/lists')).status, 401);
-    const noTodo = await person({ message: true });
-    for (const [m, u, b] of [['GET', '/api/member/lists'], ['POST', '/api/member/lists/ops', add], ['GET', '/api/member/lists/meals'], ['POST', '/api/member/lists/meals/add', {}]]) assert.equal((await noTodo.call(m, u, b)).status, 403, u);
+    // adding to-dos (all that this permission did when it was given) neither shows a list nor changes what is on one
+    const leo = await person({ message: true, todo: true });
+    const all = [['GET', '/api/member/lists'], ['GET', '/api/member/lists/meals'], ['POST', '/api/member/lists/meals/items', { list: SHOP, meals: [] }], ['POST', '/api/member/lists/meals/add', {}],
+      ...[{ op: 'add', list: SHOP, text: 'x' }, { op: 'done', item: 't_old', done: true }, { op: 'edit', item: 't_old', text: 'x' }, { op: 'remove', item: 't_old' }, { op: 'clear', list: 'local' }].map((op) => ['POST', '/api/member/lists/ops', { ops: [op] }])];
+    for (const [m, u, b] of all) assert.deepEqual([(await leo.call(m, u, b)).status, u], [403, u]);
+    assert.equal((await leo.call('GET', '/api/member/state')).json.can.lists, false);
+    const added = await leo.call('POST', '/api/member/todo', { text: 'Regar' });
+    assert.deepEqual(Object.keys(added.json).sort(), ['id', 'ok']);
+    assert.deepEqual(texts('local'), ['Llamar al fontanero', 'Regar']);
     // a person never changes the lists themselves
-    const ana = await person({ todo: true });
+    const ana = await person({ lists: true });
+    assert.equal((await ana.call('GET', '/api/member/lists')).status, 200);
     assert.equal((await ana.call('POST', '/api/member/lists/boards', { name: 'x', kind: 'todo' })).status, 404);
 
     const key = (await admin('POST', '/api/admin/family/link', {})).json.link.path.slice('/f/'.length);
@@ -247,6 +255,28 @@ test('hooks: by the name of a list, with the lists scope only', async () => {
   });
 });
 
+test('a meal or an item called like a part of every object is only a word', async () => {
+  await withServer(async ({ person }) => {
+    const d = today();
+    const put = store.updateConfig((c) => {
+      c.family.meals = { ...c.family.meals, enabled: true, slots: ['lunch', 'dinner'] };
+      c.family.meals.weeks[isoWeekKey(d)] = { [new Date(`${d}T12:00:00Z`).getUTCDay()]: { lunch: 'Constructor', dinner: 'Pollo' } };
+    });
+    assert.equal(put.ok, true, JSON.stringify(put.errors));
+    const ana = await person({ lists: true });
+    const r = await ana.call('POST', '/api/member/lists/meals/items', { list: SHOP, meals: [`${d}|lunch`, `${d}|dinner`] });
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.json.meals.map((m) => m.items.map((i) => i.text)), [[], ['Pollo']]);
+    const ops = await ana.call('POST', '/api/member/lists/ops', { ops: [
+      { op: 'done', item: 'constructor', done: true }, { op: 'move', item: 't_old', before: '__proto__' }, { op: 'clear', list: 'local', ids: [{ toString: 1, valueOf: 1 }, 'constructor'] },
+      { op: 'add', list: SHOP, text: 'constructor' }, { op: 'add', list: SHOP, text: '2 constructor' },
+    ] });
+    assert.equal(ops.status, 200, ops.text);
+    assert.deepEqual(ops.json.results.map((x) => x.error ?? 'ok'), ['not_found', 'ok', 'ok', 'ok', 'ok']);
+    assert.deepEqual(itemsOf(SHOP).map((i) => [i.text, i.qty]), [['constructor', 3]]);
+  });
+});
+
 test('meals: Mealie recipes and typed meals on the shopping list, never twice without asking', async () => {
   const mealie = await fakeMealie();
   try {
@@ -263,7 +293,7 @@ test('meals: Mealie recipes and typed meals on the shopping list, never twice wi
       });
       assert.equal(put.ok, true, JSON.stringify(put.errors));
       await refreshMealie();
-      const ana = await person({ todo: true });
+      const ana = await person({ lists: true });
       addItems(SHOP, ['pan']);
       const meals = (await ana.call('GET', '/api/member/lists/meals')).json.meals;
       assert.deepEqual(meals.map((m) => [m.key, m.text, m.added]), [[`${d}|dinner`, 'Lentejas estofadas', null], [`${tomorrow}|dinner`, 'Pollo con patatas', null]]);

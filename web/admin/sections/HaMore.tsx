@@ -34,7 +34,7 @@ export function HaMoreCard() {
               {!has('haApp') && (
                 <>
                   {' · '}
-                  <a href="#/api" onClick={() => setIntent('api', 'new')}>
+                  <a href="#/api" onClick={() => setIntent('api', 'integration')}>
                     {t('Crear token')}
                   </a>
                 </>

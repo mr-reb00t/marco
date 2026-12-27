@@ -2387,6 +2387,8 @@ export interface DisplayConfig {
   privacy?: DisplayPrivacy;
   /** false: this display may not keep files or photos to start without the server (an admin session, MARCO_OFFLINE=0) */
   offline?: false;
+  /** the tasks of every list of other apps, only for the admin's preview (?preview=1 with its session): a draft may pick any */
+  previewTasks?: TodoItem[];
   /** what the display is bound to: this screen, or a carousel this screen belongs to (older servers: absent) */
   target?: DisplayTarget;
   /** the carousel the display runs (null or absent: a plain screen) */
@@ -2744,7 +2746,10 @@ export interface FamilyAccessPerms {
   privacy: boolean;
   night: boolean;
   nightScreens: string[];
+  /** adds to the original to-do list, without seeing it */
   todo: boolean;
+  /** sees and changes every own list */
+  lists: boolean;
   events: boolean;
 }
 
@@ -2820,14 +2825,14 @@ export interface MemberState {
   lang: Lang;
   avatar: string;
   color: string;
-  can: { message: boolean; privacy: boolean; night: boolean; todo: boolean; events: boolean };
+  can: { message: boolean; privacy: boolean; night: boolean; todo: boolean; lists: boolean; events: boolean };
   /** the screens a message may go to (messages on) */
   screens: { id: string; name: string }[];
   /** the screens night, day or auto may switch (night mode on) */
   nightScreens: { id: string; name: string }[];
   /** screens private now, out of all of them (privacy allowed), else null */
   privacy: { on: number; total: number } | null;
-  /** lists of other apps that take new to-dos, besides Marco's own (absent: none) */
+  /** lists of other apps that take new to-dos, besides Marco's own, for who may add and see the lists (absent: none) */
   todoLists?: { id: string; name: string }[];
   /** the local calendar is on (events are shown) */
   calendarOn: boolean;
@@ -4811,7 +4816,7 @@ export interface ApiTokenInfo {
   lastUsedAt: string | null;
   lastUsedIp: string | null;
   useCount: number;
-  /** what it may do: '*' (everything but 'screen' and the assistants' 'mcp:…') and/or single scopes; absent on servers without tokenScopes */
+  /** what it may do: '*' (everything but 'lists', 'status', 'screen' and the assistants' 'mcp:…') and/or single scopes; absent on servers without tokenScopes */
   scopes?: TokenScope[];
 }
 

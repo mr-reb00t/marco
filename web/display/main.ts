@@ -2476,9 +2476,10 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
   const go = () => {
     if (getActiveScreen() !== id) return; // another switch came meanwhile
     // ?tr=<name> forces one animation and ?trSpeed= its speed (filming, the admin's "Probar")
-    // the light fade: a slow browser, a Mali GPU, or a device whose GL effects had to step down already (glTune.ts)
-    const light = switchLight || maliGPU || (tuner?.tier ?? 0) > 0;
-    plan = planSwitch(sw, { reduced: lessMotion(), lowPower: light, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
+    // the light fade: a slow browser or a Mali GPU. A device whose weather effects had to step down (glTune.ts, a
+    // Raspberry Pi) can still fade a copy of the screen, with no black between the two
+    const light = switchLight || maliGPU;
+    plan = planSwitch(sw, { reduced: lessMotion(), lowPower: light, slowGl: (tuner?.tier ?? 0) > 0, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
     // other photos: the light fade takes the GL photo with the page
     const photoChange = !!photoSig && !!b.config && photoSigOf(slideBgOf(b.config), b.photos?.rule) !== photoSig;
     switcher.switch(plan, apply, photoChange);
@@ -3531,8 +3532,9 @@ if (isPreview) {
     previewFocus(typeof e.data.focus === 'string' ? e.data.focus : null);
     const draft = e.data.config as DisplayConfig | null;
     if (!draft || typeof draft !== 'object') return setConfigOverlay(null);
-    // the tasks of the Microsoft To Do lists only come from the server: they stay after the draft's typed items
-    const tasks = (c: DisplayConfig) => (c.todo?.items ?? []).filter((i) => isListTask(i.id));
+    // the tasks of the lists of other apps only come from the server, those of every list since the draft may pick another
+    // one: they stay after the draft's own items (a server without previewTasks: those the saved screen shows)
+    const tasks = (c: DisplayConfig) => c.previewTasks ?? (c.todo?.items ?? []).filter((i) => isListTask(i.id));
     setConfigOverlay((c) =>
       c.screenId !== draft.screenId
         ? c

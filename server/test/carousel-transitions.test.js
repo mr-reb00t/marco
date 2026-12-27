@@ -90,6 +90,10 @@ test('planSwitch: speeds, reduced motion is a cut, low power a short fade, disso
     assert.deepEqual(planSwitch(info(tr, 'slow'), { ...env, reduced: true }), { effect: 'none', ms: 0 });
     assert.deepEqual(planSwitch(info(tr, 'slow'), { ...env, lowPower: true }), { effect: 'fade', ms: SHORT_FADE_MS, light: true });
   }
+  // weather effects that had to step down (a Raspberry Pi): the crossfade of a copy at the carousel's speed, not the
+  // light fade, which goes through black
+  for (const tr of ['zoom', 'wipe', 'dissolve', 'fade']) assert.deepEqual(planSwitch(info(tr, 'slow'), { ...env, slowGl: true }), { effect: 'fade', ms: CAROUSEL_SPEEDS.slow }, tr);
+  assert.equal(planSwitch(info('none'), { ...env, slowGl: true }).effect, 'none');
   assert.equal(planSwitch(info('none'), { ...env, lowPower: true }).effect, 'none', 'off stays off');
   assert.equal(planSwitch(info('random', 'normal', 7), env).effect, randomPick(7, 'v_a'));
   assert.deepEqual(planSwitch(info('fade'), { ...env, force: 'wipe', forceSpeed: 'fast' }), { effect: 'wipe', ms: 400 });

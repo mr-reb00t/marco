@@ -2,7 +2,7 @@
 // timer that tells displays when a period ends or a schedule rule starts, and the request handler shared by the
 // admin route and the webhook. The rules themselves are in core/privacy.js. See docs/ARCHITECTURE.md.
 import fs from 'node:fs';
-import { getConfig, paths, writeFileAtomic } from './store.js';
+import { events, getConfig, paths, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { logActivity } from './activity.js';
 import { resolveScreenList } from './displays.js';
@@ -68,7 +68,8 @@ export function privacyResponse(now = new Date()) {
 
 /**
  * Tell the displays of every screen whose privacy changed since they were last told (`privacy` live event: they
- * refetch config, events, countdowns and photos), then arm the timer for the next change.
+ * refetch config, events, countdowns and photos) and the parts of the server that say something of them elsewhere (the
+ * store's `privacy` event, with [{ id, active }]), then arm the timer for the next change.
  */
 export function syncPrivacy(now = new Date()) {
   load();
@@ -83,6 +84,7 @@ export function syncPrivacy(now = new Date()) {
   }
   for (const id of told.keys()) if (!cfg.screens.some((s) => s.id === id)) told.delete(id);
   for (const c of changed) publish('privacy', { active: c.active, screenId: c.id }, { screenIds: [c.id] });
+  if (changed.length) events.emit('privacy', changed);
   arm(now);
   return changed;
 }

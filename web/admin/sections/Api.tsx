@@ -82,14 +82,14 @@ function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: strin
   if (has('privacy')) out.push({ id: 'privacy', label: 'Modo privado', hint: 'GET, POST /api/hooks/privacy' });
   if (has('doorbell')) out.push({ id: 'doorbell', label: 'Timbre', hint: 'POST /api/hooks/doorbell' });
   if (has('valueHooks')) out.push({ id: 'values', label: 'Valores', hint: '/api/hooks/values' });
-  if (has('ownLists')) out.push({ id: 'lists', label: 'Listas', hint: '/api/hooks/lists' });
+  if (has('timers')) out.push({ id: 'timers', label: 'Temporizadores', hint: 'GET, POST /api/hooks/timers' });
+  // `apart`: never part of "Todo" (core/valuesCore.js EXPLICIT_SCOPES)
+  if (has('ownLists')) out.push({ id: 'lists', label: 'Ver y cambiar las listas', hint: '/api/hooks/lists', apart: true });
   if (has('haIntegration')) {
-    out.push({ id: 'status', label: 'Ver el estado de las pantallas', hint: 'GET /api/hooks/status' });
+    out.push({ id: 'status', label: 'Ver el estado de las pantallas', hint: 'GET /api/hooks/status', apart: true });
     out.push({ id: 'screen', label: 'Cambiar qué muestra una pantalla', hint: 'POST /api/hooks/show', apart: true });
   }
-  // never part of "Todo": they open the agenda
   if (has('mcp')) out.push({ id: 'mcp:read', label: 'Asistentes: leer', hint: 'POST /mcp', apart: true }, { id: 'mcp:write', label: 'Asistentes: cambiar', hint: 'POST /mcp', apart: true });
-  if (has('timers')) out.push({ id: 'timers', label: 'Temporizadores', hint: 'GET, POST /api/hooks/timers' });
   return out;
 }
 
@@ -104,7 +104,7 @@ function ScopePicker({ value, onChange }: { value: TokenScope[]; onChange: (v: T
     <div class="stack api-scopes">
       <ToggleRow
         label={t('Todo')}
-        hint={has('haIntegration') ? t('Todo lo que permite la API, también lo que se añada más adelante. Cambiar qué muestra una pantalla se marca aparte.') : has('mcp') ? t('Todo lo que permite la API, también lo que se añada más adelante, menos los asistentes.') : t('Todo lo que permite la API, también lo que se añada más adelante.')}
+        hint={list.some((x) => x.apart) ? t('Todo lo que permite la API, menos lo que se marca aparte: las listas, el estado de las pantallas, cambiar qué muestran y los asistentes.') : t('Todo lo que permite la API, también lo que se añada más adelante.')}
         checked={all}
         onChange={(on) => onChange(on ? ['*', ...apart] : [...list.filter((x) => !x.apart).map((x) => x.id), ...apart])}
       />
@@ -173,11 +173,12 @@ function ScopesDialog({ token, onClose, onSaved }: { token: ApiTokenInfo; onClos
   );
 }
 
-function NewTokenDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (c: ApiTokenCreated) => void }) {
+/** `integration`: opened to connect the Home Assistant integration, so what it needs is ticked already. */
+function NewTokenDialog({ integration, onClose, onCreated }: { integration: boolean; onClose: () => void; onCreated: (c: ApiTokenCreated) => void }) {
   const [name, setName] = useState('Home Assistant');
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<ApiTokenCreated | null>(null);
-  const [scopes, setScopes] = useState<TokenScope[]>(['*']);
+  const [scopes, setScopes] = useState<TokenScope[]>(integration ? [...INTEGRATION] : ['*']);
   const scoped = has('tokenScopes');
   const create = async (e?: Event) => {
     e?.preventDefault();
@@ -251,7 +252,7 @@ export function ApiSection(props: SectionProps) {
   const { full } = props;
   const [tokens, setTokens] = useState<ApiTokenInfo[] | null>(null);
   const [err, setErr] = useState('');
-  const [creating, setCreating] = useState(() => takeIntent('api', 'new'));
+  const [creating, setCreating] = useState<'' | 'new' | 'integration'>(() => (takeIntent('api', 'integration') ? 'integration' : takeIntent('api', 'new') ? 'new' : ''));
   const [fresh, setFresh] = useState<string>('');
   const [ex, setEx] = useState<'ha' | 'curl'>('ha');
   const [editing, setEditing] = useState<ApiTokenInfo | null>(null);
@@ -399,7 +400,7 @@ curl -X POST ${base}/api/hooks/doorbell \\
     <>
       <PageHeader title={t('API y webhooks')} desc={t('Permite que Home Assistant u otros sistemas envíen avisos, recarguen las pantallas o activen el modo noche.')}>
         {tokensOn && (
-          <Button variant="primary" icon="plus" disabled={tokensFull} onClick={() => setCreating(true)}>
+          <Button variant="primary" icon="plus" disabled={tokensFull} onClick={() => setCreating('new')}>
             {t('Nuevo token')}
           </Button>
         )}
@@ -540,7 +541,8 @@ curl -X POST ${base}/api/hooks/doorbell \\
 
       {creating && tokensOn && (
         <NewTokenDialog
-          onClose={() => setCreating(false)}
+          integration={creating === 'integration'}
+          onClose={() => setCreating('')}
           onCreated={(c) => {
             setFresh(c.token);
             load();

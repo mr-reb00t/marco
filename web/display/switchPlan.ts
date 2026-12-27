@@ -32,6 +32,8 @@ export interface SwitchEnv {
   lowPower: boolean;
   /** the WebGL layer runs (for 'dissolve') */
   gl: boolean;
+  /** the device had to lower its weather effects (glTune.ts): the plain crossfade, whatever the carousel uses */
+  slowGl?: boolean;
   /** ?tr=<name>: force one animation (filming, the admin's "Probar") */
   force?: string | null;
   /** ?trSpeed=fast|normal|slow */
@@ -125,7 +127,7 @@ export function planSwitch(info: SwitchInfo, env: SwitchEnv): SwitchPlan {
   const ms = CAROUSEL_SPEEDS[speedOf(env.forceSpeed || info.speed)];
   if (env.lowPower) return { effect: 'fade', ms: Math.min(ms, SHORT_FADE_MS), light: true };
   let effect: SwitchEffect = name === 'random' ? randomPick(info.n, info.seed) : name;
-  if (effect === 'dissolve' && !env.gl) effect = 'fade';
+  if (env.slowGl || (effect === 'dissolve' && !env.gl)) effect = 'fade';
   return { effect, ms };
 }
 

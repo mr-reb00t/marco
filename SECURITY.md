@@ -80,7 +80,8 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
   `<iframe sandbox="">` with its own `default-src 'none'` policy and `pointer-events: none`, so it cannot run a
   script, load anything from the network or navigate.
 - Webhooks (`/api/hooks/*`) only accept `Authorization: Bearer <token>`; tokens are stored as SHA-256 hashes and
-  rate-limited (30 requests/minute per token).
+  rate-limited (30 requests/minute per token). A token made with *Todo*, or before tokens had scopes, neither reads nor
+  changes the lists, nor reads the state of the screens: each of those is ticked on its own.
 - Assistants (`POST /mcp`) need a token with the `mcp:read` or `mcp:write` scope, which *Todo* does not include. The token may
   be in the address (`/mcp/cs_…`) for clients that cannot send a header: treat that address as a password. The agenda
   follows privacy mode, and pages of other sites are refused by their `Origin`.

@@ -147,7 +147,7 @@ describe('family access in a browser: a code on the screen, the dashboard on the
       })`);
       assert.ok(!page.path.includes('#'), page.path);
       assert.equal(page.token, 'fd_');
-      assert.deepEqual(page.cards, ['📝 Lists', '🌙 Night or day', '✅ New to-do']);
+      assert.deepEqual(page.cards, ['🌙 Night or day', '✅ New to-do'], 'adding to-dos does not show the lists');
       assert.equal(page.overflow, false, 'no sideways scroll at 390 px');
       assert.deepEqual(page.small.filter((h) => !h.includes('type="checkbox"')), [], 'touch targets of 44 px and up');
 

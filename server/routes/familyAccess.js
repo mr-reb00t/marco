@@ -17,8 +17,8 @@
 //     POST   /member/message  { text, screens?, durationSec? } → { ok, delivered }
 //     POST   /member/privacy  { mode: on | off }               → { ok, privacy }
 //     POST   /member/night    { mode: on | off | auto }        → { ok, delivered }
-//     POST   /member/todo     { text, list? }                  → { ok, id? }
-//     GET, POST /member/lists…                                  → the own lists (routes/lists.js)
+//     POST   /member/todo     { text, list? }                  → { ok, id? }  (`list`: with the permission `lists` too)
+//     GET, POST /member/lists…                                  → the own lists, with the permission `lists` (routes/lists.js)
 //     POST   /member/event    { title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? } → { ok, id }
 //     POST   /member/import/save { calendar, memberId?, events }  → { ok, results }  (events from a document; reading it:
 //                              routes/eventImport.js)
@@ -38,7 +38,7 @@ import { listRoutes } from './lists.js';
 import { timersPhone } from './touch.js';
 import {
   listPeople, createPerson, updatePerson, regenerateLink, deletePerson, revokePersonDevice, showCode,
-  redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberMayList, memberEvent, memberImportSave,
+  redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberMayList, memberMayMessage, memberEvent, memberImportSave,
   memberGoal, memberAsk, memberUnask,
 } from '../familyAccess.js';
 
@@ -115,14 +115,14 @@ export function familyAccessMemberRouter() {
 
   r.get('/member/state', (req, res) => res.json(stateOf(req.member.person)));
 
-  // the own lists, with the to-do permission (routes/lists.js)
+  // the own lists, with their permission (routes/lists.js)
   listRoutes(r, '/member/lists', {
     access: (req) => (memberMayList(req.member) ? null : false),
     who: (req) => ({ key: `member:${req.member.person.id}`, by: `family:${req.member.person.name}` }),
   });
 
-  // the kitchen timers of the house (routes/touch.js)
-  timersPhone(r, '/member/timers', (req) => ({ key: `member:${req.member.person.id}`, by: `family:${req.member.person.name}` }));
+  // the kitchen timers of the house (routes/touch.js); a name of one's own is a text on the screens, as a message is
+  timersPhone(r, '/member/timers', (req) => ({ key: `member:${req.member.person.id}`, by: `family:${req.member.person.name}`, names: memberMayMessage(req.member) }));
 
   const action = (fn) => async (req, res) => {
     const out = await fn(req.member, body(req), { req });

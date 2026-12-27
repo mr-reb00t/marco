@@ -8,6 +8,7 @@ import type { FamilyAccessListResponse, FamilyAccessPerms, FamilyAccessPerson, S
 import { api, ApiError } from '../api';
 import { serverOrigin } from '../origin';
 import { usesPrivateLinks } from '../displayLinks';
+import { has } from '../caps';
 import { shareOrigin } from './DisplayAccess';
 import { confirmDialog, toast } from './feedback';
 import { Icon } from './icons';
@@ -25,7 +26,8 @@ const PERMS: { key: PermKey; emoji: string; label: string; hint: string }[] = [
   { key: 'message', emoji: '💬', label: 'Enviar mensajes a las pantallas', hint: 'Salen como un aviso con su nombre, durante el tiempo que elija.' },
   { key: 'privacy', emoji: '🔒', label: 'Activar y quitar el modo privado', hint: 'En todas las pantallas a la vez.' },
   { key: 'night', emoji: '🌙', label: 'Cambiar entre noche, día y automático', hint: 'En todas las pantallas o en una sola, desde su móvil.' },
-  { key: 'todo', emoji: '✅', label: 'Añadir tareas', hint: 'A la lista de tareas de casa.' },
+  { key: 'todo', emoji: '✅', label: 'Añadir tareas', hint: 'A la lista de tareas de casa, sin ver lo que hay en ella.' },
+  { key: 'lists', emoji: '📝', label: 'Ver y cambiar las listas', hint: 'Todas las listas de casa, también la de la compra: añadir, marcar, editar y borrar.' },
   { key: 'events', emoji: '📅', label: 'Añadir eventos al calendario local', hint: 'Con fecha, todo el día o con hora.' },
 ];
 
@@ -46,7 +48,7 @@ function errorText(e: unknown): string {
 
 /** What a person may do, as a short line ("Mensajes · Modo privado"). */
 function permSummary(p: FamilyAccessPerms): string {
-  const names: Record<PermKey, string> = { message: 'Mensajes', privacy: 'Modo privado', night: 'Noche y día', todo: 'Tareas', events: 'Eventos' };
+  const names: Record<PermKey, string> = { message: 'Mensajes', privacy: 'Modo privado', night: 'Noche y día', todo: 'Añadir tareas', lists: 'Listas', events: 'Eventos' };
   const on = PERMS.filter((x) => p[x.key]).map((x) => t(names[x.key]));
   return on.length ? on.join(' · ') : t('Sin permisos todavía');
 }
@@ -314,7 +316,7 @@ function PersonDialog({ person, saved, onClose, onSaved }: {
 }) {
   const given = person?.perms;
   const start: FamilyAccessPerms = {
-    ...{ message: false, privacy: false, night: false, todo: false, events: false },
+    ...{ message: false, privacy: false, night: false, todo: false, lists: false, events: false },
     ...given,
     messageScreens: [...(given?.messageScreens ?? [])],
     nightScreens: [...(given?.nightScreens ?? [])],
@@ -379,7 +381,7 @@ function PersonDialog({ person, saved, onClose, onSaved }: {
       )}
       <div class="fa-perms">
         <div class="field__label">{t('Qué puede hacer esta persona')}</div>
-        {PERMS.map((x) => {
+        {PERMS.filter((x) => x.key !== 'lists' || has('ownLists')).map((x) => {
           const list = x.key === 'message' || x.key === 'night' ? SCREEN_LISTS[x.key] : null;
           return (
             <div>

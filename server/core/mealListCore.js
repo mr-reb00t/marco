@@ -49,7 +49,7 @@ export function recipeItems(recipe) {
       it = { text: food };
       const q = Number(g.quantity);
       const names = isObj(g.unit) ? [g.unit.abbreviation, g.unit.name].map((x) => fold(strip(x)).replace(/\.$/, '')).filter(Boolean) : [];
-      const unit = names.map((n) => (ITEM_UNITS.includes(n) ? n : UNIT_WORDS[n])).find(Boolean);
+      const unit = names.map((n) => (ITEM_UNITS.includes(n) ? n : Object.hasOwn(UNIT_WORDS, n) ? UNIT_WORDS[n] : '')).find(Boolean);
       if (validQty(q) && unit) Object.assign(it, { qty: Math.round(q * 1000) / 1000, unit });
       else if (validQty(q) && !names.length && Math.ceil(q) > 1) it.qty = Math.ceil(q);
     } else {
