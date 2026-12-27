@@ -232,6 +232,12 @@ export async function fakeHa(opts = {}) {
         todoChanged(b.entity_id);
         return json(res, 200, []);
       }
+      // a list over REST, for a Node without WebSocket (haLists.js)
+      if (p === '/api/services/todo/get_items' && u.searchParams.has('return_response')) {
+        const { entity_id: id, status } = JSON.parse(body);
+        if (!states.has(id) || !todos[id]) return json(res, 400, { message: 'no such list' });
+        return json(res, 200, { changed_states: [], service_response: { [id]: { items: todos[id].filter((x) => !status || status.includes(x.status)) } } });
+      }
       if (p.startsWith('/api/services/')) return json(res, 200, []);
       json(res, 404, { message: 'not found' });
     });

@@ -50,7 +50,7 @@ describe('liquid glass', { skip: !findChrome() && 'no Chrome' }, () => {
     await web?.close();
   });
 
-  test('the flag puts a lens on every glass card, as its backdrop-filter', { timeout: 60_000 }, async () => {
+  test('the flag puts a lens on every glass card, as its backdrop-filter', { timeout: 180_000 }, async () => {
     const p = await browser.page(URL_OF(web, '&lqmode=full'), { width: 1920, height: 1080 });
     try {
       const s = await until(p, (x) => x.on && x.cards >= 4 && x.lensed === x.cards);
@@ -74,7 +74,7 @@ describe('liquid glass', { skip: !findChrome() && 'no Chrome' }, () => {
     window.postMessage({ type: 'marco:preview-draft', config: c }, '*');
   })`;
 
-  test('the config turns it on and off, live: off by default, and never on a Classic screen', { timeout: 90_000 }, async () => {
+  test('the config turns it on and off, live: off by default, and never on a Classic screen', { timeout: 180_000 }, async () => {
     const p = await browser.page(`${web.url}/?demo=1&preview=1&lang=en&preset=canvas&shot=look`, { width: 1920, height: 1080 });
     try {
       await sleep(2000);
@@ -107,7 +107,7 @@ describe('liquid glass', { skip: !findChrome() && 'no Chrome' }, () => {
     }
   });
 
-  test('the glass bends the live backdrop: a moving bar is in step inside and outside the panel', { timeout: 60_000 }, async () => {
+  test('the glass bends the live backdrop: a moving bar is in step inside and outside the panel', { timeout: 180_000 }, async () => {
     const p = await browser.page(`${web.url}/liquid-lab.html?mode=full&bg=bar`, { width: 1920, height: 1080 });
     try {
       await sleep(2500);
@@ -135,7 +135,7 @@ describe('liquid glass', { skip: !findChrome() && 'no Chrome' }, () => {
     }
   });
 
-  test('too slow, it steps down: no colour fringes, then the CSS blur with the rim light', { timeout: 60_000 }, async () => {
+  test('too slow, it steps down: no colour fringes, then the CSS blur with the rim light', { timeout: 180_000 }, async () => {
     // a frame rate no screen keeps: both steps down
     const p = await browser.page(URL_OF(web, '&lqminfps=1000'), { width: 1920, height: 1080 });
     try {

@@ -5,6 +5,9 @@ import { createServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// what Node 22 has of a browser and Node 20 has not
+globalThis.navigator ??= { userAgent: `Node.js/${process.versions.node.split('.')[0]}`, language: 'en-US' };
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Import the given repository paths ("/web/admin/caps.ts", …) and return their module namespaces. */
