@@ -238,7 +238,7 @@ export function canvasFromDesign(
   opts?: CanvasOpts,
 ): { canvas: CanvasConfig; theme: 'light' | 'dark' | null; template: string };
 
-export type CanvasPick = 'calendars' | 'people' | 'entities' | 'widget' | 'screen' | 'routes' | 'wifi' | 'note';
+export type CanvasPick = 'calendars' | 'people' | 'entities' | 'widget' | 'screen' | 'routes' | 'wifi' | 'note' | 'photos' | 'videos' | 'place';
 export const CANVAS_FILE_FORMAT: 'marco-screen';
 export const CANVAS_FILE_VERSION: number;
 export const CANVAS_FILE_MAX: number;
@@ -247,6 +247,7 @@ export interface CanvasFile {
   format: 'marco-screen';
   version: number;
   canvas: CanvasConfig;
+  /** by item id, and 'sidebar' for its photo */
   picks: Record<string, CanvasPick[]>;
   theme?: 'light' | 'dark';
   glass?: unknown;

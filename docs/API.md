@@ -2079,9 +2079,10 @@ read the screens the *Ir a pantalla* cards of its own screens lead to, and the s
 
 **One screen as a file.** The editor's *Exportar esta pantalla* writes `{ format: "marco-screen", version: 1, canvas,
 picks, theme?, glass? }` with no calendar ids, family member ids, Home Assistant entity ids, saved widget ids or screen
-ids of *Ir a pantalla*, and no address of a *Trayectos* card's routes (they are emptied and `picks` lists, per item id,
-what each card lost: `calendars`, `people`, `entities`, `widget`, `screen`, `routes`). Valor
-keys, coins, teams and symbols stay. Importing it (`canvasCore.readCanvasFile`, in the editor) empties those
+ids of *Ir a pantalla*, no address of a *Trayectos* card's routes, no chosen photos, folders, albums, special
+backgrounds or videos and no place of a weather card (they are emptied and `picks` lists, per item id or `sidebar`,
+what was lost: `calendars`, `people`, `entities`, `widget`, `screen`, `routes`, `wifi`, `note`, `photos`, `videos`,
+`place`). Valor keys, coins, teams and symbols stay. Importing it (`canvasCore.readCanvasFile`, in the editor) empties those
 references again, gives every item a new id, leaves out the kinds this server does not offer (and, on Marco Cloud,
 Home Assistant conditions), and validates the result like a save; nothing is stored until the editor is saved.
 
