@@ -275,7 +275,9 @@ test('in the browser no address of the admin or its preview leaves the ingress p
       try {
         const page = await chrome.page(`${at}/admin/`, { width: 1440, height: 900 });
         await until(() => page.eval("!!document.querySelector('main h1')"), 'the admin', 20_000);
-        const pages = await page.eval("[...new Set([...document.querySelectorAll('nav a[href^=\"#/\"]')].map((a) => a.getAttribute('href').slice(2)))]");
+// every page of the menu (navFilter.ts, which imports without extensions, as Vite resolves them)
+        const items = fs.readFileSync(path.resolve('web/admin/navFilter.ts'), 'utf8').split('NAV_ITEMS')[1];
+        const pages = [...items.matchAll(/^ {2}\{ id: '([a-z]+)'/gm)].map((m) => m[1]);
         assert.ok(pages.length > 20, `only ${pages.length} pages in the menu`);
         for (const id of pages) {
           await page.eval(`location.hash = '#/${id}'`);
