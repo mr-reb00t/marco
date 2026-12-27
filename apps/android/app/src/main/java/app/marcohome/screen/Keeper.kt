@@ -103,7 +103,7 @@ class Keeper(shellDir: File, photoDir: File, private val now: () -> Long = Syste
     companion object {
         /** After the server did not answer, kept photos are used without asking it again for this long. */
         private const val DOWN_MS = 20_000L
-        private val PHOTO = Regex("^/media/(?:photos|immich|avatars|mealie)/[^/]+$")
+        private val PHOTO = Regex("^/media/(?:photos|immich|folders|avatars|mealie)/[^/]+$")
 
         /** The name a photo is kept under: its address without the key. */
         fun photoKey(path: String, query: String?): String {

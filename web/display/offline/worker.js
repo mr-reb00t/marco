@@ -29,7 +29,7 @@ const PHOTO_WAIT_MS = 10000;
 const MAX_PHOTOS = 60;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const MAX_PHOTOS_BYTES = 60 * 1024 * 1024;
-const PHOTO_PATH = /^\/media\/(?:photos|immich|avatars|mealie)\/[^/]+$/;
+const PHOTO_PATH = /^\/media\/(?:photos|immich|folders|avatars|mealie)\/[^/]+$/;
 
 const files = new Set(FILES);
 /** Set once this worker was told to forget everything: nothing is kept after that. */

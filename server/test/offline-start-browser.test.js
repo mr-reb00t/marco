@@ -21,6 +21,7 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess, displayKeyFor, regenerateKey, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { resetPhotoHistory } from '../photos.js';
+import { scan } from '../photoFolders.js';
 import { findChrome, launchChrome } from './browser.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -192,6 +193,33 @@ describe('a display that starts while the server is down', { skip: !chrome && 'n
     await until(p, `(${NOTE}) === ''`, 'the note goes');
     assert.equal(await p.eval('window.__same'), true);
     await p.close();
+  });
+
+  test('a screen with the photos of a folder starts with the ones it showed', { timeout: 120_000 }, async () => {
+    const nas = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-nas-')); // (never inside the data folder)
+    fs.writeFileSync(path.join(nas, 'lake.png'), PNG);
+    save((c) => {
+      c.photoFolders = [{ id: 'pf_nas01', name: 'NAS', type: 'local', path: nas }];
+      Object.assign(c.screens[0].background, { source: 'folder', folders: [{ id: 'pf_nas01', sub: '' }] });
+    });
+    process.env.MARCO_PHOTO_ROOTS = nas;
+    try {
+      await scan(store.getConfig().photoFolders[0]);
+      const { page, kept } = await goodVisit(link());
+      assert.ok(kept.urls.some((u) => u.startsWith('marco-photos /media/folders/')), JSON.stringify(kept.urls.filter((u) => !u.includes('/assets/'))));
+      await page.close();
+      await stop();
+      const p = await open(link());
+      await until(p, `${TEXT}.includes('Dentist visit')`, 'the last events');
+      const shown = `performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/media/folders/'))`;
+      await until(p, shown, 'the last photo');
+      assert.ok(await p.eval(`(async () => { const i = new Image(); i.src = ${shown}; await i.decode(); return i.naturalWidth; })()`) > 0);
+      await p.close();
+    } finally {
+      delete process.env.MARCO_PHOTO_ROOTS;
+      fs.rmSync(nas, { recursive: true, force: true });
+      save((c) => { Object.assign(c.screens[0].background, { source: 'gallery', folders: [] }); delete c.photoFolders; });
+    }
   });
 
   test('a revoked link leaves nothing: no files, no photos, no data, no worker', { timeout: 120_000 }, async () => {

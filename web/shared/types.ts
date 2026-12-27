@@ -2600,7 +2600,8 @@ export interface WifiCardData {
   qr?: string;
   /** only when the card shows it in text */
   password?: string;
-  off?: 'ssid' | 'password' | 'guests' | 'untrusted';
+  /** ('server': put there by a display that started without it, which keeps no code; web/display/offline/answers.ts) */
+  off?: 'ssid' | 'password' | 'guests' | 'untrusted' | 'server';
   /** the admin's preview: the network it is for (wifiCore wifiOf) */
   of?: string;
 }
@@ -5051,7 +5052,6 @@ export type ActivityType =
   | 'family.night'
   | 'family.todo'
   | 'family.event'
-  | 'family.meal'
   | 'todo.task'
   | 'list.changed'
   | 'ha.action'
