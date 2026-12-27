@@ -75,7 +75,7 @@ function active(): boolean {
 
 function arm(): void {
   if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = active() ? setTimeout(() => calTouchReset(), touchIdleMs()) : null;
+  idleTimer = active() ? setTimeout(() => calTouchReset('idle'), touchIdleMs()) : null;
 }
 
 /** A sheet opened or closed, a grid moved: the carousel holds or goes on, the idle time starts again. */
@@ -89,8 +89,8 @@ export function changed(): void {
 }
 
 /** Close the sheet and take every grid back to today (the idle time passed, another screen came on). */
-export function calTouchReset(): void {
-  closeSheet(false);
+export function calTouchReset(why: SheetClosed = 'gone'): void {
+  closeSheet(false, why);
   for (const m of Array.from(members)) if (m.away()) m.home();
   changed();
 }
@@ -100,7 +100,22 @@ export function calTouchReset(): void {
  * its next draw (MonthCalendar.syncTouch), which lets the carousel go on.
  */
 export function calTouchSync(cfg: DisplayConfig): void {
-  if (sheetOpen() && (!calTouchOn(cfg) || cfg.privacy?.active)) closeSheet();
+  if (sheetOpen() && (!calTouchOn(cfg) || cfg.privacy?.active)) closeSheet(true, 'gone');
+}
+
+/**
+ * What a screen that may change events (B1) adds to the sheets: a day offers a new event, an event it may change Edit
+ * and Delete. eventEdit.ts sets it; without it (or while `on` says no) the sheets are read-only.
+ */
+export interface SheetActions {
+  on(): boolean;
+  add(day: string): void;
+  edit(e: NEvent): void;
+  remove(e: NEvent): void;
+}
+let actions: SheetActions | null = null;
+export function setSheetActions(a: SheetActions | null): void {
+  actions = a;
 }
 
 // ------------------------------------------------------------------------------------------------ event ranges
@@ -150,13 +165,18 @@ let shown:
 
 /**
  * A sheet of another card (a forecast day, a headline, a photo): `html()` draws it (escaped by the caller), `tap()`
- * gets the taps inside it that are not the close button (true: it handled it), `cls` marks the card for its look.
+ * gets the taps inside it that are not the close button (true: it handled it), `cls` marks the card for its look,
+ * `mounted` runs once its HTML is in the page, `closed` when it goes and why.
  */
 export interface SheetPanel {
   html(): string;
   tap?(target: Element): boolean;
   cls?: string;
+  mounted?(body: HTMLElement): void;
+  closed?(why: SheetClosed): void;
 }
+/** Somebody closed it, nobody touched it for a while, or its screen went (another one, private mode, touch off). */
+export type SheetClosed = 'user' | 'idle' | 'gone';
 
 export function sheetOpen(): boolean {
   return !!sheet?.classList.contains('show');
@@ -169,6 +189,7 @@ function sheetOpts(today: string): SheetOpts {
     lang: ctx.lang, tz: ctx.tz, today, format24: cfg.datetime.format24, showAmPm: cfg.datetime.showAmPm,
     dateFormat: cfg.datetime.dateFormat, customDate: cfg.datetime.dateCustom ?? '',
     privateNow: !!cfg.privacy?.active,
+    edits: !!actions?.on(),
     sourceName: (id) => {
       const s = sources.get(id);
       return s ? `${s.emoji ? `${s.emoji} ` : ''}${s.name}` : '';
@@ -219,6 +240,7 @@ function paint(today: string): void {
   card.className = `cs-card${shown.kind === 'panel' && shown.panel.cls ? ` ${shown.panel.cls}` : ''}`;
   body.scrollTop = 0;
   el.classList.add('show');
+  if (shown.kind === 'panel') shown.panel.mounted?.(body);
 }
 
 let sheetToday = '';
@@ -265,13 +287,15 @@ export function repaintPanel(): void {
   (sheet.querySelector('.cs-body') as HTMLElement).innerHTML = shown.panel.html();
 }
 
-export function closeSheet(notify = true): void {
+export function closeSheet(notify = true, why: SheetClosed = 'user'): void {
+  const panel = shown?.kind === 'panel' ? shown.panel : null;
   shown = null;
   if (sheet?.classList.contains('show')) {
     sheet.classList.remove('show');
     (sheet.querySelector('.cs-body') as HTMLElement).innerHTML = '';
   }
   if (notify) changed();
+  panel?.closed?.(why);
 }
 
 function onSheetUp(e: PointerEvent): void {
@@ -288,6 +312,12 @@ function onSheetUp(e: PointerEvent): void {
   }
   if (shown?.kind === 'panel') {
     shown.panel.tap?.(t);
+    return;
+  }
+  const act = t.closest<HTMLElement>('[data-cs-act]')?.dataset.csAct;
+  if (act && actions?.on()) {
+    if (act === 'add' && shown?.kind === 'day') actions.add(shown.key);
+    else if (shown?.kind === 'event') (act === 'edit' ? actions.edit : actions.remove)(shown.e);
     return;
   }
   const row = t.closest<HTMLElement>('.cs-row');
@@ -374,7 +404,7 @@ function onZoneUp(e: PointerEvent): void {
  * the sheet's buttons, forecast days, the news, photos, routines and their buttons, to-dos, the Custom screen's
  * navigation buttons and Home Assistant controls, and a Custom card that opens large.
  */
-const PRESSABLE = '.k-touch .k-chore, .k-tab, .k-pick, .todo li.tap, .td-add, .cv-nav-btn, button.cv-ctl, .is-tap, .wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cv-big-on > .cv-card, .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button';
+const PRESSABLE = '.k-touch .k-chore, .k-tab, .k-pick, .todo li.tap, .td-add, .cv-nav-btn, button.cv-ctl, .is-tap, .wx-tap [data-wday], .news-tap .news-item, [data-photo-tap], .cv-big-on > .cv-card, .cal-touch [data-eid], .cal-touch [data-tday], .cal-touch .cal-nav button, .tap-zone .cal-nav button, .tap-zone [data-eid], .tap-zone [data-tday], .tap-zone [data-tcd], #cal-sheet button, #ee-resume';
 let pressed: HTMLElement | null = null;
 let pressedAt = 0;
 

@@ -490,14 +490,17 @@ test('the phone page, the display overlay and the texts are wired up', async () 
 test('the phone page needs only its own tables: every text it shows has all eight languages', async (t) => {
   let mod;
   let goals;
+  let events;
   try {
     mod = await import('../../web/admin/i18n-dict-access.ts');
     // a kid's stars (#53) come from the goals table
     goals = await import('../../web/admin/i18n-dict-goals.ts');
+    // the calendars, whose it is and the repeats of a new event (B1)
+    events = await import('../../web/admin/i18n-dict-caledit.ts');
   } catch {
     return t.skip('TypeScript imports need Node >= 22.18');
   }
-  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL];
+  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL, ...events.ROWS_CALEDIT_PHONE];
   const rows = new Map(all.map((r) => [r[0], r]));
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
   for (const r of all) {

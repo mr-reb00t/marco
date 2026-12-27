@@ -45,7 +45,11 @@
   --cell-we: rgb(0 0 0 / 0.025);
 }
 
-* { box-sizing: border-box; cursor: none !important; }
+* { box-sizing: border-box; }
+/* a wall screen has no pointer to show; it comes back while a mouse is in use (pointer.ts) */
+:root:not(.has-pointer) * { cursor: none !important; }
+.has-pointer :is(button, [role='button'], [role='slider'], .is-tap, .k-chore) { cursor: pointer !important; }
+.has-pointer :is([data-eid], [data-tday], [data-tcd], [data-wday], .news-tap, .is-tap, .k-chore, .cal-nav button):hover { filter: brightness(1.18); }
 
 html {
   font-size: var(--u);
@@ -2746,7 +2750,7 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cv-video .vp { border-radius: inherit; }
 .cv-video .vp-note { font-size: 1rem; padding: 1em; }
 
-/* adding to a list from the screen (listAdd.ts): the sheet with what is bought often, then the keyboard */
+/* adding to a list from the screen (listAdd.ts): the sheet with what is bought often (the keyboard: styles-edit.css) */
 .cs-card.cs-la-card { width: min(94vw, 88rem); }
 .cs-la { display: flex; flex-direction: column; gap: 1.8rem; }
 .cs-la .cs-title { margin-bottom: 0; }
@@ -2762,23 +2766,3 @@ html.widget-only.theme-light .cw--side { --cw-bg: rgb(20 24 32 / 0.9) !important
 .cs-la-note.is-bad { color: #ff8a7a; }
 .theme-light .cs-la-note.is-bad { color: #b42318; }
 :is(.cs-la-chip, .cs-la-type).is-pressed { transform: scale(0.97); background: color-mix(in srgb, currentColor 20%, transparent); }
-
-#kbd { position: fixed; inset: 0; z-index: 48; display: none; place-items: end center; background: rgb(0 0 0 / 0.5); color: #f6f6f8; font-family: var(--font-ui); touch-action: none; user-select: none; -webkit-user-select: none; }
-#kbd.show { display: grid; }
-.kb-card { width: min(100vw, 128rem); padding: 1.8rem; border-radius: 2.8rem 2.8rem 0 0; background: #1c1c21; }
-.theme-light #kbd { color: #16161a; }
-.theme-light .kb-card { background: #ecebe8; }
-.kb-top { display: flex; align-items: center; justify-content: space-between; font-size: max(17px, 2.6rem); }
-.kb-line { display: flex; align-items: center; min-height: max(52px, 7rem); margin: 1rem 0 1.4rem; padding: 0.6rem 2rem; border-radius: 1.6rem; background: rgb(255 255 255 / 0.1); font-size: max(22px, 3.6rem); font-weight: 600; white-space: pre; overflow: hidden; }
-.theme-light .kb-line { background: #fff; }
-.kb-line i { flex: none; width: 0.3rem; height: 1.1em; margin-left: 0.3rem; background: var(--accent); }
-.kb-row { display: flex; justify-content: center; gap: 0.7rem; margin-top: 0.7rem; }
-.kb-k { flex: 1 1 0; min-width: 0; max-width: 12rem; height: max(46px, 7.6rem); padding: 0; border: 0; border-radius: 1.2rem; background: rgb(255 255 255 / 0.14); color: inherit; font: inherit; font-size: max(20px, 3rem); font-weight: 550; touch-action: none; }
-.theme-light .kb-k { background: #fff; }
-.kb-row.is-num .kb-k { height: max(40px, 5.8rem); font-size: max(17px, 2.4rem); }
-.kb-k:active { background: rgb(128 128 140 / 0.5); }
-.kb-k.is-wide { flex-grow: 1.5; max-width: 18rem; }
-.kb-k.is-on { background: rgb(var(--accent-rgb) / 0.45); }
-.kb-k.is-space { flex-grow: 5; max-width: none; }
-.kb-k.is-done { flex-grow: 2.2; max-width: 26rem; background: var(--accent); color: #fff; font-weight: 700; }
-.kb-k.is-close { flex: none; width: max(44px, 5.6rem); height: max(44px, 5.6rem); border-radius: 50%; font-size: max(17px, 2.4rem); }

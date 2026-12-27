@@ -210,10 +210,11 @@ export function normalizeAccessCode(v) {
  * account, no other person.
  * @param {object} cfg config
  * @param {object} person stored person
- * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null }} o  `privacy`: screens private now / all
- *   screens; `stars`: familyCore.js memberStars() of the person's member (#53)
+ * @param {{ lang: string, privacy: { on: number, total: number }, stars?: object | null, calendars?: object[] }} o  `privacy`: screens private now / all
+ *   screens; `stars`: familyCore.js memberStars() of the person's member (#53); `calendars`: where a new event may go
+ *   (server/calendarWrite.js writableSources: Marco's own and those the admin lets Marco write to), only when given
  */
-export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null } = {}) {
+export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, calendars = null } = {}) {
   const p = effectivePerms(person, cfg);
   const member = person.memberId ? (cfg.family?.members ?? []).find((m) => m.id === person.memberId) : null;
   return {
@@ -229,6 +230,11 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
     durations: [...MESSAGE_DURATIONS],
     // a person linked to a kid sees their stars and rewards (#53, familyCore.js memberStars), only when given
     ...(stars ? { stars } : {}),
+    ...(calendars && p.events ? {
+      calendars: calendars.map(({ id, name, color, emoji }) => ({ id, name, color, emoji })),
+      members: (cfg.family?.enabled ? cfg.family.members ?? [] : []).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar || '', color: m.color })),
+      memberId: member?.id ?? null,
+    } : {}),
   };
 }
 

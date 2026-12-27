@@ -125,7 +125,20 @@ describe('self-hosted Microsoft calendars', () => {
     // Replayed: refused.
     assert.equal(await redirectOf(microsoftCallbackHandler, req({ session: sess, query: { state, code: 'c' } })), '/admin/?error=microsoft_invalid_state#/calendars/cal-accounts');
     // linked with the calendar permissions only (an account from before To Do lists): no To Do access
-    assert.deepEqual(microsoft.listAccounts(), [{ email: 'ana@outlook.com', tasks: false, tasksWrite: false }]);
+    assert.deepEqual(microsoft.listAccounts(), [{ email: 'ana@outlook.com', tasks: false, tasksWrite: false, calendarWrite: false }]);
+  });
+
+  test('permission to change events: asked for only from a calendar\'s switch, and told when it was not given', async () => {
+    const finish = async () => {
+      const { loc, sess } = await connect(session(), { write: '1', back: 'sources', account: 'ana@outlook.com' });
+      assert.ok(loc.searchParams.get('scope').endsWith('Calendars.ReadWrite Calendars.ReadWrite.Shared'));
+      return redirectOf(microsoftCallbackHandler, req({ session: sess, query: { state: loc.searchParams.get('state'), code: 'c' } }));
+    };
+    assert.equal(await finish(), '/admin/?error=microsoft_write_denied#/calendars/cal-sources');
+    assert.equal(microsoft.accountWritesCalendars('ana@outlook.com'), false);
+    fake.connectScope += ' Calendars.ReadWrite Calendars.ReadWrite.Shared';
+    assert.equal(await finish(), '/admin/?microsoft=ana%40outlook.com#/calendars/cal-sources');
+    assert.equal(microsoft.accountWritesCalendars('ana@outlook.com'), true);
   });
 
   test('connect errors map to microsoft_ codes; without the app nothing is offered', async () => {
@@ -185,7 +198,7 @@ describe('self-hosted Microsoft calendars', () => {
     assert.equal(again.loc.searchParams.get('prompt'), 'select_account');
     const to = await redirectOf(microsoftCallbackHandler, req({ session: again.sess, query: { state: again.loc.searchParams.get('state'), code: 'c' } }));
     assert.equal(to, '/admin/?microsoft=ana%40outlook.com#/todo/todo-microsoft');
-    assert.deepEqual(microsoft.listAccounts(), [{ email: 'ana@outlook.com', tasks: true, tasksWrite: true }]);
+    assert.deepEqual(microsoft.listAccounts(), [{ email: 'ana@outlook.com', tasks: true, tasksWrite: true, calendarWrite: false }]);
     assert.equal(store.getSecrets().microsoft.accounts['ana@outlook.com'].refresh_token, 'RT-secret-2');
     assert.equal(store.getConfig().calendar.sources[0].id, 'c_ms');
     assert.equal(store.getConfig().todo.lists[0].microsoftAccount, 'ana@outlook.com');

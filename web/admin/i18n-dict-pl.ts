@@ -1587,7 +1587,6 @@ export const PL: Record<string, string> = {
   'Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.': 'Kliknij „Połącz konto”, aby dać dostęp tylko do odczytu do kalendarza Outlook.',
   'Vas a salir a Microsoft para vincular la cuenta. ¿Guardamos primero los cambios pendientes?': 'Za chwilę przejdziesz do Microsoft, aby połączyć konto. Zapisać najpierw niezapisane zmiany?',
   'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará su acceso. Para retirar también el permiso en Microsoft, entra en account.live.com/consent/Manage (cuenta personal) o en myapps.microsoft.com (cuenta del trabajo o del centro educativo).': 'Jego kalendarze przestaną być widoczne na ekranie, a Marco usunie jego dostęp. Aby cofnąć też uprawnienie w Microsoft, wejdź na account.live.com/consent/Manage (konto osobiste) lub myapps.microsoft.com (konto służbowe lub szkolne).',
-  'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:': 'Marco tylko odczytuje twoje kalendarze. Aby cofnąć uprawnienie także w Microsoft:',
   'cuenta personal': 'konto osobiste',
   'cuenta del trabajo o del centro educativo': 'konto służbowe lub szkolne',
   'Conecta calendarios iCal, Google y Microsoft, y decide cómo se muestran.': 'Połącz kalendarze iCal, Google i Microsoft i zdecyduj, jak są wyświetlane.',

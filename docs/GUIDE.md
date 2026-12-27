@@ -203,6 +203,26 @@ the other lists of events work like this:
   lists are back at the top. *Back by itself after*, under *Touch screen*, changes the 2 minutes to 1, 5 or 10. A carousel holds the screen while an event is open, the calendar shows another month or
   a list is scrolled.
 
+#### Add and change events
+
+With *Add and change events* on, under *Touch screen*, the calendar can also be changed on the screen (off by default):
+
+- **Add:** tap a day (its number or an empty part of it) and then *Add event*. Type the title, and tap a line to pick the
+  day, the time, whether it repeats, whose it is and which calendar it goes in. A new event is for the day you tapped.
+- **Change or delete:** tap an event, then *Edit* or *Delete*. For one that repeats, Marco asks: *Only this day* or *All of
+  them*.
+- **Whose it is:** with the people of *Family* set up, an event can be for one of them. It shows with their avatar and
+  colour, and in their column of the *Per person* views.
+- **The keyboard** is on the screen, with the letters of the screen's language: keep a letter pressed for its accents. A
+  keyboard plugged into the screen works too, and the key with a small keyboard uses the device's own instead.
+- **If you leave it half done,** the form closes by itself like everything else, and *Continue with…* brings back what you
+  had typed for a minute.
+
+Events go in Marco's own calendar (*Local events*) or in a Google, Outlook or CalDAV calendar where you let Marco write:
+see [Letting Marco write](INTEGRATIONS.md#letting-marco-write-to-a-calendar). The change shows on every screen at once. If
+the calendar does not take it, it is undone and the screen says why, with *Try again*. A private screen offers none of
+this, nor does a screen opened without a private link from outside your home. Every change is in *Activity*.
+
 A swipe still moves a carousel and never opens an event. A swipe on a Custom *Rotating card* changes its card
 instead (see [Custom screens](#custom-screens)). The night view (*Bedside*) takes no taps: a tap only wakes
 the screen. While the screen is private, a "Busy" event shows only its time, and countdowns the privacy hides are not
@@ -257,10 +277,14 @@ The preview in the admin shows the pixel shift and the dimming, but never the bl
   is on. **Done** saves it on the server, so Home looks the same on your phone and your computer; **Reset** brings
   back the usual Home.
 - **Calendars:** iCal/ICS URLs (including `webcal://` and self-signed HTTPS), **Google Calendar** through OAuth,
-  **Outlook / Microsoft 365**, **Apple iCloud** (a guide to get the calendar's public link), public holiday presets,
+  **Outlook / Microsoft 365**, **CalDAV** (iCloud, Fastmail, Nextcloud…), **Apple iCloud** by its public link too, public holiday presets,
   per-calendar colour, emoji, type (general / vacation rental / birthdays / holidays) and refresh rate. How to connect
   each one: [INTEGRATIONS.md](INTEGRATIONS.md).
 - **Local events** (one-off or repeating weekly / monthly / yearly, with exceptions) and **birthdays** (with CSV and contacts-file import).
+  Both can be read from a phone or Google Calendar with a [private link](INTEGRATIONS.md#marcos-own-calendar-on-your-phone).
+- **Changing the calendar from the screen or a phone:** add, change and delete events on a
+  [touch screen](#add-and-change-events), and add them from the family's phones, in Marco's own calendar and in the
+  Google, Outlook and CalDAV calendars where you let Marco write.
 - **Filters and overrides:** hide ("Not available"), rename, or force emoji/colour for a series, with a live preview of
   the next 14 days. **Icon rules** with a tester. **Countdowns**.
 - **Photo gallery:** drag and drop, in-browser optimisation (EXIF rotation, resize, thumbnails), iPhone **HEIC**

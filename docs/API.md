@@ -89,6 +89,8 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /api/photos?screen=&count=20&after=&for=` | `{ photos: [{ url, author?, title?, source: "stock"\|"gallery"\|"immich", file?, focusX?, focusY?, id?, takenAt?, place?, tone?, toneTop?, rgb? }], rule, intervalSec? }`. `tone`, `toneTop` and `rgb`: see [Photo sizes, light and colour](#photo-sizes-light-and-colour). Immich photos (`background.source: "immich"`) have `id` (asset id), `takenAt` (`YYYY-MM-DD`, local date taken) and `place` (`"City, Country"`) and their `url` is `/media/immich/<id>?v=`; `after` may be an Immich `id` too, and with no Immich photo to show (not set up, no albums, unreachable with nothing cached) the answer is stock photos. Gallery photos follow the screen's `background.order` (`random` \| `newest` \| `name`); hidden photos are never returned. `after` = gallery `file` the display showed last: sequential orders continue right after it (wrapping around), `random` avoids starting with it. Without `after`, the server remembers where the previous batch for that screen ended. Falls back to stock when no gallery photo is in rotation. `rule` = a signature of the special background rule (`background.rules`, see [ARCHITECTURE.md](ARCHITECTURE.md)) that holds on the screen now, `""` without one: the photos are then that rule's (its gallery files still in rotation, or its Immich album), or the screen's source as usual when it has none to show. `intervalSec` (#45, only while the rule's own photos are in the batch and the rule has a pace of its own): seconds between photos (10 to 86400) instead of the screen's, card's or sidebar's interval; absent = as configured. The rules themselves never reach a display. While private with *hide photos*: stock and `rule: ""`. `for` (#41): the photos of one *Personalizado* photo card (its id, a card inside a Rotativa too) or of the sidebar's photo (`sidebar`) on that screen, read from the card's saved `photoSource` (source, order, Immich albums, its own special backgrounds and `rule`); a card or sidebar on the screen's photos (`mode: "screen"`, or no block) gets the screen's list. The display never sends a source, a file or a URL. Cards with the same settings share the server's rotation memory (`after` works as above). `400 { error: "invalid_for" }` for an id that is not `sidebar` or 1 to 64 of `A-Za-z0-9_-`; `404 { error: "photo_card_not_found" }` when the screen shows no such photo card (another layout, hidden, not a photo card). Privacy with *hide photos* applies the same way. A server without the feature `photoSources` ignores `for` |
 | `GET /api/countdowns?screen=` | `{ generatedAt, today, hash, items: [{ id, title, emoji, color, date, days, origin, age? }] }`. An admin session is still accepted here in 0.5 for admin pages loaded before the update; the admin itself uses `GET /api/admin/countdowns` |
 | `POST /api/display/todo/toggle` | A tap on an item of an own list, or on a Microsoft To Do, Google Tasks or Todoist task: `{ id, done }` (JSON, 2 KB at most; `id` is the task's opaque `ms_…`, `gt_…` or `td_…` id from `todo.items`) → `{ ok: true }`, after the task is marked `completed` (or `notStarted`) at Microsoft, done at Google, or closed (reopened) at Todoist. A recurring Todoist task answers `{ ok: true, moved: true }`: Todoist moved it to its next date (its project was read again), so it is not done; undoing it sends nothing. Only for a screen that shows the to-do list, has its touch setting on (`screens[].family.touch`), is not private, and a display that may tap (open mode: the local network): else `403 { code: "touch_off" }`. `404 { code: "not_found" }` for a task this server does not show now, `403 { code: "read_only" }` for an account that granted only `Tasks.Read`, `409 { code: "microsoft_reconnect" }` (`google_reconnect`, `todoist_reconnect`), `429 { code: "rate_limited" }` (shared with routine taps: 30 a minute per screen), `502 { code: "microsoft_unavailable" }` (`google_unavailable`, `todoist_unavailable`). Logged as `todo.task` (`{ task, list, done, screen }`) |
+| `GET /api/display/calendar/event?id=&start=&screen=` | An event to change, as its calendar has it now: `DisplayEventDetail` `{ sourceId, one, all, v }`. See [Changing events](#changing-events) |
+| `POST /api/display/calendar/create`, `/update`, `/delete` | Adds, changes or deletes an event from a touch screen. See [Changing events](#changing-events) |
 | `GET /api/display/todo/suggest?list=` | What a touch screen offers for an own list it shows (see [Lists](#lists)): `{ items: [text] }`, best first, `[]` for a list of tasks. Same rules as `add` |
 | `POST /api/display/todo/add` | Add to an own list from a touch screen: `{ list, text }` (2 KB at most; on a shopping list one item per comma) → `{ ok: true }`. Only lists in `todo.addTo` of the display config: a shopping list the screen shows, or a list of tasks of a card with its add button on (`404 not_found` otherwise). The screen needs *Touch screen* on, not private, and a display that may tap: else `403 touch_off`. `409 todo_full`, `429 rate_limited` |
 | `GET /api/display/power?item=&screen=` | Whether the *Salir del kiosko* / *Apagar* card `item` can work on this install: `{ action: "exit" \| "off", ready, reason?: "no_runtime" \| "not_enabled" }`. Only from the kiosk browser of this very machine: `403 { error: "not_local" \| "not_kiosk" }` otherwise. `404 { error: "not_found" }` for a card the screen does not show now. See [Kiosk and power cards](#kiosk-and-power-cards) |
@@ -120,6 +122,7 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `GET /media/photos/<file>`, `GET /media/thumbs/<file>` | Gallery images (a display: only photos in the rotation of a screen it may read that shows the gallery, in its *Fondo* or in a *Personalizado* photo card or sidebar photo with photos of its own, and is not private with *hide photos*; or a file a special background of that screen names) and thumbnails (admin session only). `/media/photos/<file>?w=&h=`: cut to that size, see [Photo sizes, light and colour](#photo-sizes-light-and-colour) |
 | `GET /media/immich/<assetId>?v=` | Immich preview image, proxied with the server's API key and cached on disk (`Cache-Control: private, max-age=2592000`). `404` for an id that is not in an album some screen plays, in its *Fondo*, a special background, or a photo card or sidebar photo with photos of its own (a display key or device token: its own screen's albums only), and while that screen is private with *hide photos*; `503` when Immich is not set up; `502` when Immich fails or answers something that is not an image of up to 8 MB. `?s=thumb`: album cover thumbnail, admin session only. `?w=&h=`: cut to that size, see [Photo sizes, light and colour](#photo-sizes-light-and-colour) |
 | `GET /media/mealie/<recipeId>?v=` | The photo of a dinner in the Mealie meal plan (Mealie's `min-original.webp` of that recipe), fetched with the server's token and kept in memory (`Cache-Control: private, max-age=86400`, `nosniff`). `?v=` is the recipe's image key from Mealie and only changes the address when the photo changes. `404` for an id that is not a UUID or not a recipe with a photo in the meal plan the server holds now, while *Show the dinner's photo* is off or Mealie is not set up, and for a display whose screens are all private with *hide photos*; `502` when Mealie fails or answers something that is not an image of up to 3 MB. See [Meal plan from Mealie](#meal-plan-from-mealie) |
+| `GET /ical/<key>.ics` | The private iCal link of Marco's own calendar (`features.calendarFeed`), for a phone or another calendar; `<key>` is the only credential. See [Private iCal link](#private-ical-link) |
 
 ### Heartbeat
 
@@ -216,9 +219,12 @@ The admin and the display read these fields to decide which sections, actions an
   `calendar.sources[].notes`; the admin hides the switch without it), `cameras` (Marco's own cameras: *Admin →
   Cameras*, Marco cameras on the Cámara card and the doorbell, `/api/admin/cameras/*` and `/api/display/camera/*`, see
   [Cameras](#cameras)), `camerasLan` (MJPEG and go2rtc cameras and private addresses; without it only `snapshot`
-  cameras on public `https`) and `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
-  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)), `designGallery` (the screen designs of
-  marcohome.app in the editor's template picker, `GET /api/admin/designs`, see
+  cameras on public `https`), `caldav` (CalDAV calendars, `/api/admin/caldav/*`; see [CalDAV accounts](#caldav-accounts)),
+  `calendarWrite` (adding and changing events from touch screens and phones, `/api/display/calendar/*` and
+  `GET /api/admin/calendar-write`; see [Changing events](#changing-events)), `calendarFeed` (the private iCal link,
+  `/api/admin/calendar-feed` and `GET /ical/<key>.ics`), `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
+  preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)) and `designGallery` (the
+  screen designs of marcohome.app in the editor's template picker, `GET /api/admin/designs`, see
   [Community designs](#community-designs)). A self-hosted server turns all of them on, except
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
@@ -263,7 +269,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `ownLists`, `designGallery`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -622,6 +628,9 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/todoist/projects` | The linked account's projects (`TodoistProjectItem[]`: `{ id, name, inbox?, shared? }`; archived ones are left out). `404 todoist_not_linked`, `409 todoist_reconnect` (Todoist no longer accepts the token), `429 todoist_rate_limited`, `502 todoist_unavailable`. A project is shown by adding `{ type: "todoist", todoistProjectId, name }` to `todo.lists` |
 | `GET /api/admin/microsoft/todo-lists?account=` | The account's Microsoft To Do lists (`MicrosoftTodoListItem[]`: `{ id, name, isDefault?, shared? }`; Outlook's *Flagged email* list is left out). `409 microsoft_tasks_reconnect` for an account without To Do access, `409 microsoft_reconnect`, `502 microsoft_unavailable` |
 | `GET /auth/microsoft/connect?account=&back=` | Browser redirect to Microsoft. `account`: a linked account to connect again (Microsoft preselects it with `login_hint`; its tokens and scopes are replaced in place and its calendars and lists stay). Signing in as another account comes back with `?error=microsoft_wrong_account&account=<email>` and changes nothing. `back=todo` comes back to the Tareas page |
+| `GET /api/admin/caldav/accounts` · `POST /api/admin/caldav/connect` · `GET /api/admin/caldav/calendars?account=` · `DELETE /api/admin/caldav/accounts/:id` | CalDAV accounts and their calendars. See [CalDAV accounts](#caldav-accounts) |
+| `GET /api/admin/calendar-write` | Can each saved calendar with `write` on be written now: `{ [sourceId]: "ok" \| "needs_permission" \| "read_only" \| "unknown" }` |
+| `GET /api/admin/calendar-feed` · `POST` · `PATCH { include }` · `DELETE` | The private iCal link of Marco's own calendar. See [Private iCal link](#private-ical-link) |
 | `POST /api/admin/test/ics` | `{ url, insecureTls? }` → `{ ok, count, sample, error? }` |
 | `POST /api/admin/test/rss` | `{ url }` → `{ ok, title, count, error? }` |
 | `POST /api/admin/test/widget` | `{ type: 'image' \| 'web', url }` → `{ ok, error?, format?, width?, height?, bytes?, warnings? }` (see [Widgets](#widgets)) |
@@ -709,6 +718,60 @@ too big or not what it should be; `404 not_found`: not in the list.
 | `PUT /api/admin/update/settings` | `{ check?, auto?, from?, to? }` (`HH:MM`, time zone of *Date & time*) → `UpdateInfo` |
 | `POST /api/admin/update/check` | Ask GitHub now (a second call within 20 s answers the stored result) → `UpdateInfo`; `409 checks_disabled` with `MARCO_UPDATE_CHECK=0` |
 | `POST /api/admin/update/apply` | Ask the update service for the latest release → `UpdateInfo` with `status.state: 'requested'`. `409` with `error`: `not_supported` (not a release install with `marco-update.path`), `busy`, `up_to_date` |
+
+### CalDAV accounts
+
+`features.caldav`. iCloud, Fastmail, Nextcloud, Radicale, Baikal and any other CalDAV server (`server/caldav.js`).
+
+- `POST /api/admin/caldav/connect` `{ url, user, password, insecureTls?, id? }` tries the address (as typed, then
+  `/.well-known/caldav` on the same server), the user and the password, and keeps them in `secrets.json` when the server
+  takes them → `{ account: CaldavAccount, calendars: CaldavCalendarItem[] }`. `id` renews the password of a linked
+  account. `400 caldav_credentials`, `caldav_address`, `caldav_redirected` with `to` (the address leads to another
+  server, which never gets the password), `caldav_not_found` (no calendars there), `caldav_too_many`;
+  `502 caldav_unavailable`.
+- `CaldavAccount` is `{ id, user, host, url, insecureTls? }`: the password is never sent back.
+- A source is `{ type: "caldav", caldavAccount, caldavUrl }`, with the calendar's address from
+  `GET /api/admin/caldav/calendars?account=` (`{ url, name, color?, readOnly? }`).
+
+The password only goes to the server it was typed for: the same scheme, host and port, `https` when it was typed as
+`http` on the default ports, and Apple's numbered servers (`p12-caldav.icloud.com`) for iCloud.
+
+### Changing events
+
+`features.calendarWrite`. Marco writes to its own calendar (`local`) and to the Google, Microsoft and CalDAV calendars
+with `write: true`, of type *General*. Three things have to be on for a screen: `screen.touch`, `screen.touchEdit` and,
+for a connected calendar, its `write`. `DisplayConfig.calendarEdit` `{ calendars: [{ id, name, color, emoji }], members:
+[{ id, name, avatar, color }] }` is only there on such a screen while it is not private and the display may tap (a private
+link, a paired device or an admin session; in open mode, a request from the home network). Only the calendars the screen
+shows are in it. Events the household can change carry `edit: "single" | "series"` in `/api/events`.
+
+- `GET /api/display/calendar/event?id=&start=`: `id` and `start` as `/api/events` gave them. `one` is that day alone,
+  `all` the whole series (`null` when it does not repeat), both `EventDraft`; `v` is the version to send back.
+- `POST /api/display/calendar/create` `{ calendar, draft }` → `{ ok, id }`
+- `POST /api/display/calendar/update` `{ id, start, scope: "one" | "all", v, draft }` → `{ ok }`
+- `POST /api/display/calendar/delete` `{ id, start, scope, v }` → `{ ok }`
+
+`EventDraft`: `{ title, allDay, date, endDate?, startTime?, endTime?, repeat?, memberId? }` in the household's time zone.
+`repeat` is `{ freq: "none" | "weekly" | "monthly" | "yearly", interval, until, weekdays }` (every day = every week on
+seven days); a rule Marco cannot say is `{ freq: "custom" }` and stays as it is. A place and notes are never sent to a
+screen by these routes and never changed by them.
+
+The change shows on every screen at once, before the calendar has answered, and is taken back when the calendar refuses
+it. Each change reads the event again: when it is not the version the person saw it answers `conflict` and writes
+nothing. Errors are `{ error, code }`: `title_required`, `title_too_long`, `bad_date`, `bad_time`, `bad_repeat`,
+`not_allowed`, `not_found`, `conflict`, `read_only`, `no_permission`, `reconnect`, `offline`, `rate_limited` (30 changes
+a minute per screen), `events_full`, `calendar_off`.
+
+Never written: iCal links and Home Assistant calendars, birthdays, holidays and bookings, events someone else invited
+the household to, and events the calendar has locked.
+
+### Private iCal link
+
+`features.calendarFeed`. `GET /ical/<key>.ics` answers Marco's own events, the birthdays and, when chosen, the week's
+meals (from 7 days back to 28 ahead) as an iCalendar feed (`text/calendar`, `ETag` and `304`). No other calendar is ever in it. The admin makes the link with `POST /api/admin/calendar-feed`; a second `POST`
+makes a new one and the old one stops, `DELETE` removes it, `PATCH { include: { events, birthdays, meals } }` chooses what
+goes in. `CalendarFeedInfo` is `{ path, createdAt, include, mealsOn, lanAddresses, publicUrl }`. An unknown key answers
+`404`, and wrong keys are limited per address. The key is left out of logs.
 
 ## Webhooks (`/api/hooks/*`)
 
@@ -1370,12 +1433,12 @@ With `X-Member-Token: fd_…`:
 
 | Method | Path | Body | Answer |
 |---|---|---|---|
-| GET | `/api/member/state` | | `MemberState`: `{ name, lang, avatar, color, can: { message, privacy, night, todo, events }, screens: [{ id, name }] (for a message), nightScreens: [{ id, name }] (for night, day or auto), privacy: { on, total } \| null, calendarOn, durations, stars? }`; `stars` (#53) only for a person linked to a kid while the family and its stars are on: `{ memberId, points, goal, rewards, asked: [{ id, rewardId, at }], canAsk }`. Never a token, an account or another person |
+| GET | `/api/member/state` | | `MemberState`: `{ name, lang, avatar, color, can: { message, privacy, night, todo, events }, screens: [{ id, name }] (for a message), nightScreens: [{ id, name }] (for night, day or auto), privacy: { on, total } \| null, calendarOn, calendars: [{ id, name, color, emoji }] (where a new event may go), members: [{ id, name, avatar, color }], memberId, durations, stars? }`; `stars` (#53) only for a person linked to a kid while the family and its stars are on: `{ memberId, points, goal, rewards, asked: [{ id, rewardId, at }], canAsk }`. Never a token, an account or another person |
 | POST | `/api/member/message` | `{ text, screens?, durationSec? }` | an announcement titled with the person's name (`via: "family"`, `by: "family:<name>"`), text up to 200 characters, `durationSec` 60, 600 (default) or 3600, `screens` among the ones allowed (`[]` = all of them) → `{ ok, delivered }`. `400 bad_screens`, `text_required`, `text_too_long`, `bad_duration`; 10 messages per person every 10 minutes. At most 3 of a person's messages are active at once (a new one retires their oldest); a message only ever retires the same person's messages, so `409 announcements_full` when the household has 50 active announcements and none is theirs |
 | POST | `/api/member/privacy` | `{ mode: "on" \| "off" }` | every screen, until turned off → `{ ok, privacy: { on, total } }` |
 | POST | `/api/member/night` | `{ mode: "on" \| "off" \| "auto", screens? }` | the `night` display command for `screens` (ids from `nightScreens` of the state; `[]` or missing = every screen the person may switch) → `{ ok, delivered }`. `400 bad_mode`, `bad_screens` (a screen the person may not switch) |
 | POST | `/api/member/todo` | `{ text }` | a typed to-do on the original list → `{ ok, id }`. `409 todo_full`. The page's lists use `/api/member/lists` ([Lists](#lists)) |
-| POST | `/api/member/event` | `{ title, date, allDay, startTime?, endTime? }` | a one day event in `config.localEvents.items` (no end time: an hour); the date within 31 days back and two years ahead → `{ ok, id }`. `400 bad_date`, `bad_time`; `409 calendar_off`, `events_full` |
+| POST | `/api/member/event` | `{ title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }` | a one day event (no end time: an hour); the date within 31 days back and two years ahead → `{ ok, id }`. `calendar` is an id of `calendars` in the state (absent = `local`, Marco's own calendar), `memberId` whose it is, `repeat` as in [Changing events](#changing-events). `400 bad_date`, `bad_time`, `bad_repeat`; `403 not_allowed` (a calendar Marco may not write), `no_permission`; `409 calendar_off`, `events_full`, `reconnect`; `502 offline` |
 | POST | `/api/member/goal` | `{ rewardId \| null }` | a person linked to a kid (`stars` in the state, #53): the reward they save for → `{ ok, state }` |
 | POST | `/api/member/ask` | `{ rewardId }` | ask a grown-up for a reward (as `/api/family/ask`, `via: "member"`, the person's name kept) → `{ ok, state }` |
 | POST | `/api/member/unask` | `{ id }` | take back one of their own requests (never an approval) → `{ ok, state }`. `404 not_found` |

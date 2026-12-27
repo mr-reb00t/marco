@@ -5,7 +5,7 @@ import { hash } from './lib/text.js';
 import { getConfig } from './store.js';
 import { defaultScreen, screenSourceIds } from './core/screens.js';
 import { getDetailedEvents } from './calendars.js';
-import { yearlyDate } from './localEvents.js';
+import { yearlyDate } from './core/localEvents.js';
 import { normKey } from './eventRules.js';
 import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID } from './core/defaults.js';
 import { countdownSourceAllowed } from './core/privacy.js';

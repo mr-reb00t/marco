@@ -1,6 +1,6 @@
-// Microsoft calendars and To Do lists (Outlook.com, Hotmail, Microsoft 365) through Microsoft Graph, read only: the
+// Microsoft calendars and To Do lists (Outlook.com, Hotmail, Microsoft 365) through Microsoft Graph: the
 // parts both editions share (endpoints, scopes, ID token checks, calendar list items, the event mapping and the To Do
-// task mapping). The HTTP calls and the token storage live in each server (server/microsoft.js and
+// task mapping, and the events Marco writes). The HTTP calls and the token storage live in each server (server/microsoft.js and
 // server/microsoftTodo.js here, microsoftApi.ts and microsoftTodo.ts in Marco Cloud).
 //
 // Scopes: openid email profile offline_access Calendars.Read Calendars.Read.Shared Tasks.ReadWrite
@@ -11,10 +11,14 @@
 //                           Accounts linked before Marco asked for it do not have it: their refresh asks only for
 //                           what they granted (refreshScopes) and the admin offers to connect them again. An
 //                           account that granted only Tasks.Read shows its lists without ticking.
+//   Calendars.ReadWrite, Calendars.ReadWrite.Shared   only when the owner lets Marco write in one of the account's
+//                           calendars (B1): create, change and delete events. Accounts without it keep reading as before.
 //   offline_access          a refresh token, so screens keep updating with nobody signed in
 //   openid email profile    an ID token with the account's email (email, else preferred_username), to name the
 //                           account. User.Read is not needed.
-import { isValidTimeZone, tzOffsetMinutes } from './lib/tz.js';
+import { addDays, isValidTimeZone, tzOffsetMinutes } from './lib/tz.js';
+import { weekdayOf } from './localEvents.js';
+import { fromFirstDay, isDaily, noRepeat } from './eventDraft.js';
 
 export const MS_AUTHORITY = 'https://login.microsoftonline.com/common/oauth2/v2.0';
 export const MS_AUTH_URL = `${MS_AUTHORITY}/authorize`;
@@ -25,6 +29,8 @@ export const SHARED_CALENDAR_SCOPE = 'Calendars.Read.Shared';
 export const TASKS_SCOPE = 'Tasks.ReadWrite';
 export const TASKS_READ_SCOPE = 'Tasks.Read';
 export const CONNECT_SCOPES = `openid email profile offline_access ${CALENDAR_SCOPE} ${SHARED_CALENDAR_SCOPE} ${TASKS_SCOPE}`;
+/** Asked for with a connect that turns writing on for a calendar. */
+export const WRITE_SCOPES = 'Calendars.ReadWrite Calendars.ReadWrite.Shared';
 /**
  * A refresh asks for the Graph permissions again, so the access token is for Graph. These are the ones every linked
  * account has; refreshScopes() adds Tasks.Read for the accounts that granted it.
@@ -35,9 +41,9 @@ export const CONNECT_CALLBACK_PATH = '/auth/microsoft/callback';
 export const MANAGE_ACCESS_URLS = ['https://account.live.com/consent/Manage', 'https://myapps.microsoft.com'];
 /**
  * Where the admin lands after a connect (`back` of /auth/microsoft/connect): the linked accounts card in Calendars,
- * or the Microsoft To Do card on the Tareas page.
+ * the calendars list there, or the Microsoft To Do card on the Tareas page.
  */
-export const CONNECT_BACK = { calendars: '#/calendars/cal-accounts', todo: '#/todo/todo-microsoft' };
+export const CONNECT_BACK = { calendars: '#/calendars/cal-accounts', sources: '#/calendars/cal-sources', todo: '#/todo/todo-microsoft' };
 export const connectBack = (b) => CONNECT_BACK[Object.hasOwn(CONNECT_BACK, b) ? b : 'calendars'];
 
 /** OAuth error codes Microsoft may send back to the redirect URI; each becomes microsoft_<code>. */
@@ -50,7 +56,9 @@ export const MICROSOFT_AUTH_ERRORS = new Set(['invalid_grant', 'interaction_requ
 
 export const EVENT_PAGE_SIZE = 500;
 export const EVENT_FIELDS = 'id,iCalUId,subject,bodyPreview,location,start,end,isAllDay,isCancelled,type';
-export const CALENDAR_FIELDS = 'id,name,color,hexColor,isDefaultCalendar,owner';
+/** What writing needs besides (calendars with writing on only): the series an event is of, whose it is, its version. */
+export const EVENT_FIELDS_WRITE = `${EVENT_FIELDS},seriesMasterId,isOrganizer,changeKey,categories`;
+export const CALENDAR_FIELDS = 'id,name,color,hexColor,isDefaultCalendar,owner,canEdit';
 /** Calendar groups read for calendars the flat list may leave out (shared calendars under "People's calendars"). */
 export const MAX_CALENDAR_GROUPS = 10;
 
@@ -58,13 +66,13 @@ export const MAX_CALENDAR_GROUPS = 10;
  * The authorize URL of a connect: code flow with PKCE (S256), the account picker always shown. `loginHint`: the
  * account a reconnect is for, preselected in the picker (another one can still be chosen there).
  */
-export function microsoftAuthUrl({ clientId, redirectUri, state, challenge, lang, loginHint }) {
+export function microsoftAuthUrl({ clientId, redirectUri, state, challenge, lang, loginHint, write = false }) {
   const q = new URLSearchParams({
     client_id: clientId,
     response_type: 'code',
     redirect_uri: redirectUri,
     response_mode: 'query',
-    scope: CONNECT_SCOPES,
+    scope: write ? `${CONNECT_SCOPES} ${WRITE_SCOPES}` : CONNECT_SCOPES,
     state,
     code_challenge: challenge,
     code_challenge_method: 'S256',
@@ -83,6 +91,9 @@ export function scopeGranted(scope) {
   return String(scope || '').split(/\s+/).some((s) => /^(?:https:\/\/graph\.microsoft\.com\/)?calendars\.read(?:write)?$/i.test(s));
 }
 
+/** The scope list lets Marco create and change events (Calendars.ReadWrite). */
+export const calendarWriteGranted = (scope) => hasScope(scope, /^calendars\.readwrite$/i);
+
 const hasScope = (scope, re) => String(scope || '').split(/\s+/).some((s) => re.test(s.replace(/^https:\/\/graph\.microsoft\.com\//i, '')));
 
 /** The scope list lets Marco read To Do lists: Tasks.Read or Tasks.ReadWrite (short form or with the Graph resource). */
@@ -96,9 +107,9 @@ export const tasksWritable = (scope) => hasScope(scope, /^tasks\.readwrite$/i);
  * its calendars, so a Tasks permission is only asked for when it was granted.
  */
 export function refreshScopes(granted) {
-  if (tasksWritable(granted)) return `${REFRESH_SCOPES} ${TASKS_SCOPE}`;
-  if (tasksGranted(granted)) return `${REFRESH_SCOPES} ${TASKS_READ_SCOPE}`;
-  return REFRESH_SCOPES;
+  const write = WRITE_SCOPES.split(' ').filter((s) => hasScope(granted, new RegExp(`^${s.replace(/\./g, '\\.')}$`, 'i')));
+  const tasks = tasksWritable(granted) ? [TASKS_SCOPE] : tasksGranted(granted) ? [TASKS_READ_SCOPE] : [];
+  return [REFRESH_SCOPES, ...tasks, ...write].join(' ');
 }
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
@@ -148,11 +159,11 @@ export const groupCalendarsUrl = (groupId) =>
   `${GRAPH_API}/me/calendarGroups/${encodeURIComponent(groupId)}/calendars?${new URLSearchParams({ $select: CALENDAR_FIELDS, $top: '100' })}`;
 
 /** calendarView of one calendar for [from, to): Graph expands recurring series into their occurrences. */
-export function calendarViewUrl(calendarId, from, to) {
+export function calendarViewUrl(calendarId, from, to, { write = false } = {}) {
   const q = new URLSearchParams({
     startDateTime: from.toISOString(),
     endDateTime: to.toISOString(),
-    $select: EVENT_FIELDS,
+    $select: write ? EVENT_FIELDS_WRITE : EVENT_FIELDS,
     $orderby: 'start/dateTime',
     $top: String(EVENT_PAGE_SIZE),
   });
@@ -178,6 +189,7 @@ export function calendarItem(c, accountEmail = '') {
   if (typeof c.hexColor === 'string' && /^#[0-9a-f]{6}$/i.test(c.hexColor)) item.color = c.hexColor.toLowerCase();
   else if (typeof c.color === 'string' && Object.hasOwn(PRESET_COLORS, c.color)) item.color = PRESET_COLORS[c.color];
   if (c.isDefaultCalendar === true) item.isDefault = true;
+  if (c.canEdit === false) item.readOnly = true;
   const owner = c.owner?.address;
   if (typeof owner === 'string' && owner && owner.toLowerCase() !== String(accountEmail).toLowerCase()) item.owner = owner.slice(0, 254);
   return item;
@@ -209,8 +221,6 @@ function allDayDate(v) {
   return new Date(t).toISOString().slice(0, 10);
 }
 
-const addDay = (d) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-
 /**
  * A Graph event as a raw instance ({ uid, icalUid?, title, description, location, allDay, start, end }: all-day dates as
  * YYYY-MM-DD with an exclusive end, timed ones as Date), or null (cancelled, series master, unreadable).
@@ -229,13 +239,116 @@ export function graphToRaw(it) {
     const start = allDayDate(it.start);
     if (!start) return null;
     const endDay = allDayDate(it.end);
-    return { ...base, allDay: true, start, end: endDay && endDay > start ? endDay : addDay(start) };
+    return { ...base, allDay: true, start, end: endDay && endDay > start ? endDay : addDays(start, 1) };
   }
   const start = graphInstant(it.start);
   if (!start) return null;
   let end = graphInstant(it.end) ?? new Date(start);
   if (end < start) end = new Date(start);
   return { ...base, allDay: false, start, end };
+}
+
+// ---- writing events (B1) -------------------------------------------------------------------------------------------
+
+export const calendarUrl = (calendarId) => `${GRAPH_API}/me/calendars/${encodeURIComponent(calendarId)}?${new URLSearchParams({ $select: 'id,canEdit' })}`;
+/** The events of a calendar (a POST makes one), or one of them. */
+export const eventUrl = (calendarId, id = '') => `${GRAPH_API}/me/calendars/${encodeURIComponent(calendarId)}/events${id ? `/${encodeURIComponent(id)}` : ''}`;
+/** An event to change: everything the draft and the checks need. */
+export const eventReadUrl = (calendarId, id) => `${eventUrl(calendarId, id)}?${new URLSearchParams({ $select: `${EVENT_FIELDS_WRITE},body,recurrence` })}`;
+
+/** The account may change this event: its own, or one somebody else runs is theirs. */
+export const graphEditable = (it) => Boolean(it) && it.isOrganizer !== false && it.isCancelled !== true;
+export const graphEtag = (it) => String(it?.['@odata.etag'] || '');
+
+/**
+ * Windows names of the time zones, each with a place that keeps that time. Graph takes these for certain; of the usual
+ * names (Europe/Madrid) it only documents some.
+ */
+const WINDOWS_ZONES = [
+  ['Europe/Madrid', 'Romance Standard Time'], ['Europe/Lisbon', 'GMT Standard Time'], ['Atlantic/Reykjavik', 'Greenwich Standard Time'],
+  ['Atlantic/Azores', 'Azores Standard Time'], ['Atlantic/Cape_Verde', 'Cape Verde Standard Time'], ['Africa/Lagos', 'W. Central Africa Standard Time'],
+  ['Europe/Kyiv', 'FLE Standard Time'], ['Europe/Chisinau', 'E. Europe Standard Time'], ['Africa/Johannesburg', 'South Africa Standard Time'], ['Africa/Cairo', 'Egypt Standard Time'], ['Asia/Jerusalem', 'Israel Standard Time'],
+  ['Asia/Beirut', 'Middle East Standard Time'], ['Africa/Casablanca', 'Morocco Standard Time'], ['Europe/Moscow', 'Russian Standard Time'], ['Asia/Tehran', 'Iran Standard Time'],
+  ['Asia/Dubai', 'Arabian Standard Time'], ['Asia/Kabul', 'Afghanistan Standard Time'], ['Asia/Karachi', 'Pakistan Standard Time'], ['Asia/Kolkata', 'India Standard Time'],
+  ['Asia/Kathmandu', 'Nepal Standard Time'], ['Asia/Dhaka', 'Bangladesh Standard Time'], ['Asia/Yangon', 'Myanmar Standard Time'], ['Asia/Bangkok', 'SE Asia Standard Time'],
+  ['Asia/Shanghai', 'China Standard Time'], ['Asia/Tokyo', 'Tokyo Standard Time'], ['Australia/Adelaide', 'Cen. Australia Standard Time'], ['Australia/Darwin', 'AUS Central Standard Time'],
+  ['Australia/Brisbane', 'E. Australia Standard Time'], ['Australia/Sydney', 'AUS Eastern Standard Time'], ['Australia/Lord_Howe', 'Lord Howe Standard Time'], ['Pacific/Guadalcanal', 'Central Pacific Standard Time'],
+  ['Pacific/Norfolk', 'Norfolk Standard Time'], ['Pacific/Fiji', 'Fiji Standard Time'], ['Pacific/Auckland', 'New Zealand Standard Time'], ['Pacific/Chatham', 'Chatham Islands Standard Time'], ['Pacific/Tongatapu', 'Tonga Standard Time'],
+  ['Pacific/Kiritimati', 'Line Islands Standard Time'], ['America/Sao_Paulo', 'E. South America Standard Time'], ['America/St_Johns', 'Newfoundland Standard Time'], ['America/Miquelon', 'Saint Pierre Standard Time'],
+  ['America/Halifax', 'Atlantic Standard Time'], ['America/Santiago', 'Pacific SA Standard Time'], ['America/La_Paz', 'SA Western Standard Time'], ['America/New_York', 'Eastern Standard Time'], ['America/Havana', 'Cuba Standard Time'],
+  ['America/Bogota', 'SA Pacific Standard Time'], ['America/Chicago', 'Central Standard Time'], ['America/Guatemala', 'Central America Standard Time'], ['America/Denver', 'Mountain Standard Time'],
+  ['America/Phoenix', 'US Mountain Standard Time'], ['America/Los_Angeles', 'Pacific Standard Time'], ['America/Anchorage', 'Alaskan Standard Time'], ['America/Adak', 'Aleutian Standard Time'], ['Pacific/Honolulu', 'Hawaiian Standard Time'],
+  ['Pacific/Marquesas', 'Marquesas Standard Time'], ['Pacific/Pago_Pago', 'UTC-11'], ['America/Noronha', 'UTC-02'], ['Etc/UTC', 'UTC'],
+];
+const windowsNames = new Map();
+/** The Windows name of a zone with the same clock as `tz` over the next year ('UTC' when there is none). */
+export function windowsZone(tz, now = new Date()) {
+  if (tz === 'UTC' || tz === 'Etc/UTC') return 'UTC';
+  const key = `${tz}|${now.getUTCFullYear()}`;
+  if (!windowsNames.has(key)) {
+    const days = Array.from({ length: 53 }, (_, i) => new Date(now.getTime() + i * 7 * 86_400_000));
+    const clock = (z) => days.map((d) => tzOffsetMinutes(d, z)).join();
+    const mine = clock(tz);
+    windowsNames.set(key, WINDOWS_ZONES.find(([z]) => isValidTimeZone(z) && clock(z) === mine)?.[1] ?? 'UTC');
+  }
+  return windowsNames.get(key);
+}
+
+const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/** The rule of a draft as Graph's patternedRecurrence, null when it does not repeat. */
+function graphRecurrence(d, zone) {
+  const r = d.repeat;
+  if (r.freq === 'none') return null;
+  const day = Number(d.date.slice(8));
+  const month = Number(d.date.slice(5, 7));
+  const pattern = isDaily(r) ? { type: 'daily', interval: 1 }
+    : r.freq === 'weekly' ? { type: 'weekly', interval: r.interval, daysOfWeek: (r.weekdays.length ? r.weekdays : [weekdayOf(d.date)]).map((x) => DAY_NAMES[x]), firstDayOfWeek: 'monday' }
+      : r.freq === 'monthly' ? { type: 'absoluteMonthly', interval: r.interval, dayOfMonth: day } : { type: 'absoluteYearly', interval: r.interval, dayOfMonth: day, month };
+  return { pattern, range: { type: r.until ? 'endDate' : 'noEnd', startDate: d.date, ...(r.until ? { endDate: r.until } : {}), recurrenceTimeZone: zone } };
+}
+
+/** Graph's recurrence as Marco's repeat, { freq: 'custom' } when Marco has no way to say it. */
+export function graphRepeat(rec, d) {
+  if (!rec?.pattern) return noRepeat();
+  const { pattern: p, range } = rec;
+  const custom = { freq: 'custom' };
+  if (range?.type === 'numbered' || !(p.interval >= 1 && p.interval <= 99)) return custom;
+  const out = (freq, weekdays = []) => ({ ...noRepeat(), freq, interval: p.interval, until: range?.type === 'endDate' ? String(range.endDate).slice(0, 10) : null, weekdays });
+  if (p.type === 'daily') return p.interval === 1 ? out('weekly', [0, 1, 2, 3, 4, 5, 6]) : custom;
+  if (p.type === 'weekly') {
+    const days = (p.daysOfWeek ?? []).map((x) => DAY_NAMES.indexOf(String(x).toLowerCase())).filter((x) => x >= 0).sort((a, b) => a - b);
+    if (p.interval > 1 && days.length > 1 && p.firstDayOfWeek && String(p.firstDayOfWeek).toLowerCase() !== 'monday') return custom;
+    return out('weekly', days.length === 1 && days[0] === weekdayOf(d.date) ? [] : days);
+  }
+  if (p.type === 'absoluteMonthly' && p.dayOfMonth === Number(d.date.slice(8))) return out('monthly');
+  if (p.type === 'absoluteYearly' && p.dayOfMonth === Number(d.date.slice(8)) && p.month === Number(d.date.slice(5, 7))) return out('yearly');
+  return custom;
+}
+
+/**
+ * The body of a new event (`before` null) or of a PATCH with only what changed. Whose it is goes as a category with
+ * the person's name, next to the ones the event already has (`names`: the names of the family).
+ */
+export function graphBody(draft, { changed, tz, before = null, series = true, member = '', names = [], now }) {
+  const patch = before !== null;
+  const d = series ? fromFirstDay(draft) : draft;
+  const on = (k) => !patch || changed.includes(k);
+  const zone = windowsZone(tz, now);
+  // no Windows zone keeps this time: the instants in UTC
+  const time = (date, hhmm) => {
+    if (d.allDay || zone !== 'UTC' || tz === 'UTC' || tz === 'Etc/UTC') return { dateTime: `${date}T${d.allDay ? '00:00' : hhmm}:00`, timeZone: zone };
+    const wall = new Date(`${date}T${hhmm}:00Z`);
+    return { dateTime: new Date(wall.getTime() - tzOffsetMinutes(wall, tz) * 60_000).toISOString().slice(0, 19), timeZone: 'UTC' };
+  };
+  const out = {};
+  if (on('title')) out.subject = d.title;
+  if (on('location') && (patch || d.location)) out.location = { displayName: d.location };
+  if (on('notes') && (patch || d.notes)) out.body = { contentType: 'text', content: d.notes };
+  if (on('when')) Object.assign(out, { isAllDay: d.allDay, start: time(d.date, d.startTime), end: time(d.allDay ? addDays(d.endDate, 1) : d.endDate, d.endTime) });
+  if (series && d.repeat.freq !== 'custom' && (patch ? changed.includes('repeat') || (changed.includes('when') && d.repeat.freq !== 'none') : d.repeat.freq !== 'none')) out.recurrence = graphRecurrence(d, zone);
+  if (patch ? changed.includes('memberId') : member) out.categories = [...(before?.categories ?? []).filter((c) => !names.includes(c)), ...(member ? [member] : [])];
+  return out;
 }
 
 // ---- Microsoft To Do ----------------------------------------------------------------------------------------------

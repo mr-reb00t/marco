@@ -70,6 +70,11 @@ const STRINGS = {
   // the name of the household's original list where every list has one (server/lists.js)
   todoList: { es: 'Tareas', en: 'To-do', pt: 'Tarefas', nl: 'Taken', da: 'Opgaver', pl: 'Zadania', de: 'Aufgaben', ca: 'Tasques' },
   untitled: { es: '(Sin título)', en: '(No title)', pt: '(Sem título)', nl: '(Geen titel)', da: '(Uden titel)', pl: '(Bez tytułu)', de: '(Ohne Titel)', ca: '(Sense títol)' },
+  // the private iCal link of Marco's own calendar (core/icsFeed.js)
+  meal_breakfast: { es: 'Desayuno', en: 'Breakfast', pt: 'Pequeno-almoço', nl: 'Ontbijt', da: 'Morgenmad', pl: 'Śniadanie', de: 'Frühstück', ca: 'Esmorzar' },
+  meal_lunch: { es: 'Comida', en: 'Lunch', pt: 'Almoço', nl: 'Lunch', da: 'Frokost', pl: 'Obiad', de: 'Mittagessen', ca: 'Dinar' },
+  meal_snack: { es: 'Merienda', en: 'Snack', pt: 'Lanche', nl: 'Tussendoortje', da: 'Mellemmåltid', pl: 'Podwieczorek', de: 'Snack', ca: 'Berenar' },
+  meal_dinner: { es: 'Cena', en: 'Dinner', pt: 'Jantar', nl: 'Avondeten', da: 'Aftensmad', pl: 'Kolacja', de: 'Abendessen', ca: 'Sopar' },
   // the Spotify callback opened on the server itself in paste mode (routes/spotify.js)
   spotifyPaste: {
     es: 'Copia la dirección de esta página y pégala en la página Spotify del panel de Marco.',

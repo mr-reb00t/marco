@@ -67,11 +67,20 @@ export function ScreenSection({ cfg, set, errors, screenId, saved, go }: Section
             else {
               delete d.screen.touch;
               delete d.screen.touchBack;
+              delete d.screen.touchEdit;
             }
             d.family.touch = v;
             if (d.canvas) d.canvas.touch = v;
           })}
         />
+        {s.touch === true && has('calendarWrite') && (
+          <ToggleRow
+            label={t('Añadir y cambiar eventos')}
+            hint={t('Al tocar un día se puede añadir un evento, y al tocar un evento se puede cambiar o eliminar. Vale para los eventos locales y para los calendarios en los que Marco puede escribir (se activa en cada uno, en Calendarios).')}
+            checked={s.touchEdit === true}
+            onChange={(v) => set((d) => { if (v) d.screen.touchEdit = true; else delete d.screen.touchEdit; })}
+          />
+        )}
         {s.touch === true && (
           <Field label={t('Volver solo tras')} hint={t('Sin tocar durante ese tiempo, se cierra lo abierto y todo vuelve a hoy y al principio de las listas.')}>
             <Segmented

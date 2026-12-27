@@ -81,8 +81,9 @@ storeEvents.on('config', (cfg, prev, { reason, req } = {}) => {
   onPrivacyConfig();
   runRefresh().catch(() => {});
   // restore and import log their own entry, and so does a phone dashboard that adds an event (family.event in
-  // familyAccess.js). The own lists are not config saves (server/lists.js)
-  if (reason !== 'restore' && reason !== 'import' && reason !== 'family') {
+  // familyAccess.js) and an event added or changed from a screen (calendar.event, calendarWrite.js). The own lists are
+  // not config saves (server/lists.js)
+  if (!['restore', 'import', 'family', 'calendar'].includes(reason)) {
     logActivity('config.saved', { req, ...(req ? {} : { actor: 'system' }), data: { revision: cfg.revision, sections: changedSections(prev, cfg), ...(reason && reason !== 'admin' ? { reason } : {}) } });
   }
 });

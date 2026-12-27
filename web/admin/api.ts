@@ -38,6 +38,12 @@ import type {
   HistoryResponse,
   RestorePreview,
   BirthdayCsvResult,
+  CaldavAccount,
+  CaldavCalendarItem,
+  CaldavConnectRequest,
+  CaldavConnectResponse,
+  CalendarFeedInfo,
+  CalendarWriteState,
   DashboardResponse,
   DisplayCommandRequest,
   DisplaysResponse,
@@ -256,6 +262,21 @@ export const api = {
   // Microsoft To Do lists of a linked account (the To-do page). 409 microsoft_tasks_reconnect: connect it again.
   microsoftTodoLists: (account: string) =>
     request<MicrosoftTodoListItem[]>('GET', `/api/admin/microsoft/todo-lists?account=${encodeURIComponent(account)}`),
+
+  // CalDAV accounts (features.caldav, C4): iCloud, Fastmail, Nextcloud… The password is write-only. 400 caldav_credentials,
+  // caldav_address, caldav_redirected { to }, caldav_not_found, caldav_too_many; 502 caldav_unavailable
+  caldavAccounts: () => request<CaldavAccount[]>('GET', '/api/admin/caldav/accounts'),
+  caldavConnect: (body: CaldavConnectRequest) => request<CaldavConnectResponse>('POST', '/api/admin/caldav/connect', body),
+  caldavCalendars: (account: string) => request<CaldavCalendarItem[]>('GET', `/api/admin/caldav/calendars?account=${encodeURIComponent(account)}`),
+  removeCaldavAccount: (id: string) => request<unknown>('DELETE', `/api/admin/caldav/accounts/${encodeURIComponent(id)}`),
+  /** B1: can each saved calendar with `write` on be written now, by source id */
+  calendarWrite: () => request<Record<string, CalendarWriteState>>('GET', '/api/admin/calendar-write'),
+  // the private iCal link of Marco's own calendar (features.calendarFeed, B6)
+  calendarFeed: () => request<CalendarFeedInfo>('GET', '/api/admin/calendar-feed'),
+  /** makes the link, or a new one (the old one stops) */
+  newCalendarFeed: () => request<CalendarFeedInfo>('POST', '/api/admin/calendar-feed', {}),
+  setCalendarFeed: (include: CalendarFeedInfo['include']) => request<CalendarFeedInfo>('PATCH', '/api/admin/calendar-feed', { include }),
+  removeCalendarFeed: () => request<unknown>('DELETE', '/api/admin/calendar-feed'),
 
   // The household's own lists (features.ownLists): saved at once, never with the config (web/admin/lists.ts). With `rev`
   // the server answers when they change (at most 25 s).

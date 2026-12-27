@@ -13,6 +13,7 @@ import './styles-ha.css';
 import './styles-data.css';
 import './styles-canvas-room.css';
 import './styles-canvas-mini.css';
+import './styles-edit.css';
 import type {
   Announcement, CountdownsResponse, DisplayConfig, EventsResponse, FamilyDisplayState, Lang, NewsResponse, NightCommand, Photo, PhotosResponse, PlannerBar, StreamHello, WeatherResponse,
 } from '../shared/types';
@@ -99,13 +100,16 @@ import { CANVAS_KINDS, canvasCards, SIDEBAR_SHARE } from '../../server/core/canv
 import { eventsWindow, nightViewOf } from '../../server/core/bootstrap.js';
 import { rotatorPins, rotatorTakes } from './widgets/canvas/rotator';
 import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calTouch';
+import { eventEditSync, setEventEditHost } from './eventEdit';
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { isTap } from './taps';
+import { watchPointer } from './pointer';
 
 const params = ctx.params;
 if (isWidgetOnly) document.documentElement.classList.add('widget-only');
 const forceDemo = params.get('demo') === '1';
+watchPointer(() => calTouchOn(), forceDemo && !params.has('shot') && !params.has('now'));
 const lite = ctx.lite;
 if (lite) document.documentElement.classList.add('lite');
 
@@ -790,6 +794,7 @@ function applyConfig(raw: DisplayConfig): void {
   setCtxConfig(cfg);
   lastFrameKey = frameKey();
   calTouchSync(cfg);
+  eventEditSync();
   setTimezone(ctx.tz);
   const root = document.documentElement;
   root.lang = ctx.lang;
@@ -2637,6 +2642,18 @@ setCalTouchHost({
   },
   gen: () => `${state.events?.hash ?? ''}|${state.config?.revision ?? ''}|${state.config?.privacy?.active ? 1 : 0}`,
   wakes: () => navWakes(),
+});
+
+// Adding and changing events on this screen (B1, eventEdit.ts): never in the admin's preview nor the demo.
+setEventEditHost({
+  edit: () => {
+    const e = ctx.cfg.calendarEdit;
+    return e?.calendars.length && calTouchOn() && !isPreview && !state.demo && !state.config?.privacy?.active ? e : null;
+  },
+  now: () => ({ today: current().dayKey, hour: current().parts.hour }),
+  detail: (id, start) => api.calendarEvent(id, start),
+  send: (c) => api.calendarChange(c),
+  refresh: () => void fetchEvents(),
 });
 
 // ---------------------------------------------------------------------------------------------

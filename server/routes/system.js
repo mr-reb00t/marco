@@ -58,6 +58,10 @@ export function dashboardWarnings({ secrets, sources, displays, cfg }) {
   if (msSources.some((s) => !msAccounts[s.microsoftAccount] || msFail.test(sources.find((x) => x.id === s.id)?.error || ''))) {
     w.push('microsoft_auth_failed');
   }
+  const davFail = /CalDAV account/i;
+  if (cfg.calendar.sources.some((s) => s.enabled && s.type === 'caldav' && (!secrets.caldav?.accounts?.[s.caldavAccount] || davFail.test(sources.find((x) => x.id === s.id)?.error || '')))) {
+    w.push('caldav_auth_failed');
+  }
   // Spotify (now playing): app keys Spotify refuses, or an account whose access was removed
   if (secrets.spotify?.clientId) {
     if (secrets.spotify.appRefused) w.push('spotify_app_refused');
@@ -189,6 +193,8 @@ export function systemRouter({ version = getServerVersion() } = {}) {
         if (s.commuteKey !== undefined) { x.commute = { ...(x.commute || {}), apiKey: s.commuteKey }; applied.push('commute'); }
         if (s.googleAccounts) { x.google.accounts = s.googleAccounts; applied.push('google'); }
         if (s.microsoftAccounts) { x.microsoft = { accounts: s.microsoftAccounts }; applied.push('microsoft'); }
+        if (s.caldavAccounts) { x.caldav = { accounts: s.caldavAccounts }; applied.push('caldav'); }
+        if (s.calendarFeed) { x.calendarFeed = s.calendarFeed; applied.push('calendarFeed'); }
         if (s.spotify) { x.spotify = s.spotify; applied.push('spotify'); }
         if (s.apiTokens) { x.apiTokens = s.apiTokens; applied.push('apiTokens'); }
         if (s.displayKeys) { x.displayKeys = { ...(x.displayKeys || {}), ...s.displayKeys }; applied.push('displayKeys'); }

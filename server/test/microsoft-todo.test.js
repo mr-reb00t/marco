@@ -223,9 +223,9 @@ test('admin: accounts say which ones need a new connect; the list picker needs a
     const cookie = await login();
     const accounts = (await call('GET', '/api/admin/microsoft/accounts', { cookie })).json;
     assert.deepEqual(accounts.sort((a, b) => a.email.localeCompare(b.email)), [
-      { email: NEW, tasks: true, tasksWrite: true },
-      { email: OLD, tasks: false, tasksWrite: false },
-      { email: READ, tasks: true, tasksWrite: false },
+      { email: NEW, tasks: true, tasksWrite: true, calendarWrite: false },
+      { email: OLD, tasks: false, tasksWrite: false, calendarWrite: false },
+      { email: READ, tasks: true, tasksWrite: false, calendarWrite: false },
     ]);
     const lists = await call('GET', `/api/admin/microsoft/todo-lists?account=${encodeURIComponent(NEW)}`, { cookie });
     assert.equal(lists.status, 200, lists.text);

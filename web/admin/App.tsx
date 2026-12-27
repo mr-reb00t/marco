@@ -203,6 +203,7 @@ function oauthErrorMessage(code: string, account = ''): string {
     no_refresh_token: 'Google no concedió acceso permanente. Quita el acceso de la app en tu cuenta de Google y vuelve a vincular.',
     calendar_scope_denied: 'No se concedió permiso para leer el calendario.',
     // a Google Tasks connect from the To-do page (Marco Cloud) without the tasks scope
+    google_write_denied: 'No se concedió permiso para escribir en el calendario. Marco lo sigue leyendo.',
     google_tasks_scope_denied: 'No se concedió permiso para ver las listas de Google Tasks.',
     google_exchange_failed: 'Error al comunicar con Google. Inténtalo de nuevo.',
     google_access_denied: 'Has cancelado el acceso con Google.',
@@ -222,6 +223,7 @@ function microsoftErrorMessage(code: string, account = ''): string {
     microsoft_missing_code: 'Microsoft no devolvió autorización. Inténtalo de nuevo.',
     microsoft_no_refresh_token: 'Microsoft no concedió acceso permanente. Vuelve a vincular la cuenta.',
     microsoft_scope_denied: 'No se concedió permiso para leer el calendario.',
+    microsoft_write_denied: 'No se concedió permiso para escribir en el calendario. Marco lo sigue leyendo.',
     microsoft_no_email: 'No se pudo saber el email de la cuenta de Microsoft.',
     microsoft_too_many_accounts: 'Has llegado al máximo de cuentas de Microsoft vinculadas.',
     microsoft_exchange_failed: 'Error al comunicar con Microsoft. Inténtalo de nuevo.',

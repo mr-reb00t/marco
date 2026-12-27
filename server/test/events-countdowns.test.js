@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { computeCountdowns, nextCountdownDate } from '../countdowns.js';
 import { buildSourceEvents } from '../calendars.js';
-import { expandLocalEvents, expandBirthdays, localSource, birthdaysSource } from '../localEvents.js';
+import { expandLocalEvents, expandBirthdays, localSource, birthdaysSource } from '../core/localEvents.js';
 import { defaultConfig } from '../core/defaults.js';
 import { addDays, localDate } from '../core/lib/tz.js';
 

@@ -1615,7 +1615,6 @@ export const NL: Record<string, string> = {
   'Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.': 'Druk op “Account koppelen” om alleen-lezen toegang te geven tot je Outlook-agenda.',
   'Vas a salir a Microsoft para vincular la cuenta. ¿Guardamos primero los cambios pendientes?': 'Je gaat naar Microsoft om het account te koppelen. Eerst je openstaande wijzigingen opslaan?',
   'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará su acceso. Para retirar también el permiso en Microsoft, entra en account.live.com/consent/Manage (cuenta personal) o en myapps.microsoft.com (cuenta del trabajo o del centro educativo).': 'De agenda\'s ervan worden niet meer op het scherm getoond en Marco verwijdert de toegang. Wil je de toestemming ook bij Microsoft intrekken, ga dan naar account.live.com/consent/Manage (persoonlijk account) of myapps.microsoft.com (werk- of schoolaccount).',
-  'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:': 'Marco leest je agenda\'s alleen. Om de toestemming ook bij Microsoft in te trekken:',
   'cuenta personal': 'persoonlijk account',
   'cuenta del trabajo o del centro educativo': 'werk- of schoolaccount',
   'Conecta calendarios iCal, Google y Microsoft, y decide cómo se muestran.': 'Koppel iCal-, Google- en Microsoft-agenda\'s en bepaal hoe ze eruitzien.',

@@ -39,6 +39,11 @@ function isAllDay(d, inst) {
   return Boolean(inst?.isFullDay || d?.dateOnly || d?.datetype === 'date');
 }
 
+const occurrenceOf = (rid, start) => {
+  const at = rid instanceof Date ? (rid.dateOnly ? dateOnlyToString(rid) : rid) : start;
+  return typeof at === 'string' ? at : at.toISOString();
+};
+
 /** Expand parsed VEVENTs into instances overlapping [fromDate, toDate) (Date instants; margin applied by caller). */
 export const MAX_INSTANCES_PER_EVENT = 2000;
 export const MAX_INSTANCES_TOTAL = 20000;
@@ -50,7 +55,11 @@ function rruleFreq(ev) {
   return String(f || '').toUpperCase();
 }
 
-export function expandEvents(vevents, fromDate, toDate) {
+/**
+ * `occ: true` also says which time of its series each instance is ({ recurring, occ }: the day, or the instant as ISO, the
+ * rule gives it, whatever a changed day moved it to), for the calendars Marco writes to.
+ */
+export function expandEvents(vevents, fromDate, toDate, { occ = false } = {}) {
   const out = [];
   for (const ev of vevents) {
     if (out.length >= MAX_INSTANCES_TOTAL) break;
@@ -97,6 +106,7 @@ export function expandEvents(vevents, fromDate, toDate) {
         allDay,
         start,
         end,
+        ...(occ ? { recurring: Boolean(ev.rrule), occ: occurrenceOf(inst.isOverride ? src.recurrenceid : null, start) } : {}),
       });
     }
   }

@@ -141,6 +141,12 @@ export const CONNECTIONS: readonly Connection[] = [
     state: (ctx, list) => accounts(ctx, 'microsoft', list.map((a) => a.email), 'microsoft_auth_failed', 'Una cuenta de Microsoft ha perdido el acceso. Vuelve a vincularla.'),
   }),
   defineConnection({
+    id: 'caldav', name: 'CalDAV', desc: 'Calendarios de iCloud, Fastmail, Nextcloud y otros servidores, con una contraseña de aplicación.', icon: 'calendar', group: 'calendars',
+    feature: 'caldav', route: 'calendars/cal-accounts',
+    load: () => api.caldavAccounts(),
+    state: (ctx, list) => accounts(ctx, 'caldav', list.map((a) => `${a.user} (${a.host})`), 'caldav_auth_failed', 'Un servidor CalDAV ya no acepta la contraseña. Escríbela otra vez.'),
+  }),
+  defineConnection({
     id: 'icloud', name: 'Apple iCloud', desc: 'Un calendario de iCloud con su enlace público.', icon: 'apple', group: 'calendars',
     route: 'calendars/cal-accounts',
     state: (ctx) => calendars(ctx, icsOf(ctx.cfg).filter(isICloud)),

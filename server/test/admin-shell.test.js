@@ -84,7 +84,7 @@ const stateOf = (id, cfg, data, more = {}) => entry(id).state({ cfg, me: ME, sou
 const src = (o) => ({ id: 'c_1', type: 'ics', name: 'School', url: 'https://example.com/a.ics', color: '#336699', emoji: '', kind: 'generic', enabled: true, refreshMin: 30, ...o });
 
 test('connections: ids are unique, routes exist and every text is translated', () => {
-  const brand = /^(Google|Apple|Todoist|Microsoft|Mealie|Home Assistant|Immich|Spotify|Finnhub|ENTSO-E)/;
+  const brand = /^(Google|Apple|Todoist|Microsoft|Mealie|Home Assistant|Immich|Spotify|Finnhub|ENTSO-E|CalDAV)/;
   assert.equal(new Set(conn.CONNECTIONS.map((c) => c.id)).size, conn.CONNECTIONS.length);
   for (const c of conn.CONNECTIONS) {
     assert.equal(nav.parseRoute(`#/${c.route}`).id, c.route.split('/')[0], c.id);

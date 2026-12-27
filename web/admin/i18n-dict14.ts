@@ -28,11 +28,6 @@ export const ROWS14: [string, string, string][] = [
     'Its calendars will no longer show on the screen and Marco will delete its access. To remove the permission at Microsoft too, go to account.live.com/consent/Manage (personal account) or myapps.microsoft.com (work or school account).',
     'Os calendários deixam de aparecer no ecrã e o Marco apaga o acesso. Para retirar também a permissão na Microsoft, vai a account.live.com/consent/Manage (conta pessoal) ou a myapps.microsoft.com (conta de trabalho ou escola).',
   ],
-  [
-    'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:',
-    'Marco only reads your calendars. To remove the permission at Microsoft too:',
-    'O Marco só lê os teus calendários. Para retirar a permissão também na Microsoft:',
-  ],
   ['cuenta personal', 'personal account', 'conta pessoal'],
   ['cuenta del trabajo o del centro educativo', 'work or school account', 'conta de trabalho ou escola'],
   [

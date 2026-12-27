@@ -27,7 +27,7 @@ display and the server guarantee. The HTTP endpoints and event formats are in [A
 | `server/core/` | Pure logic shared with Marco Cloud, which copies the folder as it is: config schema and validation (`validate.js`, `defaults.js`, `screens.js`, `iconRules.js`), backups and import (`backupsCore.js`), what changed between two configs (`historyCore.js`, for `server/history.js`), announcements (`announceCore.js`), doorbell rings (`doorbellCore.js`), feed parsing (`newsParse.js`), image headers and photo names (`imageInfo.js`), activity helpers (`activityCore.js`), pairing codes (`pairCore.js`), privacy mode (`privacy.js`), family access rules (`familyAccessCore.js`), special background rules (`bgRules.js`), CSV, schedules and `lib/` (text, time zones, server strings). No Node built-ins, no store, SSE or HTTP modules (checked by `server/test/core-lint.test.js`); the files next to it (`backups.js`, `announce.js`, `photos.js`, `news.js`, `activity.js`, `pairing.js`, `doorbell.js`) add the files, network and SSE |
 | `server/displayAccess.js`, `server/pairing.js` | Private display links, paired devices and pairing codes (see *Display access* below) |
 | `server/familyAccess.js` | Family access: each person's phone dashboard, its links, codes and device tokens, and the actions it may run (see *Familia* below) |
-| `server/routes/` | Express routers: `public.js` (display API), `admin.js`, `screens.js`, `announce.js`, `hooks.js`, `doorbell.js`, `system.js`, `localEvents.js`, `access.js` (links, devices, pairing), `updates.js` |
+| `server/routes/` | Express routers: `public.js` (display API), `admin.js`, `screens.js`, `announce.js`, `hooks.js`, `doorbell.js`, `system.js`, `localEvents.js`, `calendars.js` (CalDAV accounts, changing events, the private iCal link), `access.js` (links, devices, pairing), `updates.js` |
 | `server/updates.js` | Daily check for a newer release, update settings, the request read by `marco-update.path` (see *Updates* below) |
 | `server/test/` | `node --test` suites and fixtures |
 | `web/index.html`, `web/display/` | The display (vanilla TypeScript + three.js) |
@@ -49,7 +49,7 @@ failing source never breaks the others.
 | Path | Content |
 |---|---|
 | `config.json` | The whole configuration (schema v2 below). Bumped `revision` on every save. The admin sends the revision it loaded (`baseRevision`) and a stale one gets `409 conflict`, so only real saves may bump it: background work (calendar refresh, pairing, display links, commands) never writes `config.json`. |
-| `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token). Mode 600. Never sent to displays. |
+| `secrets.json` | Password hash (scrypt; absent on a fresh install → setup wizard, `server/setup.js`), `setupCompletedAt`, session secret/epoch, Google refresh tokens per account, Home Assistant token, Immich API key (`immich.apiKey`), the household's Spotify app and its accounts (`spotify.clientId`, `clientSecret`, `accounts[<sp_ id>]` with their tokens; see *Now playing*), API tokens (SHA-256 hashes), `displayKeys` (one private-link key per screen id), `devices` (paired devices: name, screen, SHA-256 of the token, last seen), `familyAccess` (people with a phone dashboard: permissions, SHA-256 of their link and of each phone's token), `caldav.accounts` (address, user and password of each CalDAV account), `calendarFeed` (the key of the private iCal link and what goes in it). Mode 600. Never sent to displays. |
 | `photos/` | Gallery images; `photos/.thumbs/` thumbnails (480 px); `photos/.meta.json` size, focal point and tone (`stats`) per file |
 | `immich/` | Immich source (`server/immich.js`): `albums/<albumId>[-fav].json` (last good asset list per album, used for up to 24 h while Immich is down) and `cache/` (preview images, 500 MB LRU, `MARCO_IMMICH_CACHE_MB`), `stats.json` (the tone of each preview). Not in backups |
 | `cache/` | Source and feed caches; `cache/sized/` photos cut to a size for `?w=&h=` (`server/imageOps.js`, 300 MB LRU, `MARCO_SIZED_CACHE_MB`) |
@@ -80,6 +80,7 @@ The stored config has **global** sections shared by every screen and a list of *
   "todo":       { "items": [{ "id", "text", "done", "board"?, "qty"?, "unit"? }], "lists": [TodoList],
                   "boards"?: [{ "id": "tb_", "name", "kind": "todo|shopping", "emoji" }], "aisles"?, "familyLists"? },
   "localEvents":{ "enabled": true, "name": "Family", "color": "#e76f51", "emoji": "", "privacy": "busy", "items": [LocalEvent] },
+                  // LocalEvent.memberId (only when set): whose it is, a family member
   "birthdays":  { "enabled": true, "name": "Birthdays", "color": "#ff6f91", "emoji": "🎂", "showAge": true, "tidyTitles": true, "privacy": "keep", "items": [Birthday] },
   "eventRules": { "items": [EventRule] },
   "countdowns": { "items": [Countdown], "includeBirthdays": true, "birthdayDays": 30, "includeFlagged": true, "horizonDays": 365 },
@@ -127,6 +128,7 @@ The stored config has **global** sections shared by every screen and a list of *
                   // care (screen care, absent = all off, only the parts that are on are stored; core/careCore.js):
                   //   { "shift": "soft"|"normal"|"strong", "sweep": { "mode": "daily"|"every", "at": "HH:MM",
                   //   "hours": 2|4|6|12, "seconds": 10..300 }, "blackout": { "on": true, "from", "to" }, "dimStatic": true }
+                  // touch (absent = off), touchBack, touchEdit (only with touch, stored only when on: add and change events)
                   // glass (Modern only): { "appearance": "auto", "opacity": 0.5, "blur": 18, "tint": "dark", "edge": true }
                   //   appearance auto | clear | tinted, opacity 0..1 (see-through to solid), blur 0..40, tint dark | light | photo.
                   //   web/shared/glass.ts turns it (plus the current photo) into --g-* CSS variables on <html>.
@@ -372,6 +374,28 @@ Older single-screen (v1) configs are migrated automatically on load; the origina
    Stays (`airbnb`) and birthdays are never merged.
 8. Sort (all-day first, then start) and a stable `hash` so displays skip re-rendering unchanged data.
 
+**CalDAV** (`server/caldav.js`, `server/core/caldavCore.js`): a source of type `caldav` names an account
+(`secrets.caldav.accounts[cd_…]`: address, user, password) and a calendar's address. A read asks for the calendar's
+version first (`ctag`, or the list of ETags), so an unchanged calendar costs one request and only changed events are read
+again; the events are then the same iCalendar text an iCal link gives and go through the same parser. Basic and Digest
+sign-in. The password follows no redirect to another server (`mayFollow`).
+
+**Writing** (`server/calendarWrite.js`, the only way in: `writableSources`, `createEvent`, `updateEvent`, `deleteEvent`).
+Touch screens (`routes/calendars.js`), phones (`familyAccess.js`) and anything else go through it. `core/eventDraft.js`
+checks a draft; `calendarRemote.js` has one adapter per kind of calendar; `core/icsEdit.js` changes one day or the series
+inside an iCalendar object and leaves everything it does not know as it was. A display names an event by the `id` and
+`start` it was shown, and the server finds it again among what that screen shows. The version (`v`) is a hash of the
+calendar's ETag: it is compared on a fresh read, then sent as `If-Match`, so a change made on a phone meanwhile is never
+written over. `calendarPending.js` keeps the change over the last read until the calendar has been read again, so it is on
+the screens at once. Google and Microsoft are asked for write permission only from the switch of a calendar
+(`/auth/google/connect?write=1`, `/auth/microsoft/connect?write=1&back=sources`), and a later refresh never asks for more
+than the account gave. Whose an event is: `memberId` in Marco's own calendar, a private extended property in Google
+(`marcoMember`), a category with the person's name in Outlook, `X-MARCO-MEMBER` in CalDAV; a calendar event with it has
+`who` on the wire.
+
+**Private iCal link** (`server/calendarFeed.js`, `core/icsFeed.js`): Marco's own events, birthdays and meals as a feed at
+`/ical/<key>.ics`. The key and what goes in are in `secrets.calendarFeed`.
+
 **Privacy mode** is applied after the pipeline, on the display endpoints only (`displayEvents` in
 `server/routes/public.js`, `privatizeEvents` in `server/core/privacy.js`): busy blocks keep time, length and the
 calendar's colour, hidden calendars are dropped, and the hash changes. Notes (`description`) only go to a screen with
@@ -513,6 +537,15 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   there after 350 ms, the clock and the date from the device's time show on the screen's background
   (`web/display/bootShell.ts`), with only the language, time zone, clock format and theme of the config it has or
   had last time. Nothing else kept from an earlier visit is drawn before the server answered.
+
+### Changing events on a touch screen
+
+`eventEdit.ts` (the form), `eventEditCore.ts` (what it works out, no DOM) and `styles-edit.css`, inside the touch sheet of
+`calTouch.ts`. It is only offered with `DisplayConfig.calendarEdit`, online, not in the admin's preview. The on-screen
+keyboard (`keyboard.ts`, `keyboardCore.ts`) writes into a normal input, so a keyboard plugged into the screen works too; it
+has each language's letters, long press for accents, and a key to use the device's own keyboard instead. When the form
+closes by itself (`touchBack`), what was typed is kept for a minute behind a button; privacy or the setting going off
+forgets it. While the form is open the carousel holds.
 
 ## Carousels
 

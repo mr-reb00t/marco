@@ -14,6 +14,8 @@ import { NOW_PLAYING_ACCOUNT_RE, NOW_PLAYING_MAX_ACCOUNTS, SPOTIFY_CLIENT_ID_RE,
 import { FAMILY_KEY_RE } from './familyCore.js';
 import { exportAccessPeople, importAccessPeople } from './familyAccessCore.js';
 import { COMMUTE_KEY_RE } from './commuteCore.js';
+import { CALDAV_ACCOUNT_RE, MAX_CALDAV_ACCOUNTS, caldavAddress, originOf } from './caldavCore.js';
+import { FEED_KEY_RE, feedInclude } from './icsFeed.js';
 
 /** Rotated backups kept per installation (or per household in the cloud). */
 export const KEEP_BACKUPS = 20;
@@ -46,6 +48,10 @@ export function exportSecrets(sec) {
     // The Google Maps / Routes API key of the commute widget, only when one is stored.
     ...(sec.commute?.apiKey ? { commute: { apiKey: sec.commute.apiKey } } : {}),
     google: { accounts: sec.google?.accounts || {} },
+    // CalDAV accounts (C4): address, user and password, each tied to its server.
+    ...(sec.caldav?.accounts && Object.keys(sec.caldav.accounts).length ? { caldav: { accounts: sec.caldav.accounts } } : {}),
+    // The private iCal link of Marco's own calendar (B6), so the phones that follow it keep working.
+    ...(sec.calendarFeed?.key ? { calendarFeed: sec.calendarFeed } : {}),
     ...(sec.microsoft?.accounts && Object.keys(sec.microsoft.accounts).length ? { microsoft: { accounts: sec.microsoft.accounts } } : {}),
     // The household's own Spotify app and its linked accounts ("now playing"), only when an app is stored.
     ...(sec.spotify?.clientId ? { spotify: { clientId: sec.spotify.clientId, clientSecret: sec.spotify.clientSecret || '', accounts: sec.spotify.accounts || {} } } : {}),
@@ -165,6 +171,20 @@ export function sanitizeImportedSecrets(s) {
       if (/^[^\s@]{1,64}@[^\s@]{1,255}$/.test(email) && isObj(a) && typeof a.refresh_token === 'string') acc[email.toLowerCase()] = a;
     }
     out.microsoftAccounts = acc;
+  }
+  if (isObj(s.caldav) && isObj(s.caldav.accounts)) {
+    const acc = {};
+    for (const [id, a] of Object.entries(s.caldav.accounts).slice(0, MAX_CALDAV_ACCOUNTS)) {
+      const url = isObj(a) && CALDAV_ACCOUNT_RE.test(id) ? caldavAddress(a.url) : null;
+      // the origin comes from the address itself: a changed file cannot send the password to another server
+      if (url && typeof a.user === 'string' && typeof a.password === 'string' && a.user.length <= 320 && a.password.length <= 1024) {
+        acc[id] = { url, origin: originOf(url), user: a.user, password: a.password, insecureTls: a.insecureTls === true, createdAt: typeof a.createdAt === 'string' ? a.createdAt.slice(0, 40) : new Date().toISOString() };
+      }
+    }
+    if (Object.keys(acc).length) out.caldavAccounts = acc;
+  }
+  if (isObj(s.calendarFeed) && typeof s.calendarFeed.key === 'string' && FEED_KEY_RE.test(s.calendarFeed.key)) {
+    out.calendarFeed = { key: s.calendarFeed.key, createdAt: typeof s.calendarFeed.createdAt === 'string' ? s.calendarFeed.createdAt.slice(0, 40) : new Date().toISOString(), include: feedInclude(s.calendarFeed.include) };
   }
   // the Spotify app and its accounts (ids sp_..., each with its refresh token); the Cloud keeps its own
   if (isObj(s.spotify) && typeof s.spotify.clientId === 'string' && SPOTIFY_CLIENT_ID_RE.test(s.spotify.clientId)

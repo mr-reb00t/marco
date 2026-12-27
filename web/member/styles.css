@@ -106,6 +106,7 @@ form { display: flex; flex-direction: column; gap: 12px; }
   background: var(--m-field);
   outline: none;
 }
+select.m-input { font: inherit; font-size: 16px; color: var(--m-ink); }
 .m-input:focus { border-color: var(--m-accent); }
 .m-textarea { resize: vertical; min-height: 92px; }
 .m-code { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; }

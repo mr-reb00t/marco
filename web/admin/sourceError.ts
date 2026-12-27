@@ -6,6 +6,7 @@ import { t } from './i18n';
 
 /** Message pattern → code of FETCH_ERROR_MESSAGES, or a Spanish key of its own. First match wins. */
 const RULES: [RegExp, string][] = [
+  [/caldav account/i, 'El servidor ya no acepta la contraseña de la cuenta. Escríbela otra vez en Cuentas vinculadas.'],
   [/google account|google token|refresh token|microsoft account|microsoft token|invalid_grant|interaction_required|reconnect/i, 'La cuenta ya no da permiso. Vuelve a vincularla en Cuentas vinculadas.'],
   [/not configured/i, 'Falta configurar Google o Microsoft en el servidor.'],
   [/not an icalendar/i, 'La dirección no devuelve un calendario. Comprueba que sea la dirección iCal (.ics).'],

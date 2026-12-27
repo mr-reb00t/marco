@@ -14,7 +14,8 @@ export const FEATURE_KEYS = Object.freeze([
   'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich',
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
-  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'configHistory', 'ownLists', 'designGallery',
+  'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists',
+  'designGallery',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -47,12 +48,14 @@ export const FEATURE_KEYS = Object.freeze([
  *  (calendar.sources[].notes, core/eventNotes.js).
  *  `cameras`: Marco's own cameras (#57, config.cameras, /api/admin/cameras/*, server/cameras.js) for the Cámara card
  *  and the doorbell. `camerasLan`: every camera type and address (MJPEG, go2rtc, the home network); without it only
- *  snapshot cameras on public https addresses (Marco Cloud).
+ *  snapshot cameras on public https addresses (Marco Cloud). `caldav`: CalDAV calendars (server/caldav.js).
+ *  `calendarWrite`: adding and changing events from touch screens and phones, also in the connected calendars the owner
+ *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
- *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config. `configHistory`: the list of saves with what each one
- *  changed, and the preview before going back to one (GET /api/admin/history, history.js). `designGallery`: the screen designs of
- *  marcohome.app in the editor's template picker (GET /api/admin/designs, server/designs.js), asked for only when the
- *  owner opens that part. */
+ *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
+ *  `configHistory`: the list of saves with what each one changed, and the preview before going back to one
+ *  (GET /api/admin/history, history.js). `designGallery`: the screen designs of marcohome.app in the editor's template
+ *  picker (GET /api/admin/designs, server/designs.js), asked for only when the owner opens that part. */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

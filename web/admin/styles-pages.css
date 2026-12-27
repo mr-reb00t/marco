@@ -511,3 +511,6 @@
     margin-left: 38px;
   }
 }
+
+/* "Marco can write to this calendar": the button under the reason (CalendarWrite.tsx) */
+.write-grant { margin-top: 10px; }

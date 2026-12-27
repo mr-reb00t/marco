@@ -137,11 +137,11 @@ describe('own lists in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await tap('[data-la-offer]');
       await until(tv, `${LIST}.some((x) => x.startsWith('pan'))`);
       await tap('[data-la-type]');
-      for (const k of ['2', ' ', 'k', 'i', 'w', 'i', 's']) await tap(`#kbd [data-k="${k}"], #kbd [data-k="${k.toUpperCase()}"]`);
-      assert.equal((await tv.eval(`document.querySelector('.kb-line span').textContent`)).toLowerCase(), '2 kiwis');
-      await tap('#kbd [data-k="done"]');
+      for (const k of ['2', ' ', 'k', 'i', 'w', 'i', 's']) await tap(`#kbd [data-c="${k}"], #kbd [data-c="${k.toUpperCase()}"]`);
+      assert.equal((await tv.eval(`document.querySelector('#kbd input').value`)).toLowerCase(), '2 kiwis');
+      await tap('#kbd [data-k="enter"]');
       await until(tv, `${LIST}.some((x) => x === 'kiwis ×2')`);
-      assert.equal(await tv.eval(`document.querySelector('#kbd').classList.contains('show')`), false);
+      assert.equal(await tv.eval(`!!document.querySelector('#kbd')`), false);
       await tap('.cs-close');
       await tap('.is-shop li');
       const id = await tv.eval(`document.querySelector('.is-shop li.done')?.dataset.task`);

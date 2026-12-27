@@ -7,7 +7,9 @@ see the keys.
 **Contents:**
 Calendars: [iCal / ICS feeds](#ical--ics-feeds) · [Vacation rentals](#vacation-rentals) ·
 [Google Calendar](#connecting-google-calendar) · [Google Tasks](#4-google-tasks-optional) · [Todoist](#todoist) ·
-[Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar)
+[Outlook / Microsoft 365](#connecting-outlook-hotmail-or-microsoft-365) · [Apple iCloud](#adding-an-apple-icloud-calendar) ·
+[CalDAV: iCloud, Fastmail, Nextcloud](#caldav-icloud-fastmail-nextcloud-and-others) ·
+[Letting Marco write](#letting-marco-write-to-a-calendar) · [Marco's calendar on your phone](#marcos-own-calendar-on-your-phone)
 <br>
 Home: [Home Assistant](#home-assistant) · [Doorbell camera](#doorbell-camera) ·
 [API tokens and webhooks](#api-tokens-and-webhooks)
@@ -38,7 +40,8 @@ emoji and turn guest counts into icons; `Adults: 2 / Children: 1 / Infants: 1 / 
 ## Connecting Google Calendar
 
 You have two options. **OAuth** (recommended) gives near-real-time updates and lets you pick calendars from a list;
-the **secret iCal address** needs no setup at all but updates slowly. Both are read-only.
+the **secret iCal address** needs no setup at all but updates slowly. Both only read, unless you
+[let Marco write](#letting-marco-write-to-a-calendar) to a calendar of a linked account.
 
 ### 1. Create a Google Cloud project and OAuth client
 
@@ -73,7 +76,8 @@ the **secret iCal address** needs no setup at all but updates slowly. Both are r
 > *Connect* again. For personal use that is fine if you don't mind reconnecting weekly. To avoid it, **publish** the
 > app (*Audience → Publish app*). Google then requires a homepage and privacy-policy URL on an authorized domain, and
 > since the app is not verified you will see an "unverified app" screen when you link your account (*Advanced → Go to
-> … (unsafe)*). Marco only asks for read-only access.
+> … (unsafe)*). Marco asks for read-only access, and for more only when you
+> [let it write](#letting-marco-write-to-a-calendar) to a calendar.
 
 ### 2. The redirect URI problem (and three ways around it)
 
@@ -149,7 +153,8 @@ good place to move your lists to.
 Optional. With your own Microsoft Entra app, *Calendars → Linked accounts → Link account* also offers
 **Microsoft**: personal accounts (Outlook.com, Hotmail, Live) and work or school accounts (Microsoft 365). Without it
 the option is not shown, and the calendar's ICS address (*Outlook → Settings → Calendar → Shared calendars → Publish a
-calendar*) still works. Calendars are read only. The same account also brings its **Microsoft To Do** lists to
+calendar*) still works. Calendars are only read, unless you
+[let Marco write](#letting-marco-write-to-a-calendar) to one. The same account also brings its **Microsoft To Do** lists to
 *To-do → Microsoft To Do lists*: their open tasks show on the screen with their due date and a star when important,
 and on a screen with *Allow ticking by touching this screen* on, a tap marks a task done in To Do too.
 
@@ -178,8 +183,10 @@ Client secrets expire (6 to 24 months): create a new one before that and update 
 
 ## Adding an Apple iCloud calendar
 
-iCloud is not linked with an account like Google or Microsoft: Marco reads each calendar's public link.
-*Calendars → Linked accounts → Link account → Apple iCloud* opens a short guide to get it:
+There are two ways. With an **app-specific password** Marco sees all your calendars, also the private ones, and can write
+to them: see [CalDAV](#caldav-icloud-fastmail-nextcloud-and-others). With a calendar's **public link** you give no
+password, and Marco only reads that calendar: *Calendars → Linked accounts → Link account → Apple iCloud → Use a
+calendar's public link* opens a short guide to get it:
 
 - **iPhone or iPad:** Calendar app → *Calendars* → ⓘ next to the calendar → turn on *Public Calendar* → *Share Link*
   → *Copy*.
@@ -190,6 +197,78 @@ iCloud is not linked with an account like Google or Microsoft: Marco reads each 
 Paste the link in the guide: Marco tests it and adds it as an iCal calendar (`webcal://` links work). Nothing to set
 up on the server. Anyone who has the link can see the calendar, but it is long and impossible to guess; to withdraw
 it, turn off *Public Calendar* in iCloud.
+
+## CalDAV: iCloud, Fastmail, Nextcloud and others
+
+CalDAV is the calendar protocol many services share. *Calendars → Linked accounts → Link account* has it for iCloud,
+Fastmail, Nextcloud and any other server (Radicale, Baikal, Synology…). Marco finds the account's calendars and you tick
+the ones to show. Nothing to set up in `.env`.
+
+| Service | Address | Password |
+|---|---|---|
+| iCloud | already filled in | An app-specific password: <https://account.apple.com> → *Sign-In and Security* → *App-Specific Passwords*. The password of your Apple Account does not work |
+| Fastmail | already filled in | An app password with access to calendars (CalDAV): *Settings → Privacy & Security → Manage app passwords and access* |
+| Nextcloud | your Nextcloud's address, e.g. `https://cloud.example.com` | An app password: *Settings → Security → Devices & sessions* |
+| Others | the CalDAV address of your service (often just the server's name works) | The one your service asks for |
+
+The user and the password are kept in `data/secrets.json` and only go to that server: when an address leads to another
+one, Marco says so and stops. *Unlink* deletes them; to end the access itself, delete the app password at the service.
+For a server at home with its own certificate, turn on *Self-signed certificate*. Marco reads only what changed since the
+last time. When the password stops working, the last events stay on the screens and *Home* and *Calendars* ask for it
+again.
+
+## Letting Marco write to a calendar
+
+Marco's own calendar (*Local events*) can always be changed from a [touch screen](GUIDE.md#add-and-change-events) or a
+phone. For a Google, Outlook or CalDAV calendar, open it in *Calendars → Connected calendars → More options* and turn on
+**Marco can write to this calendar**. It is off until you do, one calendar at a time, and only for calendars of type
+*General*. iCal links cannot be written.
+
+**Google.** The first time, Marco asks Google for one more permission: *View and edit events on all your calendars*. In the Google Cloud project
+from [step 1](#1-create-a-google-cloud-project-and-oauth-client):
+
+1. *APIs & Services → Library*: **Google Calendar API** is enabled (it already is if your calendars show).
+2. *Google Auth Platform → Data access → Add or remove scopes*: add `https://www.googleapis.com/auth/calendar.events` and
+   save.
+3. *Audience*: while the app is in *Testing*, the account you link has to be one of the **test users**.
+4. In Marco, turn on the switch, press **Save and allow**, sign in with the same account and leave the box about editing
+   events ticked. The redirect URI does not change; as when linking, open the admin at the address of `PUBLIC_URL`.
+
+**Outlook and Microsoft 365.** In your Entra app:
+
+1. *API permissions → Add a permission → Microsoft Graph → Delegated*: add `Calendars.ReadWrite` and
+   `Calendars.ReadWrite.Shared`. A work or school account may need its administrator to approve them (*Grant admin
+   consent*).
+2. In Marco, turn on the switch, press **Save and allow** and sign in with the same account.
+
+**CalDAV.** Nothing else: the app password already allows it. Some shared calendars are read only, and Marco says so.
+
+What to know:
+
+- An event changed on a phone at the same time is never written over: Marco says it changed and shows it as it is now.
+- Events someone invited you to, birthdays, holidays, bookings and events the calendar has locked are only shown.
+- An event stays in the calendar it was made in.
+- When an event has guests, Google tells the ones outside Google Calendar about a change by mail.
+- Whose an event is, is kept with it: hidden in Google and CalDAV, as a category with the person's name in Outlook.
+
+To go back, turn the switch off. To take the permission away as well, remove Marco at
+<https://myaccount.google.com/connections> or in your Microsoft account and link the account again.
+
+## Marco's own calendar on your phone
+
+*Local events → This calendar on your phone → Create link* makes a private link to Marco's own events, for the calendar of
+a phone, Google Calendar, Outlook or anything that takes an iCal address. You choose what goes in: local events,
+birthdays and the week's menu. It is read-only and never has your other calendars.
+
+- **iPhone or iPad:** scan the QR code with the camera and accept the subscription.
+- **Android:** Google Calendar on the web → *Other calendars → + → From URL*, and paste the link.
+- **Outlook:** *Add calendar → Subscribe from web*.
+
+At home the link works with the server's address. Google and Outlook read it from the Internet, so they need Marco to have
+a public `https` address (`PUBLIC_URL`, see [Remote access with HTTPS](INSTALL.md#remote-access-with-https)). They read it
+every few hours, so a change can take a while to show there.
+
+Anyone who has the link can read those events. *New link* stops the old one at once.
 
 ## Home Assistant
 
