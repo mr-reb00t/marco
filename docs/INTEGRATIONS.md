@@ -66,7 +66,7 @@ the **secret iCal address** needs no setup at all but updates slowly. Both only 
    ```
 
    `marco restart` (or `docker compose up -d`, or restart `npm start`). With the one-line installer, `.env` is in the
-   install folder (`~/marco/.env` or `/opt/marco/.env`).
+   install folder (`~/marco/.env`, or `/opt/marco/.env`, which you edit with `sudo`).
 
 > **Testing vs. production.** While the app's publishing status is **Testing**, only the test users can sign in and
 > Google **expires refresh tokens after 7 days**: the Google calendars stop updating after a week until you press

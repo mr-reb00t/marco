@@ -7,7 +7,7 @@
 // Installs made with install.sh (release layout) can also be updated from the admin. The server never runs the update
 // itself (it runs as an unprivileged user): it writes <data>/update/request, a systemd path unit installed by the
 // installer (marco-update.path) sees it and starts marco-update.service, which runs `marco update --requested` as
-// root. That command reads nothing from the request but its presence, writes its progress to
+// root. That command uses nothing of the request but its presence, writes its progress to
 // <data>/update/status.json and the installer's output to <data>/update/update.log (both as the service user), and the
 // installer swaps the release, restarts this server and rolls back when the new version does not start.
 //
@@ -15,6 +15,7 @@
 //   settings.json  { check, auto, from, to }            admin settings (auto updates are off by default)
 //   check.json     { etag, checkedAt, latest, error }    the last answer from GitHub
 //   request        present while an update is requested (removed by the root service when it starts)
+//   layout.json    { version, tries, at }                asking for the folders of an older install to be put right
 //   status.json    { state, from, to, by, at, ... }      the last update: requested | running | done | current | failed
 //   update.log     the installer's output of the last update
 import fs from 'node:fs';
@@ -142,6 +143,19 @@ const realpath = (p, fsx) => {
 };
 
 /**
+ * True when the program's folders were made by an installer older than 1.0, which gave them to the user this server runs
+ * as: /etc/marco.conf says who they belong to only since then (MARCO_OWNER).
+ */
+export function oldLayout({ env = process.env, fsx = fs } = {}) {
+  try {
+    const conf = parseMarcoConf(fsx.readFileSync(env.MARCO_CONF || '/etc/marco.conf', 'utf8'));
+    return (conf.MARCO_LAYOUT || 'release') === 'release' && conf.MARCO_MODE !== 'kiosk' && !conf.MARCO_OWNER;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * How this server was installed, which decides what the admin offers:
  *   release   install.sh, prebuilt release (<dir>/releases/<v>): `marco update`, and the button when the
  *             marco-update.path unit is installed (canApply)
@@ -226,6 +240,7 @@ export function createUpdater(o) {
   const file = (n) => path.join(dir, n);
   const latestUrl = String(env.MARCO_UPDATE_URL || '').trim() || DEFAULT_LATEST_URL;
   const envOff = /^(0|false|no|off)$/i.test(String(env.MARCO_UPDATE_CHECK ?? '').trim());
+  const startedAt = now();
   let install = o.install ?? null;
   let inflight = null;
   let timer = null;
@@ -414,10 +429,34 @@ export function createUpdater(o) {
     return true;
   }
 
+  /**
+   * The first server after an update from 0.70 or older: that update was still the old installer's, so the program's
+   * folders belong to this server's own user. The root service is asked for an update once more, now with the new
+   * installer, which puts that right. Only while this is the latest release (nothing newer is installed unasked), a day
+   * apart and three times at most.
+   */
+  function layoutDue() {
+    if (!checking() || !getInstall().canApply || busy() || fs.existsSync(file('request')) || !oldLayout({ env })) return false;
+    if (isNewer(cache().latest?.version, o.version)) return false;
+    const last = readJson('layout.json');
+    return last?.version !== o.version || (last.tries < 3 && !(now() - Date.parse(last.at) < DAY_MS));
+  }
+
+  function requestLayout() {
+    const last = readJson('layout.json');
+    const at = new Date(now()).toISOString();
+    writeJson('layout.json', { version: o.version, tries: last?.version === o.version ? last.tries + 1 : 1, at });
+    writeFileAtomic(file('request'), `${JSON.stringify({ target: o.version, by: 'layout', at })}\n`);
+    console.log('[updates] the files of this install get their owner: Marco restarts once');
+  }
+
   async function tick() {
     try {
       recordFinished();
-      if (due()) await check();
+      // (what is known may be from before the update that brought this version)
+      const stale = () => cache().latest?.version !== o.version && !(Date.parse(cache().checkedAt || '') >= startedAt);
+      if (due() || (layoutDue() && stale())) await check();
+      if (layoutDue() && cache().latest?.version === o.version) return requestLayout();
       if (autoDue()) {
         const r = request({ by: 'auto' });
         if (r.ok) console.log(`[updates] automatic update to ${cache().latest?.version} requested`);
@@ -455,7 +494,7 @@ export function createUpdater(o) {
     firstTimer = timer = null;
   }
 
-  return { info, check, due, settings, saveSettings, status, logTail, request, autoDue, tick, start, stop, recordFinished, dir, envOff };
+  return { info, check, due, settings, saveSettings, status, logTail, request, autoDue, layoutDue, tick, start, stop, recordFinished, dir, envOff };
 }
 
 // ---------------------------------------------------------------- the server's instance

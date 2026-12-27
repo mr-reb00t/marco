@@ -45,8 +45,11 @@ Publishing a fork? Point the repository URLs (READMEs, `web/shared/project.ts`, 
   [Adding a language](#adding-a-language).
 - Writing style (docs, UI strings in every language, commit messages, script output): plain and direct. No em
   dashes (use a comma, colon, parentheses or a new sentence) and no marketing words. Say what a feature does.
-- Installer changes: try `bash install.sh --dry-run` first, and keep `install.sh` working when it is piped into
+- Installer changes: try `bash install.sh --dry-run` first, then `node scripts/test-installer.mjs` (needs Docker; real
+  installs and updates in containers), and keep `install.sh` working when it is piped into
   `bash` (prompts read from `/dev/tty`).
+- Workflows name actions by commit and the `Dockerfile` names its base image by digest. Dependabot opens the pull requests
+  with newer ones; do not go back to a tag.
 - Never put real calendar URLs, tokens, names or other personal data in tests, fixtures or screenshots.
   `npm run demo` and `/?demo=1` provide a fictional dataset.
 - Pictures of the docs: `node scripts/screenshots.mjs` takes them all again from the demo (`--only <name>` for some), and

@@ -1257,6 +1257,22 @@ photo routes, and the outbound address filter used by the unauthenticated setup 
   are shared (each release links to them as `data` and `.env`). `<dir>` is `~/marco` for a normal user (the installer
   uses sudo for the system parts) and `/opt/marco` when run as root (service user: `$SUDO_USER`, or a system user
   `marco` for a server-only install).
+- **Owners** (`decide_owner`): where every folder on the way to `<dir>` is root's and only root can write in it, the program
+  is root's (`<dir>`, `releases/`, `current`, `.env` as `root:<group>` 640) and only `data/` is the service user's. Anywhere
+  else (a home folder) all of it is the service user's. `own` runs a step in `<dir>` as that owner, so **root never works on
+  a path in a folder somebody else can change**: such a folder can turn into a link between two commands. For the same reason
+  a file in a user's home is written by that user (`put_file`), `marco` reads and writes `data/update/` with `as_owner`, and
+  folders are taken over from the top down (`own_folders`). A release is made in `releases/.new.<pid>/` and gets its name
+  when it is complete. In an install of root, `npm` runs as the service user in `.new.<pid>/npm`, with only
+  `package.json` and its lock file, and `adopt` brings back `node_modules`: `tar` reads it as that user, root writes it
+  anew in a folder nobody else sees, and anything but folders, plain files and links stops the update.
+- **Installs from before 1.0** gave all of it to the service user. `/etc/marco.conf` has `MARCO_OWNER` since then; without
+  it (or when a folder is not root's where it should be) `marco update` installs the same version again even when it is up
+  to date, and drops the old release. The update to 1.0 itself is done by the installer stored before, so the new server
+  asks for this once: a request with `"by":"layout"` (`server/updates.js` `layoutDue`), 1 to 3 minutes after it starts, while
+  its version is the latest, a day apart and three times at most, not with the checks off.
+- `node scripts/test-installer.mjs` runs all of this for real in containers with systemd, also with a server that swaps
+  files for links while root works (CI: the job *installer*).
 - **Updates** (`marco update`, or the installer again) download the newest `marco-<version>.tar.gz`, check it against
   its `.sha256`, prepare it next to the running one, swap `current` (rename of a new symlink), restart and wait for
   `/api/health`. If the new version does not answer within 45 s, `current` goes back to the previous release (kept on
@@ -1270,10 +1286,10 @@ photo routes, and the outbound address filter used by the unauthenticated setup 
 - **Checkout installs** (made with `git clone` + `deploy/install.sh`): updated in place with `git pull --ff-only`,
   `npm ci` and `npm run build`; data stays in `<checkout>/data`.
 - **Updates from the admin** (release installs): see *Updates* below. The units are written by the installer from its
-  own text (never from files in the install folder, which belongs to the service user), on install and on every
+  own text (never from files in the install folder), on install and on every
   update, also when the version is already up to date; `--uninstall` and a switch to a checkout remove them. The
   files that run as root (`marco`, the stored installer, `marco.service`) are copied out of the release package
-  right after its checksum is checked, before the release folder is handed to the service user, and they replace
+  right after its checksum is checked, before anything of it reaches the install folder, and they replace
   the old ones by rename (a running `marco update` keeps reading its own copy).
 - `/etc/marco.conf` records mode, layout, folder and user for the `marco` command (`deploy/marco`, installed to
   `/usr/local/bin/marco`); the installer keeps a copy of itself in `/usr/local/lib/marco/install.sh` for

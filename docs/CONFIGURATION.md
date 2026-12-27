@@ -9,7 +9,8 @@ data folder, the parameters a display URL takes, and how Marco is secured. For i
 
 ## Environment variables (`.env`)
 
-With the one-line installer, `.env` is in the install folder (`~/marco/.env` or `/opt/marco/.env`); restart with
+With the one-line installer, `.env` is in the install folder (`~/marco/.env`, or `/opt/marco/.env`, which only root can change:
+`sudo nano /opt/marco/.env`); restart with
 `marco restart` after changing it. `.env.example` lists the same variables with comments.
 
 | Variable | Default | Purpose |
