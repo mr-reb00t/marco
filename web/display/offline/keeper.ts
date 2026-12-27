@@ -23,7 +23,9 @@ const WORKER = '/sw.js';
 /** Kept files come after the first screen: they are not what the screen waits for. */
 const START_DELAY_MS = 4000;
 
-const canHaveWorker = (): boolean => !isPreview && !nativeApp && !import.meta.env.DEV && window.isSecureContext && 'serviceWorker' in navigator;
+const canHaveWorker = !isPreview && !nativeApp && !import.meta.env.DEV && window.isSecureContext && 'serviceWorker' in navigator;
+/** This page can be started without its server at all: a browser on plain http cannot, and keeps nothing for it. */
+export const canStartAlone = canHaveWorker || (!!nativeApp && !isPreview);
 
 /** The part of the site this page's worker answers for: never the admin's or the family's pages unless "/" is the display. */
 const scopeOf = (path: string): string => (path.startsWith('/d/') ? '/d/' : path === '/pair' ? '/pair' : '/');
@@ -37,7 +39,7 @@ const ours = async (): Promise<ServiceWorkerRegistration[]> =>
 let started = false;
 /** The server let this screen in: keep what it needs to start without it. `offline: false`: this one may not. */
 export function keepScreen(c: Pick<DisplayConfig, 'offline'>): void {
-  if (started || !canHaveWorker()) return;
+  if (started || !canHaveWorker) return;
   started = true;
   if (c.offline === false) return void leaveNothing();
   setTimeout(async () => {
@@ -56,13 +58,13 @@ export function keepScreen(c: Pick<DisplayConfig, 'offline'>): void {
 /** Private mode began: photos the screen showed before may be hidden now. */
 export function forgetPhotos(): void {
   if (nativeApp) return void window.MarcoApp?.forget('photos');
-  if (canHaveWorker()) navigator.serviceWorker.controller?.postMessage({ type: 'marco:forget-photos' });
+  if (canHaveWorker) navigator.serviceWorker.controller?.postMessage({ type: 'marco:forget-photos' });
 }
 
 /** The screen's access is gone (or it may not keep anything): files, photos and the worker itself go. */
 export async function leaveNothing(): Promise<void> {
   if (nativeApp) return void window.MarcoApp?.forget('all');
-  if (!canHaveWorker()) return;
+  if (!canHaveWorker) return;
   try {
     for (const r of await ours()) {
       r.active?.postMessage({ type: 'marco:leave' });

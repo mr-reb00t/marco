@@ -44,11 +44,12 @@ class SetupActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.setup)
-        if (resources.configuration.screenWidthDp >= 720) findViewById<LinearLayout>(R.id.columns).orientation = LinearLayout.HORIZONTAL
-        else for (id in intArrayOf(R.id.column_a, R.id.column_b)) {
-            // one under the other: each as wide as the screen
-            val v = findViewById<View>(id)
-            v.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        if (resources.configuration.screenWidthDp >= 720) {
+            // a TV or a tablet on its side: the two halves next to each other
+            findViewById<LinearLayout>(R.id.columns).orientation = LinearLayout.HORIZONTAL
+            for (id in intArrayOf(R.id.column_a, R.id.column_b)) {
+                findViewById<View>(id).layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
         }
         list = findViewById(R.id.found)
         searching = findViewById(R.id.searching)

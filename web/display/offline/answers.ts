@@ -2,10 +2,12 @@
 // more than its calendar (docs/ARCHITECTURE.md, "Starting without the server"). The config, the events and the other
 // main data have their own copies (store.ts); these are the rest: photo lists, Home Assistant states, pushed values,
 // prices, rates, travel times and numbers of the data cards. localStorage, so a screen on plain http has them too.
-//   - written after every good answer, read only while the page is starting without the server
+//   - written after a good answer, at most once a minute each, and only where a page can start without its server at
+//     all (keeper.ts); read only on a page that did
 //   - same keys as the other copies (`cs.cache.<screen>.`), so whatever forgets those forgets these (identity.ts
 //     clearCaches), and never in the admin's preview
 import { isPreview, screenNs } from '../identity';
+import { canStartAlone } from './keeper';
 
 const NS = `cs.cache.${screenNs}.`;
 const PREFIX = `${NS}a.`;
@@ -14,7 +16,7 @@ const SEEN = `${NS}seen`;
 const KEEP = /^\/api\/(?:photos|weather|display\/(?:ha|ha\/(?:history|statistic)\/[^/?]+|values|data|commute|currency|prices))(?:\?|$)/;
 const MAX_ONE = 200_000;
 const MAX_ALL = 1_200_000;
-const PUSH_EVERY_MS = 60_000;
+const EVERY_MS = 60_000;
 const SEEN_EVERY_MS = 5 * 60_000;
 
 let old = false;
@@ -34,13 +36,20 @@ function ours(): string[] {
 }
 const timeOf = (k: string): number => Number((localStorage.getItem(k) ?? '').split('|', 1)[0]) || 0;
 
+/** When each answer was last written (ms). */
+const written = new Map<string, number>();
+
 /** Keep the answer of `path` (nothing when it is not one of the kept ones). Stored as "<ms>|<json>". */
 export function keepAnswer(path: string, value: unknown): void {
-  if (isPreview || !KEEP.test(path)) return;
+  if (!canStartAlone || !KEEP.test(path)) return;
+  const key = keyOf(path);
+  const now = Date.now();
+  if (now - (written.get(key) ?? 0) < EVERY_MS) return;
   try {
-    const s = `${Date.now()}|${JSON.stringify(value)}`;
+    const s = `${now}|${JSON.stringify(value)}`;
     if (s.length > MAX_ONE) return;
-    localStorage.setItem(keyOf(path), s);
+    localStorage.setItem(key, s);
+    written.set(key, now);
     const all = ours().map((k) => ({ k, at: timeOf(k), n: localStorage.getItem(k)?.length ?? 0 })).sort((a, b) => b.at - a.at);
     let total = 0;
     for (const x of all) if ((total += x.n) > MAX_ALL) localStorage.removeItem(x.k);
@@ -50,12 +59,12 @@ export function keepAnswer(path: string, value: unknown): void {
 const pushed = new Map<string, ReturnType<typeof setTimeout>>();
 /** The same for data the server pushes: the state `now()` gives in a minute, however many changes come meanwhile. */
 export function keepPushed(path: string, now: () => unknown): void {
-  if (isPreview || pushed.has(path)) return;
+  if (!canStartAlone || pushed.has(path)) return;
   pushed.set(path, setTimeout(() => {
     pushed.delete(path);
     const v = now();
     if (v) keepAnswer(path, v);
-  }, PUSH_EVERY_MS));
+  }, EVERY_MS));
 }
 
 /** The kept answer of `path` while the page starts without the server, else null. */
@@ -73,14 +82,14 @@ export function oldAnswer<T>(path: string): T | null {
   }
 }
 
-/** Forget the answers kept before `before` (ms); with `screenId`, only those asked for that screen by name. */
-export function dropAnswers(before = Infinity, screenId = ''): void {
+/** Forget the answers kept before `before` (ms). */
+export function dropAnswers(before: number): void {
   if (isPreview) return;
   for (const t of pushed.values()) clearTimeout(t);
   pushed.clear();
-  const named = `screen=${encodeURIComponent(screenId)}`;
+  written.clear();
   try {
-    for (const k of ours()) if (timeOf(k) < before && (!screenId || k.split(/[?&]/).includes(named))) localStorage.removeItem(k);
+    for (const k of ours()) if (timeOf(k) < before) localStorage.removeItem(k);
   } catch { /* storage off: nothing kept */ }
 }
 

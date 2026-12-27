@@ -20,9 +20,8 @@
 
         <LinearLayout
             android:id="@+id/column_a"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="vertical"
             android:paddingRight="24dp"
             android:paddingBottom="20dp">
@@ -77,9 +76,8 @@
 
         <LinearLayout
             android:id="@+id/column_b"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -107,7 +105,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:labelFor="@+id/address"
                 android:text="@string/type_address" />
 
             <EditText
