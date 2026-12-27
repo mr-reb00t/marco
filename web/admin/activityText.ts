@@ -3,6 +3,7 @@ import type { ActivityEntry } from '../shared/types';
 import type { IconName } from './components/icons';
 import { getLang, nScreens, t } from './i18n';
 import { fetchErrorText } from './apiErrors';
+import { mqttErrorText } from './mqttText';
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 // quoted value: Polish uses „ ”, German „ “, Dutch and Danish “ ”, the other languages « »
@@ -31,7 +32,7 @@ export function sectionLabel(key: string): string {
     birthdays: 'Cumpleaños', eventRules: 'Filtros', countdowns: 'Cuentas atrás', schedules: 'Mensajes programados', homeassistant: 'Home Assistant', immich: 'Immich',
     auth: 'Seguridad', screens: 'Pantallas', defaultScreen: 'Pantalla predeterminada', screen: 'Ajustes', layout: 'Diseño', background: 'Fondo',
     message: 'Mensaje', alerts: 'Avisos', security: 'Acceso a las pantallas', privacy: 'Modo privado', carousels: 'Carruseles',
-    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', canvas: 'Personalizado', video: 'Vídeos',
+    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', photoFolders: 'Carpetas de fotos', mqtt: 'MQTT', canvas: 'Personalizado', video: 'Vídeos',
   };
   if (m) return `${m[1]}${m[2] ? ` › ${t(names[m[2]] ?? m[2])}` : ''}`;
   return t(names[key] ?? key);
@@ -141,6 +142,18 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
     }
     case 'cameras.credentials':
       return { icon: 'key', text: d.set ? t('Usuario y contraseña de la cámara {name} guardados', { name: str(d.camera) }) : t('Usuario y contraseña de la cámara {name} quitados', { name: str(d.camera) }) };
+    case 'display.eink_key':
+      return { icon: 'link', text: t(d.action === 'removed' ? 'Dirección de tinta electrónica de {name} quitada' : d.action === 'renewed' ? 'Nueva dirección de tinta electrónica para {name}' : 'Dirección de tinta electrónica creada para {name}', { name: str(d.screen) }) };
+    case 'photos.folder_password':
+      return { icon: 'key', text: d.set ? t('Contraseña de la carpeta {name} guardada', { name: str(d.folder) }) : t('Contraseña de la carpeta {name} quitada', { name: str(d.folder) }) };
+    case 'mqtt.password':
+      return { icon: 'key', text: d.set ? t('Contraseña de MQTT guardada') : t('Contraseña de MQTT quitada') };
+    case 'mqtt.connected':
+      return { icon: 'wifi', text: t('MQTT vuelve a estar conectado') };
+    case 'mqtt.offline':
+      return { icon: 'alert', text: `${t('MQTT desconectado')}: ${mqttErrorText(str(d.reason))}` };
+    case 'mqtt.refused':
+      return { icon: 'alert', text: `${t('Orden de MQTT rechazada')}: ${str(d.topic)} (${str(d.reason)})` };
     case 'display.doorbell': {
       const text = d.action === 'dismiss' ? t('Timbre quitado de las pantallas') : d.extended ? t('Timbre: llamaron otra vez') : t('Timbre: llaman a la puerta');
       return { icon: 'bell', text: text + (d.via === 'hook' ? ` · ${t('vía webhook')}` : '') + (d.delivered != null ? ` · ${nScreens(Number(d.delivered))}` : '') };

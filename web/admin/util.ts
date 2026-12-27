@@ -5,6 +5,7 @@ import { findKeyword } from '../../server/lib/keywords.js';
 import { MAX_SURCHARGE, MAX_VAT, MIN_SURCHARGE, priceZone } from '../../server/core/pricesCore.js';
 import { gridCompany, MAX_BAND_PRICE, MIN_BAND_PRICE } from '../../server/core/tariffsCore.js';
 import { VALUE_KEY_RE } from '../../server/core/canvasCore.js';
+import { isBaseTopic, isMqttHost } from '../../server/core/mqttCore.js';
 import { sanitizeCameras } from '../../server/core/cameraCore.js';
 import { caps as currentCaps, hasFeature, limitOf, type Caps, type LimitName } from './caps';
 
@@ -178,7 +179,7 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
   // "Fondos especiales": a word to look for and photos to show (server/core/bgRules.js refuses them too)
   for (const r of b.rules ?? []) {
     if (r.when.type === 'event' && !r.when.text.trim()) e[`background.rules.${r.id}.text`] = 'Obligatorio';
-    if (r.photos.source === 'gallery' ? !r.photos.files.length : !r.photos.albumId) e[`background.rules.${r.id}.photos`] = 'Elige al menos una foto';
+    if (r.photos.source === 'gallery' ? !r.photos.files.length : r.photos.source === 'folder' ? !r.photos.folderId : !r.photos.albumId) e[`background.rules.${r.id}.photos`] = 'Elige al menos una foto';
     if (r.intervalSec != null && !(r.intervalSec >= 10)) e[`background.rules.${r.id}.interval`] = 'Mínimo 10 s';
   }
   const cal = c.calendar;
@@ -227,6 +228,9 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
   if (!(c.news.maxItems >= 1 && c.news.maxItems <= 200)) e['news.maxItems'] = 'Entre 1 y 200';
   if (ha && c.homeassistant.enabled && !isHttpUrl(c.homeassistant.url)) e['homeassistant.url'] = 'URL no válida';
   if (hasFeature(caps, 'immich') && c.immich?.enabled && !isHttpUrl(c.immich.url)) e['immich.url'] = 'URL no válida';
+  if (hasFeature(caps, 'mqtt') && c.mqtt?.enabled && !isMqttHost(c.mqtt.host)) e['mqtt.host'] = 'Escribe la dirección del broker';
+  if (hasFeature(caps, 'mqtt') && c.mqtt && !isBaseTopic(c.mqtt.base)) e['mqtt.base'] = 'Solo letras, números, «_», «-» y «/»';
+  if (hasFeature(caps, 'mqtt') && c.mqtt?.discovery && !isBaseTopic(c.mqtt.discoveryPrefix)) e['mqtt.discoveryPrefix'] = 'Solo letras, números, «_», «-» y «/»';
   c.auth.allowedGoogleEmails.forEach((m, i) => {
     if (!EMAIL_RE.test(m)) e[`auth.allowedGoogleEmails.${i}`] = 'Email no válido';
   });
@@ -490,7 +494,7 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
   const map: Record<string, string> = {
     calendar: path.includes('iconRules') ? 'icons' : 'calendars',
     datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', localEvents: 'local', birthdays: 'birthdays',
-    eventRules: 'filters', countdowns: 'countdowns', schedules: 'alerts', homeassistant: 'homeassistant', immich: 'immich', auth: 'security',
+    eventRules: 'filters', countdowns: 'countdowns', schedules: 'alerts', homeassistant: 'homeassistant', immich: 'immich', photoFolders: 'photos', mqtt: 'api', auth: 'security',
     screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras', family: path.startsWith('family.meals') ? 'meals' : 'family',
   };
   return { screenIndex: null, section: map[top] ?? 'home' };
@@ -523,6 +527,7 @@ export function sectionForError(key: string): string {
   if (key.startsWith('homeassistant.doorbell.')) return 'doorbell';
   if (key.startsWith('homeassistant.')) return 'homeassistant';
   if (key.startsWith('immich.')) return 'immich';
+  if (key.startsWith('mqtt.')) return 'api';
   if (key.startsWith('auth.')) return 'security';
   if (key.startsWith('fam.') || key.startsWith('family.')) return 'family';
   return 'screen';

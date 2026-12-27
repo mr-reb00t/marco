@@ -1,17 +1,18 @@
 // Special backgrounds ("Fondos especiales", #14): per screen, an ordered list of rules that swap the screen's photos
 // for others on some days. A rule is a "when" (an event today whose title has a word, a yearly date range, one yearly
-// date, someone's birthday), the photos to show (gallery files or one Immich album) and, optionally, how often they
+// date, someone's birthday), the photos to show (gallery files, one Immich album or one folder) and, optionally, how often they
 // change (intervalSec, #45; none = the screen's pace). The first rule that matches wins; with none, the screen's
 // normal background. Pure: the validator, server/photoRules.js and Marco Cloud use it.
 import { addDays, localDate } from './lib/tz.js';
 import { fold, hash, randomId } from './lib/text.js';
 import { isGalleryFile } from './imageInfo.js';
 import { IMMICH_ID_RE } from './immichCore.js';
+import { FOLDER_ID_RE, cleanSub } from './folderCore.js';
 import { privatizeEvents, sourcePrivacyMode } from './privacy.js';
 import { BIRTHDAYS_SOURCE_ID } from './defaults.js';
 
 export const BG_RULE_TYPES = ['event', 'range', 'date', 'birthday'];
-export const BG_RULE_SOURCES = ['gallery', 'immich'];
+export const BG_RULE_SOURCES = ['gallery', 'immich', 'folder'];
 export const MAX_BG_RULES = 30;
 export const MAX_BG_RULE_PHOTOS = 50;
 export const MAX_BG_RULE_TEXT = 120;
@@ -91,6 +92,12 @@ export function sanitizeBackgroundRules(raw, { err = () => {}, path = 'backgroun
       if (!albumId) err(`${p}.photos.albumId`, 'invalid album id');
       if (immichAvailable === false) err(`${p}.photos.source`, 'Immich is not available');
       photos = { source, albumId };
+    } else if (source === 'folder') {
+      const folderId = typeof ph.folderId === 'string' && FOLDER_ID_RE.test(ph.folderId) ? ph.folderId : '';
+      const sub = cleanSub(ph.sub);
+      if (!folderId || sub === null) err(`${p}.photos.folderId`, 'invalid folder');
+      if (immichAvailable === false) err(`${p}.photos.source`, 'photo folders are not available');
+      photos = { source, folderId, sub: sub ?? '' };
     } else {
       const raw = Array.isArray(ph.files) ? ph.files : [];
       let files = [...new Set(raw.filter(isGalleryFile))];

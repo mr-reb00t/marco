@@ -97,7 +97,7 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  (servers with /api/admin/cameras, #57); camerasLan: every camera type and home network addresses (self-hosted;
  *  without it, snapshot cameras on public https addresses only); configHistory: the change history (servers with
  *  /api/admin/history). */
-const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'configHistory', 'ownLists'];
+const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'configHistory', 'ownLists', 'photoFolders', 'mqtt', 'eink'];
 
 export function hasFeature(caps: Caps, feature: FeatureName): boolean {
   if (!caps.features) return !OPT_IN.includes(feature);

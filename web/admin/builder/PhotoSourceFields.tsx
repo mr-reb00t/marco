@@ -29,7 +29,7 @@ export function PhotoSourceFields({ value, card, env, put, every }: { value: Pho
   if (!has('photoSources') && !own) return null;
   const bg = env.screenBackground;
   const edit = (fn: (v: PhotoSource) => void) => {
-    const next = structuredClone(value ?? startPhotoSource(bg, card, { gallery: has('gallery'), immich: has('immich') }));
+    const next = structuredClone(value ?? startPhotoSource(bg, card, { gallery: has('gallery'), immich: has('immich'), folders: has('photoFolders') }));
     fn(next);
     put(next);
   };

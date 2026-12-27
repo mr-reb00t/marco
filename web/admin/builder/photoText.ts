@@ -6,6 +6,7 @@ export function photoSourceText(b: { source: string; stockTopic: string }): stri
   if (b.source === 'gallery') return t('Fotos de tu galería.');
   if (b.source === 'mixed') return t('Fotos de tu galería y de stock.');
   if (b.source === 'immich') return t('Fotos de tus álbumes de Immich.');
+  if (b.source === 'folder') return t('Fotos de tus carpetas.');
   const topic = b.stockTopic.trim();
   return topic ? t('Fotos de stock ({topic}).', { topic }) : t('Fotos de stock.');
 }

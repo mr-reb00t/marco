@@ -11,20 +11,22 @@ import { t } from '../i18n';
 import { sourceChoices, type PhotoSourceId } from '../photoChoices';
 import { AlbumCover, immichErrorText } from './Immich';
 import { PhotoPicker } from './BackgroundRules';
+import { FolderPicker } from './PhotoFolders';
 
 /** The keys PhotoPickFields edits (a screen's background, a card's or the sidebar's photoSource). */
-export type PhotoPick = Pick<BackgroundConfig, 'source' | 'stockTopic' | 'order' | 'immich' | 'files'>;
+export type PhotoPick = Pick<BackgroundConfig, 'source' | 'stockTopic' | 'order' | 'immich' | 'files' | 'folders'>;
 type ImmichSel = { albumIds: string[]; favoritesOnly: boolean };
 
-const SOURCE_LABEL: Record<PhotoSourceId, { label: () => string; icon: 'globe' | 'photos' | 'sparkles' | 'image' }> = {
+const SOURCE_LABEL: Record<PhotoSourceId, { label: () => string; icon: 'globe' | 'photos' | 'sparkles' | 'image' | 'folder' }> = {
   stock: { label: () => t('Stock'), icon: 'globe' },
   gallery: { label: () => t('Mi galería'), icon: 'photos' },
   mixed: { label: () => t('Mezcla'), icon: 'sparkles' },
   immich: { label: () => 'Immich', icon: 'image' },
+  folder: { label: () => t('Carpetas'), icon: 'folder' },
 };
 
 /**
- * Origen, the Immich albums, the stock topic, the gallery note and the order. `edit` changes the value in place (a
+ * Origen, the Immich albums or the folders, the stock topic, the gallery note and the order. `edit` changes the value in place (a
  * draft); `errors` with `errPrefix` ('background', or none in the builder); `privacy`: the screen hides its photos
  * while private.
  */
@@ -38,7 +40,9 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
   const galleryOn = has('gallery');
   const immichOn = has('immich');
   const usesImmich = b.source === 'immich';
-  const usesGallery = galleryOn && b.source !== 'stock' && !usesImmich;
+  const foldersOn = has('photoFolders');
+  const usesFolders = b.source === 'folder';
+  const usesGallery = galleryOn && b.source !== 'stock' && !usesImmich && !usesFolders;
   const [gallery, setGallery] = useState<AdminPhoto[] | null>(null);
   useEffect(() => {
     if (usesGallery && gallery === null) api.photos().then(setGallery, () => setGallery([]));
@@ -50,7 +54,7 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
   const [picking, setPicking] = useState(false);
   const picks = chosen || files.length > 0;
   const byFile = new Map((gallery ?? []).map((p) => [p.file, p]));
-  const choices = sourceChoices({ gallery: galleryOn, immich: immichOn }, b.source);
+  const choices = sourceChoices({ gallery: galleryOn, immich: immichOn, folders: foldersOn }, b.source);
   const err = (k: string) => (errPrefix ? errors[`${errPrefix}.${k}`] : undefined);
   return (
     <>
@@ -59,6 +63,7 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
           <Segmented full value={b.source} options={choices.map((v) => ({ value: v, label: SOURCE_LABEL[v].label(), icon: SOURCE_LABEL[v].icon }))} onChange={(v) => edit((x) => void (x.source = v))} />
           {!galleryOn && (b.source === 'gallery' || b.source === 'mixed') && <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: t('Galería') })}</Callout>}
           {!immichOn && usesImmich && <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: 'Immich' })}</Callout>}
+          {!foldersOn && usesFolders && <Callout kind="warn">{t('{name} no está disponible aquí. Elige otra opción.', { name: t('Carpetas') })}</Callout>}
         </Field>
       )}
       {usesImmich && immichOn && (
@@ -74,7 +79,8 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
           }
         />
       )}
-      {(!galleryOn || b.source !== 'gallery') && !usesImmich && (
+      {usesFolders && foldersOn && <FolderPicker value={b.folders ?? []} onChange={(v) => edit((x) => void (x.folders = v))} error={err('folders')} privacy={privacy} />}
+      {(!galleryOn || b.source !== 'gallery') && !usesImmich && !usesFolders && (
         <Field label={t('Tema de las fotos de stock')} hint={t('Palabra clave orientativa (p. ej. naturaleza, mar, montaña).')}>
           <TextInput value={b.stockTopic} onValue={(v) => edit((x) => void (x.stockTopic = v))} placeholder="nature" />
         </Field>
@@ -145,7 +151,7 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
             .
           </Callout>
         ))}
-      {((usesGallery && !(picks && files.length === 1)) || (usesImmich && immichOn)) && (
+      {((usesGallery && !(picks && files.length === 1)) || (usesImmich && immichOn) || (usesFolders && foldersOn)) && (
         <Field
           label={t('Orden de las fotos')}
           hint={(b.order ?? 'random') === 'random' ? t('Al azar, sin repetir las fotos de la tanda anterior.') : t('Sigue donde lo dejó y vuelve a empezar al terminar.')}
@@ -158,7 +164,7 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
               options={[
                 { value: 'random', label: t('Aleatorio'), icon: 'sparkles' },
                 { value: 'newest', label: t('Más recientes primero'), icon: 'history' },
-                { value: 'name', label: usesImmich ? t('Por nombre de archivo') : t('Por nombre'), icon: 'list' },
+                { value: 'name', label: usesImmich || usesFolders ? t('Por nombre de archivo') : t('Por nombre'), icon: 'list' },
               ]}
               onChange={(v) => edit((x) => void (x.order = v))}
             />

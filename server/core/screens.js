@@ -8,7 +8,7 @@ import { carouselBlock } from './carousels.js';
 import { canvasCards, canvasWidgetIds, projectCanvas, sidebarOwnBlock } from './canvasCore.js';
 import { LOCAL_TODO_LIST, ownListsOf, shownTodoViews, todoListNames, todoViews } from './todoCore.js';
 import { boardOf, listsOf, listView } from './listsCore.js';
-import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles } from './photoSource.js';
+import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles, withoutFolders } from './photoSource.js';
 import { displayCommuteOptions } from './commuteCore.js';
 import { videoBlockPlaysFile } from './videoCore.js';
 
@@ -199,7 +199,7 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
   const priv = displayPrivacy(screen, privacy?.status, privacy?.next ?? null);
   // the special background rules stay on the server (their words name events): /api/photos applies them. The display
   // only learns that there are some (`special`), so it asks for its photos again when the events or the day change.
-  const { rules, ...rest } = f.background;
+  const { rules, ...rest } = withoutFolders(f.background);
   const bg = Array.isArray(rules) && rules.length ? { ...rest, special: true } : rest;
   const background = priv.active && screen.privacy?.hidePhotos && bg.source !== 'stock' ? { ...bg, source: 'stock' } : bg;
   const { sources, sourceIds, ...cal } = f.calendar;

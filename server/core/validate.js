@@ -17,6 +17,9 @@ import {
   CAROUSEL_PREFIX, MAX_CAROUSELS, MAX_CAROUSEL_STEPS, MIN_STEP_SEC, MAX_STEP_SEC, DEFAULT_STEP_SEC, CAROUSEL_TRANSITIONS, CAROUSEL_SPEEDS, DEFAULT_TRANSITION, DEFAULT_SPEED, CAROUSEL_DOTS, DEFAULT_DOTS, pruneCarousels,
 } from './carousels.js';
 import { PORTRAIT_FITS, normalizeImmichUrl } from './immichCore.js';
+import { sanitizeFolders } from './folderCore.js';
+import { sanitizeMqtt } from './mqttCore.js';
+import { sanitizeEink } from './einkCore.js';
 import {
   BAND_NAME_MAX, BAND_PRESET_IDS, GRID_IDS, gridCompany, HOLIDAY_SETS, MAX_BAND_PRICE, MAX_BANDS, MIN_BAND_PRICE, TARIFF_MODES,
 } from './tariffsCore.js';
@@ -365,6 +368,9 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
   // "Cuidado de la pantalla" (core/careCore.js): only the parts that are on, and no key at all when none is
   const care = sanitizeCare(sc.care, (path, m) => ctx.err(path, m), `${p}.screen.care`);
   if (care) screen.care = care;
+  // what the e-ink image of the screen shows (core/einkCore.js), only where it is not the default
+  const eink = sanitizeEink(sc.eink, (path, m) => ctx.err(path, m), `${p}.screen.eink`);
+  if (eink) screen.eink = eink;
 
   const ly = obj(ctx, `${p}.layout`, x.layout);
   const layout = {
@@ -412,6 +418,7 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     calendarBlur: num(ctx, `${p}.background.calendarBlur`, bg.calendarBlur, D.background.calendarBlur, 0, 40, true),
     // "Fondos especiales" (#14, core/bgRules.js): other photos on some days; the first rule that matches wins
     ...(pick.files ? { files: pick.files } : {}),
+    ...(pick.folders ? { folders: pick.folders } : {}),
     rules: pick.rules,
   };
 
@@ -987,7 +994,8 @@ export function migrateConfig(raw) {
  * `opts.widgetProtocols` (default ['http:', 'https:']) refuses other URL schemes with 'https required', and
  * `opts.minWidgetRefreshSec` (default none) refuses shorter refreshes. Marco Cloud passes ['image', 'prices',
  * 'currency', 'value'] (no 'commute', so a commute widget is refused there), ['https:'], 30.
- * `opts.immichAvailable` false (servers without Immich, such as Marco Cloud): a screen with the Immich source is refused.
+ * `opts.immichAvailable` false (servers without Immich, such as Marco Cloud): a screen with the Immich source is refused,
+ * and so is one with the photos of a folder.
  * Personalizado screens (core/canvasCore.js sanitizeCanvas): `opts.canvasKinds` (default every kind but the reserved
  * ones) refuses other kinds with 'not available on this server', `opts.haControls` false turns every touch control off
  * and `opts.cameraLive` false turns live cameras into snapshots. Marco Cloud passes CLOUD_CANVAS_KINDS, false, false.
@@ -1290,6 +1298,14 @@ export function validateConfig(input, opts = {}) {
     calendar, datetime, weather, news, todo, localEvents, birthdays, eventRules, countdowns, schedules, carousels, widgets, cameras, homeassistant, immich, auth, security, family,
   };
   // the admin's own preferences (core/homeCore.js: the Home page's cards, #58), kept only when not the default
+  // photo folders (server/photoFolders.js) and MQTT (server/mqtt.js), only when set up. Both need the home network: a
+  // server without Immich has neither, and drops them (an export of a server at home)
+  if (opts.immichAvailable !== false) {
+    const photoFolders = sanitizeFolders(c.photoFolders, (path, m) => ctx.err(path, m), () => randomId('pf_', 6));
+    if (photoFolders.length) value.photoFolders = photoFolders;
+    const mqtt = sanitizeMqtt(c.mqtt, (path, m) => ctx.err(path, m));
+    if (mqtt) value.mqtt = mqtt;
+  }
   const admin = sanitizeAdminPrefs(c.admin, (path, m) => ctx.err(path, m));
   if (admin) value.admin = admin;
   return { ok: ctx.errors.length === 0, errors: ctx.errors, warnings: ctx.warnings, value };

@@ -6,11 +6,12 @@ import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { ConflictDialog, FocusEditor, type ConflictItem } from '../components/PhotoDialogs';
 import { Button, Callout, Card, Empty, PageHeader, Segmented } from '../components/ui';
-import { limit, runtime } from '../caps';
+import { has, limit, runtime } from '../caps';
 import { locale, t } from '../i18n';
 import { isJpegName, jpgName, looksLikeImage, MAX_UPLOAD_BYTES, optimizePhoto, PhotoError, photoDateTaken, TARGET_SIDE } from '../photoTools';
 import { formatBytes } from '../util';
 import type { SectionProps } from './common';
+import { PhotoFoldersCard } from './PhotoFolders';
 
 const SERVER_TYPES = /\.(jpe?g|png|webp)$/i;
 /** Heavier than this (even at ≤ 2560 px) → offered for optimization. */
@@ -93,7 +94,8 @@ function pickFrame(cfg: AppConfig, displays: DisplayInfo[]): { frame: PhotoFrame
   return { frame: { aspect, targetY: band.target, freeTop: band.top, freeBottom: band.bottom, blocks }, note: t('aproximado: abre la pantalla para medirlo') };
 }
 
-export function PhotosSection({ cfg, set }: SectionProps) {
+export function PhotosSection(props: SectionProps) {
+  const { cfg, set } = props;
   const [photos, setPhotos] = useState<AdminPhoto[] | null>(null);
   const [err, setErr] = useState('');
   const [drag, setDrag] = useState(false);
@@ -477,6 +479,8 @@ export function PhotosSection({ cfg, set }: SectionProps) {
       {maxTotal != null && photos !== null && <QuotaBar used={total} max={maxTotal} count={photos.length} maxCount={maxCount} />}
 
       {queue && <div ref={queueRef}><UploadQueue queue={queue} onClose={clearQueue} /></div>}
+
+      {has('photoFolders') && <PhotoFoldersCard {...props} />}
 
       <Card
         title={t('Fotos')}

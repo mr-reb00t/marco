@@ -120,6 +120,8 @@ export interface ScreenConfig {
   nightMode: NightMode;
   /** "Cuidado de la pantalla" (pixel shift, refresh sweep, black at night, dimmer fixed parts). Absent = all off. */
   care?: ScreenCare;
+  /** what the e-ink image shows, only where it is not the default (server/core/einkCore.js EINK_DEFAULTS) */
+  eink?: { weather?: boolean; birthday?: boolean; todo?: boolean; refreshMin?: number };
   /** The pills under the date of the usual designs: next event, happening now, birthdays, check-in/out (default true).
    *  Not the Personalizado "highlights" card. Older servers: absent (= shown). */
   highlights?: boolean;
@@ -434,14 +436,24 @@ export interface PhotoSource {
   immich: ImmichBackground;
   /** the gallery photos shown with source 'gallery' (#47); none = every photo in rotation */
   files?: string[];
+  /** the folders played with source 'folder' (admin only: displays get foldersSig) */
+  folders?: FolderPick[];
   rules: BackgroundRule[];
   weatherFx: 'off' | 'simple' | 'rich';
 }
 
 /** A PhotoSource as the display gets it: no rules, only whether there are some and a signature of them. */
-export interface DisplayPhotoSource extends Omit<PhotoSource, 'rules'> {
+export interface DisplayPhotoSource extends Omit<PhotoSource, 'rules' | 'folders'> {
   special: boolean;
+  /** with source 'folder': changes with the folders chosen, never their names */
+  foldersSig?: string;
   rulesSig: string;
+}
+
+/** A photo folder (config.photoFolders) or one folder inside it (`sub`: 'Holidays/2024', '' = all of it). */
+export interface FolderPick {
+  id: string;
+  sub: string;
 }
 
 export interface ImmichBackground {
@@ -452,7 +464,7 @@ export interface ImmichBackground {
 }
 
 /** Photos whose orientation differs from the screen: blurred copy behind the whole photo, or the usual crop.
- *  'auto' = blurred fill for Immich photos, crop for the gallery and stock (the look screens had before). */
+ *  'auto' = blurred fill for Immich and folder photos, crop for the gallery and stock (the look screens had before). */
 export type PortraitFit = 'auto' | 'blur' | 'crop';
 
 /** Where the background photo goes: the side area of the layout (the original look) or the whole screen, with the
@@ -461,7 +473,7 @@ export type BackgroundScope = 'side' | 'screen';
 
 export interface BackgroundConfig {
   enabled: boolean;
-  source: 'stock' | 'gallery' | 'mixed' | 'immich';
+  source: 'stock' | 'gallery' | 'mixed' | 'immich' | 'folder';
   stockTopic: string;
   /** gallery rotation order: shuffled (no immediate repeats), newest upload first, or by file name */
   order?: 'random' | 'newest' | 'name';
@@ -482,6 +494,9 @@ export interface BackgroundConfig {
   immich?: ImmichBackground;
   /** the gallery photos shown with source 'gallery' (#47); none = every photo in rotation */
   files?: string[];
+  /** the folders played with source 'folder' (admin only: displays get foldersSig) */
+  folders?: FolderPick[];
+  foldersSig?: string;
   /** 'side' (default) or 'screen': one photo behind the whole screen */
   scope?: BackgroundScope;
   /** with scope 'screen': how solid the calendar glass is, 0 = most see-through, 1 = almost opaque (default 0.5) */
@@ -508,8 +523,8 @@ export type BackgroundRuleWhen =
   | { type: 'date'; on: string }
   | { type: 'birthday' };
 
-/** The photos of a special background rule: gallery files (at most 50) or one Immich album. */
-export type BackgroundRulePhotos = { source: 'gallery'; files: string[] } | { source: 'immich'; albumId: string };
+/** The photos of a special background rule: gallery files (at most 50), one Immich album or one folder. */
+export type BackgroundRulePhotos = { source: 'gallery'; files: string[] } | { source: 'immich'; albumId: string } | { source: 'folder'; folderId: string; sub: string };
 
 export interface BackgroundRule {
   id: string;
@@ -1085,6 +1100,99 @@ export interface ImmichKeyStatus {
   checked?: boolean;
 }
 
+/** Photos of a folder of this server or of a WebDAV server (server/photoFolders.js). The password is on the server only. */
+export type PhotoFolder = { id: string; name: string; /** hours between two readings of its list (default 6) */ rescanHours?: number } & (
+  | { type: 'local'; path: string }
+  | { type: 'webdav'; url: string; user: string; insecureTls?: boolean }
+);
+
+/** GET /api/admin/photo-folders (and POST .../:id/scan) */
+export interface PhotoFoldersStatus {
+  /** folders of the server a local one may be in (MARCO_PHOTO_ROOTS and the one with Marco's data) */
+  roots: string[];
+  /** this server opens HEIC photos / has the image library */
+  heic: boolean;
+  sharp: boolean;
+  cache: { files: number; bytes: number };
+  folders: PhotoFolderStatus[];
+}
+export interface PhotoFolderStatus {
+  id: string;
+  name: string;
+  photos: number;
+  /** its folders, each with the photos in it and below */
+  dirs: { path: string; count: number }[];
+  /** left out: HEIC this server cannot open, over 80 MB, a format that needs the image library */
+  skipped: { heic: number; large: number; format: number };
+  /** some folder could not be read, or a limit was reached */
+  partial: boolean;
+  /** a few of its photos (admin session only) */
+  samples: string[];
+  scannedAt: string | null;
+  scanning: boolean;
+  /** not_allowed, denied, not_found, auth, unreachable, timeout, tls, redirect, not_webdav, too_large */
+  error: string | null;
+  inUse: boolean;
+  password: { set: boolean; otherUrl: boolean };
+}
+/** GET /api/admin/photo-folders/browse */
+export interface PhotoFolderBrowse {
+  path: string;
+  /** '' = the list of roots, null = this is it */
+  parent: string | null;
+  dirs: { name: string; path: string }[];
+  photos?: number;
+}
+/** POST /api/admin/photo-folders/test: what is directly inside; `error`: as PhotoFolderStatus.error, or invalid_url */
+export interface TestPhotoFolderResponse {
+  ok: boolean;
+  photos?: number;
+  dirs?: number;
+  /** HEIC photos among them that this server cannot open */
+  heic?: number;
+  error?: string;
+}
+
+/** config.mqtt (server/mqtt.js), absent while nothing is set. The password is on the server only. */
+export interface MqttConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  tls: boolean;
+  insecureTls: boolean;
+  user: string;
+  /** MQTT 3.1.1 (4) or 5 */
+  version: 4 | 5;
+  /** base topic: 'marco' */
+  base: string;
+  /** take orders from the broker */
+  commands: boolean;
+  /** publish the next event of each screen (personal) */
+  nextEvent: boolean;
+  /** Home Assistant MQTT discovery, and its prefix */
+  discovery: boolean;
+  discoveryPrefix: string;
+}
+/** GET /api/admin/mqtt */
+export interface MqttStatus {
+  state: 'off' | 'connecting' | 'connected' | 'offline';
+  /** auth, version, client_id, refused, host, unreachable, tls, timeout, protocol, closed, taken, subscribe */
+  error: string | null;
+  since: string | null;
+  /** the last order: done, or why not */
+  lastMessage: { topic: string; ok: boolean; reason: string; at: string } | null;
+  targets: { slug: string; name: string; kind: 'screen' | 'carousel' }[];
+  password: { set: boolean; otherUrl: boolean };
+}
+
+/** GET /api/admin/eink: the screens that have an image address (server/eink.js) */
+export interface EinkStatus {
+  /** false: no image library on this server, there is no picture */
+  available: boolean;
+  maxPixels: number;
+  screens: { screenId: string; /** '/eink/ek_…' */ path: string; createdAt: string; last: { at: string; width: number; height: number; colors: string } | null }[];
+}
+
 /** POST /api/admin/test/mealie */
 export interface TestMealieResponse {
   ok: boolean;
@@ -1344,6 +1452,8 @@ export interface AppConfig {
   schedules: { items: ScheduledMessage[] };
   homeassistant: HomeAssistantConfig;
   immich: ImmichConfig;
+  photoFolders?: PhotoFolder[];
+  mqtt?: MqttConfig;
   auth: AuthConfig;
   security: SecurityConfig;
   privacy: ScreenPrivacyConfig;
@@ -2576,15 +2686,15 @@ export interface Photo {
   url: string;
   author?: string;
   title?: string;
-  source: 'stock' | 'gallery' | 'immich';
+  source: 'stock' | 'gallery' | 'immich' | 'folder';
   /** gallery file name (gallery photos only) */
   file?: string;
-  /** Immich asset id (Immich photos only) */
+  /** Immich asset id, or the id of a photo of a folder (those two only) */
   id?: string;
   /** Gallery and Immich: local day taken (YYYY-MM-DD); Immich: place ("City, Country"). For the caption. */
   takenAt?: string;
   place?: string;
-  /** Focal point (0..1 of width / height, from the top-left) the cover crop is kept around. Gallery only. */
+  /** Focal point (0..1 of width / height, from the top-left) the cover crop is kept around. Gallery and folders. */
   focusX?: number;
   focusY?: number;
   /**
@@ -2715,6 +2825,10 @@ export interface Features {
   /** Several own lists, shopping lists with aisles and their own API (/api/{admin,member,family}/lists, hooks, adding from
    *  a touch screen). Absent = off: the admin edits the one original list with the rest of the config. */
   ownLists: boolean;
+  /** Photos from a folder of the server or WebDAV, MQTT, and the e-ink image (self-hosted; absent = off). */
+  photoFolders: boolean;
+  mqtt: boolean;
+  eink: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -3532,6 +3646,9 @@ export interface StoredConfig {
   widgets?: WidgetDef[];
   /** Marco's own cameras (#57; servers without them leave it out) */
   cameras?: CameraDef[];
+  /** photo folders and MQTT, only once set up (servers without them leave them out) */
+  photoFolders?: PhotoFolder[];
+  mqtt?: MqttConfig;
   homeassistant: HomeAssistantConfig;
   immich: ImmichConfig;
   auth: AuthConfig;
@@ -4171,6 +4288,12 @@ export type ActivityType =
   | 'display.device_revoked'
   | 'display.doorbell'
   | 'cameras.credentials'
+  | 'display.eink_key'
+  | 'photos.folder_password'
+  | 'mqtt.password'
+  | 'mqtt.connected'
+  | 'mqtt.offline'
+  | 'mqtt.refused'
   | 'display.kiosk_exit'
   | 'display.poweroff'
   | 'family.chore'

@@ -29,6 +29,7 @@ import { commuteKeyChanged } from '../commute.js';
 import { mealieTokenChanged } from '../mealie.js';
 import { refreshTodo } from '../microsoftTodo.js';
 import { cameraChanged } from '../cameras.js';
+import { mqttPasswordChanged } from '../mqtt.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const LEVELS = ['info', 'warn', 'error'];
@@ -193,6 +194,9 @@ export function systemRouter({ version = getServerVersion() } = {}) {
         if (s.apiTokens) { x.apiTokens = s.apiTokens; applied.push('apiTokens'); }
         if (s.displayKeys) { x.displayKeys = { ...(x.displayKeys || {}), ...s.displayKeys }; applied.push('displayKeys'); }
         if (s.devices) { x.devices = s.devices; applied.push('devices'); }
+        if (s.eink) { x.eink = { ...(x.eink || {}), ...s.eink }; applied.push('eink'); }
+        if (s.photoFolders) { x.photoFolders = { ...(x.photoFolders || {}), ...s.photoFolders }; applied.push('photoFolders'); }
+        if (s.mqtt) { x.mqtt = s.mqtt; applied.push('mqtt'); }
         if (s.familyKey) { x.family = s.familyKey; applied.push('family'); }
         if (s.familyAccess) { x.familyAccess = s.familyAccess; applied.push('familyAccess'); }
         if (s.passwordHash && s.passwordHash !== x.passwordHash) {
@@ -221,6 +225,8 @@ export function systemRouter({ version = getServerVersion() } = {}) {
     if (applied.includes('todoist')) refreshTodo().catch(() => {});
     // restored camera passwords: pictures fetched with the old ones go
     if (applied.includes('cameras')) for (const c of getConfig().cameras ?? []) cameraChanged(c.id);
+    // a restored MQTT password: connect with it
+    if (applied.includes('mqtt')) mqttPasswordChanged();
     // Keys replaced / devices dropped by the import: close the streams still reading with the old credentials
     // (same as Regenerate link / Revoke). The password case closes admin-session streams via rotateSessionEpoch.
     if (applied.length) revalidateStreams();

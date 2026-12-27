@@ -14,6 +14,7 @@ import { NOW_PLAYING_ACCOUNT_RE, NOW_PLAYING_MAX_ACCOUNTS, SPOTIFY_CLIENT_ID_RE,
 import { FAMILY_KEY_RE } from './familyCore.js';
 import { exportAccessPeople, importAccessPeople } from './familyAccessCore.js';
 import { COMMUTE_KEY_RE } from './commuteCore.js';
+import { FOLDER_ID_RE, originOf } from './folderCore.js';
 
 /** Rotated backups kept per installation (or per household in the cloud). */
 export const KEEP_BACKUPS = 20;
@@ -53,6 +54,10 @@ export function exportSecrets(sec) {
     // Private display links and paired devices (token hashes only): an import on a new server keeps every
     // screen's link and paired device working.
     displayKeys: sec.displayKeys || {},
+    // The addresses of the e-ink images, the passwords of photo folders and the MQTT password, each only when stored.
+    ...(isObj(sec.eink) && Object.keys(sec.eink).length ? { eink: sec.eink } : {}),
+    ...(isObj(sec.photoFolders) && Object.keys(sec.photoFolders).length ? { photoFolders: sec.photoFolders } : {}),
+    ...(sec.mqtt?.password ? { mqtt: { password: sec.mqtt.password, for: sec.mqtt.for || '' } } : {}),
     devices: sec.devices || [],
     // The family link, so the phones keep working after a rebuild.
     ...(typeof sec.family?.key === 'string' && FAMILY_KEY_RE.test(sec.family.key) ? { family: { key: sec.family.key, createdAt: sec.family.createdAt ?? null } } : {}),
@@ -200,6 +205,19 @@ export function sanitizeImportedSecrets(s) {
     }
     if (Object.keys(keys).length) out.displayKeys = keys;
   }
+  if (isObj(s.eink)) {
+    const keys = Object.entries(s.eink).slice(0, 50).filter(([id, v]) => /^[A-Za-z0-9_-]{1,64}$/.test(id) && isObj(v) && /^ek_[A-Za-z0-9_-]{24}$/.test(v.key))
+      .map(([id, v]) => [id, { key: v.key, createdAt: typeof v.createdAt === 'string' ? v.createdAt.slice(0, 40) : new Date().toISOString() }]);
+    if (keys.length) out.eink = Object.fromEntries(keys);
+  }
+  // both are only used with the address they were saved for, which goes with them
+  const secret = (v) => typeof v === 'string' && v.length > 0 && v.length <= 512;
+  if (isObj(s.photoFolders)) {
+    const list = Object.entries(s.photoFolders).slice(0, 20).filter(([id, v]) => FOLDER_ID_RE.test(id) && isObj(v) && secret(v.password) && v.origin && v.origin === originOf(v.origin))
+      .map(([id, v]) => [id, { password: v.password, origin: v.origin, user: typeof v.user === 'string' ? v.user.slice(0, 200) : '', at: 0 }]);
+    if (list.length) out.photoFolders = Object.fromEntries(list);
+  }
+  if (isObj(s.mqtt) && secret(s.mqtt.password) && typeof s.mqtt.for === 'string') out.mqtt = { password: s.mqtt.password, for: s.mqtt.for.slice(0, 500) };
   if (isObj(s.family) && typeof s.family.key === 'string' && FAMILY_KEY_RE.test(s.family.key)) {
     out.familyKey = { key: s.family.key, createdAt: typeof s.family.createdAt === 'string' ? s.family.createdAt.slice(0, 40) : new Date().toISOString() };
   }
@@ -251,13 +269,17 @@ function listSummary(d, noun, l) {
 
 /** Top-level keys that make up a v2 config (except version/revision). */
 export const IMPORT_SECTIONS = ['screens', 'defaultScreen', 'calendar', 'datetime', 'weather', 'news', 'todo', 'localEvents',
-  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'auth', 'family'];
+  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'photoFolders', 'mqtt', 'auth', 'family'];
+
+/** Sections a config only has once they are set up: a file without one keeps what there is. */
+const OPTIONAL_SECTIONS = ['photoFolders', 'mqtt'];
 
 /** Short localized summary of what changes per section (ImportPreview.sections); `l` = es | en | pt. */
 export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {
   const out = [];
   const modified = summaryWord('modified', l);
   for (const key of IMPORT_SECTIONS) {
+    if (OPTIONAL_SECTIONS.includes(key) && next[key] === undefined) continue;
     // a section the file does not carry (e.g. a Marco Cloud export has no sign-in or Home Assistant settings) keeps
     // the current value: it is never offered as a change
     const changed = !absent.has(key) && !same(cur[key], next[key]);
@@ -344,7 +366,7 @@ function secretsImpact(raw, cur, current, imported) {
 export function absentSections(bundle) {
   const u = unwrapBundle(bundle);
   if (!u || !isObj(u.raw) || isV1(u.raw)) return new Set();
-  return new Set(IMPORT_SECTIONS.filter((k) => !(k in u.raw)));
+  return new Set(IMPORT_SECTIONS.filter((k) => !(k in u.raw) && !OPTIONAL_SECTIONS.includes(k)));
 }
 
 /** ImportPreview (web/shared/types.ts) for `bundle` against the current config. */
@@ -390,7 +412,8 @@ export function importPreview(bundle, current, l = 'en', currentSecrets = null) 
 export function mergeImport(current, imported, sections, absent = new Set()) {
   // sections the file does not carry are never taken from it (they would come back as defaults)
   const all = !Array.isArray(sections) || !sections.length;
-  if (all && !absent.size) return { ...structuredClone(imported), revision: current.revision };
+  const kept = Object.fromEntries(OPTIONAL_SECTIONS.filter((k) => current[k] !== undefined && imported[k] === undefined).map((k) => [k, structuredClone(current[k])]));
+  if (all && !absent.size) return { ...structuredClone(imported), ...kept, revision: current.revision };
   const take = new Set((all ? IMPORT_SECTIONS : sections).filter((s) => IMPORT_SECTIONS.includes(s) && !absent.has(s)));
   if (take.has('screens')) take.add('defaultScreen');
   // carousels only make sense with the screens they show: they travel with them (unless the file has none)
@@ -399,8 +422,10 @@ export function mergeImport(current, imported, sections, absent = new Set()) {
   if (take.has('screens') && !absent.has('widgets')) take.add('widgets');
   // and the cameras their Cámara cards show (#57)
   if (take.has('screens') && !absent.has('cameras')) take.add('cameras');
+  // and the photo folders they play
+  if (take.has('screens')) take.add('photoFolders');
   const out = structuredClone(current);
-  for (const k of take) out[k] = structuredClone(imported[k]);
+  for (const k of take) if (imported[k] !== undefined) out[k] = structuredClone(imported[k]);
   if (!out.screens.some((s) => s.id === out.defaultScreen)) out.defaultScreen = out.screens[0].id;
   // screens and carousels can come from different sides (an older file has no carousels, or only one of them was
   // picked): a carousel whose address is now a screen's gets a free one, so the import is not refused on save

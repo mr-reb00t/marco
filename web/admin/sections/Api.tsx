@@ -12,6 +12,7 @@ import { relTime, t } from '../i18n';
 import { takeIntent } from '../intent';
 import type { SectionProps } from './common';
 import { ValuesHelper } from './ApiValues';
+import { MqttCard } from './Mqtt';
 
 /** True for hosts that are only reachable on the local network (private IPs, localhost, .local/.lan). */
 export function isLanHost(host: string): boolean {
@@ -494,6 +495,8 @@ curl -X POST ${base}/api/hooks/doorbell \\
           </div>
         </Card>
       )}
+
+      {has('mqtt') && <MqttCard {...props} />}
 
       {valuesOn && <ValuesHelper full={full} me={props.me} base={base} token={token} code={(y) => <CodeBlock lang="yaml" code={y} />} />}
 

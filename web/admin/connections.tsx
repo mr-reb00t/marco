@@ -23,6 +23,8 @@ import { allowed, type Gate } from './navFilter';
 import { CommuteApiKey } from './sections/CommuteWidget';
 import { HA_REASONS } from './sections/HomeAssistant';
 import { immichErrorText } from './sections/Immich';
+import { mqttErrorText } from './mqttText';
+import { folderErrorText } from './sections/PhotoFolders';
 import { mealieErrorText } from './sections/MealieCard';
 import { EntsoeToken } from './sections/PriceWidget';
 import { todoErrorText } from './sections/Status';
@@ -213,6 +215,16 @@ export const CONNECTIONS: readonly Connection[] = [
     load: () => api.tokens(),
     state: (_, tokens) => (tokens.length ? connected(tokens.map((k) => k.name)) : OFF),
   }),
+  defineConnection({
+    id: 'mqtt', name: 'MQTT', desc: 'El estado de las pantallas en tu broker, y órdenes desde él.', icon: 'wifi', group: 'home',
+    feature: 'mqtt', route: 'api/api-mqtt',
+    load: () => api.mqtt(),
+    state: ({ cfg }, st) => {
+      if (!cfg.mqtt?.enabled) return OFF;
+      if (st.password.otherUrl) return attention(t('La contraseña guardada es de otro broker o usuario. Escríbela otra vez.'));
+      return st.error ? attention(mqttErrorText(st.error)) : connected([cfg.mqtt.host]);
+    },
+  }),
   // ---- photos and music
   defineConnection({
     id: 'immich', name: 'Immich', desc: 'Álbumes de tu biblioteca de Immich como fotos de fondo.', icon: 'image', group: 'media',
@@ -224,6 +236,18 @@ export const CONNECTIONS: readonly Connection[] = [
       const bad = st.albums.find((a) => a.error);
       if (bad) return attention(immichErrorText(bad.error!));
       return st.albums.some((a) => a.missing) ? attention(t('Un álbum elegido ya no existe en Immich.')) : connected([cfg.immich.url]);
+    },
+  }),
+  defineConnection({
+    id: 'photo-folders', name: 'Carpetas de fotos', desc: 'Las fotos de un NAS o de una carpeta del servidor.', icon: 'folder', group: 'media',
+    feature: 'photoFolders', route: 'photos/photos-folders',
+    load: () => api.photoFolders(),
+    state: ({ cfg }, st) => {
+      const list = cfg.photoFolders ?? [];
+      const bad = st.folders.find((f) => f.error || f.password.otherUrl);
+      const name = list.find((f) => f.id === bad?.id)?.name ?? '';
+      if (bad) return attention(`${name}: ${bad.error ? folderErrorText(bad.error) : t('La contraseña guardada es de otra dirección. Escríbela otra vez.')}`);
+      return list.length ? connected(list.map((f) => f.name)) : OFF;
     },
   }),
   defineConnection({

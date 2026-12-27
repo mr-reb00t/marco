@@ -15,6 +15,7 @@ export const FEATURE_KEYS = Object.freeze([
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
   'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'configHistory', 'ownLists',
+  'photoFolders', 'mqtt', 'eink',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -48,6 +49,9 @@ export const FEATURE_KEYS = Object.freeze([
  *  `cameras`: Marco's own cameras (#57, config.cameras, /api/admin/cameras/*, server/cameras.js) for the Cámara card
  *  and the doorbell. `camerasLan`: every camera type and address (MJPEG, go2rtc, the home network); without it only
  *  snapshot cameras on public https addresses (Marco Cloud).
+ *  `photoFolders`: photos from a folder of this machine or a WebDAV server (server/photoFolders.js). `mqtt`: the state of
+ *  the screens on the household's MQTT broker, and orders from it (server/mqtt.js). `eink`: a picture of a screen for
+ *  e-ink panels at an address of its own (server/eink.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config. `configHistory`: the list of saves with what each one
  *  changed, and the preview before going back to one (GET /api/admin/history, history.js). */

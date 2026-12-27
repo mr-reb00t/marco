@@ -1,5 +1,6 @@
 import type { PortraitFit } from '../../shared/types';
 import { Callout, Card, Field, PageHeader, Segmented, Select, Slider, ToggleRow } from '../components/ui';
+import { has } from '../caps';
 import { t } from '../i18n';
 import { effectiveBackground, setCanvasPhoto, sidebarOwnPhotos } from '../../shared/glass';
 import { canvasCards } from '../../../server/core/canvasCore.js';
@@ -67,7 +68,7 @@ export function BackgroundSection({ cfg, set, errors, full }: SectionProps) {
                   ? t('La foto se ve entera sobre una copia difuminada de sí misma.')
                   : fit === 'crop'
                     ? t('La foto se recorta para llenar la pantalla.')
-                    : t('Fondo difuminado para las fotos de Immich; las demás se recortan.')
+                    : t(has('photoFolders') ? 'Fondo difuminado para las fotos de Immich y de tus carpetas; las demás se recortan.' : 'Fondo difuminado para las fotos de Immich; las demás se recortan.')
               }
               error={errors['background.portraitFit']}
             >

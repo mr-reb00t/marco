@@ -25,6 +25,8 @@ import { startPhotoSweep } from './familyPhotos.js';
 import { cleanStoredPhotos } from './photos.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from './haService.js';
 import { startMealie, stopMealie } from './mealie.js';
+import { startPhotoFolders, stopPhotoFolders } from './photoFolders.js';
+import { startMqtt, stopMqtt } from './mqtt.js';
 
 // TRUST_PROXY: a value Express cannot read stops here with a plain message (not a stack trace later on)
 const trust = checkTrustProxy(process.env.TRUST_PROXY);
@@ -101,23 +103,28 @@ const server = app.listen(PORT, process.env.HOST || '0.0.0.0', (err) => {
   startRefresher();
   // The meal plan from Mealie, when one is set up (server/mealie.js)
   startMealie();
+  // Photo folders that screens play are read again every few hours; MQTT, when one is set up
+  startPhotoFolders();
+  startMqtt();
   // Privacy periods that end and schedule rules that start while the server runs (server/privacy.js)
   syncPrivacy();
   // Daily check for a newer release (MARCO_UPDATE_CHECK=0 or the admin switch turn it off); server/updates.js
   serverUpdater(pkg.version).start();
 });
 
-function shutdown(sig) {
+async function shutdown(sig) {
   console.log(`[server] ${sig}, shutting down`);
   stopRefresher();
   stopPrivacy();
   stopHomeAssistantLive();
   stopMealie();
+  stopPhotoFolders();
   serverUpdater(pkg.version).stop();
   try { flushDisplays(); flushTokenUsage(); flushValues(); } catch { /* ignore */ }
   closeAll();
-  server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
+  await stopMqtt(); // says "offline" to the broker (a second at most)
+  server.close(() => process.exit(0));
 }
 // Photo uploads can be up to 100 MB (fallback when the browser cannot optimize them): allow slow uplinks.
 server.requestTimeout = 30 * 60_000;

@@ -1,12 +1,12 @@
 // Pure helpers of the photo rotation (widgets/photos.ts): when a photo gets the blurred fill, and the caption.
 import type { BackgroundConfig, Photo } from '../shared/types';
 
-/** Whether a photo gets the blurred fill: the setting (auto = Immich photos only), cover on, and an orientation that
+/** Whether a photo gets the blurred fill: the setting (auto = the photos of a library: Immich and folders), cover on, and an orientation that
  *  differs from the panel's (portrait photo on a landscape screen, or the other way round). */
 export function wantsBlurFill(b: Pick<BackgroundConfig, 'cover' | 'portraitFit'>, p: Pick<Photo, 'source'>, iw: number, ih: number, aw: number, ah: number): boolean {
   if (!b.cover || !iw || !ih || !aw || !ah) return false;
   const fit = b.portraitFit ?? 'auto';
-  if (fit === 'crop' || (fit === 'auto' && p.source !== 'immich')) return false;
+  if (fit === 'crop' || (fit === 'auto' && p.source !== 'immich' && p.source !== 'folder')) return false;
   const ia = iw / ih, aa = aw / ah;
   return ia < 1 !== aa < 1 && Math.max(ia / aa, aa / ia) > 1.25;
 }
@@ -28,7 +28,8 @@ export function immichCaption(p: Pick<Photo, 'takenAt' | 'place'>, lang: string)
 }
 
 /**
- * Caption of the background photo ('' = none). showMeta: the author or title (Immich: place and date, as before);
+ * Caption of the background photo ('' = none). showMeta: the author or title (Immich: place and date, as before; a
+ * folder's: the date, its file name stays on the server);
  * showDate: the day taken (#49), alone or after the title.
  */
 export function photoCaption(
@@ -38,7 +39,7 @@ export function photoCaption(
   photoBy: (a: string) => string
 ): string {
   const date = b.showDate ? takenDay(p.takenAt, lang) : '';
-  if (p.source === 'immich') return b.showMeta ? immichCaption(p, lang) : date;
+  if (p.source === 'immich' || p.source === 'folder') return b.showMeta ? immichCaption(p, lang) : date;
   const meta = !b.showMeta ? '' : p.title ? `${p.title}${p.author ? ' · ' + p.author : ''}` : p.author ? photoBy(p.author) : '';
   return [meta, date].filter(Boolean).join(' · ');
 }

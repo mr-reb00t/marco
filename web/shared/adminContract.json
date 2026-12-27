@@ -598,6 +598,8 @@
         "carousels?",
         "widgets?",
         "cameras?",
+        "photoFolders?",
+        "mqtt?",
         "homeassistant",
         "immich",
         "auth",
@@ -635,6 +637,8 @@
         "carousels?",
         "widgets?",
         "cameras?",
+        "photoFolders?",
+        "mqtt?",
         "homeassistant",
         "immich",
         "auth",
@@ -968,6 +972,57 @@
         "skipped?",
         "expiresAt?",
         "picture?"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/eink",
+      "query": [],
+      "feature": "eink",
+      "callers": [
+        "eink"
+      ],
+      "request": null,
+      "response": "EinkStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "available",
+        "maxPixels",
+        "screens"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/eink/:screenId/key",
+      "query": [],
+      "feature": "eink",
+      "callers": [
+        "removeEinkKey"
+      ],
+      "request": null,
+      "response": "EinkStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "available",
+        "maxPixels",
+        "screens"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/eink/:screenId/key",
+      "query": [],
+      "feature": "eink",
+      "callers": [
+        "newEinkKey"
+      ],
+      "request": null,
+      "response": "EinkStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "available",
+        "maxPixels",
+        "screens"
       ]
     },
     {
@@ -2011,6 +2066,62 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/admin/mqtt",
+      "query": [],
+      "feature": "mqtt",
+      "callers": [
+        "mqtt"
+      ],
+      "request": null,
+      "response": "MqttStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "state",
+        "error",
+        "since",
+        "lastMessage",
+        "targets",
+        "password"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/mqtt/password",
+      "query": [],
+      "feature": "mqtt",
+      "callers": [
+        "setMqttPassword"
+      ],
+      "request": "{ password: string; host: string; port: number; tls: boolean; user: string }",
+      "response": "MqttStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "state",
+        "error",
+        "since",
+        "lastMessage",
+        "targets",
+        "password"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mqtt/test",
+      "query": [],
+      "feature": "mqtt",
+      "callers": [
+        "testMqtt"
+      ],
+      "request": "MqttConfig & { password?: string }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "error?"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/admin/pair/claim",
       "query": [],
@@ -2038,6 +2149,114 @@
       "response": null,
       "responseArray": false,
       "responseKeys": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/photo-folders",
+      "query": [],
+      "feature": "photoFolders",
+      "callers": [
+        "photoFolders"
+      ],
+      "request": null,
+      "response": "PhotoFoldersStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "roots",
+        "heic",
+        "sharp",
+        "cache",
+        "folders"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/photo-folders/:id/password",
+      "query": [],
+      "feature": "photoFolders",
+      "callers": [
+        "setPhotoFolderPassword"
+      ],
+      "request": "{ password: string; url: string; user: string }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "set"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/photo-folders/:id/scan",
+      "query": [],
+      "feature": "photoFolders",
+      "callers": [
+        "scanPhotoFolder"
+      ],
+      "request": null,
+      "response": "PhotoFoldersStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "roots",
+        "heic",
+        "sharp",
+        "cache",
+        "folders"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/photo-folders/browse",
+      "query": [
+        "path"
+      ],
+      "feature": "photoFolders",
+      "callers": [
+        "browsePhotoFolder"
+      ],
+      "request": null,
+      "response": "PhotoFolderBrowse",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "parent",
+        "dirs",
+        "photos?"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/photo-folders/cache",
+      "query": [],
+      "feature": "photoFolders",
+      "callers": [
+        "clearPhotoFolderCache"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "freed"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/photo-folders/test",
+      "query": [],
+      "feature": "photoFolders",
+      "callers": [
+        "testPhotoFolder"
+      ],
+      "request": "Partial<PhotoFolder> & { password?: string }",
+      "response": "TestPhotoFolderResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "photos?",
+        "dirs?",
+        "heic?",
+        "error?"
+      ]
     },
     {
       "method": "GET",
