@@ -10,6 +10,7 @@ import { bannerFor, compareVersions, howToUpdate, noteBlocks, phaseOf, shouldSho
 import { toast } from './feedback';
 import { Icon } from './icons';
 import { CopyField } from './share';
+import { newsNow, openNews } from '../news';
 import { Button, Callout, Card, Modal, ToggleRow } from './ui';
 
 const LS_DISMISSED = 'marco.updateDismissed';
@@ -324,6 +325,7 @@ export function UpdatesCard() {
 
   const envOff = info?.checks === 'env-off';
   const canApply = !!info?.install.canApply;
+  const news = newsNow(caps());
   return (
     <Card
       id="updates"
@@ -340,6 +342,13 @@ export function UpdatesCard() {
         <div class="skeleton" />
       ) : (
         <div class="stack">
+          {news && (
+            <p class="small">
+              <button type="button" class="link-btn" onClick={openNews}>
+                {t('Ver las novedades de la versión {v}', { v: news.version })}
+              </button>
+            </p>
+          )}
           {info.available && info.latest ? (
             <Callout kind="info">
               <span>{t('Marco {v} disponible', { v: info.latest.version })}</span>{' '}

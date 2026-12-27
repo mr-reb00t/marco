@@ -43,7 +43,7 @@ if (!trust.ok) {
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 try {
-  initStore();
+  initStore(undefined, { version: pkg.version });
 } catch (err) {
   if (!(err instanceof StoreError)) throw err;
   console.error(err.message);

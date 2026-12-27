@@ -10,7 +10,7 @@ import { requestBuffer } from './lib/http.js';
 import { originOf } from './core/lib/url.js';
 import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
-import { mediaScreens } from './displayAccess.js';
+import { mediaCache, mediaScreens } from './displayAccess.js';
 import { screenPhotoBlocks, screenVideoBlocks } from './core/screens.js';
 import { wantsLive, wantsStills, wantsVideos } from './core/clipsCore.js';
 import { proxyVideo } from './lib/videoProxy.js';
@@ -648,7 +648,7 @@ export async function immichMedia(req, res) {
   if (!immichUsable()) return fail(503, 'immich not configured');
   try {
     const { file, type } = await cachedImage(id, v, thumb ? 'thumbnail' : 'preview');
-    res.set('cache-control', 'private, max-age=2592000');
+    res.set('cache-control', mediaCache(req, 2592000));
     const plain = () => {
       res.type(type);
       res.sendFile(file, (err) => { if (err && !res.headersSent) fail(502, 'immich unavailable'); });

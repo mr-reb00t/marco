@@ -1,0 +1,118 @@
+{
+  "title": "Marco 1.0",
+  "slides": {
+    "story": {
+      "title": "Marco 1.0",
+      "text": "Marco begyndte som en enkelt idé og er blevet ved med at vokse. Med så meget i det var panelet blevet lidt rodet, så vi har ryddet op.",
+      "points": [
+        "Siderne er i grupper, og hver gruppe har sine faner.",
+        "“Forbindelser” samler alle tjenester ét sted og siger til, når en af dem fejler.",
+        "Dine skærme er, som de var: Det nye til dem er slået fra, indtil du slår det til."
+      ]
+    },
+    "menu": {
+      "title": "Din menu, på din måde",
+      "text": "Kan du lide at tilpasse tingene, er menuen også din. Og passer den dig, som den er, skal du ikke røre noget.",
+      "points": [
+        "Træk den i rækkefølge, og skjul det, du ikke bruger.",
+        "Fastgør en side med nålen ved siden af dens titel.",
+        "Tilføj en handling, for eksempel at sende en besked, eller dit eget link."
+      ],
+      "button": "Tilpas menuen"
+    },
+    "touch": {
+      "title": "En skærm, du kan røre ved",
+      "text": "På en tablet eller en touchskærm kan du gøre mere med fingeren. Du slår det til i indstillingerne for hver skærm.",
+      "points": [
+        "Stryg ned fra toppen for at åbne hurtigmenuen: lysstyrke, lydstyrke, nattilstand og mere.",
+        "Stryg gennem månederne, og træk en begivenhed til en anden dag. En fejl? “Fortryd”.",
+        "Sæt en pinkode på det, ikke alle skal røre ved."
+      ],
+      "button": "Gå til Touchskærm"
+    },
+    "events": {
+      "title": "Begivenheder fra skærm og telefon",
+      "text": "Tilføj og ændr dem, hvor du er, også i dine kalendere fra Google, Outlook, iCloud og CalDAV.",
+      "points": [
+        "Slå først “Marco må skrive i denne kalender” til for hver af dem, du vil bruge.",
+        "Google og Outlook beder om en tilladelse mere, som du også føjer til din Google- eller Microsoft-app: Det står i guiden. iCloud og CalDAV kræver en app-adgangskode.",
+        "Et brev fra skolen? Marco finder begivenhederne i et billede, en PDF eller en tekst, og du tjekker dem. Til billeder skal du først vælge, hvem der læser dem."
+      ],
+      "button": "Gå til Kalendere"
+    },
+    "lists": {
+      "title": "Indkøb og andre lister",
+      "text": "Indkøbslisten ordner sig selv efter butikkens afdelinger. Den er på skærmen og på telefonen hos dem, du vælger.",
+      "points": [
+        "Skriv “2 mælk”, og det lægges til det, der stod i forvejen.",
+        "Intet signal i butikken? Fortsæt med siden åben: Ændringerne sendes, når det er tilbage.",
+        "Det, du ofte køber, kommer på listen med ét tryk."
+      ],
+      "button": "Gå til listerne"
+    },
+    "home": {
+      "title": "Hverdagen derhjemme",
+      "text": "Nye kort, så I ved, hvad der sker i dag, og hvem der er hjemme.",
+      "points": [
+        "Skoleskemaet, med det der skal med i morgen, og vagter på arbejdet.",
+        "Hvilken spand der skal ud i aften, med en besked, hvis du vil.",
+        "Køkkentimere og ugens madplan, som nu kan ændres med et tryk."
+      ],
+      "button": "Gå til Familie"
+    },
+    "photos": {
+      "title": "Billeder, der bevæger sig",
+      "text": "Live Photos og videoer mellem dine billeder: Et Live Photo bevæger sig oven på stillbilledet, og en video afspilles, når det er dens tur. Uden lyd, medmindre du beder om det.",
+      "points": [
+        "Fra dine album i Immich.",
+        "Fra mapper på serveren eller en NAS. Marco læser kun: Intet ændres eller slettes der.",
+        "HEIC-billeder fra en iPhone vises fra Immich. Fra en mappe endnu ikke."
+      ],
+      "button": "Gå til Baggrund"
+    },
+    "tells": {
+      "title": "Den siger til",
+      "text": "Det, der er godt at vide i tide, på skærmen.",
+      "points": [
+        "De officielle vejrvarsler for dit område, i Europa og USA, og luft og pollen.",
+        "“Om 15 minutter: Tandlæge”. Og med din nøgle til Google Maps, hvornår du skal køre efter trafikken.",
+        "En besked, når en skærm går offline, eller en kalender ikke længere opdateres."
+      ],
+      "button": "Gå til Beskeder"
+    },
+    "everybody": {
+      "title": "Til alle derhjemme",
+      "text": "“Enkel dag” siger med meget store bogstaver, hvilken dag det er, hvad klokken er, og hvad der kommer. Den er lavet til ældre eller folk med hukommelsestab.",
+      "points": [
+        "Høj kontrast, nemmere at læse og mindre bevægelse, i alle layouts.",
+        "Med et billede og en seddel fra familien, hvis du vil.",
+        "Marco taler nu også fransk og italiensk. Det er ti sprog."
+      ],
+      "button": "Gå til Layout"
+    },
+    "ha": {
+      "title": "Med Home Assistant",
+      "text": "Marco kan installeres som en app i Home Assistant, og der er en integration til den Marco, du allerede har.",
+      "points": [
+        "Kalendere og lister fra Home Assistant vises på dine skærme.",
+        "Med integrationen er hver skærm en enhed: dens nattilstand, hvad den viser, og de beskeder, du sender.",
+        "Også via MQTT og med assistenter som Claude eller ChatGPT, der læser kalenderen og listerne."
+      ],
+      "button": "Se Forbindelser"
+    },
+    "places": {
+      "title": "Marco flere steder",
+      "text": "Hvert hjørne af huset kalder på en ny slags skærm, og nu er der flere at vælge imellem.",
+      "points": [
+        "Et e-ink-panel: dagen, begivenhederne, vejret og opgaverne, tegnet til papir. Under “Denne skærm > E-ink” står adressen, til ESPHome, TRMNL, Inkplate, Waveshare eller en Kindle.",
+        "Android-appen, til tablets og tv. Den er ny og kun testet lidt på rigtige enheder: Fortæl os, hvordan det går.",
+        "Er serveren slukket, starter en skærm med sine seneste data. I en browser kræver det https, i appen ikke."
+      ],
+      "button": "Gå til E-ink"
+    },
+    "ready": {
+      "title": "Klar",
+      "text": "Slå kun det til, du har brug for. Du kan altid se det her igen under “Nyheder” i din kontomenu."
+    }
+  }
+}

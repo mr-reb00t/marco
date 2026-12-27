@@ -74,7 +74,9 @@ test('the photos of a card: gone, asked for again, and an old answer does not co
   assert.equal(p.get('cv_1').photos.length, 1);
   p.refresh();
   const late = waiting.shift();
-  p.forget();
+  p.forget('s_other');
+  assert.equal(p.get('cv_1').photos.length, 1);
+  p.forget('s_1');
   assert.equal(p.get('cv_1'), null);
   late.answer({ photos: [{ url: '/media/photos/a.jpg' }] });
   await settle();

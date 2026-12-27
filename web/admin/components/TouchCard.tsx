@@ -74,7 +74,7 @@ export function TouchCard({ cfg, set, full, saved, screenId, go, commit }: Pick<
               {row('swipePhotos', t('Pasar las fotos con el dedo'), t('En Marco de fotos y en la tarjeta Fotos: la siguiente y la anterior.'))}
               {row('menu', t('Menú rápido'), t('Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla; el modo privado, todas las de su carrusel.'))}
               {more.menu && others.length > 0 && (
-                <Field label={t('Pantallas del menú rápido')} hint={t('Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran.')}>
+                <Field label={t('Pantallas del menú rápido')} hint={t('Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran; en modo privado, solo las que también estén en privado.')}>
                   <div class="home-pick">
                     {others.map((x) => {
                       const has1 = more.screens?.includes(x.id) ?? false;

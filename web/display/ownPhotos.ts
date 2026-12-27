@@ -172,9 +172,10 @@ export class OwnPhotos {
     for (const e of this.entries.values()) if (e.users.size) this.load(e, e.last);
   }
 
-  /** Private mode began: every list goes, and is asked for again (refresh). */
-  forget(): void {
+  /** Private mode began on `screenId`: its lists go, and are asked for again (refresh). */
+  forget(screenId: string): void {
     for (const e of this.entries.values()) {
+      if (e.screen !== screenId) continue;
       if (e.retry) clearTimeout(e.retry);
       Object.assign(e, { asks: e.asks + 1, resp: null, at: 0, last: '', inflight: false, fallback: false, fails: 0, retry: null });
     }

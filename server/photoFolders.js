@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { logActivity } from './activity.js';
-import { mediaScreens } from './displayAccess.js';
+import { mediaCache, mediaScreens } from './displayAccess.js';
 import { badSize, loadSharp, parseSize, sendSized, toneStatsOf } from './imageOps.js';
 import { FolderError, davClient } from './webdav.js';
 import { screenPhotoBlocks } from './core/screens.js';
@@ -541,7 +541,7 @@ export async function folderMedia(req, res) {
   try {
     const { file, type } = await prepare(hit.f, hit.it);
     const m = metaStore().get(keyOf(hit.it));
-    res.set('cache-control', 'private, max-age=2592000');
+    res.set('cache-control', mediaCache(req, 2592000));
     const plain = () => { res.type(type); res.sendFile(file, (err) => { if (err) fail(502, 'photo unavailable'); }); };
     if (want) await sendSized(res, file, `folder|${keyOf(hit.it)}`, want, m?.x !== undefined ? { focusX: m.x, focusY: m.y } : null, plain);
     else plain();

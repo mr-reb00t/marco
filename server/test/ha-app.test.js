@@ -286,6 +286,11 @@ test('in the browser no address of the admin or its preview leaves the ingress p
           await until(() => page.eval(`location.hash.startsWith('#/${id}') && !!document.querySelector('main h1')`), id, 10_000);
           await new Promise((r) => setTimeout(r, 150));
         }
+        // "What's new": its own chunks and styles, and the display in a frame
+        await page.eval("location.hash = '#/whats-new/1.0.0'");
+        await until(() => page.eval("getComputedStyle(document.querySelector('.news') ?? document.body).display === 'grid' && !!document.querySelector('.news__dots')"), "what's new", 10_000);
+        await page.eval("document.querySelectorAll('.news__dots button')[2].click()");
+        await until(() => page.eval("!!document.querySelector('.news-tv iframe.is-ready')?.contentDocument.querySelector('#calendar .cell')"), 'the screen of a slide', 20_000);
         assert.deepEqual(await page.eval("document.cookie"), '');
         await page.close();
         // as Home Assistant shows it: the admin in its frame, and the preview of a screen in a frame of the admin

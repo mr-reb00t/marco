@@ -16,6 +16,7 @@
 // A display only gets the numbers of the items on its own screen, never while the screen is private, never for an
 // item a condition hides now; no source address or key ever reaches it.
 import { Router } from 'express';
+import { requireAuth } from '../auth.js';
 import { getConfig, updateSecrets } from '../store.js';
 import { requestScreen } from '../displayAccess.js';
 import { screenPrivacy } from '../privacy.js';
@@ -120,6 +121,7 @@ const qText = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 export function dataAdminRouter() {
   const r = Router();
+  r.use('/data', requireAuth);
   r.get('/data/coins', wrap(async (req, res) => {
     res.set('cache-control', 'no-store');
     try {

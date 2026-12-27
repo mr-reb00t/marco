@@ -3,13 +3,13 @@
 // page around it gives the colours (import.css) and the requests.
 import { colon } from '../shared/colon';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { DocumentReader, EventDraft, EventDraftRepeat, EventImportResult, EventImportSaved, ImportedEvent } from '../shared/types';
+import type { DocumentReader, EventDraft, EventDraftRepeat, EventImportRequest, EventImportResult, EventImportSaved, ImportedEvent } from '../shared/types';
 import { readFile, SourceProblem, type Picked } from './source';
 import './import.css';
 
 export type Tr = (key: string, vars?: Record<string, string | number>) => string;
 export interface ImportCalls {
-  read: (body: { text?: string; images?: string[]; local?: boolean }, signal: AbortSignal) => Promise<EventImportResult>;
+  read: (body: EventImportRequest, signal: AbortSignal) => Promise<EventImportResult>;
   save: (body: { calendar: string; memberId: string | null; events: EventDraft[] }) => Promise<EventImportSaved>;
   /** the code of a failed request (ApiError of either page) */
   codeOf: (e: unknown) => string;
@@ -197,7 +197,10 @@ export function ImportFlow({ tr, locale, reader, calendars, members, memberId = 
     const c = new AbortController();
     abort.current = c;
     try {
-      const r = await calls.read({ ...(words ? { text: words } : {}), ...(images.length ? { images } : {}), ...(local ? { local: true } : {}) }, c.signal);
+      const r = local && reader.own
+        // on demand: the word lists of ten languages, which the page of a server at home never needs
+        ? await (await import('./readHere')).readHere(words, reader.own, (found) => calls.read({ local: true, found }, c.signal))
+        : await calls.read({ ...(words ? { text: words } : {}), ...(images.length ? { images } : {}), ...(local ? { local: true } : {}) }, c.signal);
       if (c.signal.aborted) return;
       setResult(r);
       setRows(r.events.map((e: ImportedEvent, id) => {
@@ -424,12 +427,20 @@ export function ImportFlow({ tr, locale, reader, calendars, members, memberId = 
       </label>
       {!reader.ready ? (
         <p class="i-note is-warn">
-          {tr('Sin un proveedor de IA, Marco solo busca fechas y horas en textos y en PDF con texto. Acierta menos, y no lee fotos. Nada sale de casa.')}{' '}
+          {reader.own
+            ? tr('Sin un proveedor de IA, Marco solo busca fechas y horas en textos y en PDF con texto. Acierta menos, y no lee fotos. El documento no sale de este navegador: Marco solo recibe el título, el día y la hora de cada evento, para ver si ya está en el calendario.')
+            : tr('Sin un proveedor de IA, Marco solo busca fechas y horas en textos y en PDF con texto. Acierta menos, y no lee fotos. Nada sale de casa.')}{' '}
           {onSetup && <button type="button" class="i-link" onClick={onSetup}>{tr('Configurar un proveedor')}</button>}
         </p>
       ) : reader.leaves ? (
         <>
-          <p class="i-note">{local ? tr('Marco lo lee aquí, buscando fechas y horas. Acierta menos, y nada sale de casa.') : tr('Lo lee {name}: el documento sale de casa, a {host}. Marco no lo guarda.', { name: reader.name, host: reader.host })}</p>
+          <p class="i-note">
+            {!local
+              ? tr('Lo lee {name}: el documento sale de casa, a {host}. Marco no lo guarda.', { name: reader.name, host: reader.host })
+              : reader.own
+                ? tr('Lo lee este navegador, buscando fechas y horas. Acierta menos. El documento no sale de aquí: Marco solo recibe el título, el día y la hora de cada evento, para ver si ya está en el calendario.')
+                : tr('Marco lo lee aquí, buscando fechas y horas. Acierta menos, y nada sale de casa.')}
+          </p>
           {!images.length && (
             <label class="i-switch">
               <input type="checkbox" checked={home} onChange={(e) => setHome(e.currentTarget.checked)} />

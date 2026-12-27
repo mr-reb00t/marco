@@ -77,7 +77,8 @@ export const quickVolume = (): number | null => q.v;
 const own = (): boolean => touchSwitch('menu') && !!ctx.cfg.touchMenu;
 /** The screens of the menu of the display's own screen: on another one it was sent to, the menu is the way back. */
 let kept: { id: string; name: string }[] | null = null;
-export const menuScreens = (): { id: string; name: string }[] => ctx.cfg.touchMenu?.screens ?? kept ?? [];
+/** (a private screen offers only what the server says it may open) */
+export const menuScreens = (): { id: string; name: string }[] => ctx.cfg.touchMenu?.screens ?? (state.config?.privacy?.active ? null : kept) ?? [];
 const available = (): boolean => own() || (!!kept && !!host?.away() && !isPreview);
 
 /** Every config, and every minute: the menu comes or goes with its setting; a dimming until the morning ends. */

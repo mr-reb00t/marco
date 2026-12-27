@@ -1,0 +1,605 @@
+/* "What's new" (NewsDialog.tsx), loaded with it. Pictures on a wall at the left, words at the right; on a narrow window
+   the picture goes on top. */
+.news {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  width: min(1120px, 100%);
+  height: min(580px, 92vh);
+  padding: 0;
+  overflow: hidden;
+}
+/* to the side is for turning the slides (every element: the rule does not go into one that scrolls) */
+.news,
+.news * {
+  touch-action: pan-y;
+}
+.news:focus,
+.news:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-pop);
+}
+.news__x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+.news__wait {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  opacity: 0.35;
+}
+.news__pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 30px;
+  overflow: hidden;
+  background: radial-gradient(90% 90% at 25% 10%, color-mix(in srgb, #ffa45c 26%, transparent), transparent 70%), radial-gradient(80% 90% at 90% 100%, color-mix(in srgb, #5a63c8 30%, transparent), transparent 72%), var(--surface-2);
+  container-type: size;
+  user-select: none;
+}
+.news__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.news__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+.news__text {
+  margin: auto 0;
+  padding: 44px 30px 18px;
+  animation: news-in 0.35s var(--ease) both;
+}
+.news__text h2 {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.news__text p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.news__text ul {
+  display: grid;
+  gap: 9px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.news__text li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+/* one of the windows of the logo */
+.news__text li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.28em;
+  width: 7px;
+  height: 11px;
+  border-radius: 4px 4px 1px 1px;
+  background: linear-gradient(#ffd07a, #ffa45c);
+}
+.news__go {
+  margin-top: 18px;
+}
+.news__links {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.news__links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  color: var(--text);
+  font-weight: 550;
+}
+.news__links a:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+.news__links a > span {
+  flex: 1;
+}
+.news__links .ico {
+  flex: none;
+  color: var(--muted);
+}
+.news__earlier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 16px;
+}
+.news__earlier h3 {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+/* (what is left to read fades under it) */
+.news__foot {
+  position: relative;
+  box-shadow: 0 -10px 12px var(--surface);
+  padding: 0 22px 20px 30px;
+}
+.news__dots {
+  display: flex;
+  margin: 0 0 12px -7px;
+}
+.news__dots button {
+  position: relative;
+  width: 21px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+.news__dots button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px 4px 1.5px 1.5px;
+  background: var(--muted);
+  opacity: 0.5;
+  transition: height 0.2s var(--ease), background 0.2s, opacity 0.2s;
+}
+.news__dots button:hover::after {
+  opacity: 1;
+}
+.news__dots button.is-on::after {
+  height: 14px;
+  background: var(--accent);
+  opacity: 1;
+}
+.news__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.news__later {
+  margin-left: -12px;
+}
+@keyframes news-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------------------------------------------------------------- a screen on the wall */
+.news-tv {
+  width: min(100cqw, 100cqh * 16 / 9);
+  padding: 7px;
+  border-radius: 14px;
+  background: #17181c;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 26px 50px -20px rgb(20 16 40 / 0.6);
+  animation: news-in 0.4s var(--ease) both;
+}
+.news-tv__glass {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0c0d13;
+}
+.news-tv iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.news-tv iframe.is-ready {
+  opacity: 1;
+}
+/* until the display is there: a clock, the weather and a month */
+.news-tv__still {
+  position: absolute;
+  inset: 5% 4%;
+  display: grid;
+  grid-template: repeat(3, 1fr) / 4.6fr repeat(7, 1fr);
+  gap: 3% 1.2%;
+}
+.news-tv__still > * {
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.05);
+}
+.news-tv__still > i:nth-child(1) {
+  grid-area: 1 / 1;
+  background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08));
+}
+.news-tv__still > i:nth-child(2) {
+  grid-area: 2 / 1 / span 2;
+}
+.news-tv__still > b:nth-child(12) {
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* ---------------------------------------------------------------- drawings of 1.0 */
+.nd-tidy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  width: min(100%, 520px);
+}
+.nd-tidy__g {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: clamp(24px, 9.6cqh, 48px);
+  padding: 0 8px 0 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 4px 10px -8px rgb(0 0 0 / 0.5);
+}
+.nd-tidy__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nd-tidy__pages {
+  display: flex;
+  flex: none;
+  gap: 1px;
+}
+.nd-tidy__pages i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  color: var(--accent-text, var(--accent));
+  position: relative;
+  z-index: 1;
+}
+.nd-menu {
+  position: relative;
+  width: min(290px, 100%);
+  height: calc(7 * var(--row) + 20px);
+  --row: clamp(26px, 11.5cqh, 44px);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 24px 44px -26px rgb(20 16 40 / 0.7);
+}
+.nd-menu .nd-menu__row {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  height: calc(var(--row) - 3px);
+  padding-top: 0;
+  padding-bottom: 0;
+  display: flex;
+  align-items: center;
+  transform: translateY(calc(var(--at) * var(--row)));
+  transition: transform 0.55s var(--ease), opacity 0.35s, box-shadow 0.3s, background 0.3s;
+}
+.nd-menu__row .nav__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-menu__row.is-out {
+  opacity: 0;
+}
+.nd-menu__row.is-now {
+  z-index: 1;
+}
+.nd-menu__row.is-now:not(.is-out) {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border-strong), 0 10px 22px -10px rgb(0 0 0 / 0.5);
+}
+.nd-menu__mark {
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.nd-menu__row.is-now .nd-menu__mark {
+  opacity: 1;
+}
+.nd-around {
+  position: relative;
+  width: min(100%, 560px);
+  height: min(100%, 360px);
+}
+.nd-around > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nd-around > svg path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 60%, var(--muted));
+  stroke-width: 1.6;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.nd-around__hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 20px 34px -20px rgb(20 16 40 / 0.8);
+  transform: translate(-50%, -50%);
+}
+.nd-around__it {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 40%;
+  padding: 10px 14px 10px 11px;
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 14px 24px -18px rgb(20 16 40 / 0.8);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  transform: translate(-50%, -50%);
+}
+.nd-around__it .ico {
+  flex: none;
+  color: var(--accent-text, var(--accent));
+}
+.nd-around__it:nth-of-type(2) { left: 21%; top: 15%; }
+.nd-around__it:nth-of-type(3) { left: 79%; top: 15%; }
+.nd-around__it:nth-of-type(4) { left: 14%; top: 50%; }
+.nd-around__it:nth-of-type(5) { left: 84%; top: 50%; }
+.nd-around__it:nth-of-type(6) { left: 21%; top: 85%; }
+.nd-around__it:nth-of-type(7) { left: 79%; top: 85%; }
+.nd-paper {
+  width: min(100cqw, (100cqh - 14px) * 5 / 3);
+  padding: clamp(9px, 2.6cqw, 17px);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #f7f5f0, #dedad1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(60 50 40 / 0.14), 0 26px 46px -22px rgb(20 16 40 / 0.75);
+}
+.nd-paper > div {
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+  background: #e8e5dc;
+  box-shadow: inset 0 1px 4px rgb(40 30 20 / 0.4), 0 0 0 1px rgb(60 50 40 / 0.2);
+}
+.nd-paper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+.nd-ready {
+  position: relative;
+}
+.nd-ready > span:last-child {
+  position: absolute;
+  right: -12px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #16855c;
+  color: #fff;
+  box-shadow: 0 0 0 5px var(--surface-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nd-tidy__pages i {
+    animation: nd-tidy 0.95s cubic-bezier(0.3, 0.75, 0.25, 1) calc(0.9s + var(--n) * 28ms) both;
+  }
+  .nd-tidy__g {
+    animation: nd-shelf 0.5s 0.8s both;
+  }
+  .nd-tidy__name {
+    animation: news-in 0.5s 1.7s both;
+  }
+  .nd-around > svg path {
+    animation: nd-flow 1.4s linear infinite;
+  }
+  .nd-around__it {
+    animation: nd-pop 0.45s var(--ease) calc(0.15s + var(--n) * 90ms) both;
+  }
+  .nd-ready {
+    animation: news-in 0.6s var(--ease) both;
+  }
+  .nd-ready > span:last-child {
+    animation: nd-check 0.45s var(--spring) 0.55s both;
+  }
+}
+@keyframes nd-tidy {
+  from {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.5);
+  }
+}
+@keyframes nd-shelf {
+  from {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+@keyframes nd-flow {
+  to {
+    stroke-dashoffset: 18;
+  }
+}
+@keyframes nd-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+@keyframes nd-check {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* ---------------------------------------------------------------- narrower */
+@media (max-width: 860px) {
+  .news {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    width: min(620px, 100%);
+    height: min(810px, 94vh);
+  }
+  .news__pic {
+    height: min(54vw, 42vh, 340px);
+    padding: 18px;
+  }
+  .news-tv {
+    width: min(100cqw, 100cqh * 16 / 9);
+  }
+  .news__text {
+    margin: 0;
+    padding: 24px 30px 14px;
+  }
+  .nd-ready .brand-mark-wrap {
+    width: 96px !important;
+    height: 96px !important;
+  }
+}
+@media (max-width: 680px) {
+  .news-backdrop {
+    padding: 0;
+    align-items: end;
+  }
+  .news {
+    width: 100%;
+    height: min(780px, 100dvh - 20px);
+    border-radius: 18px 18px 0 0;
+  }
+  .news__pic {
+    height: min(62vw, 38vh);
+    padding: 12px;
+  }
+  .news__x {
+    top: 8px;
+    right: 8px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+  }
+  .news-tv {
+    width: min(100cqw, 100cqh * 16 / 9);
+    padding: 5px;
+    border-radius: 11px;
+  }
+  .news-tv__glass {
+    border-radius: 7px;
+  }
+  .news__text {
+    padding: 20px 20px 12px;
+  }
+  .news__text h2 {
+    font-size: 21px;
+  }
+  .news__text p {
+    margin-top: 8px;
+    font-size: 14.5px;
+  }
+  .news__text ul {
+    margin-top: 13px;
+  }
+  .news__foot {
+    padding: 4px 16px calc(14px + env(safe-area-inset-bottom)) 20px;
+  }
+  .news__dots {
+    margin-bottom: 6px;
+    justify-content: center;
+    margin-left: 0;
+  }
+  .news__nav .btn {
+    height: 42px;
+  }
+  /* clear of the cross */
+  .nd-tidy {
+    align-self: end;
+    gap: 3px 6px;
+  }
+  .nd-tidy__g {
+    height: 22px;
+    gap: 4px;
+    padding: 0 4px 0 7px;
+    border-radius: 7px;
+  }
+  .nd-tidy__name {
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
+  }
+  .nd-tidy__pages {
+    gap: 0;
+  }
+  .nd-tidy__pages i {
+    width: 12px;
+    height: 15px;
+    border-radius: 3px;
+  }
+  .nd-tidy__pages .ico {
+    width: 10px;
+    height: 10px;
+  }
+  .nd-menu .nd-menu__row {
+    font-size: 12.5px;
+  }
+  .nd-around__hub {
+    width: 66px;
+    height: 66px;
+    border-radius: 20px;
+  }
+  .nd-around__hub .brand-mark-wrap {
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .nd-around__it {
+    gap: 6px;
+    padding: 7px 9px 7px 8px;
+    font-size: 11.5px;
+  }
+  .nd-around__it .ico {
+    width: 16px;
+    height: 16px;
+  }
+}

@@ -6,6 +6,7 @@ import { AI_PROVIDER_IDS, AI_PROVIDERS, aiSettings, aiUrlError } from '../../../
 import type { AiConfig, AiProviderId, AiTestResult, EventImportState, StoredConfig } from '../../shared/types';
 import { ImportFlow } from '../../import/Import';
 import { api, ApiError } from '../api';
+import { isSelfHosted } from '../caps';
 import { locale, t } from '../i18n';
 import type { SectionProps } from '../sections/common';
 import { toast } from './feedback';
@@ -22,7 +23,7 @@ export function readerErrorText(code: string | undefined): string {
   switch (code) {
     case 'invalid_url': return t('URL no válida');
     case 'https_required': return t('Esa dirección tiene que empezar por https://');
-    case 'not_public': return t('Es una dirección de la red de casa: elige Ollama o LM Studio.');
+    case 'not_public': return isSelfHosted() ? t('Es una dirección de la red de casa: elige Ollama o LM Studio.') : t('Tiene que ser una dirección pública de internet');
     case 'not_local': return t('Esa dirección no es de la red de casa. Para un servidor de fuera, elige «Otro compatible con OpenAI».');
     case 'key_missing': return t('Falta la clave');
     case 'invalid_key': return t('Eso no parece una clave');
@@ -44,6 +45,8 @@ const KEY_PAGES: Partial<Record<AiProviderId, string>> = {
   openai: 'https://platform.openai.com/api-keys', gemini: 'https://aistudio.google.com/apikey', anthropic: 'https://platform.claude.com/settings/keys',
   mistral: 'https://console.mistral.ai/api-keys', openrouter: 'https://openrouter.ai/settings/keys',
 };
+/** A program at home needs a server at home. */
+const providers = () => (isSelfHosted() ? AI_PROVIDER_IDS : AI_PROVIDER_IDS.filter((id) => !AI_PROVIDERS[id].local));
 const nameOf = (id: AiProviderId) => (id === 'custom' ? t('Otro compatible con OpenAI') : AI_PROVIDERS[id].name);
 
 export function ImportDialog({ onClose, onSaved, onSetup }: { onClose: () => void; onSaved: () => void; onSetup: () => void }) {
@@ -131,14 +134,19 @@ export function ReaderCard({ saved, commit }: Pick<SectionProps, 'commit'> & { s
   };
 
   return (
-    <Card id="local-reader" scope="global" icon="sparkles" title={t('Quién lee las fotos y los PDF')} desc={t('Un modelo de IA, con tu clave o en un ordenador de casa, saca los eventos de una circular o de una cita. Marco los propone y tú decides cuáles se añaden.')}>
+    <Card
+      id="local-reader" scope="global" icon="sparkles" title={t('Quién lee las fotos y los PDF')}
+      desc={isSelfHosted()
+        ? t('Un modelo de IA, con tu clave o en un ordenador de casa, saca los eventos de una circular o de una cita. Marco los propone y tú decides cuáles se añaden.')
+        : t('Un modelo de IA, con tu clave, saca los eventos de una circular o de una cita. Marco los propone y tú decides cuáles se añaden.')}
+    >
       <div class="stack">
         <Field label={t('Proveedor')}>
           <Select
             value={ai?.provider ?? ''}
             options={[
               { value: '', label: t('Ninguno: solo textos, sin IA') },
-              ...AI_PROVIDER_IDS.map((id) => ({ value: id as string, label: nameOf(id), group: AI_PROVIDERS[id].local ? t('En casa') : t('En Internet, con tu clave') })),
+              ...providers().map((id) => ({ value: id as string, label: nameOf(id), group: AI_PROVIDERS[id].local ? t('En casa') : t('En Internet, con tu clave') })),
             ]}
             onChange={pick}
           />

@@ -22,11 +22,10 @@ import { Router } from 'express';
 import { requireAuth, foreignOrigin } from '../auth.js';
 import { logActivity, logActivityThrottled } from '../activity.js';
 import { getConfig, getSecrets } from '../store.js';
-import { requestScreen } from '../displayAccess.js';
+import { lanBlocked, requestScreen } from '../displayAccess.js';
 import { screenPrivacy } from '../privacy.js';
 import * as ha from '../homeassistant.js';
 import { requestBuffer } from '../lib/http.js';
-import { isLanClient } from '../lib/net.js';
 import { cameraFrame, watchLive, LIVE_BOUNDARY } from '../haCamera.js';
 import { CAMERA_RE } from '../core/doorbellCore.js';
 import { redactSecrets } from '../core/activityCore.js';
@@ -360,7 +359,7 @@ function webrtcCaller(req, res) {
     res.status(status).json({ error });
     return null;
   };
-  if (cameraLanBlocked(req)) return no(403, 'lan_only');
+  if (lanBlocked(req)) return no(403, 'lan_only');
   if (req.displayAccess?.via === 'session') return no(403, 'preview');
   if (!String(req.get('content-type') || '').toLowerCase().startsWith('application/json')) return no(415, 'json_required');
   if (foreignOrigin(req)) return no(403, 'cross_origin');
@@ -662,7 +661,7 @@ export function haDisplayRouter() {
 
   r.get('/display/ha/art/:item', async (req, res) => {
     // the same home network rule as the camera pictures (what plays in the house is not for outside either)
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (lanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
     const item = screenItem(req, res, ['ha.media']);
     if (!item) return;
     const entity = item.props?.entity;
@@ -691,7 +690,7 @@ export function haDisplayRouter() {
   // validated entity id; home network only unless the owner turned that off
   r.get('/display/ha/camera/:item', async (req, res) => {
     res.set('cache-control', 'private, no-store, max-age=0');
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (lanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
     const item = screenItem(req, res, ['ha.camera']);
     if (!item) return;
     const entity = cameraOf(item);
@@ -713,7 +712,7 @@ export function haDisplayRouter() {
   // again) or as soon as the card may not show it any more
   r.get('/display/ha/camera/:item/live', (req, res) => {
     res.set('cache-control', 'private, no-store, max-age=0');
-    if (cameraLanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
+    if (lanBlocked(req)) return res.status(403).json({ error: 'lan_only' });
     if (req.displayAccess?.via === 'session') return res.status(403).json({ error: 'preview' });
     const item = screenItem(req, res, ['ha.camera']);
     if (!item) return;
@@ -770,12 +769,6 @@ export function haDisplayRouter() {
   webrtcRoutes(r, '/display/ha/camera/:item/webrtc', webrtcCard, (req) => req.params.item);
   webrtcRoutes(r, '/display/doorbell/webrtc', webrtcRing, () => DOORBELL_ITEM);
   return r;
-}
-
-/** The owner keeps Cámara cards to the home network (the default) and this request does not come from it. */
-function cameraLanBlocked(req) {
-  if (getConfig().homeassistant?.cameraLanOnly === false) return false;
-  return !isLanClient(req, { strict: true });
 }
 
 /** The camera entity of a Cámara item, when it is one. */

@@ -1615,7 +1615,7 @@ function forgetHidden(id: string, before = Date.now()): void {
   // (answers on their way are from before)
   if (id === familyScreen) familyTaken = ++familySeq;
   photoSpots.clear();
-  ownPhotos.forget();
+  ownPhotos.forget(id);
   for (const f of [haFeed, valuesFeed, dataFeed, nowPlayingFeed, commuteFeed, houseFeed]) f.forget(id);
   if (id === onDisplay()) timersUnnamed();
 }
@@ -1876,7 +1876,11 @@ function morePhotos(after: string): void {
 }
 
 async function fetchPhotos(after = photos.lastKey): Promise<void> {
-  if (state.demo) return set('photos', mockPhotos(ctx.cfg.background.stockTopic));
+  if (state.demo) {
+    // &photo=drawn|hills|moving: drawings in place of the stock photos, nothing asked to the internet (demoPhotos.ts)
+    const drawn = params.get('photo') ?? '';
+    return set('photos', ['drawn', 'hills', 'moving'].includes(drawn) ? (await import('./demoPhotos')).drawnPhotos(drawn) : mockPhotos(ctx.cfg.background.stockTopic));
+  }
   const gen = privacyGen;
   try {
     const sid = getActiveScreen();
@@ -2129,6 +2133,11 @@ async function fetchConfig(): Promise<boolean> {
     if (gen !== privacyGen) return fetchConfig();
     notePrivacy(c);
     setOnline(true);
+    // a screen shown by touch that this display may not open now (its own is private): back to its own
+    if (sid && c.screenId !== sid && navIdle?.current?.mode === 'visit' && navIdle.current.screenId === sid) {
+      void navGoHome();
+      return false;
+    }
     if (sid && c.target?.kind === 'carousel' && c.screenId === sid) carousel?.put(sid, 'config', c);
     if (sid && (sid !== getActiveScreen() || (!!switchPending && sid === switchPending))) return true; // kept for that screen; the one on display is not touched
     if (!visitConfig(c)) saveCache('config', c);
@@ -2195,7 +2204,7 @@ on('config', (s) => {
   }
   photoSig = sig;
   // the photo cards with photos of their own: stock photos while private with "hide photos", theirs again after
-  if (privChanged) ownPhotos.refresh();
+  if (privChanged || uncovering) ownPhotos.refresh();
   syncCarousel(s.config);
   syncNav(s.config);
   syncFamily(s.config);
@@ -2345,8 +2354,12 @@ async function fetchBundle(id: string, parts: BundlePart[], known: DisplayConfig
     if (!isScreenNotFound(e)) setOnline(false);
     throw e;
   })) : known;
-  // the server answers with another screen when this one left the carousel: keep nothing
-  if (!cfg || cfg.screenId !== id) return {};
+  if (!cfg) return {};
+  // the server answers with another screen when this one left the carousel, or may not be opened now: keep nothing
+  if (cfg.screenId !== id) {
+    carousel?.bundles.delete(id);
+    return {};
+  }
   if (parts.includes('config')) {
     notePrivacy(cfg);
     out.config = cfg;
@@ -3314,6 +3327,9 @@ function enterDemo(): void {
   // &doorbell=1 → doorbell ring with a drawn camera picture; &doorbell=nocam → a ring without a picture
   const db = params.get('doorbell');
   if (db) setTimeout(() => doorbell.show(mockDoorbellRing(db)), 900);
+  // &play=touch|event|list → a finger does it by itself (demoPlay.ts)
+  const act = params.get('play');
+  if (act) void import('./demoPlay').then((m) => m.play(act));
 }
 
 /**
@@ -3331,7 +3347,8 @@ async function boot(): Promise<void> {
   // The page bootstrap (boot.ts): the server wrote the config and the first answers of this screen into the page.
   const booted = !forceDemo && loadBoot();
   startTicker();
-  void healthOnce().then((h) => loadEmojiWebFont(h));
+  // (not the demo in a frame of the admin: what is new is told without asking anything to the internet)
+  if (!(forceDemo && isPreview)) void healthOnce().then((h) => loadEmojiWebFont(h));
   // ?demo=1&pair=1|invalid (&pairLen=6|8) → preview of the pairing / invalid-link screen with a sample code
   const demoPair = forceDemo ? params.get('pair') : null;
   if (demoPair) {
@@ -3602,7 +3619,15 @@ const liveHandlers: StreamHandlers = {
   privacy: (d) => {
     const id = d.screenId || onDisplay();
     if (d.active) goPrivate(id);
-    if (carousel && id !== onDisplay()) return carousel.invalidate(id);
+    if (carousel && id !== onDisplay()) {
+      const { steps, offScreenId } = carousel.carousel;
+      const own = offScreenId === id || steps.some((s) => s.screenId === id);
+      // (one that a menu leads to changes what the menus offer, and one shown by touch may not be open any more)
+      if (own) carousel.invalidate(id);
+      else carousel.recheck();
+      if (own && !carousel.visit) return;
+    }
+    navBundles.clear();
     void refreshForPrivacy();
   },
   // Doorbell: full screen above the night layer while it lasts (it wakes a dimmed screen, see widgets/doorbell.ts).

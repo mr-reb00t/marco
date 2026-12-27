@@ -322,7 +322,7 @@ function LiveCard({ full, cfg, set }: SectionProps) {
       </Field>
       <ToggleRow
         label={t('Cámaras solo en la red de casa')}
-        hint={t('Las tarjetas de cámara solo se ven en pantallas conectadas directamente a la red de casa. Una pantalla que llega desde fuera o a través de un proxy no las ve. Si lo desactivas, cualquier pantalla con su enlace privado las ve.')}
+        hint={t('Las tarjetas de cámara y las imágenes del timbre y del movimiento solo se ven en pantallas conectadas directamente a la red de casa. Una pantalla que llega desde fuera o a través de un proxy no las ve. Si lo desactivas, cualquier pantalla con su enlace privado las ve.')}
         checked={cfg.homeassistant.cameraLanOnly !== false}
         onChange={(v) => set((d) => {
           if (v) delete d.homeassistant.cameraLanOnly;

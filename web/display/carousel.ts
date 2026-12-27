@@ -457,7 +457,9 @@ export class CarouselController {
           const parts = this.stale(screenId);
           const { config, asks } = this.bundle(screenId);
           const got = await this.d.fetch(screenId, parts, config);
-          const b = this.bundle(screenId);
+          const b = this.bundles.get(screenId);
+          // (the server does not let this display open it any more)
+          if (!b) return null;
           // private mode began while this was on its way: it may be from before that, so it is asked again
           if (b.asks !== asks && !this.stopped) continue;
           const at = this.d.now();

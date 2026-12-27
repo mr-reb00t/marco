@@ -4,9 +4,10 @@
 // Imperatives with "vous", and no pronoun where the sentence works without it. A no-break space (U+00A0) goes before
 // : ; ! ? » and % and after «, and the apostrophe is ’.
 import { FR_MENU } from './i18n-dict-menu';
+import { FR_NEWS } from './i18n-dict-news';
 
 export const FR: Record<string, string> = {
-  ...FR_MENU,
+  ...FR_MENU, ...FR_NEWS,
   // The menu
   'Ajustes': 'Réglages',
   'Calendarios': 'Calendriers',
@@ -2895,7 +2896,7 @@ export const FR: Record<string, string> = {
   'Por ejemplo un sensor de movimiento o el timbre: la tarjeta se ve solo mientras está activo.': 'Par exemple un détecteur de mouvement ou la sonnette : la carte n’apparaît que pendant qu’il est actif.',
   'Siempre': 'Toujours',
   'Cámaras solo en la red de casa': 'Caméras seulement sur le réseau de la maison',
-  'Las tarjetas de cámara solo se ven en pantallas conectadas directamente a la red de casa. Una pantalla que llega desde fuera o a través de un proxy no las ve. Si lo desactivas, cualquier pantalla con su enlace privado las ve.': 'Les cartes de caméra n’apparaissent que sur les écrans connectés directement au réseau de la maison. Un écran qui arrive de l’extérieur ou par un proxy ne les voit pas. Si vous désactivez cette option, tout écran avec son lien privé les voit.',
+  'Las tarjetas de cámara y las imágenes del timbre y del movimiento solo se ven en pantallas conectadas directamente a la red de casa. Una pantalla que llega desde fuera o a través de un proxy no las ve. Si lo desactivas, cualquier pantalla con su enlace privado las ve.': 'Les cartes de caméra et les images de la sonnette et du mouvement n’apparaissent que sur les écrans connectés directement au réseau de la maison. Un écran qui arrive de l’extérieur ou par un proxy ne les voit pas. Si vous désactivez cette option, tout écran avec son lien privé les voit.',
   'css plantilla código': 'css modèle code',
   'La hora': 'L’heure',
   'La fecha': 'La date',
@@ -4033,7 +4034,7 @@ export const FR: Record<string, string> = {
   'Menú rápido': 'Menu rapide',
   'Desliza hacia abajo desde el borde de arriba: brillo, volumen, modo noche, modo privado, pantalla en negro y otras pantallas. Solo cambia esta pantalla; el modo privado, todas las de su carrusel.': 'Glissez vers le bas depuis le bord du haut : luminosité, volume, mode nuit, mode privé, écran noir et autres écrans. Seul cet écran change ; le mode privé, tous ceux de son carrousel.',
   'Pantallas del menú rápido': 'Écrans du menu rapide',
-  'Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran.': 'En plus de ceux de son carrousel. Ce qu’ils affichent pourra se voir depuis cet écran.',
+  'Además de las de su carrusel. Desde esta pantalla se podrá ver lo que muestran; en modo privado, solo las que también estén en privado.': 'En plus de ceux de son carrousel. Ce qu’ils affichent pourra se voir depuis cet écran ; en mode privé, seulement ceux qui sont privés aussi.',
   'Cambiar el menú de la semana': 'Changer le menu de la semaine',
   'Toca una comida para escribir otra o elegir un plato de otras semanas. Las que vienen de Mealie se cambian en Mealie.': 'Touchez un repas pour en écrire un autre ou choisir un plat d’autres semaines. Ceux qui viennent de Mealie se changent dans Mealie.',
   'Deshacer al marcar y canjear': 'Annuler après avoir coché ou échangé',
@@ -4349,9 +4350,11 @@ export const FR: Record<string, string> = {
   'Dirección guardada': 'Adresse enregistrée',
   'Dirección quitada': 'Adresse retirée',
   'Esa dirección no vale. Tiene que empezar por http:// o https:// y no llevar usuario ni contraseña.': 'Cette adresse n’est pas valable. Elle doit commencer par http:// ou https:// et ne contenir ni utilisateur ni mot de passe.',
+  'Esa dirección no vale. Tiene que ser una dirección https pública y no llevar usuario ni contraseña.': 'Cette adresse n’est pas valable. Elle doit être une adresse https publique et ne contenir ni utilisateur ni mot de passe.',
   '¿Quitar la dirección del webhook?': 'Retirer l’adresse du webhook ?',
   'Dirección del webhook': 'Adresse du webhook',
   'Marco envía ahí un POST con JSON firmado. Se guarda solo en el servidor. En tu red usa la IP o el nombre del equipo, no localhost.': 'Marco y envoie un POST avec du JSON signé. Elle est gardée seulement sur le serveur. Sur votre réseau, utilisez l’adresse IP ou le nom de la machine, pas localhost.',
+  'Marco envía ahí un POST con JSON firmado. Se guarda solo en el servidor. Tiene que ser una dirección https pública de internet.': 'Marco y envoie un POST avec du JSON signé. Elle est gardée seulement sur le serveur. Il faut une adresse https publique sur Internet.',
   'Guardada': 'Enregistrée',
   'Clave para comprobar la firma. Cópiala ahora: no se volverá a mostrar. Guardar otra dirección crea otra clave.': 'Clé pour vérifier la signature. Copiez-la maintenant : elle ne s’affichera plus. Enregistrer une autre adresse crée une autre clé.',
   'Aprendiendo su horario': 'Marco apprend ses horaires',
@@ -4456,6 +4459,7 @@ export const FR: Record<string, string> = {
   'Proveedor quitado': 'Fournisseur retiré',
   'Quién lee las fotos y los PDF': 'Qui lit les photos et les PDF',
   'Un modelo de IA, con tu clave o en un ordenador de casa, saca los eventos de una circular o de una cita. Marco los propone y tú decides cuáles se añaden.': 'Un modèle d’IA, avec votre clé ou sur un ordinateur de la maison, relève les événements d’un mot de l’école ou d’un rendez-vous. Marco les propose et vous décidez lesquels ajouter.',
+  'Un modelo de IA, con tu clave, saca los eventos de una circular o de una cita. Marco los propone y tú decides cuáles se añaden.': 'Un modèle d’IA, avec votre clé, relève les événements d’un mot de l’école ou d’un rendez-vous. Marco les propose et vous décidez lesquels ajouter.',
   'Proveedor': 'Fournisseur',
   'Ninguno: solo textos, sin IA': 'Aucun : seulement des textes, sans IA',
   'En casa': 'À la maison',
@@ -4499,6 +4503,7 @@ export const FR: Record<string, string> = {
   'La clave guardada es de otro proveedor. Pon la de este.': 'La clé enregistrée est celle d’un autre fournisseur. Mettez celle de celui-ci.',
   'Lectura de fotos y PDF': 'Lecture de photos et de PDF',
   'Un modelo de IA, con tu clave o en casa, propone los eventos de una circular o de una cita.': 'Un modèle d’IA, avec votre clé ou à la maison, propose les événements d’un mot de l’école ou d’un rendez-vous.',
+  'Un modelo de IA, con tu clave, propone los eventos de una circular o de una cita.': 'Un modèle d’IA, avec votre clé, propose les événements d’un mot de l’école ou d’un rendez-vous.',
   'Claude, ChatGPT o el asistente de Home Assistant leen la agenda y las listas, y apuntan lo que les pidas.': 'Claude, ChatGPT ou l’assistant de Home Assistant lisent l’agenda et les listes, et notent ce que vous demandez.',
   'sin IA': 'sans IA',
   'No se pudo leer un documento': 'Un document n’a pas pu être lu',

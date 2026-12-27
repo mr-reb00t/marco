@@ -9,8 +9,7 @@ import { defaultScreen } from './core/screens.js';
 import { getConfig, paths, writeFileAtomic } from './store.js';
 import { immichItems, immichStats, warm } from './immich.js';
 import { folderItems, folderPhoto, readAhead } from './photoFolders.js';
-import { galleryFileAllowed, mediaScreens } from './displayAccess.js';
-import { screenPrivacy } from './privacy.js';
+import { galleryFileAllowed, mediaCache, mediaScreens } from './displayAccess.js';
 import { IMMICH_ID_RE, placeOf } from './core/immichCore.js';
 import { pickedFiles } from './core/photoSource.js';
 import { FOLDER_PHOTO_RE } from './core/folderCore.js';
@@ -301,7 +300,7 @@ export function gallerySized(req, res, next) {
   let st = null;
   try { st = isGalleryFile(file) ? fs.statSync(photoPath(file)) : null; } catch { /* missing */ }
   if (!st?.isFile()) return res.status(404).set('cache-control', 'private, no-store').type('text/plain').send('not found');
-  res.set('cache-control', res.locals.mediaNoStore ? 'private, no-store' : 'private, max-age=2592000');
+  res.set('cache-control', res.locals.mediaCache);
   sendSized(res, photoPath(file), `gallery|${file}|${st.size}|${Math.round(st.mtimeMs)}`, size, readMeta()[file] ?? null, next).catch(next);
 }
 
@@ -372,12 +371,9 @@ export function galleryMedia(req, res, next) {
   try { file = decodeURIComponent(String(req.path || '').replace(/^\//, '')); } catch { return notFound(); }
   if (!isGalleryFile(file)) return notFound();
   const screens = mediaScreens(getConfig(), req.displayAccess);
-  if (screens === null) return next();
-  if (!galleryFileAllowed(screens, file) || readMeta()[file]?.hidden === true) return notFound();
-  // While one of its screens is private, the browser keeps nothing: a photo a guest could see must not stay cached for
-  // 30 days on a device the owner no longer controls (app.js reads this flag when it sets the cache header).
-  const cfg = getConfig();
-  if (screens.some((s) => screenPrivacy(cfg, s).active)) res.locals.mediaNoStore = true;
+  if (screens !== null && (!galleryFileAllowed(screens, file) || readMeta()[file]?.hidden === true)) return notFound();
+  // (app.js and gallerySized send it)
+  res.locals.mediaCache = mediaCache(req, 2592000);
   next();
 }
 

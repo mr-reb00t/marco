@@ -16,6 +16,7 @@ import { _resetFamily } from '../family.js';
 import { _resetFamilyAccess } from '../familyAccess.js';
 import { _resetMealie, refreshMealie } from '../mealie.js';
 import { _resetPrivacy, applyPrivacy } from '../privacy.js';
+import { itemKey } from '../core/listsCore.js';
 import { _resetLists, addItems, listBoards, listsRev, setDone } from '../lists.js';
 import { _resetListRates } from '../routes/lists.js';
 import { createToken, _resetTokenState } from '../tokens.js';
@@ -176,6 +177,11 @@ test('who may: no session, no permission, the family page only its lists, a dele
     assert.equal(r.json.state.config, undefined);
     assert.equal((await fam('POST', '/api/family/lists/meals/items', { list: HOME, meals: [] })).status, 404);
     for (const ops of [undefined, [], Array(51).fill({ op: 'x' })]) assert.equal((await fam('POST', '/api/family/lists/ops', { ops })).status, 400);
+    // the aisles somebody corrected: those of the items of its lists, not of the others
+    const [bread] = itemsOf(SHOP);
+    store.updateConfig((c) => { c.todo.aisles = { [itemKey(bread.text)]: 'other', [itemKey('pregnancy test')]: 'care' }; });
+    assert.deepEqual((await fam('GET', '/api/family/lists')).json.aisles, { [itemKey(bread.text)]: 'other' });
+    assert.equal(Object.keys((await admin('GET', '/api/admin/lists')).json.aisles).length, 2);
   });
 });
 

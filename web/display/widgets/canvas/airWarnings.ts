@@ -5,6 +5,7 @@ import { dateKeyInTz, weekdayName } from '../../../shared/i18n';
 import { ctx } from '../../ctx';
 import { esc } from '../../dom';
 import { isPreview } from '../../identity';
+import { now } from '../../time';
 import { state } from '../../store';
 import { placeAir } from '../../weatherPlaces';
 import { airIndex, airNow, pollenToday, pollutant } from '../air';
@@ -82,8 +83,8 @@ function adapter(cls: string, sigOf: (env: AdapterEnv) => string, html: (env: Ad
 /** In the editor's preview a new card shows an example until there is a real answer. */
 function sample(): WeatherWarnings {
   const h = 3600_000;
-  const now = Date.now();
-  const at = (n: number) => new Date(now + n * h).toISOString();
+  const t0 = now().getTime();
+  const at = (n: number) => new Date(t0 + n * h).toISOString();
   const text = ctx.t('warnSample');
   return {
     pill: true, here: true, source: { id: 'ipma', name: text }, okAt: null,
@@ -129,7 +130,7 @@ function alertsLayout(root: HTMLElement, box: AdapterBox, env: AdapterEnv): void
 
 const alertsAdapter = () => adapter(
   'cv-wx-alerts',
-  () => `${warningSig(state.weather)}|${state.weather?.warnings ? 1 : 0}|${Math.floor(Date.now() / 60_000 / 30)}`,
+  () => `${warningSig(state.weather)}|${state.weather?.warnings ? 1 : 0}|${Math.floor(now().getTime() / 60_000 / 30)}`,
   (env) => {
     const all = warningsNow();
     const list = liveWarnings(all);
