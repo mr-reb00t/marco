@@ -43,12 +43,13 @@ used on shared networks or behind an HTTPS reverse proxy on the Internet:
     has **no authentication**, as before, and must stay on your LAN. Gallery photos (`/media/*`) are still only sent
     to LAN clients, valid keys or a signed-in admin.
   - A key or a device reads its own screen or carousel and the screens its cards and quick menu lead to. While a screen
-    is private it leads only to screens that are private too, and the photos and videos it loads are not stored by the
-    browser. In open mode anyone on the network can ask for any screen by its address: private mode there hides what
-    each private screen shows, not the other screens.
+    is private it leads only to screens that are private too, and the photos and videos of a display are not stored by
+    its browser while its screen, or one of its carousel, is private. In open mode anyone on the network can ask for any
+    screen by its address: private mode there hides what each private screen shows, not the other screens.
   - Pictures of the inside of the house (camera cards, the doorbell, motion alerts, cover art) go only to displays
-    connected straight to the LAN, not through a proxy, unless *Cameras on the home network only* is turned off; in open
-    mode never to a client from outside.
+    connected straight to the LAN, not through a proxy nor from the container's gateway (Docker Desktop, rootless Docker,
+    a screen on the same machine), unless *Cameras on the home network only* is turned off; in open mode never to a
+    client from outside. The admin names the connected displays this leaves without pictures.
   - The PIN of the touch screens stops guests, not a determined attacker: 5 tries per link, device or (open mode) address
     before it waits, and for the whole house 25 in 15 minutes and 100 in a day.
   - Either way the display API never returns calendar URLs, tokens, passwords or Home Assistant credentials, but it

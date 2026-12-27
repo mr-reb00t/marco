@@ -2,7 +2,7 @@
 // openPairDialog(), e.g. the QR on a waiting display → /admin/#pair=<code>), paired devices list and the
 // open-mode recommendation. Server side: server/displayAccess.js, server/pairing.js; docs/API.md "Display access".
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { DisplayAccessMode, DisplayLinksResponse, PairConfirm, PairedDevice, StoredConfig } from '../../shared/types';
+import type { DisplayAccessMode, DisplayInfo, DisplayLinksResponse, PairConfirm, PairedDevice, StoredConfig } from '../../shared/types';
 import { caps, has, pairCodeLength } from '../caps';
 import { claimErrorCode, cleanCode, confirmWhere, formatCode } from '../pairCode';
 import { inSidebar, serverOrigin } from '../origin';
@@ -14,7 +14,7 @@ import { confirmDialog, toast } from './feedback';
 import { Icon } from './icons';
 import { kioskInstallCommand } from '../../shared/project';
 import { CopyField, Qr } from './share';
-import { Button, Callout, Card, Empty, Field, Modal, Select, TextInput } from './ui';
+import { Button, Callout, Card, Empty, Field, Modal, Select, TextInput, ToggleRow } from './ui';
 
 export { CODE_ALPHABET, cleanCode, formatCode, claimErrorCode, confirmWhere } from '../pairCode';
 /** Longest code any server uses (caps.ts accepts 4 to 12). */
@@ -157,6 +157,41 @@ export function OpenModeCallout({ go }: { go: (r: string) => void }) {
         {t('Ir a Seguridad')}
       </button>
     </Callout>
+  );
+}
+
+/**
+ * The connected screens whose address looks like one from outside the home (DisplayInfo.outside), so they show no
+ * picture of the doorbell, of motion or of a camera, with the switch that gives it back.
+ */
+export function OutsideCallout({ displays, full, setFull }: { displays: DisplayInfo[]; full: StoredConfig; setFull: (fn: (d: StoredConfig) => void) => void }) {
+  const names = (why: DisplayInfo['outside']) =>
+    [...new Set(displays.filter((d) => d.connected && d.outside === why).map((d) => `${d.screenName || d.screenSlug} (${d.ip})`))].join(', ');
+  const setting = names('setting');
+  const open = names('open');
+  return (
+    <>
+      {setting && (
+        <Callout kind="warn">
+          {t('Estas pantallas no muestran las imágenes del timbre, del movimiento ni de las cámaras, porque su dirección parece de fuera de casa: {names}.', { names: setting })}
+          <p>{t('Pasa detrás de un proxy. También cuando Marco va en Docker y la pantalla está en el mismo ordenador, y con Docker Desktop o Docker sin root: Marco no puede saber si están en casa. Si lo están, desactiva esta opción y guarda.')}</p>
+          <ToggleRow
+            label={t('Cámaras solo en la red de casa')}
+            hint={t('Si la desactivas, cualquier pantalla con su enlace privado ve esas imágenes, también desde fuera de casa.')}
+            checked={full.homeassistant.cameraLanOnly !== false}
+            onChange={(v) => setFull((d) => {
+              if (v) delete d.homeassistant.cameraLanOnly;
+              else d.homeassistant.cameraLanOnly = false;
+            })}
+          />
+        </Callout>
+      )}
+      {open && (
+        <Callout kind="warn">
+          {t('Estas pantallas llegan desde fuera de casa sin clave, y así nunca muestran las imágenes del timbre, del movimiento ni de las cámaras: {names}. Para verlas ahí, ábrelas con su enlace privado y desactiva «Cámaras solo en la red de casa».', { names: open })}
+        </Callout>
+      )}
+    </>
   );
 }
 

@@ -4614,6 +4614,10 @@ export interface DisplayInfo {
   access?: DisplayAccessVia;
   deviceId?: string | null;
   deviceName?: string | null;
+  /** its address looks like one from outside the home, so it gets no picture of the house (cameras, doorbell, motion,
+   *  cover art): 'setting' = "Cameras on the home network only" keeps them from it, 'open' = outside in open mode,
+   *  never; null = it gets them. Absent on Marco Cloud */
+  outside?: 'setting' | 'open' | null;
 }
 
 export interface DisplaysResponse {

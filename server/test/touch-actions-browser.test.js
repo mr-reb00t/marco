@@ -447,7 +447,8 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
       assert.ok(await until(p, TODAY));
       await wait(500);
     };
-    for (const [slug, ids] of [['cocina', ['s_main']], ['vuelta', ['s_main', 's_plain']]]) {
+    // ('': the bare address of the kiosk on the server itself, whose own screen is the default one)
+    for (const [slug, ids] of [['cocina', ['s_main']], ['vuelta', ['s_main', 's_plain']], ['', ['s_main']]]) {
       const p = await open(slug);
       try {
         if (slug === 'vuelta') await goStep(p, 1, 760);
