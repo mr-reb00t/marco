@@ -21,6 +21,7 @@ import { DE_SHELL } from './i18n-dict-shell';
 import { DE_PAGES, DE_SINGULAR_PAGES } from './i18n-dict-pages';
 import { DE_CALEDIT } from './i18n-dict-caledit';
 import { DE_LISTS } from './i18n-dict-lists';
+import { DE_GALLERY } from './i18n-dict-gallery';
 import { DE_CARDS } from './i18n-dict-cards';
 import { DE_ALERTS } from './i18n-dict-alerts';
 import { DE_HALINK } from './i18n-dict-halink';
@@ -57,7 +58,7 @@ export const DE: Record<string, string> = {
   ...DE_GROUP,
   ...DE_PHOTOSOURCE,
   ...DE_VCARD,
-  ...DE_SHELL, ...DE_PAGES, ...DE_CALEDIT, ...DE_LISTS, ...DE_CARDS, ...DE_ALERTS, ...DE_HALINK, ...DE_DEVICES, ...DE_LEGIBLE, ...DE_AI, ...DE_SOURCES, ...DE_MEALIE,
+  ...DE_SHELL, ...DE_PAGES, ...DE_CALEDIT, ...DE_LISTS, ...DE_GALLERY, ...DE_CARDS, ...DE_ALERTS, ...DE_HALINK, ...DE_DEVICES, ...DE_LEGIBLE, ...DE_AI, ...DE_SOURCES, ...DE_MEALIE,
   ...DE_TOUCH,
   ...DE_DEDUPE,
   ...DE_SWIPE,

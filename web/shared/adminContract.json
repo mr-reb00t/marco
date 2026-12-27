@@ -976,6 +976,36 @@
     },
     {
       "method": "GET",
+      "path": "/api/admin/designs",
+      "query": [],
+      "feature": "designGallery",
+      "callers": [
+        "communityDesigns"
+      ],
+      "request": null,
+      "response": "CommunityDesignsResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "designs"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/designs/:slug",
+      "query": [],
+      "feature": "designGallery",
+      "callers": [
+        "communityDesign"
+      ],
+      "request": null,
+      "response": "CommunityDesignResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "file"
+      ]
+    },
+    {
+      "method": "GET",
       "path": "/api/admin/devices",
       "query": [],
       "feature": null,

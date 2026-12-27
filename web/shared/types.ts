@@ -1888,6 +1888,30 @@ export interface DataPreviewRequest {
 export interface DataPreviewResponse {
   items: Record<string, DataItemData>;
 }
+/** What a community design needs besides Marco (server/core/designsCore.js). */
+export type DesignNeed = 'home-assistant' | 'touch' | 'keys';
+/** One screen design of marcohome.app, as the template picker lists it. */
+export interface CommunityDesign {
+  slug: string;
+  /** by language; `en` is always there */
+  name: Partial<Record<Lang, string>>;
+  description: Partial<Record<Lang, string>>;
+  author: { name: string; url?: string };
+  orientation: 'landscape' | 'portrait' | 'both';
+  needs: DesignNeed[];
+  /** the first Marco it works with; `newer`: later than this server */
+  minVersion: string;
+  newer: boolean;
+  preview: { width: number; height: number };
+}
+/** GET /api/admin/designs */
+export interface CommunityDesignsResponse {
+  designs: CommunityDesign[];
+}
+/** GET /api/admin/designs/:slug: a screen file, for the editor's import (canvasCore readCanvasFile) */
+export interface CommunityDesignResponse {
+  file: unknown;
+}
 export interface CoinSearchResult {
   coins: { id: string; sym: string; name: string; rank: number | null }[];
 }
@@ -2796,6 +2820,8 @@ export interface Features {
   /** Several own lists, shopping lists with aisles and their own API (/api/{admin,member,family}/lists, hooks, adding from
    *  a touch screen). Absent = off: the admin edits the one original list with the rest of the config. */
   ownLists: boolean;
+  /** The screen designs of marcohome.app in the editor's template picker (GET /api/admin/designs*). Absent = off. */
+  designGallery: boolean;
   /** What the Home Assistant integration uses: GET /api/hooks/status, POST /api/hooks/show and their token scopes. */
   haIntegration: boolean;
   /** The server runs as a Home Assistant app: connected to Home Assistant on its own. */

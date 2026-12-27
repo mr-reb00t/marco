@@ -42,6 +42,7 @@ import { camerasAdminRouter, camerasDisplayRouter } from './routes/cameras.js';
 import { calendarsAdminRouter, calendarsDisplayRouter } from './routes/calendars.js';
 import { feedHandler } from './calendarFeed.js';
 import { listsAdminRouter } from './routes/lists.js';
+import { designsAdminRouter } from './routes/designs.js';
 
 const FRAME_DESTS = new Set(['iframe', 'frame', 'embed', 'object', 'fencedframe']);
 const PREVIEW_PAGE = /^\/(?:index\.html)?$|^\/d\/[^/]+$/;
@@ -103,9 +104,10 @@ export const DISPLAY_API_PATHS = ['/api/display', '/api/events', '/api/weather',
 /**
  * @param {{ version: string, dist?: string, updater?: object }} opts  dist = built frontend directory (default
  *   <repo>/dist); updater = update checker (server/updates.js; default: the server's own, created on first use);
- *   power = what the "Salir del kiosko" and "Apagar" cards call (routes/power.js; tests pass their own)
+ *   power = what the "Salir del kiosko" and "Apagar" cards call (routes/power.js; tests pass their own);
+ *   designs = what reads the designs of marcohome.app (server/designs.js; tests pass their own)
  */
-export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = null, power = undefined }) {
+export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = null, power = undefined, designs = undefined }) {
   const app = express();
   app.disable('x-powered-by');
   // TRUST_PROXY: Express "trust proxy" value (default loopback). Set it to the address the reverse proxy connects
@@ -191,7 +193,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   // Two-step sign-in settings (routes/twofactor.js).
   app.use('/api/admin', twoFactorRouter());
   app.use('/api/admin', updatesRouter({ version, updater }));
-  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter());
+  app.use('/api/admin', screensAdminRouter(), announceRouter(), systemRouter({ version }), eventsAdminRouter(), accessAdminRouter(), doorbellAdminRouter(), familyAdminRouter(), listsAdminRouter(), familyAccessAdminRouter(), haAdminRouter(), valuesAdminRouter(), dataAdminRouter(), spotifyAdminRouter(), videosAdminRouter(), camerasAdminRouter(), calendarsAdminRouter(), designsAdminRouter({ version, designs }));
   // Display access (private links / paired devices / admin session; open mode = legacy LAN). displayAccess.js
   app.use(DISPLAY_API_PATHS, displayAuth());
   app.use('/api/stream', displayAuth({ allowQuery: true }));

@@ -1,11 +1,15 @@
 // Where a Personalizado screen starts: the screen's current design copied onto the grid, a starting template, one
 // template per existing design (Calendario grande, Hoy, Rutinas...), or an empty grid. Each card is a drawing of the
-// template itself (thumb.tsx), in landscape or portrait as the screen will show it.
-import { useMemo } from 'preact/hooks';
+// template itself (thumb.tsx), in landscape or portrait as the screen will show it. A second part, "De la comunidad",
+// has the designs published on marcohome.app (CommunityDesigns.tsx), asked for only when it is opened.
+import { useMemo, useState } from 'preact/hooks';
 import type { CanvasConfig } from '../../shared/types';
 import { CANVAS_TEMPLATES, type CanvasTemplate } from '../../../server/core/canvasCore.js';
+import { has } from '../caps';
 import { Icon } from '../components/icons';
+import { Segmented } from '../components/ui';
 import { t } from '../i18n';
+import { CommunityDesigns } from './CommunityDesigns';
 import { CanvasThumb } from './thumb';
 
 export interface TemplateChoice {
@@ -25,8 +29,11 @@ export function TemplatePicker(props: {
   /** Home Assistant is on for this server: the home panel template is offered */
   ha: boolean;
   onPick: (c: TemplateChoice) => void;
+  /** a community design (a screen file) goes through the editor's import */
+  onImport: (file: unknown) => Promise<void>;
   onClose: () => void;
 }) {
+  const [part, setPart] = useState<'own' | 'community'>('own');
   const list = useMemo(() => {
     // the home panel needs Home Assistant (never on Marco Cloud)
     const usable = CANVAS_TEMPLATES.filter((tp: CanvasTemplate) => !tp.requires?.ha || props.ha);
@@ -51,6 +58,16 @@ export function TemplatePicker(props: {
           <Icon name="x" size={16} />
         </button>
       </div>
+      {has('designGallery') && (
+        <div class="bld-tpls__parts">
+          <Segmented value={part} onChange={setPart} options={[{ value: 'own', label: t('Plantillas') }, { value: 'community', label: t('De la comunidad') }]} />
+        </div>
+      )}
+      {part === 'community' ? (
+        <div class="bld-tpls__scroll">
+          <CommunityDesigns portrait={props.portrait} ha={props.ha} onUse={props.onImport} />
+        </div>
+      ) : (
       <div class="bld-tpls__scroll">
         {props.current && (
           <>
@@ -63,6 +80,7 @@ export function TemplatePicker(props: {
         <h5 class="bld-sub">{t('Como los diseños de siempre')}</h5>
         <div class="bld-tpls__grid">{list.design.map((c) => card(c))}</div>
       </div>
+      )}
     </div>
   );
 }

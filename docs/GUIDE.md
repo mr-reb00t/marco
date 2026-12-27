@@ -544,6 +544,9 @@ A few things worth knowing:
 - Landscape and portrait: the portrait view is worked out from the landscape one until you change it yourself.
 - *Export this screen* saves the layout as a file without anything personal (no calendars, people, entities or
   photos); after an import you pick those again.
+- *Templates → From the community* lists the screens published on [marcohome.app/designs](https://marcohome.app/designs/),
+  with what each one needs. *Use this one* opens it in the editor like an imported file: nothing changes until you save,
+  and *Undo* brings your screen back. Marco connects to that website only while you use that part.
 - **Carousels** put several screens in a loop on the same TV, each for as long as you choose, with an animation
   between them (*System → Carousels*). A home screen, the family's morning and the data screen can take turns on one
   wall; every TV on the same carousel switches at the same moment.
