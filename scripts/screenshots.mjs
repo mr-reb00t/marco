@@ -519,7 +519,7 @@ globalThis.fetch = (url, init) => {
 `;
 const env = {
   ...process.env, NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(PRELOAD)}`,
-  MARCO_UPDATE_CHECK: '0', LAN_ADDRESS: '192.168.1.50', TRUST_PROXY: 'loopback',
+  MARCO_UPDATE_CHECK: '0', LAN_ADDRESS: '192.168.1.50',
   GOOGLE_CLIENT_ID: 'demo.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'demo', MICROSOFT_CLIENT_ID: 'demo', MICROSOFT_CLIENT_SECRET: 'demo',
 };
 const children = new Set();
@@ -566,14 +566,12 @@ async function openPage(browser, shot) {
   const v = VIEWS[shot.view];
   const p = await browser.page('about:blank', v);
   await p.send('Emulation.setDeviceMetricsOverride', { width: v.width, height: v.height, deviceScaleFactor: v.scale, mobile: shot.view === 'phone', screenWidth: v.width, screenHeight: v.height });
-  if (shot.view === 'phone' || (shot.screen && !shot.ip)) await p.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  if (shot.view === 'phone' || (shot.screen && !shot.device)) await p.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await p.send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Lisbon' });
   await p.send('Emulation.setLocaleOverride', { locale: 'en-GB' });
   await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await p.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await p.send('Network.enable');
-  // the TV and the tablet that Connected devices lists each have an address of their own
-  if (shot.ip) await p.send('Network.setExtraHTTPHeaders', { headers: { 'x-forwarded-for': shot.ip } });
   await p.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `${CLOCK} try { localStorage.setItem('calendar-admin.lang', 'en'); localStorage.setItem('calendar-admin.theme', 'dark'); localStorage.setItem('calendar-admin.preview', '${shot.preview ? 1 : 0}'); } catch {}`,
   });
@@ -591,6 +589,12 @@ async function openPage(browser, shot) {
         const b = await p.send('Fetch.getResponseBody', { requestId });
         text = b.base64Encoded ? Buffer.from(b.body, 'base64').toString() : b.body;
         for (const [re, to] of REWRITE) text = text.replace(re, to);
+        // the TV and the tablet that Connected devices lists each have an address of their own
+        if (/\/api\/admin\/displays$/.test(request.url)) {
+          const x = JSON.parse(text);
+          x.displays?.forEach((d) => { d.ip = d.clientId === 'living-room-pi' ? '192.168.1.51' : '192.168.1.52'; });
+          text = JSON.stringify(x);
+        }
       }
       await p.send('Fetch.fulfillRequest', {
         requestId, responseCode: mock ? 200 : responseCode, body: Buffer.from(text).toString('base64'),
@@ -738,8 +742,8 @@ async function main() {
           if (own) server = null;
         } else house = server;
         if (shot.displays) {
-          for (const [screen, client, ip] of [['living-room', 'living-room-pi', '192.168.1.51'], ['kitchen', 'kitchen-tablet', '192.168.1.52']]) {
-            const p = await openPage(browser, { view: 'tv', screen, ip });
+          for (const [screen, client] of [['living-room', 'living-room-pi'], ['kitchen', 'kitchen-tablet']]) {
+            const p = await openPage(browser, { view: 'tv', screen, device: true });
             open.push(p);
             await p.send('Page.navigate', { url: `${BASE}${house.link(screen)}?lite=1&client=${client}` });
           }
