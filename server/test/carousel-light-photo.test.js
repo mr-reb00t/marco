@@ -178,7 +178,7 @@ describe('light carousel switch: the leaving photo never shows on the new screen
    * back), the first one after both screens were on once (both photos shown, as on a TV that has run a while).
    * Returns the frames: { t (ms from the switch), to (the new screen is on), green, magenta (share of the screen) }.
    */
-  async function run(query, { mali = false, slowFrames = false, to = 'salon', slowFiles = null } = {}) {
+  async function run(query, { mali = false, slowFrames = false, to = 'salon', slowFiles = null, throttle = 0 } = {}) {
     slow = null;
     const p = await browser.page('about:blank', { width: 960, height: 540 });
     try {
@@ -203,6 +203,8 @@ describe('light carousel switch: the leaving photo never shows on the new screen
       assert.ok(s.gl, 'the GL engine draws the photo');
       // from now on (the next screen's photo is asked for some seconds ahead of the switch)
       slow = slowFiles;
+      // a slow board: the new screen takes a while to be drawn the first time
+      if (throttle) await p.send('Emulation.setCPUThrottlingRate', { rate: throttle });
       // sample until the new screen has been on for 5 s
       const frames = [];
       let switchedAt = 0;
@@ -265,6 +267,13 @@ describe('light carousel switch: the leaving photo never shows on the new screen
   }
   test('?lowpower=1: Salón 2 back to Entrada Agenda, the next photo slow to load', { timeout: 120_000 }, async () => {
     check(await run('lowpower=1&lang=en', { to: 'entrada', slowFiles: /entrada\d\.png/ }), 'back slow', 'entrada');
+  });
+
+  test('a slow board with the carousel\'s own animation: the screen that leaves stays until the new one is drawn, never black', { timeout: 120_000 }, async () => {
+    const frames = await run('tr=zoom&lang=en', { throttle: 10 });
+    const log = frames.map((f) => `${f.t}:${f.to ? 'new' : 'old'}:g${f.green}:m${f.magenta}`).join(' ');
+    assert.deepEqual(frames.filter((f) => f.green + f.magenta < 0.05).map((f) => f.t), [], `a frame with neither photo (${log})`);
+    assert.ok(frames.at(-1).magenta > 0.05 && frames.at(-1).green < 0.02, `the new screen at the end (${log})`);
   });
 
   test('a slow TV, the switch right after a drawn frame: the new photo is on the first frame of the new screen', { timeout: 120_000 }, async () => {

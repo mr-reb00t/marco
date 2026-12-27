@@ -9,15 +9,18 @@
 // 2. The copy stays hidden until it is ready (its images decoded and its fonts loaded, a few frames at most; the real
 //    #app still shows the same screen meanwhile), so it is never drawn in a fallback font. Then it shows and the new
 //    screen is rendered into the real #app underneath. A copy that is not ready after READY_MAX (a very busy or slow
-//    device) is thrown away and the switch is the light one below.
+//    device) is thrown away and the switch is the light one below. The copy stays as it is until the new screen is
+//    drawn (settled(): a slow board can take a second or two), so the animation starts with something to show and is
+//    seen whole.
 // 3. Both layers are animated with the Web Animations API, on transform and opacity only (the wipe's soft edge is a
 //    gradient mask that moves with a transform), so the compositor does the work. 'dissolve' instead hands the GL copy to
 //    the GL dissolve layer (web/display/gl/dissolveLayer.ts) and crossfades the content above it.
 // 4. The overlay is removed. A switch that arrives while one runs finishes that one at once.
 //
 // A light plan (reduced motion, lite mode, very little memory, a Mali GPU) skips all of that: #app fades out, the new
-// screen goes in and #app fades back in, with no copy of the page or of the GL frame. When the photos change the GL
-// canvas fades with #app.
+// screen goes in and #app fades back in once it is drawn, with no copy of the page or of the GL frame. When the photos
+// change the GL canvas fades with #app. It goes through the background colour, so a device that only had to lower its
+// weather effects does not use it: it gets the plain crossfade of the copy (switchPlan.ts `slowGl`).
 import type { SwitchPlan } from './switchPlan';
 
 export interface SwitchGL {
@@ -34,8 +37,33 @@ export interface SwitchGL {
 }
 
 const EASE = 'cubic-bezier(0.45, 0, 0.2, 1)';
-/** Longest wait for the copy's images and fonts before the switch goes on without the copy (ms). */
-const READY_MAX = 600;
+/**
+ * Longest wait for the copy's images and fonts before the switch goes on without the copy (ms). Nothing of it is seen:
+ * the screen that leaves is still on.
+ */
+const READY_MAX = 2000;
+/** Longest wait for the new screen to be drawn before the animation starts anyway (ms). */
+const DRAWN_MAX = 3000;
+/** Frames this close together (ms) mean that the heavy first drawing of the new screen is over. */
+const FRAME_OK = 90;
+
+/** The page draws at a steady pace again: two frames in a row on time (or DRAWN_MAX, or a page nobody sees). */
+function settled(): Promise<void> {
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const end = setTimeout(done, DRAWN_MAX + 200);
+    let last = 0;
+    let good = 0;
+    const frame = (t: number) => {
+      good = last && t - last <= FRAME_OK ? good + 1 : 0;
+      last = t;
+      if (good < 2 && performance.now() - t0 < DRAWN_MAX) return void requestAnimationFrame(frame);
+      clearTimeout(end);
+      done();
+    };
+    requestAnimationFrame(frame);
+  });
+}
 /** A running animation with at most this left (ms) is shown in the copy as it ends (endsSoon). */
 const SETTLE_MS = 400;
 
@@ -78,7 +106,7 @@ export class ScreenSwitcher {
       return apply();
     }
     // the copy covers #app already: the new screen goes in once the copy is fully drawn (finish() puts it in sooner)
-    const run: Running = { overlay: shot.overlay, anims: [], gl, pending: apply, timer: setTimeout(() => this.finish(), plan.ms + READY_MAX + 600) };
+    const run: Running = { overlay: shot.overlay, anims: [], gl, pending: apply, timer: setTimeout(() => this.finish(), plan.ms + READY_MAX + DRAWN_MAX + 600) };
     this.run = run;
     const go = (ready: boolean) => {
       if (this.run !== run || !run.pending) return;
@@ -99,7 +127,10 @@ export class ScreenSwitcher {
         this.finish();
         throw e;
       }
-      this.animate(run, plan, effect, glShot);
+      // (the dissolve's copy is see-through: the new screen would show under it meanwhile)
+      if (effect === 'dissolve') return this.animate(run, plan, effect, glShot);
+      if (gl && (effect === 'slide' || effect === 'zoom')) gl.holdRects(true);
+      void settled().then(() => this.run === run && this.animate(run, plan, effect, glShot));
     };
     void Promise.race([shot.ready.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), READY_MAX))]).then(go, () => go(false));
   }
@@ -197,7 +228,7 @@ export class ScreenSwitcher {
     const gl = photos ? this.glOn() : null;
     const layers: HTMLElement[] = gl ? [this.app, gl.canvas] : [this.app];
     const outs = layers.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: half, easing: 'ease-in', fill: 'forwards' }));
-    const run: Running = { overlay: null, anims: outs, gl: null, pending: apply, timer: setTimeout(() => this.finish(), ms + 600) };
+    const run: Running = { overlay: null, anims: outs, gl: null, pending: apply, timer: setTimeout(() => this.finish(), ms + DRAWN_MAX + 600) };
     this.run = run;
     void outs[0].finished.then(() => {
       if (this.run !== run) return;
@@ -208,6 +239,9 @@ export class ScreenSwitcher {
       } catch (e) {
         console.warn('[switch] render failed', e);
       }
+      void settled().then(() => this.run === run && back());
+    }, () => undefined);
+    const back = () => {
       const backs = layers.map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: half, easing: 'ease-out', fill: 'backwards' }));
       run.anims = backs;
       for (const a of outs) {
@@ -216,7 +250,7 @@ export class ScreenSwitcher {
         } catch { /* ignore */ }
       }
       void backs[0].finished.then(() => this.run === run && this.finish(), () => undefined);
-    }, () => undefined);
+    };
   }
 
   private glOn(): SwitchGL | null {
