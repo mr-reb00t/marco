@@ -2,8 +2,8 @@
 // the codes shown on a screen, and the actions those phones may run. The rules (permissions, requests, what the phone
 // sees) are core/familyAccessCore.js; this file stores the people in secrets.json (`familyAccess`, never sent to a
 // display), keeps the codes and the rate limits in memory, and runs each action through the server's own paths:
-// announcements (announce.js), privacy mode (privacy.js), display commands (displays.js) and the config (to-dos and
-// local events). See docs/API.md ("Family access") and docs/ARCHITECTURE.md.
+// announcements (announce.js), privacy mode (privacy.js), display commands (displays.js) and the config (to-dos) and
+// calendarWrite.js (events). See docs/API.md ("Family access") and docs/ARCHITECTURE.md.
 //
 // secrets.familyAccess: [{ id, name, memberId, perms, createdAt, lastUsedAt,
 //   link: { hash, createdAt } | null, devices: [{ id, name, via, hash, createdAt, lastSeenAt, lastIp }] }]
@@ -21,10 +21,12 @@ import { applyPrivacy, screenPrivacy } from './privacy.js';
 import { localDate } from './core/lib/tz.js';
 import { randomCode } from './core/pairCore.js';
 import { newId } from './core/familyCore.js';
+import { LOCAL_SOURCE_ID } from './core/defaults.js';
+import { createEvent, writableSources } from './calendarWrite.js';
 import {
   CODE_LENGTH, CODE_TTL_MS, DEVICE_TOKEN_RE, LINK_TOKEN_RE, MAX_DEVICES_PER_PERSON, MAX_PEOPLE,
   deviceLabel, effectivePerms, emptyPerms, householdLang, memberEventRequest, memberMessageRequest, memberPath, memberNightRequest, memberPrivacyMode,
-  memberState, memberTodoRequest, newLocalEvent, newTodoItem, normalizeAccessCode, sanitizePersonInput,
+  memberState, memberTodoRequest, newTodoItem, normalizeAccessCode, sanitizePersonInput,
 } from './core/familyAccessCore.js';
 
 export const TOKEN_HEADER = 'x-member-token';
@@ -292,7 +294,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId) });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg) });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -501,23 +503,19 @@ export function memberTodo({ person }, body, { req } = {}) {
   return { ok: true, id: item.id };
 }
 
-/** POST /api/member/event { title, date, allDay, startTime?, endTime? }: an event on the local calendar. */
-export function memberEvent({ person }, body, { req } = {}) {
+/**
+ * POST /api/member/event { title, date, allDay, startTime?, endTime?, repeat?, memberId?, calendar? }: an event on
+ * Marco's own calendar, or on one of the calendars the admin lets Marco write to (calendarWrite.js).
+ */
+export async function memberEvent({ person }, body, { req } = {}) {
   if (!allowed(person, 'events')) return NOT_ALLOWED;
-  const cfg = getConfig();
-  const r = memberEventRequest(body, localDate(new Date(), cfg.datetime.timezone));
+  const r = memberEventRequest(body, localDate(new Date(), getConfig().datetime.timezone));
   if (r.error) return fail(r.error, 400);
   const g = gate(person, 'events');
   if (g) return g;
-  if (cfg.localEvents.enabled === false) return fail('calendar_off', 409);
-  if (cfg.localEvents.items.length >= 1000) return fail('events_full', 409);
-  const ev = newLocalEvent(r.value, newId('l_'));
-  const err = saveChange((c) => { c.localEvents.items.push(ev); }, req);
-  if (err) return err;
-  logActivity('family.event', {
-    req, actor: actorOf(person), data: { person: person.name, title: ev.title.slice(0, 60), date: ev.date, ...(ev.allDay ? {} : { time: ev.startTime }) },
-  });
-  return { ok: true, id: ev.id };
+  const calendar = typeof body.calendar === 'string' && body.calendar ? body.calendar : LOCAL_SOURCE_ID;
+  const out = await createEvent(calendar, { ...r.value, repeat: body.repeat, memberId: body.memberId }, { by: actorOf(person), req, log: { type: 'family.event', data: { person: person.name } } });
+  return out.error ? out : { ok: true, id: out.id };
 }
 
 // ---------------------------------------------------------------- a kid's stars (#53)

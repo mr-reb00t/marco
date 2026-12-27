@@ -2168,6 +2168,11 @@ export interface MemberState {
   privacy: { on: number; total: number } | null;
   /** the local calendar is on (events are shown) */
   calendarOn: boolean;
+  /** where a new event may go (B1), Marco's own first ('local'); older servers: absent (= Marco's own) */
+  calendars?: { id: string; name: string; color: string; emoji: string }[];
+  /** whose a new event may be, and the member this person is linked to */
+  members?: { id: string; name: string; avatar: string; color: string }[];
+  memberId?: string | null;
   /** seconds a message may stay on the screens */
   durations: number[];
   /** a person linked to a kid, with the family and its stars on (#53): their stars, goal and requests */

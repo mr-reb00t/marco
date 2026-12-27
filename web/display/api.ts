@@ -2,9 +2,10 @@
 // Every per-screen endpoint gets `?screen=<key>` when the display was opened with one; every request carries the
 // display credential (private-link key or paired-device token) in X-Marco-Key.
 import type {
-  CountdownsResponse, DisplayConfig, DisplayHeartbeat, EventsResponse, FamilyDisplayState, HealthResponse, HeartbeatResponse, NewsResponse,
+  CountdownsResponse, DisplayConfig, DisplayEventDetail, DisplayHeartbeat, EventsResponse, EventWriteError, FamilyDisplayState, HealthResponse, HeartbeatResponse, NewsResponse,
   PhotosResponse, PollResponse, WeatherResponse,
 } from '../shared/types';
+import type { EventChange } from './eventEdit';
 import { authHeaders, kioskKey, withScreen, withTarget } from './identity';
 import { early, takeSeed } from './boot';
 
@@ -25,7 +26,7 @@ async function send<T>(path: string, init: RequestInit = {}, timeoutMs = 15000):
       // 401 key_required / 403 invalid_key: the display shows the pairing / "link no longer valid" screen;
       // 404 screen_not_found: the "Screen not found" page.
       let code = '';
-      if (r.status === 401 || r.status === 403 || r.status === 404) {
+      if ([401, 403, 404, 409, 429, 502].includes(r.status)) {
         try {
           code = String(((await r.json()) as { code?: string }).code || '');
         } catch { /* not JSON */ }
@@ -108,6 +109,20 @@ export const api = {
     request<{ ok: boolean; moved?: boolean }>(withScreen('/api/display/todo/toggle', screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, done }),
     }, 15000),
+  /** An event to change (B1), as its calendar has it now. */
+  calendarEvent: (id: string, start: string) => getJSON<DisplayEventDetail>(withScreen(`/api/display/calendar/event?id=${encodeURIComponent(id)}&start=${encodeURIComponent(start)}`)),
+  /** Creates, changes or deletes an event (B1). Never throws: why it was not done, or null. */
+  calendarChange: async ({ action, ...body }: EventChange): Promise<EventWriteError | 'network' | null> => {
+    try {
+      const r = await fetch(withScreen(`/api/display/calendar/${action}`), {
+        method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(45_000), headers: { Accept: 'application/json', 'content-type': 'application/json', ...authHeaders() }, body: JSON.stringify(body),
+      });
+      if (r.ok) return null;
+      return (((await r.json().catch(() => null)) as { code?: EventWriteError } | null)?.code) || 'offline';
+    } catch {
+      return 'network';
+    }
+  },
   /** "Salir del kiosko" / "Apagar" (server/routes/power.js): what the card `item` can do on this install. */
   // Both carry the kiosk key (identity.ts kioskKey): the server answers only the kiosk browser of its own computer.
   powerStatus: (item: string) =>
