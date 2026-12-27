@@ -9,6 +9,8 @@ import { calTouchOn } from '../../calTouch';
 import { weatherZone } from '../../weatherTouch';
 import { placeLabel } from '../../../../server/core/weatherPlaces.js';
 import { placeWeather } from '../../weatherPlaces';
+import { airMeta } from '../air';
+import { warningPill, warningSig, warningTaps } from '../warnings';
 import { sourceCredit } from '../weather';
 import { bigType, isMini, keepInBox, shrinkToBox } from './clock';
 import type { AdapterBox, AdapterEnv, CanvasAdapter } from './types';
@@ -46,7 +48,7 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
   const weather = () => placeWeather((env.item().props as Props).place);
   const render = (force = false) => {
     const w = weather();
-    const s = `${w?.placeKey ?? ''}|${w?.updatedAt ?? ''}|${w?.current?.temp ?? ''}|${env.item().v}|${env.now().dayKey}|${ctx.lang}`;
+    const s = `${w?.placeKey ?? ''}|${w?.updatedAt ?? ''}|${w?.current?.temp ?? ''}|${env.item().v}|${env.now().dayKey}|${ctx.lang}|${cls === 'cv-wx-now' ? `${warningSig(w)}|${w?.air?.updatedAt ?? ''}` : ''}`;
     if (s === sig && !force) return;
     sig = s;
     root.textContent = '';
@@ -60,6 +62,7 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
       root = rt;
       env = e;
       root.classList.add('cv-wx', cls);
+      if (cls === 'cv-wx-now') warningTaps(root, () => ({ all: weather()?.warnings, cfg: env.cfg() }));
       render(true);
     },
     update: () => render(true),
@@ -75,7 +78,7 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
         miniStrip(root, box);
         return dropBlankRain(root);
       }
-      root.classList.remove('is-mstack', 'no-cond', 'is-few');
+      root.classList.remove('is-mstack', 'no-cond', 'is-few', 'warn-dot');
       for (const c of root.querySelectorAll<HTMLElement>('.cv-wx-hours .h[hidden], .cv-wx-days .d[hidden]')) c.hidden = false;
       if (!nominal) root.style.removeProperty('--wk');
       const caption = root.querySelector<HTMLElement>('.cv-wx-place');
@@ -90,6 +93,12 @@ function weatherAdapter(cls: string, draw: (root: HTMLElement, w: WeatherRespons
       if (root.classList.contains('is-stack') && (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1)) {
         root.classList.remove('is-stack');
         bigType(root, box, 18, Number(env.item().style?.scale) || 1, 18 * 2.2, 4);
+      }
+      // the warning's pill as its sign alone in a corner, when the words leave it no room
+      if (cls === 'cv-wx-now' && root.querySelector('.cv-wx-warn') && overflows(root)) {
+        root.classList.add('warn-dot');
+        const [h2, w2] = nominal(root, box);
+        bigType(root, box, h2, Number(env.item().style?.scale) || 1, w2, 4);
       }
       if (cls === 'cv-wx-now') fillNow(root, box);
       dropBlankRain(root);
@@ -118,6 +127,12 @@ function drawNow(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): void {
   if (w.today) side.append(el('span', 'cv-wx-hl', `${ctx.t('hiShort')} ${r(w.today.max)}° · ${ctx.t('loShort')} ${r(w.today.min)}°`));
   side.append(el('span', 'cv-wx-loc', (w.locationName || env.cfg().weather.locationName || '').split(',')[0].trim()));
   root.append(head, side);
+  const warn = warningPill(w, env.cfg());
+  if (warn) {
+    const row = el('div', 'cv-wx-warn');
+    row.innerHTML = warn;
+    root.appendChild(row);
+  }
   // "Viento y humedad" off keeps "Sensación térmica" on its own (#61)
   const details = p.meta !== false;
   const meta = el('div', 'cv-wx-meta');
@@ -132,6 +147,8 @@ function drawNow(root: HTMLElement, w: WeatherResponse, env: AdapterEnv): void {
   const wc = env.cfg().weather;
   if (details && has(c.windKmh)) m(ICON.wind, `${r(wc.units === 'imperial' ? c.windKmh / 1.609 : c.windKmh)} ${wc.units === 'imperial' ? 'mph' : 'km/h'}`);
   if (details && p.indoor && w.indoor && (w.indoor.temp !== null || w.indoor.humidity !== null)) m(ICON.home, w.indoor.temp !== null ? `${r(w.indoor.temp)}°` : `${r(w.indoor.humidity)}%`);
+  // air quality and today's strongest pollen
+  if (p.air) for (const x of airMeta(w, env.now().dayKey)) meta.insertAdjacentHTML('beforeend', x);
   // in a big box (.is-big): the chance of rain, sunrise and sunset too
   const extra = (svg: string, text: string) => {
     m(svg, text);
@@ -331,7 +348,8 @@ const nowNominal: Nominal = (root, box) => {
   const stack = box.zone === 'main' && box.h > box.w * 1.6;
   root.classList.toggle('is-stack', stack);
   root.classList.toggle('is-big', box.zone === 'main' && box.h / box.rem >= 52);
-  return stack ? [26, 18] : [18, 18 * 2.2];
+  const warn = root.querySelector('.cv-wx-warn') && !root.classList.contains('warn-dot') ? 3.4 : 0;
+  return stack ? [26 + warn, 18] : [18 + warn, 18 * 2.2];
 };
 
 /** The hours and the days of a place of the card's own: its name in a small line on top (left out when it does not fit). */

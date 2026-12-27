@@ -15,6 +15,7 @@ export const FEATURE_KEYS = Object.freeze([
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
   'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan',
+  'weatherWarnings', 'airQuality', 'reminders', 'watch',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -47,7 +48,10 @@ export const FEATURE_KEYS = Object.freeze([
  *  (calendar.sources[].notes, core/eventNotes.js).
  *  `cameras`: Marco's own cameras (#57, config.cameras, /api/admin/cameras/*, server/cameras.js) for the Cámara card
  *  and the doorbell. `camerasLan`: every camera type and address (MJPEG, go2rtc, the home network); without it only
- *  snapshot cameras on public https addresses (Marco Cloud). */
+ *  snapshot cameras on public https addresses (Marco Cloud).
+ *  `weatherWarnings`: official weather warnings (server/warnings.js) and their card; `airQuality`: air quality and
+ *  pollen (server/air.js); `reminders`: reminders of events on screen (server/reminders.js); `watch`: messages when a
+ *  screen or a calendar stops working (server/watch.js, POSTs to a webhook and Home Assistant). */
 export function selfHostedFeatures() {
   const google = googleConfigured();
   const out = {};

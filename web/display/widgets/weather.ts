@@ -6,6 +6,8 @@ import { esc, setHTML } from '../dom';
 import { ICON, weatherIcon, windArrow } from '../icons';
 import { calTouchOn } from '../calTouch';
 import { wdayAttr, weatherZone } from '../weatherTouch';
+import { airMeta } from './air';
+import { warningPill, warningTaps } from './warnings';
 
 const r = (n: number | null | undefined) => (n === null || n === undefined || Number.isNaN(n) ? '–' : String(Math.round(n)));
 const has = (n: number | null | undefined): n is number => n !== null && n !== undefined && !Number.isNaN(n);
@@ -33,6 +35,7 @@ export class Weather {
     this.cfg = opts.cfg ?? (() => ctx.cfg);
     root.classList.add('weather');
     if (opts.compact) root.classList.add('compact');
+    warningTaps(root, () => ({ all: this.last?.[0]?.warnings, cfg: this.cfg() }));
     // a new width (a phone turned, a panel resized): the forecast days are fitted again
     if (typeof ResizeObserver !== 'undefined') {
       let width = 0;
@@ -107,8 +110,11 @@ export class Weather {
       );
     }
 
+    if (wc.showAir) meta.push(...airMeta(w, todayKey));
+    const warn = warningPill(w, cfg);
+
     if (cfg.screen.style === 'modern') {
-      setHTML(this.root, this.modern(cfg, w, todayKey, meta.filter(Boolean)));
+      setHTML(this.root, this.modern(cfg, w, todayKey, meta.filter(Boolean), warn));
       return;
     }
 
@@ -117,8 +123,8 @@ export class Weather {
         <div class="wx-icon">${weatherIcon(c.code, c.isDay, { animated: !ctx.lite })}</div>
         <div class="wx-temp">${r(c.temp)}<span class="deg">°</span></div>
         <div class="wx-desc"><b>${esc(c.description || '')}</b>${hi}<span class="loc">${esc(w.locationName || wc.locationName || '')}</span><span class="wx-src">${esc(sourceCredit(w))}</span></div>
-      </div>
-      <div class="wx-meta">${meta.filter(Boolean).join('')}</div>`;
+      </div>${warn}
+      <div class="wx-meta${wc.showAir && w.air ? ' has-air' : ''}">${meta.filter(Boolean).join('')}</div>`;
 
     if (wc.showHourly && this.opts.hourly !== false && w.hourly?.length) {
       const hrs = w.hourly.slice(0, 8).map((h) => {
@@ -155,7 +161,7 @@ export class Weather {
    * high / low on the right, then a quiet details line, an hourly row (.wx-hourly, so the side-panel fitting
    * still drops it first) and the next days as columns.
    */
-  private modern(cfg: DisplayConfig, w: WeatherResponse, todayKey: string, meta: string[]): string {
+  private modern(cfg: DisplayConfig, w: WeatherResponse, todayKey: string, meta: string[], warn: string): string {
     const { lang, tz, t } = ctx;
     const wc = cfg.weather;
     const c = w.current!;
@@ -167,8 +173,8 @@ export class Weather {
     let html = `<div class="wxm-head">
         <div class="wxm-main"><span class="wxm-loc">${esc(place)}</span><span class="wxm-temp">${r(c.temp)}°</span></div>
         <div class="wxm-side"><span class="wxm-icon">${weatherIcon(c.code, c.isDay, { animated: !ctx.lite })}</span><span class="wxm-cond">${esc(c.description || '')}</span>${hilo}<span class="wx-src">${esc(sourceCredit(w))}</span></div>
-      </div>
-      <div class="wx-meta">${meta.join('')}</div>`;
+      </div>${warn}
+      <div class="wx-meta${wc.showAir && w.air ? ' has-air' : ''}">${meta.join('')}</div>`;
     if (wc.showHourly && this.opts.hourly !== false && w.hourly?.length) {
       const hrs = w.hourly.slice(0, 6).map((h, i) => {
         const p = zonedParts(new Date(h.time), tz);

@@ -8,10 +8,12 @@ import fs from 'node:fs';
 import { fetchWeather, localizeWeather, tryWeatherKey, weatherCacheKey, weatherRequest, WEATHER_STALE_MS } from './core/weather.js';
 import { wmoDescription, windDirLabel } from './core/lib/i18n.js';
 import { defaultScreen } from './core/screens.js';
-import { configWeatherPlaces, homePlace, placeKey, screenWeatherPlaces, MAX_WEATHER_PLACES } from './core/weatherPlaces.js';
+import { airPlaceKeys, configWeatherPlaces, homePlace, placeKey, screenWeatherPlaces, MAX_WEATHER_PLACES } from './core/weatherPlaces.js';
 import { getConfig, getSecrets } from './store.js';
 import * as ha from './homeassistant.js';
 import { mirroredState } from './haLive.js';
+import { airAt } from './air.js';
+import { displayWarnings } from './warnings.js';
 
 const VERSION = (() => {
   try {
@@ -171,10 +173,20 @@ async function entryFor(r, force, onFetched) {
 
 const forecastDaysOf = (cfg) => Math.max(1, ...cfg.screens.map((s) => s.weather.forecastDays));
 
+/** What `p` gives, or null after `ms`: an extra never holds up the forecast. */
+async function atMost(p, ms) {
+  let t;
+  const out = await Promise.race([p.catch(() => null), new Promise((r) => { t = setTimeout(() => r(null), ms); })]);
+  clearTimeout(t);
+  return out;
+}
+
 /** The weather at one place in a language (Home Assistant's extras at the household's place only). */
-async function weatherAt(cfg, place, { lang, force = false, forecastDays, apiKey, track = false }) {
+async function weatherAt(cfg, place, { lang, force = false, forecastDays, apiKey, track = false, air = null }) {
   const w = cfg.weather;
   const r = requestAt(cfg, place, forecastDays, apiKey);
+  // air quality and pollen, only where a screen shows them (`air`: the keys of those places)
+  const airing = air?.has(placeKey(place)) ? atMost(airAt(place, cfg.datetime.timezone), 4000) : null;
   const fail = (err) => Object.assign(status, { ok: false, error: err.message, errorCode: err.code || 'http', provider: r.provider });
   let got;
   try {
@@ -189,6 +201,7 @@ async function weatherAt(cfg, place, { lang, force = false, forecastDays, apiKey
   }
   const data = localizeWeather(got.e.base, { lang, locationName: place.name, forecastDays });
   data.placeKey = placeKey(place);
+  if (airing) data.air = await airing;
   return place.home ? applyHomeAssistant(data, w, lang) : data;
 }
 
@@ -205,11 +218,16 @@ export async function getWeather({ force = false, lang = null, screen = null } =
   lang ||= scr.screen.language;
   const apiKey = weatherKey();
   const [own, ...others] = screenWeatherPlaces(cfg, scr);
-  const opts = { lang, force, forecastDays, apiKey };
-  const [data, rest] = await Promise.all([
+  const flat = { ...cfg.weather, ...scr.weather };
+  const opts = { lang, force, forecastDays, apiKey, air: airPlaceKeys(flat, scr.layout?.preset === 'canvas' ? scr.canvas?.items : null) };
+  const [data, rest, warnings] = await Promise.all([
     weatherAt(cfg, own, { ...opts, track: own.home }),
     Promise.allSettled(others.map((p) => weatherAt(cfg, p, opts))),
+    displayWarnings(lang),
   ]);
+  // the household's warnings, wherever the screen's own place is: `here` says the two are the same (the pill by the
+  // weather only shows then)
+  if (warnings) data.warnings = { ...warnings, here: own.home };
   // the household's place keeps the status line of the admin up to date even when this screen shows another one
   if (!own.home) weatherAt(cfg, { ...homePlace(cfg.weather), home: true }, { ...opts, track: true }).catch(() => {});
   const places = {};
@@ -222,9 +240,9 @@ export async function getWeather({ force = false, lang = null, screen = null } =
 
 /**
  * Weather of places the admin is trying out (POST /api/admin/weather/preview: a draft's cards, a screen's place not
- * saved yet), by placeKey. At most 8; each one goes through the same cache as the screens.
+ * saved yet), by placeKey, with their air quality when `air`. At most 8; each one goes through the same cache as the screens.
  */
-export async function previewWeather(places, lang) {
+export async function previewWeather(places, lang, { air = false } = {}) {
   const cfg = getConfig();
   const forecastDays = forecastDaysOf(cfg);
   const apiKey = weatherKey();
@@ -235,7 +253,7 @@ export async function previewWeather(places, lang) {
     tried.set(weatherCacheKey(requestAt(cfg, p, forecastDays, apiKey)), Date.now() + TRIED_MS);
     while (tried.size > 16) tried.delete(tried.keys().next().value);
   }
-  const got = await Promise.allSettled(list.map((p) => weatherAt(cfg, { ...p, home: placeKey(p) === homeKey }, { lang, forecastDays, apiKey })));
+  const got = await Promise.allSettled(list.map((p) => weatherAt(cfg, { ...p, home: placeKey(p) === homeKey }, { lang, forecastDays, apiKey, air: air ? new Set([placeKey(p)]) : null })));
   for (const x of got) if (x.status === 'fulfilled') out[x.value.placeKey] = x.value;
   return out;
 }

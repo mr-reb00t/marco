@@ -17,7 +17,7 @@ export const MAX_WEATHER_PLACES = 32;
 export const CITIES_MIN = 2;
 export const CITIES_MAX = 8;
 /** The weather cards that may have a place of their own ("Igual que la pantalla" when they do not). */
-export const WEATHER_PLACE_KINDS = ['weather.now', 'weather.hourly', 'weather.forecast', 'weather.wind'];
+export const WEATHER_PLACE_KINDS = ['weather.now', 'weather.hourly', 'weather.forecast', 'weather.wind', 'weather.air'];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const r2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -113,6 +113,20 @@ export function weatherPlacesOf(weather, items = null) {
   };
   add(own ?? home, own ? undefined : home.name);
   for (const p of cardPlaces(items)) add(p);
+  return out;
+}
+
+/**
+ * The keys of the places a screen shows the air for: those of its "Aire y polen" cards and of its Tiempo ahora cards with
+ * the air line, or its own place when its weather block shows it (`showAir`, not on a Personalizado screen).
+ */
+export function airPlaceKeys(weather, items = null) {
+  const own = placeKey(isObj(weather?.place) ? weather.place : homePlace(weather));
+  if (!items) return new Set(weather?.showAir ? [own] : []);
+  const out = new Set();
+  for (const it of cardsOf(items)) {
+    if (it.kind === 'weather.air' || (it.kind === 'weather.now' && it.props?.air === true)) out.add(isObj(it.props?.place) ? placeKey(it.props.place) : own);
+  }
   return out;
 }
 

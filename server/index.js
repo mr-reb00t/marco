@@ -24,6 +24,7 @@ import { startPhotoSweep } from './familyPhotos.js';
 import { cleanStoredPhotos } from './photos.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from './haService.js';
 import { startMealie, stopMealie } from './mealie.js';
+import { startNotices, stopNotices } from './notices.js';
 
 // TRUST_PROXY: a value Express cannot read stops here with a plain message (not a stack trace later on)
 const trust = checkTrustProxy(process.env.TRUST_PROXY);
@@ -99,6 +100,8 @@ const server = app.listen(PORT, process.env.HOST || '0.0.0.0', (err) => {
   startRefresher();
   // The meal plan from Mealie, when one is set up (server/mealie.js)
   startMealie();
+  // Weather warnings, reminders of events and the watch over screens and calendars (server/notices.js)
+  startNotices();
   // Privacy periods that end and schedule rules that start while the server runs (server/privacy.js)
   syncPrivacy();
   // Daily check for a newer release (MARCO_UPDATE_CHECK=0 or the admin switch turn it off); server/updates.js
@@ -111,6 +114,7 @@ function shutdown(sig) {
   stopPrivacy();
   stopHomeAssistantLive();
   stopMealie();
+  stopNotices();
   serverUpdater(pkg.version).stop();
   try { flushDisplays(); flushTokenUsage(); flushValues(); } catch { /* ignore */ }
   closeAll();

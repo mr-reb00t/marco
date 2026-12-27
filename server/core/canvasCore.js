@@ -5,6 +5,7 @@ import { isValidTimeZone } from './lib/tz.js';
 import { enabledWindows, nextWindowBoundary, windowState } from './schedules.js';
 import { cardErrorText, checkCard, cssProblem } from './cardTemplate.js';
 import { COIN_ID_RE, CURRENCY_RANGES, DATA_LIMITS, FX_CODE_RE, FX_CURRENCIES, MARKET_CURRENCIES, MARKET_RANGES, SPORTS_LEAGUES, STOCK_SYMBOL_RE, TEAM_ID_RE } from './dataCore.js';
+import { AIR_INDEXES } from './airCore.js';
 import { cleanPlace, CITIES_MAX } from './weatherPlaces.js';
 import { defaultTodoView, sanitizeTodoView } from './todoCore.js';
 import { displayPhotoSource, sanitizePhotoSource } from './photoSource.js';
@@ -680,6 +681,8 @@ export const CANVAS_KINDS = {
       feelsLike: P.bool(c, `${p}.feelsLike`, x.feelsLike, true),
       meta: P.bool(c, `${p}.meta`, x.meta, true),
       indoor: P.bool(c, `${p}.indoor`, x.indoor, false),
+      // air quality and pollen under the details, kept only when on
+      ...(P.bool(c, `${p}.air`, x.air, false) ? { air: true } : {}),
       // a place of its own (#11): null = the screen's ("Igual que la pantalla")
       place: cleanPlace(c, `${p}.place`, x.place),
     }),
@@ -726,6 +729,23 @@ export const CANVAS_KINDS = {
         layout: P.oneOf(c, `${p}.layout`, x.layout, 'list', CITIES_LAYOUTS),
       };
     },
+  },
+  // "Avisos del tiempo": the official warnings of the household's area (server/warnings.js), most serious first; none in
+  // force: a line that says so, or no card at all
+  'weather.alerts': {
+    cat: 'weather', sizes: ['s', 'w', 'm', 't', 'l'], def: 'w', cells: [3, 2, 12, 8], side: true, edition: 'all', feature: 'weatherWarnings',
+    defaults: () => ({ whenNone: 'text' }),
+    props: (c, p, x) => ({ whenNone: P.oneOf(c, `${p}.whenNone`, x.whenNone, 'text', ['text', 'hide']) }),
+  },
+  // "Aire y polen": the air quality index now and the pollen in season (server/air.js)
+  'weather.air': {
+    cat: 'weather', sizes: ['s', 'w', 'm', 't', 'l'], def: 's', cells: [2, 2, 12, 8], side: true, edition: 'all', feature: 'airQuality',
+    defaults: () => ({ index: 'auto', pollen: true, place: null }),
+    props: (c, p, x) => ({
+      index: P.oneOf(c, `${p}.index`, x.index, 'auto', AIR_INDEXES),
+      pollen: P.bool(c, `${p}.pollen`, x.pollen, true),
+      place: cleanPlace(c, `${p}.place`, x.place),
+    }),
   },
   // ---- Contenido y fotos
   message: {
@@ -1719,6 +1739,9 @@ const FINE_MIN = {
   'weather.cities': [4, 1],
   // the strip of hours needs its rows: no compact look
   'weather.wind': null,
+  // one line: the most serious warning; the index and its word
+  'weather.alerts': [4, 1],
+  'weather.air': [3, 1],
   'message': [4, 1],
   'todo': [4, 2],
   'news': [6, 1],

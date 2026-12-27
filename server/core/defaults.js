@@ -31,7 +31,7 @@ export const RESERVED_SOURCE_IDS = [LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID];
 export const SCREEN_SPLIT_KEYS = {
   calendar: ['enabled', 'view', 'weeks', 'weekStart', 'startOn', 'weekdays', 'showLocation', 'showEndTime', 'showDayXofY', 'showLegend', 'hidePast', 'pastEvents', 'eventFill', 'maxEventsPerDay', 'marquee', 'rotateBusyDays', 'compactBusyDays', 'eventStyle', 'gridLines', 'gridColor', 'agendaDays', 'sourceIds'],
   datetime: ['enabled', 'clock', 'format24', 'showSeconds', 'showAmPm', 'dateFormat', 'dateCustom', 'clockAlign', 'clockSize'],
-  weather: ['enabled', 'forecastDays', 'showHourly', 'showPrecipChance', 'place'],
+  weather: ['enabled', 'forecastDays', 'showHourly', 'showPrecipChance', 'place', 'showAir'],
   news: ['enabled', 'rotateSec'],
   // the to-do part of the screen (#15, core/todoCore.js): its lists, title, icon and which tasks
   todo: ['enabled', 'listIds', 'title', 'icon', 'filter'],

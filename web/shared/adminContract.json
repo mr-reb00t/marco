@@ -585,7 +585,8 @@
         "auth",
         "security",
         "family",
-        "admin?"
+        "admin?",
+        "notices?"
       ]
     },
     {
@@ -622,7 +623,8 @@
         "auth",
         "security",
         "family",
-        "admin?"
+        "admin?",
+        "notices?"
       ]
     },
     {
@@ -1821,6 +1823,98 @@
         "name",
         "isDefault?",
         "shared?"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/notices/areas:param",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "warningAreas"
+      ],
+      "request": null,
+      "response": "WarningAreasResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "country",
+        "countries",
+        "auto",
+        "areas"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/notices/status",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "noticesStatus"
+      ],
+      "request": null,
+      "response": "NoticesStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "leave",
+        "watch"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/notices/test",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "testNotice"
+      ],
+      "request": "NoticesTestRequest",
+      "response": "NoticesTestResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "delivered?",
+        "announce?",
+        "webhook?",
+        "ha?"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/notices/warnings",
+      "query": [
+        "lang"
+      ],
+      "feature": null,
+      "callers": [
+        "warningsStatus"
+      ],
+      "request": null,
+      "response": "WarningsStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "source",
+        "country",
+        "areas",
+        "used",
+        "okAt",
+        "error",
+        "items"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/notices/webhook",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "saveWebhook"
+      ],
+      "request": "{url}",
+      "response": "WebhookStatus",
+      "responseArray": false,
+      "responseKeys": [
+        "set",
+        "host",
+        "secret?"
       ]
     },
     {

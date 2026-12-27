@@ -129,7 +129,7 @@ async function fetchGoogleLeg({ origin, destination, mode, apiKey, single = fals
  * The leg from memory, or from Google when it is due (`test`: the admin's button, due a minute after the last ask).
  * Never throws: a leg that never answered has durationSec 0 and `error`.
  */
-async function getLeg({ origin, destination, mode, refreshMin = MIN_COMMUTE_REFRESH_MIN, test = false }) {
+async function getLeg({ origin, destination, mode, refreshMin = MIN_COMMUTE_REFRESH_MIN, test = false, wait = false }) {
   const now = clock();
   const key = commuteLegKey(origin, destination, mode);
   // (a full cache of legs not due yet: the new one is not asked, rather than pushing out one that would be asked again)
@@ -156,7 +156,7 @@ async function getLeg({ origin, destination, mode, refreshMin = MIN_COMMUTE_REFR
       inflight.set(key, p);
     }
     // with a good answer in memory the screens get it now and the new one on their next ask
-    if (test || !(entry?.durationSec > 0)) entry = await p;
+    if (test || wait || !(entry?.durationSec > 0)) entry = await p;
   }
   entry.usedAt = now;
   return entry;
@@ -175,6 +175,16 @@ export async function getCommute(routes = [], { tz, refreshMin = MIN_COMMUTE_REF
   // one at a time, as before: a route outside its schedule is not asked
   for (const p of plan) entries.push(p.active ? await getLeg({ ...p.leg, refreshMin }) : undefined);
   return commuteResponse(plan, entries, now, { showRouteSummary });
+}
+
+/**
+ * One trip for the reminders ("Sal a las…", server/reminders.js), through the same legs as the cards: the fresh answer,
+ * and `asked`, whether Google was asked for it now (the reminders count their own requests).
+ */
+export async function travelTime({ origin, destination, mode }) {
+  const before = cache.get(commuteLegKey(origin, destination, mode))?.at;
+  const e = await getLeg({ origin, destination, mode, wait: true });
+  return { seconds: e.error ? 0 : e.durationSec, error: e.error || null, asked: e.error !== 'busy' && e.at !== before };
 }
 
 /** POST /api/admin/test/commute: tests a single route leg `{ origin, destination, mode }` now (admin session). */

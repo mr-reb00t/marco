@@ -822,9 +822,163 @@ export interface WeatherConfig {
    * place for every layout of this screen. Since 0.17; missing = null.
    */
   place?: WeatherPlace | null;
+  /** Per screen: air quality and pollen in the weather's details (off when missing). */
+  showAir?: boolean;
   haWeatherEntity: string;
   haIndoorTempEntity: string;
   haIndoorHumidityEntity: string;
+}
+
+// ---- weather warnings, air, reminders and the watch (config.notices, server/core/noticesCore.js)
+
+export type WarningLevel = 'yellow' | 'orange' | 'red';
+export type WarningType = 'wind' | 'rain' | 'thunder' | 'snow' | 'fog' | 'heat' | 'cold' | 'coastal' | 'flood' | 'fire' | 'avalanche' | 'other';
+export type PollenKind = 'grass' | 'olive' | 'birch' | 'alder' | 'mugwort' | 'ragweed';
+
+/** config.notices with every default filled in (noticesCore.js noticesOf). */
+export interface NoticesSettings {
+  /** no announcement (but red weather warnings) and no message of the watch between these times; equal = none */
+  quiet: { from: string; to: string };
+  warnings: {
+    enabled: boolean;
+    minLevel: WarningLevel;
+    /** types left out */
+    off: WarningType[];
+    /** area ids (core/warningPlaces.js); [] = by the household's coordinates */
+    areas: string[];
+    /** an announcement when an orange or red one starts or gets worse */
+    announce: boolean;
+    sound: boolean;
+    /** [] = every screen */
+    screenIds: string[];
+  };
+  reminders: {
+    enabled: boolean;
+    minutes: number[];
+    /** null = every calendar */
+    sourceIds: string[] | null;
+    screenIds: string[];
+    sound: boolean;
+    leave: { enabled: boolean; origin: string; mode: CommuteMode; marginMin: number; perDay: number };
+  };
+  watch: {
+    screens: { enabled: boolean; minutes: number; screenIds: string[]; hours: 'auto' | 'always' };
+    calendars: { enabled: boolean; minutes: number };
+    announce: boolean;
+    announceScreenIds: string[];
+    /** to the address saved with PUT /api/admin/notices/webhook */
+    webhook: boolean;
+    ha: 'off' | 'notification' | 'event';
+  };
+}
+type Sparse<T> = { [K in keyof T]?: T[K] extends unknown[] | string | number | boolean | null ? T[K] : T[K] extends object ? Sparse<T[K]> : T[K] };
+/** config.notices as stored: only what differs from the defaults (everything off). */
+export type NoticesConfig = Sparse<NoticesSettings>;
+
+/** An official weather warning as a screen gets it. */
+export interface WeatherWarning {
+  type: WarningType;
+  level: WarningLevel;
+  from: string;
+  to: string;
+  area: string;
+  /** the service's own name for it */
+  event: string;
+  text: string;
+  /** when it was issued (null: the source does not say) */
+  sent: string | null;
+  /** the service that issued it */
+  sender: string;
+}
+
+export interface WeatherWarnings {
+  /** the owner turned the warnings on: the pill by the weather */
+  pill: boolean;
+  /** the screen's weather is the household's, whose warnings these are */
+  here: boolean;
+  source: { id: 'ipma' | 'meteoalarm' | 'nws'; name: string };
+  okAt: string | null;
+  items: WeatherWarning[];
+}
+
+/** Air quality and pollen of a place (server/core/airCore.js). */
+export interface AirData {
+  updatedAt: string;
+  /** European and US air quality index now */
+  eu: number | null;
+  us: number | null;
+  /** the pollutant that makes each index */
+  mainEu: AirPollutant | null;
+  mainUs: AirPollutant | null;
+  days: { date: string; eu: number | null; us: number | null }[];
+  /** the kinds in season, the strongest today first; level 0 (under a grain) to 4 (very high), null = not known */
+  pollen: { kind: PollenKind; days: { date: string; level: number | null }[] }[];
+  /** 'season': Europe, but no pollen these days; 'none': no pollen data for this place */
+  pollenState: 'ok' | 'season' | 'none';
+}
+export type AirPollutant = 'pm25' | 'pm10' | 'o3' | 'no2' | 'so2';
+
+/** GET /api/admin/notices/warnings */
+export interface WarningsStatus {
+  /** null: no source covers the household's place */
+  source: { id: 'ipma' | 'meteoalarm' | 'nws'; name: string; url: string } | null;
+  country: string | null;
+  areas: WarningArea[];
+  /** something shows them, so they are read */
+  used: boolean;
+  okAt: string | null;
+  error: string | null;
+  items: (WeatherWarning & { title: string })[];
+}
+/** `name` '' = by the coordinates */
+export interface WarningArea {
+  id: string;
+  name: string;
+}
+/** GET /api/admin/notices/areas?country= */
+export interface WarningAreasResponse {
+  country: string;
+  countries: string[];
+  auto: { country: string; source: string; areas: WarningArea[] } | null;
+  areas: WarningArea[];
+}
+/** GET /api/admin/notices/status */
+export interface NoticesStatus {
+  leave: { keySet: boolean; asksToday: number };
+  watch: {
+    screens: { id: string; name: string; online: boolean; lastSeen: string | null; hours: [string, string][] | null; told: boolean }[];
+    webhook: WebhookStatus;
+    haReady: boolean;
+    /** messages waiting for another try */
+    waiting: number;
+  };
+}
+export interface WebhookStatus {
+  set: boolean;
+  host: string;
+  /** the signing secret: only in the answer that saves the address */
+  secret?: string;
+}
+/** POST /api/admin/notices/test */
+export type NoticesTestRequest =
+  | { what: 'warning' | 'reminder'; screenIds?: string[]; sound?: boolean }
+  | { what: 'watch'; announce?: boolean; screenIds?: string[]; webhook?: boolean; ha?: 'off' | 'notification' | 'event' };
+export interface NoticesTestResponse {
+  delivered?: number;
+  /** 'ok' or an error code */
+  announce?: string;
+  webhook?: string;
+  ha?: string;
+}
+
+/** What a reminder on screen is about: the display words it again every minute (core/noticeWords.js reminderWords). */
+export interface ReminderEvent {
+  title: string;
+  at: string;
+  /** when to leave, with the trip in minutes (`traffic`: by car, with the traffic of now) */
+  leaveAt?: string;
+  tripMin?: number;
+  traffic?: boolean;
 }
 
 /** A place for the weather: a name as the screen shows it and its coordinates (server/core/weatherPlaces.js). */
@@ -1256,6 +1410,8 @@ export interface AppConfig {
   canvas?: CanvasConfig;
   /** the Vídeos layout's settings (only while it is the layout) */
   video?: VideoSettings;
+  /** global: weather warnings, reminders, the watch (only what differs from the defaults) */
+  notices?: NoticesConfig;
 }
 
 // ---- Vídeos (self-hosted only, server/core/videoCore.js, server/videos.js) ----
@@ -1322,7 +1478,7 @@ export type CanvasCategory = 'time' | 'calendar' | 'weather' | 'content' | 'nav'
 export type CanvasKind =
   | 'clock.digital' | 'clock.analog' | 'clock.flip' | 'clock.world' | 'date'
   | 'calendar.month' | 'calendar.week' | 'calendar.agenda' | 'calendar.today' | 'calendar.next' | 'calendar.people' | 'countdowns'
-  | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind'
+  | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind' | 'weather.alerts' | 'weather.air'
   | 'message' | 'todo' | 'news' | 'photo' | 'widget' | 'value' | 'spacer' | 'heading'
   // Rotativa: one slot that shows its cards one after another (RotatorProps)
   | 'rotator'
@@ -2427,12 +2583,18 @@ export interface WeatherResponse {
    * A place whose source failed is left out. Since 0.17.
    */
   places?: Record<string, WeatherResponse>;
+  /** the household's weather warnings (missing: off, or no source for its place) */
+  warnings?: WeatherWarnings;
+  /** air quality and pollen of this place, where the screen shows them (null: not known now) */
+  air?: AirData | null;
 }
 
 /** POST /api/admin/weather/preview: at most 8 places and the language of the answer. */
 export interface WeatherPreviewRequest {
   places: WeatherPlace[];
   lang: Lang;
+  /** with the air quality of the places too */
+  air?: boolean;
 }
 
 /** POST /api/admin/weather/preview: the weather of unsaved places (the admin preview), by placeKey. */
@@ -2607,6 +2769,14 @@ export interface Features {
   /** Every camera type (MJPEG, go2rtc) and home network addresses. Absent = off: snapshot cameras on public https
    *  addresses only (Marco Cloud). */
   camerasLan: boolean;
+  /** Official weather warnings (config.notices.warnings, server/warnings.js) and their card. Absent = off. */
+  weatherWarnings: boolean;
+  /** Air quality and pollen (server/air.js): the card and the lines in the weather. Absent = off. */
+  airQuality: boolean;
+  /** Reminders of events on screen (config.notices.reminders, server/reminders.js). Absent = off. */
+  reminders: boolean;
+  /** The watch over screens and calendars (config.notices.watch, server/watch.js). Absent = off. */
+  watch: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -3254,7 +3424,7 @@ export interface ScreenProfile {
   background: BackgroundConfig;
   calendar: Pick<CalendarConfig, 'enabled' | 'view' | 'weeks' | 'weekStart' | 'startOn' | 'weekdays' | 'showLocation' | 'showEndTime' | 'showDayXofY' | 'showLegend' | 'hidePast' | 'pastEvents' | 'eventFill' | 'maxEventsPerDay' | 'marquee' | 'rotateBusyDays' | 'compactBusyDays' | 'eventStyle' | 'gridLines' | 'gridColor' | 'agendaDays'> & { sourceIds: string[] | null };
   datetime: Omit<DateTimeConfig, 'timezone'>;
-  weather: Pick<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place'>;
+  weather: Pick<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place' | 'showAir'>;
   news: { enabled: boolean; rotateSec: number };
   /** older servers: only `enabled` */
   todo: { enabled: boolean } & Partial<TodoView>;
@@ -3410,7 +3580,7 @@ export interface StoredConfig {
   /** mergeDuplicates (#65): the same event in several calendars shows once (off by default). */
   calendar: { sources: CalendarSource[]; iconRules: IconRule[]; mergeDuplicates?: boolean };
   datetime: { timezone: string };
-  weather: Omit<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place'>;
+  weather: Omit<WeatherConfig, 'enabled' | 'forecastDays' | 'showHourly' | 'showPrecipChance' | 'place' | 'showAir'>;
   news: { feeds: NewsFeed[]; maxItems: number };
   todo: { items: TodoItem[]; lists: TodoList[] };
   localEvents: LocalEventsConfig;
@@ -3431,6 +3601,8 @@ export interface StoredConfig {
   family: FamilyConfig;
   /** the admin's own preferences (#58), stored only when they differ from the default; never sent to screens */
   admin?: AdminPrefs;
+  /** weather warnings, reminders, the watch: only what differs from the defaults (off); never sent to screens */
+  notices?: NoticesConfig;
 }
 
 /** A card of the admin's Home page (#58, server/core/homeCore.js). */
@@ -3800,8 +3972,14 @@ export interface Announcement {
   screenIds: string[];
   createdAt: string;
   expiresAt: string;
-  via: 'admin' | 'hook' | 'family';
-  by: string; // admin email, "token:<name>" or "family:<name>" (a person's phone dashboard)
+  via: 'admin' | 'hook' | 'family' | 'system';
+  by: string; // admin email, "token:<name>", "family:<name>" (a person's phone dashboard); 'system': 'weather', 'reminder' or 'watch'
+  /** what Marco itself says ('system'): a weather warning, a reminder, a message of the watch */
+  kind?: 'weather' | 'reminder' | 'watch';
+  /** a small notice in the corner from the start, nothing darkened */
+  look?: 'quiet';
+  /** a reminder: the display words it itself, title and body are for clients that do not */
+  event?: ReminderEvent;
   /** set when removed before expiry */
   clearedAt?: string | null;
 }
@@ -3987,6 +4165,10 @@ export type ActivityType =
   | 'backup.deleted'
   | 'source.error'
   | 'source.recovered'
+  | 'watch.problem'
+  | 'watch.recovered'
+  | 'watch.failed'
+  | 'watch.webhook'
   | 'announce.sent'
   | 'announce.cleared'
   | 'token.created'

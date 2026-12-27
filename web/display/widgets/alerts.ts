@@ -5,7 +5,9 @@ import { addDays, formatHM, weekdayOfKey } from '../../shared/i18n';
 import { ctx } from '../ctx';
 import { el, esc, reconcile, reducedMotion, type Spec } from '../dom';
 import type { Tick } from '../time';
+import { reminderWords } from '../../../server/core/noticeWords.js';
 import { chime } from './chime';
+import { googleMapsAttr } from './googleMapsAttr';
 
 const STYLES: AlertStyle[] = ['info', 'success', 'warning', 'urgent'];
 const styleOf = (s: unknown): AlertStyle => (STYLES.includes(s as AlertStyle) ? (s as AlertStyle) : 'info');
@@ -30,12 +32,16 @@ interface Live {
   timer: ReturnType<typeof setTimeout> | null;
   settleTimer: ReturnType<typeof setTimeout> | null;
   compact: boolean;
+  /** a quiet one (look 'quiet') drawn among the scheduled messages of the page: no corner notice as well */
+  inPage: boolean;
   /** a carousel waits for it until then (ms): urgent ones never settle into the corner, so the wait is capped */
   holdUntil: number;
 }
 
 /** Non-urgent announcements stay big for this long, then settle into a compact corner toast. */
 const EXPANDED_MS = 60_000;
+/** Kinds that name something of the household (announceCore.js isPersonal): never while private. */
+const isPersonal = (a: Announcement) => a.kind === 'reminder' || a.kind === 'watch';
 const MAX_STACK = 3;
 
 export class Announcements {
@@ -61,6 +67,30 @@ export class Announcements {
 
   /** Called after announcements come or go (a Personalizado announcement card shows the newest). */
   onChange: (() => void) | null = null;
+
+  /** Called when a quiet notice comes or goes: main.ts finds it a place in the page (setInPage). */
+  onQuiet: (() => void) | null = null;
+
+  /**
+   * The quiet notices (reminders, the watch), newest first, as rows for the scheduled messages: a layout with room for
+   * those shows them there, so nothing covers the calendar.
+   */
+  quietRows(): QuietRow[] {
+    return [...this.live.values()].filter((l) => l.a.look === 'quiet').sort((x, y) => Date.parse(y.a.createdAt) - Date.parse(x.a.createdAt)).slice(0, MAX_STACK)
+      .map((l) => ({ id: l.a.id, style: l.a.style, emoji: l.a.emoji || DEFAULT_EMOJI[l.a.style], google: !!l.a.event?.leaveAt, ...this.wordsOf(l.a) }));
+  }
+
+  /** The quiet notices the page shows; the others stay as small notices in the corner. */
+  setInPage(ids: Set<string>): void {
+    let changed = false;
+    for (const l of this.live.values()) {
+      const on = l.a.look === 'quiet' && ids.has(l.a.id);
+      if (on === l.inPage) continue;
+      l.inPage = on;
+      changed = true;
+    }
+    if (changed) this.layout(false);
+  }
 
   /** The newest announcement on screen, or null. */
   newest(): Announcement | null {
@@ -94,6 +124,8 @@ export class Announcements {
     if (alerts && !alerts.enabled) return;
     if (!raw || typeof raw.id !== 'string') return;
     if (raw.clearedAt) return this.clear(raw.id);
+    // reminders and what the watch says never show while the screen is private (the server does not send them either)
+    if (isPersonal(raw) && ctx.cfg.privacy?.active) return;
     const a: Announcement = { ...raw, style: styleOf(raw.style) };
     const created = Date.parse(a.createdAt);
     let expires = Date.parse(a.expiresAt);
@@ -111,33 +143,38 @@ export class Announcements {
       this.fill(known);
       this.arm(known);
       this.onChange?.();
+      if (a.look === 'quiet') this.onQuiet?.();
       return;
     }
     // Replayed (reconnect / page load) announcements older than a minute start compact and silent.
     const age = Number.isFinite(created) ? serverNow() - created : 0;
     const node = el('div', `an an-${a.style}`);
     const lv: Live = {
-      a, el: node, expiresMs: expires, timer: null, settleTimer: null, compact: a.style !== 'urgent' && age > EXPANDED_MS,
+      a, el: node, expiresMs: expires, timer: null, settleTimer: null, compact: a.look === 'quiet' || (a.style !== 'urgent' && age > EXPANDED_MS), inPage: false,
       holdUntil: Math.max((Number.isFinite(created) ? created : serverNow()) + EXPANDED_MS, serverNow() + 15_000),
     };
     this.fill(lv);
     this.live.set(a.id, lv);
     this.arm(lv);
     this.layout(true, lv);
+    if (a.look === 'quiet') this.onQuiet?.();
     if (fresh && a.sound && alerts?.sound !== false && age < 15_000) chime(a.style, alerts?.volume ?? 0.6);
   }
 
   clear(id: string | null): void {
     const ids = id === null ? [...this.live.keys()] : [id];
+    let quiet = false;
     for (const k of ids) {
       const lv = this.live.get(k);
       if (!lv) continue;
       this.live.delete(k);
+      quiet ||= lv.a.look === 'quiet';
       if (lv.timer) clearTimeout(lv.timer);
       if (lv.settleTimer) clearTimeout(lv.settleTimer);
       this.leave(lv.el);
     }
     this.layout(false);
+    if (quiet) this.onQuiet?.();
   }
 
   /**
@@ -152,20 +189,42 @@ export class Announcements {
   /** Alerts disabled on this screen (config change) → remove everything. */
   applyConfig(cfg: DisplayConfig): void {
     if (cfg.alerts && !cfg.alerts.enabled && this.live.size) this.clear(null);
+    if (cfg.privacy?.active) for (const lv of [...this.live.values()]) if (isPersonal(lv.a)) this.clear(lv.a.id);
+  }
+
+  /** Every minute: "En 15 minutos" becomes "En 14 minutos". */
+  minute(): void {
+    for (const lv of this.live.values()) {
+      if (!lv.a.event) continue;
+      const w = this.wordsOf(lv.a);
+      const t = lv.el.querySelector('.an-title');
+      const b = lv.el.querySelector('.an-body');
+      if (t && t.textContent !== w.title) t.textContent = w.title;
+      if (b && b.textContent !== w.body) b.textContent = w.body;
+    }
+  }
+
+  /** An announcement's words: a reminder's are worked out here, in this screen's language, time zone and clock. */
+  private wordsOf(a: Announcement): { title: string; body: string } {
+    if (!a.event) return { title: a.title || '', body: a.body || '' };
+    return reminderWords(a.event, serverNow(), { lang: ctx.lang, tz: ctx.tz, format24: ctx.cfg.datetime.format24 !== false });
   }
 
   private fill(lv: Live): void {
     const { a } = lv;
     const emoji = a.emoji || DEFAULT_EMOJI[a.style];
     // "La lavadora ha terminado 🧺" + emoji 🧺 → the big emoji already says it; drop the repeat from the title
-    let title = (a.title || '').trim();
+    const words = this.wordsOf(a);
+    let title = words.title.trim();
     if (a.emoji && title.endsWith(a.emoji)) title = title.slice(0, -a.emoji.length).trim();
     else if (a.emoji && title.startsWith(a.emoji)) title = title.slice(a.emoji.length).trim();
-    lv.el.className = `an an-${a.style}${lv.compact ? ' compact' : ''}`;
+    lv.el.className = `an an-${a.style}${lv.compact ? ' compact' : ''}${a.look === 'quiet' ? ' quiet' : ''}`;
     lv.el.innerHTML = `<div class="an-glow"></div>
       <div class="an-em">${esc(emoji)}</div>
-      <div class="an-txt">${title ? `<div class="an-title">${esc(title)}</div>` : ''}${a.body ? `<div class="an-body">${esc(a.body)}</div>` : ''}</div>
+      <div class="an-txt">${title ? `<div class="an-title">${esc(title)}</div>` : ''}${words.body ? `<div class="an-body">${esc(words.body)}</div>` : ''}</div>
       <div class="an-bar"><i></i></div>`;
+    // travel times come from Google, which asks for its name beside them
+    if (a.event?.leaveAt) lv.el.querySelector('.an-txt')!.appendChild(googleMapsAttr());
     this.progress(lv);
   }
 
@@ -224,7 +283,7 @@ export class Announcements {
   private layout(animateNew: boolean, newest?: Live): void {
     const all = [...this.live.values()].sort((x, y) => Date.parse(y.a.createdAt) - Date.parse(x.a.createdAt));
     const big = all.filter((l) => !l.compact).slice(0, MAX_STACK);
-    const small = all.filter((l) => l.compact).slice(0, MAX_STACK);
+    const small = all.filter((l) => l.compact && !l.inPage).slice(0, MAX_STACK);
     const hidden = all.filter((l) => !big.includes(l) && !small.includes(l));
     for (const l of hidden) l.el.style.display = 'none';
 
@@ -266,6 +325,7 @@ export class Announcements {
 // ---------------------------------------------------------------------------------------------
 
 type Sched = Omit<ScheduledMessage, 'screenIds'>;
+export interface QuietRow { id: string; style: AlertStyle; emoji: string; title: string; body: string; google: boolean }
 
 function hm(s: string): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(s || '');
@@ -292,6 +352,22 @@ export function scheduleWindow(s: Sched, today: string, n: number): { start: num
 
 export class ScheduleBanners {
   private active = new Set<string>();
+  /** quiet notices (Announcements.quietRows), drawn over the scheduled messages */
+  quiet: QuietRow[] = [];
+
+  /** The quiet notices that can be seen in the page (none on a layout without a place for them). */
+  quietShown(): Set<string> {
+    const out = new Set<string>();
+    for (const root of [this.card, this.strip]) {
+      for (const n of root.querySelectorAll<HTMLElement>('.sched-quiet[data-q]')) {
+        if (!this.quiet.some((q) => q.id === n.dataset.q)) continue; // on its way out
+        const r = n.getBoundingClientRect();
+        const box = (n.closest('.side-mid, .main-strip') ?? root).getBoundingClientRect();
+        if (r.height > 0 && r.width > 0 && r.bottom <= box.bottom + 2 && r.right <= box.right + 2) out.add(n.dataset.q!);
+      }
+    }
+    return out;
+  }
 
   constructor(private card: HTMLElement, private strip: HTMLElement) {
     card.classList.add('sched-wrap');
@@ -335,10 +411,21 @@ export class ScheduleBanners {
           }</span><span class="sched-until">${esc(until)}</span>`,
         };
       });
-    this.card.style.display = list.length ? '' : 'none';
-    this.strip.style.display = list.length ? '' : 'none';
-    reconcile(this.card, specs('c'), { flip: true });
-    reconcile(this.strip, specs('s'), { flip: true });
+    const quiet = on ? this.quiet : [];
+    const rows = (v: string): Spec[] => [
+      ...quiet.map((q) => ({
+        key: `${v}q${q.id}`,
+        className: `sched sched-${styleOf(q.style)} sched-quiet`,
+        data: { q: q.id },
+        html: `<span class="sched-em">${esc(q.emoji)}</span><span class="sched-txt"><b>${esc(q.title)}</b>${q.body ? `<span class="sched-body">${esc(q.body)}</span>` : ''}${q.google ? '<span class="gm-attr" translate="no">Google Maps</span>' : ''}</span>`,
+      })),
+      ...specs(v),
+    ];
+    const shown = list.length || quiet.length ? '' : 'none';
+    this.card.style.display = shown;
+    this.strip.style.display = shown;
+    reconcile(this.card, rows('c'), { flip: true });
+    reconcile(this.strip, rows('s'), { flip: true });
     return changed;
   }
 }

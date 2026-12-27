@@ -3,7 +3,7 @@
 // weather source no more than a screen) and posts the answer to the preview frame ('marco:preview-weather',
 // web/display/weatherPlaces.ts). Answers are kept here for ten minutes per place.
 import type { WeatherResponse } from '../shared/types';
-import { weatherPlacesOf } from '../../server/core/weatherPlaces.js';
+import { airPlaceKeys, weatherPlacesOf } from '../../server/core/weatherPlaces.js';
 import { api } from './api';
 import { getLang } from './i18n';
 
@@ -17,25 +17,27 @@ type DraftLike = { weather?: Parameters<typeof weatherPlacesOf>[0]; canvas?: { i
 export async function postDraftWeather(win: Window | null | undefined, origin: string, draft: unknown): Promise<void> {
   const d = draft as DraftLike | null;
   if (!win || !d?.weather) return;
-  const places = weatherPlacesOf(d.weather, d.canvas?.items ?? null).filter((p) => !p.home);
+  // the places whose air an unsaved card shows, the household's too
+  const airs = airPlaceKeys(d.weather, d.canvas?.items ?? null);
+  const places = weatherPlacesOf(d.weather, d.canvas?.items ?? null).filter((p) => !p.home || airs.has(p.key)).map((p) => ({ ...p, air: airs.has(p.key), keep: `${getLang()}|${p.key}${airs.has(p.key) ? '|air' : ''}` }));
   if (!places.length) return;
   const now = Date.now();
   const lang = getLang();
-  const need = places.filter((p) => !(now - (got.get(`${lang}|${p.key}`)?.at ?? 0) < KEEP_MS) && !asking.has(`${lang}|${p.key}`));
+  const need = places.filter((p) => !(now - (got.get(p.keep)?.at ?? 0) < KEEP_MS) && !asking.has(p.keep));
   if (need.length) {
-    for (const p of need) asking.add(`${lang}|${p.key}`);
+    for (const p of need) asking.add(p.keep);
     try {
-      const r = await api.weatherPreview({ places: need.map(({ name, lat, lon }) => ({ name, lat, lon })), lang });
-      for (const [k, w] of Object.entries(r.places ?? {})) got.set(`${lang}|${k}`, { w, at: Date.now() });
+      const r = await api.weatherPreview({ places: need.map(({ name, lat, lon }) => ({ name, lat, lon })), lang, ...(need.some((p) => p.air) ? { air: true } : {}) });
+      for (const p of need) if (r.places?.[p.key]) got.set(p.keep, { w: r.places[p.key], at: Date.now() });
     } catch {
       /* the preview shows the card empty until the next try */
     } finally {
-      for (const p of need) asking.delete(`${lang}|${p.key}`);
+      for (const p of need) asking.delete(p.keep);
     }
   }
   const out: Record<string, WeatherResponse> = {};
   for (const p of places) {
-    const hit = got.get(`${lang}|${p.key}`);
+    const hit = got.get(p.keep);
     if (hit) out[p.key] = hit.w;
   }
   if (!Object.keys(out).length) return;

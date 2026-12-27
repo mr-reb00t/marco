@@ -69,6 +69,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Ubicación de esta pantalla', route: 'weather', anchor: 'wx-main', keywords: 'weather location place screen pantalla lugar ciudad otra city other' },
   { label: 'Fuente de los datos del tiempo', route: 'weather', anchor: 'wx-source', keywords: 'weather source provider data open-meteo met norway yr pirate weather model ecmwf icon gfs api key fuente modelo clave licencia' },
   { label: 'Previsión por horas y días', route: 'weather', anchor: 'wx-main', keywords: 'forecast hourly days previsión' },
+  { label: 'Avisos meteorológicos', route: 'weather', anchor: 'wx-warnings', keywords: 'weather warnings alerts avisos amarillo naranja rojo aemet ipma meteoalarm nws dwd viento temporal alerta avisos meteorologicos waarschuwing varsel ostrzeżenie warnung', feature: 'weatherWarnings' },
+  { label: 'Aire y polen', route: 'weather', anchor: 'wx-main', keywords: 'air quality pollen aqi calidad del aire polen alergia contaminación pólen luchtkwaliteit luftkvalitet pyłki luftqualität', feature: 'airQuality' },
   { label: 'Sensores de Home Assistant para el tiempo', route: 'weather', anchor: 'wx-ha', keywords: 'indoor temperatura humedad sensor', feature: 'homeassistant' },
   { label: 'Fuentes de noticias (RSS)', route: 'news', anchor: 'news-feeds', keywords: 'rss feed news noticias titulares' },
   { label: 'Lista de tareas', route: 'todo', keywords: 'todo tasks tareas pendientes' },
@@ -87,6 +89,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Enviar un aviso ahora', route: 'alerts', anchor: 'al-send', keywords: 'announce alert send aviso notificación anuncio', feature: 'announcements' },
   { label: 'Avisos activos', route: 'alerts', anchor: 'al-active', keywords: 'active alerts quitar', feature: 'announcements' },
   { label: 'Mensajes programados (basura, recordatorios)', route: 'alerts', anchor: 'al-sched', keywords: 'scheduled recurring basura lixo recordatorio', feature: 'schedules' },
+  { label: 'Recordatorios de eventos', route: 'alerts', anchor: 'al-reminders', keywords: 'reminders reminder recordatorio recordar evento minutos antes salir tráfico leave herinnering påmindelse przypomnienie erinnerung lembrete recordatori', feature: 'reminders' },
   { label: 'Sonido y volumen de los avisos', route: 'alerts', anchor: 'al-screen', keywords: 'sound chime volumen volume' },
   // Integraciones
   { label: 'Galería de fotos', route: 'photos', keywords: 'photos upload subir galería' },
@@ -125,5 +128,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Descargar mis datos', route: 'security', anchor: 'acc-data', keywords: 'export data datos dados gdpr rgpd download descargar', feature: 'accountSettings' },
   { label: 'Eliminar cuenta', route: 'security', anchor: 'acc-delete', keywords: 'delete account borrar eliminar cuenta conta remove', feature: 'accountSettings' },
   { label: 'Estado de las fuentes', route: 'status', keywords: 'status health salud errores descargar download fetch sync sincronizar' },
+  { label: 'Vigilancia de pantallas y calendarios', route: 'status', anchor: 'st-watch', keywords: 'watch monitor offline webhook aviso caída desconectada pantalla calendario falla vigilancia uptime', feature: 'watch' },
   { label: 'Actualizaciones', route: 'status', anchor: 'updates', keywords: 'update updates actualizar actualización atualizar atualização version versión versão upgrade nueva new nova automático automatic', feature: 'updates' },
 ];

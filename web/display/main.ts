@@ -11,6 +11,7 @@ import './styles-kids.css';
 import './styles-canvas.css';
 import './styles-ha.css';
 import './styles-data.css';
+import './styles-notices.css';
 import './styles-canvas-room.css';
 import './styles-canvas-mini.css';
 import type {
@@ -288,6 +289,7 @@ const canvasView = new Canvas($('#canvas'), $('#canvas-side'), {
   } satisfies NavSource,
 });
 announcements.onChange = () => canvasView.onData('announcements');
+announcements.onQuiet = placeQuiet;
 let sideFitT: ReturnType<typeof setTimeout> | null = null;
 custom.onSideChange = () => {
   if (sideFitT) clearTimeout(sideFitT);
@@ -1148,7 +1150,27 @@ function renderAll(): void {
   renderCountdowns(tick);
   schedules.render(tick);
   updateNight(tick);
-  fitSide();
+  placeQuiet();
+}
+
+/**
+ * Reminders and the other quiet notices go among the scheduled messages, in the page's own flow, when this layout shows
+ * them; else (Personalizado, a full side panel, the photo frame) they stay as small notices in the corner.
+ */
+function placeQuiet(): void {
+  if (!state.config) return;
+  // as many as fit, the newest first; with room for none the page stays as it was
+  for (let rows = announcements.quietRows(); ; rows = rows.slice(0, -1)) {
+    if (rows.length || schedules.quiet.length) {
+      schedules.quiet = rows;
+      schedules.render(current());
+    }
+    fitSide();
+    const shown = schedules.quietShown();
+    if (shown.size < rows.length) continue;
+    announcements.setInPage(shown);
+    return;
+  }
 }
 
 /**
@@ -2729,10 +2751,11 @@ onTick((tick) => {
     renderCalendar(tick);
     renderWeather(tick);
     renderCountdowns(tick);
+    announcements.minute();
     schedules.render(tick);
     updateNight(tick);
     care.minute(tick);
-    fitSide();
+    placeQuiet();
     carousel?.tick(); // night mode may have started or ended
     renderCarDots(); // the night hold hides the dots
     renderDecor(tick.dayKey); // a new day may start or end the overlay's dates or a season
@@ -3081,6 +3104,8 @@ const liveHandlers: StreamHandlers = {
     carousel?.invalidate(null, ['config']);
     void fetchConfig();
   },
+  // the weather warnings changed: they come with the weather
+  weather: () => void fetchWeather(),
   // Home Assistant states of a Personalizado screen (aliases only)
   ha: (d) => haFeed.apply(d),
   // pushed values of a Personalizado screen (only the keys it shows)

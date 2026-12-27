@@ -87,6 +87,9 @@ export function Palette(props: {
   spotify?: boolean;
   /** false: no travel times on this server (no commute feature) */
   commute?: boolean;
+  /** false: no weather warnings, or no air quality, on this server (features weatherWarnings, airQuality) */
+  warnings?: boolean;
+  air?: boolean;
   /** false: Salir del kiosko and Apagar do nothing on this server (no kioskPower feature) */
   kioskPower?: boolean;
   /** false: no video library on this server (no videos feature) */
@@ -136,7 +139,7 @@ export function Palette(props: {
       });
     }
     return out;
-  }, [props.widgets, props.cloud, props.allowed, props.stocks, props.spotify, props.commute, props.kioskPower, photoBg]);
+  }, [props.widgets, props.cloud, props.allowed, props.stocks, props.spotify, props.commute, props.warnings, props.air, props.kioskPower, photoBg]);
 
   const nq = q.trim();
   const shown = nq ? tiles.filter((x) => matchesSearch(nq, { kind: x.spec.kind, name: x.name, help: x.help, group: x.group }, t)) : tiles;

@@ -1,0 +1,198 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a6e515ffe708c1838bc7e7ddc33e1e83cf7d5b45.001.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a6e515ffe708c1838bc7e7ddc33e1e83cf7d5b45.001.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.a6e515ffe708c1838bc7e7ddc33e1e83cf7d5b45.001.1",
+    "areaDesc": "East Glacier Park Region",
+    "geocode": {
+     "UGC": [
+      "MTZ301"
+     ]
+    },
+    "affectedZones": [],
+    "references": [],
+    "sent": "2026-12-27T02:42:00-07:00",
+    "effective": "2026-12-27T02:42:00-07:00",
+    "onset": "2026-12-27T02:42:00-07:00",
+    "expires": "2026-12-27T15:00:00-07:00",
+    "ends": "2026-12-27T21:00:00-07:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Moderate",
+    "certainty": "Likely",
+    "urgency": "Expected",
+    "event": "Winter Weather Advisory",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Great Falls MT",
+    "headline": "Winter Weather Advisory issued December 27 at 2:42AM MST until December 27 at 9:00PM MST by NWS Great Falls MT",
+    "description": "* WHAT...Snow showers with areas of blowing snow. Additional snow\naccumulations up to two inches. Winds gusting as high as 65 mph.\n\n* WHERE...East Glacier Park Region Zone.\n\n* WHEN...Until 9 PM MST this evening.\n\n* IMPACTS...Plan on slippery road conditions and significantly\nreduced visibility.\n\n* ADDITIONAL DETAILS...Intermittent snow showers are likely through\nthis afternoon. Stronger winds redevelop late this morning and\ncontinue through early this afternoon. The combination of gusty\nwinds an",
+    "response": "Execute",
+    "note": null,
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "NWS"
+     ],
+     "NationalWeatherService": [
+      "WWY"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1991c1fe7340876bed47b547fb6337307dd4c229.001.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1991c1fe7340876bed47b547fb6337307dd4c229.001.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.1991c1fe7340876bed47b547fb6337307dd4c229.001.1",
+    "areaDesc": "South-Central Shasta County Including Redding Metro; Eastern Shasta County Foothills Between 1000-3000 ft; Sierra Nevada of Tehama-Butte-Plumas Counties Between 1000-3000 ft; Northern Motherlode Between 1000-3000 ft; Central Motherlode Between 1000-3000 ft; Southern Motherlode Between 1000-3000 ft; Northern Sacramento Valley in Tehama County; Central Glenn County Including Interstate 5; Eastern Glenn County; Butte County Below 1000 ft; Western Glenn and Colusa County Foothills Between 1000-3000 ft; Central Colusa County Including Interstate 5; Eastern Colusa County; Sutter and Yuba Counties Below 1000 ft; Capay Hills of Yolo County and Vaca Hills of Solano County; Western Yolo County Including Capay Valley and Interstate 505; Central Yolo and Northeast Solano Counties Including Woodland and Davis; Sacramento Metro and Western El Dorado and Amador Counties; Central Solano County Including Fairfield and Vacaville; Southwestern Solano County Including Vallejo; Sacramento County Delta; San Joaquin County Delta; Central San Joaquin County Including Stockton Metro; Tracy Triangle Below 1000 ft; Northeastern San Joaquin Valley Below 1000 ft; Eastern Diablo Range Above 1000 ft; Western Stanislaus County Below 1000 ft Including Interstate 5; Central Stanislaus County Including Modesto Metro",
+    "geocode": {
+     "UGC": [
+      "CAZ124",
+      "CAZ125"
+     ]
+    },
+    "affectedZones": [],
+    "references": [],
+    "sent": "2026-12-27T01:28:00-08:00",
+    "effective": "2026-12-27T01:28:00-08:00",
+    "onset": "2026-12-29T13:00:00-08:00",
+    "expires": "2026-12-27T16:00:00-08:00",
+    "ends": "2026-12-30T19:00:00-08:00",
+    "status": "Actual",
+    "messageType": "Alert",
+    "category": "Met",
+    "severity": "Severe",
+    "certainty": "Possible",
+    "urgency": "Future",
+    "event": "High Wind Watch",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Sacramento CA",
+    "headline": "High Wind Watch issued December 27 at 1:28AM PST until December 30 at 7:00PM PST by NWS Sacramento CA",
+    "description": "* WHAT...Southeast winds 25 to 40 mph with gusts up to 60 mph\npossible.\n\n* WHERE...Carquinez Strait and Delta, Sacramento Valley, Northeast\nFoothills, Motherlode and Northern San Joaquin Valley.\n\n* WHEN...From Tuesday afternoon through Wednesday evening.\n\n* IMPACTS...Damaging winds with saturated soils could blow down trees\nand power lines. Widespread power outages are possible. Strong\nwinds could cause impacts to unsecured items, such as holiday\ndecorations. Travel could be difficult, especiall",
+    "response": "Prepare",
+    "note": null,
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "HWA"
+     ],
+     "NationalWeatherService": [
+      "HWA"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.63b1b5990c7151ff075ec261b1399b8a66ba1478.001.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.63b1b5990c7151ff075ec261b1399b8a66ba1478.001.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.63b1b5990c7151ff075ec261b1399b8a66ba1478.001.1",
+    "areaDesc": "Bertie, NC",
+    "geocode": {
+     "UGC": [
+      "NCC015"
+     ]
+    },
+    "affectedZones": [],
+    "references": [],
+    "sent": "2026-12-27T02:45:00-05:00",
+    "effective": "2026-12-27T02:45:00-05:00",
+    "onset": "2026-12-27T02:45:00-05:00",
+    "expires": "2026-12-27T14:45:00-05:00",
+    "ends": "2026-12-31T19:00:00-05:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Severe",
+    "certainty": "Observed",
+    "urgency": "Immediate",
+    "event": "Flood Warning",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Wakefield VA",
+    "headline": "Flood Warning issued December 27 at 2:45AM EST until December 31 at 7:00PM EST by NWS Wakefield VA",
+    "description": "...The Flood Warning continues for the following rivers in North\nCarolina...\n\nCashie River Near Windsor affecting Bertie County.\n\nFor the Lower Roanoke Basin...including Windsor...Minor flooding is\nforecast.\n\n* WHAT...Minor flooding is occurring and minor flooding is forecast\nto continue.\n\n* WHERE...Cashie River near Windsor.\n\n* WHEN...Until Thursday evening.\n\n* IMPACTS...At 8.0 feet, Portions of N. York St, Davis Ball Park and\nthe Cashie Wetlands Walk begin to flood.\n\n* ADDITIONAL DETAILS...\n- ",
+    "response": "Avoid",
+    "note": null,
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "FLS"
+     ],
+     "NationalWeatherService": [
+      "FLW"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.60e309110ed9a1e676af783e7741e2507b3d692a.001.4",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.60e309110ed9a1e676af783e7741e2507b3d692a.001.4",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.60e309110ed9a1e676af783e7741e2507b3d692a.001.4",
+    "areaDesc": "Waters from Pt. St. George to Cape Mendocino CA from 10 to 60 nm",
+    "geocode": {
+     "UGC": [
+      "PZZ470"
+     ]
+    },
+    "affectedZones": [],
+    "references": [],
+    "sent": "2026-12-27T02:28:00-08:00",
+    "effective": "2026-12-27T02:28:00-08:00",
+    "onset": "2026-12-28T01:00:00-08:00",
+    "expires": "2026-12-27T10:30:00-08:00",
+    "ends": "2026-12-28T04:00:00-08:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Severe",
+    "certainty": "Observed",
+    "urgency": "Immediate",
+    "event": "Storm Warning",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Eureka CA",
+    "headline": "Storm Warning issued December 27 at 2:28AM PST until December 28 at 4:00AM PST by NWS Eureka CA",
+    "description": "* WHAT...For the Hazardous Seas Warning, very steep and\nhazardous seas 19 to 20 feet and south winds 15 to 25 kt with\ngusts up to 30 kt. For the Gale Warning, south winds 30 to 40\nkt with gusts up to 50 kt and seas 16 to 18 feet expected. For\nthe Storm Warning, south winds 35 to 40 kt with gusts up to 55\nkt and seas 17 to 21 feet expected.\n\n* WHERE...Waters from Pt. St. George to Cape Mendocino CA from\n10 to 60 nm.\n\n* WHEN...For the Hazardous Seas Warning, until 9 AM PST this\nmorning. For the Ga",
+    "response": "Avoid",
+    "note": null,
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "NWS"
+     ],
+     "NationalWeatherService": [
+      "SRW"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -34,6 +34,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.privacy = path.join(paths.data, 'privacy.json'); // privacy mode state per screen (server/privacy.js)
   paths.family = path.join(paths.data, 'family.json'); // routines done, rewards redeemed, stars (server/family.js)
   paths.values = path.join(paths.data, 'values.json'); // values pushed by POST /api/hooks/values (server/values.js)
+  paths.notices = path.join(paths.data, 'notices.json'); // what was already said: warnings, reminders, the watch (server/notices.js)
   migratedOnLoad = null;
   for (const d of [paths.data, paths.photos, paths.videos, paths.cache, paths.backups]) fs.mkdirSync(d, { recursive: true });
   config = loadConfig();

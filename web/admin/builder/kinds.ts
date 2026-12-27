@@ -51,6 +51,8 @@ export const KIND_META: Partial<Record<CanvasKind, KindMeta>> = {
   'weather.forecast': { name: 'Próximos días', help: 'La previsión de los próximos días.', icon: 'cloud', tags: 'días semana previsión forecast days previsão dagen dage dni prognoza tage vorhersage dies previsió' },
   'weather.wind': { name: 'Viento', help: 'El viento de ahora y hora a hora: fuerza, rachas y de dónde viene.', icon: 'cloud', tags: 'viento rachas ráfagas windy wind gusts vento rajadas wind windstoten vind vindstød wiatr porywy böen vent ràfegues' },
   'weather.cities': { name: 'Tiempo en varias ciudades', help: 'El tiempo de ahora en dos a ocho lugares.', icon: 'globe', tags: 'ciudades lugares varias mundo cities places world cidades lugares steden plaatsen byer steder miasta miejsca świat städte orte welt ciutats llocs món' },
+  'weather.alerts': { name: 'Avisos del tiempo', help: 'Los avisos oficiales de tu zona, con su color, hasta cuándo duran y el texto del servicio meteorológico.', icon: 'alert', words: 'aemet ipma meteoalarm nws', tags: 'avisos alerta temporal amarillo naranja rojo weather warnings alerts severe storm avisos alertas weerwaarschuwing code vejrvarsel ostrzeżenia pogodowe burza wetterwarnung unwetter avisos temps alerta aemet ipma meteoalarm nws dwd' },
+  'weather.air': { name: 'Aire y polen', help: 'La calidad del aire de ahora y el polen de hoy: gramíneas, olivo, abedul, aliso, artemisa y ambrosía.', icon: 'cloud', words: 'alergia contaminación aqi', tags: 'aire polen alergia contaminación calidad air quality pollen allergy pollution aqi ar pólen alergia poluição lucht luchtkwaliteit stuifmeel allergie luft luftkvalitet allergi powietrze pyłki alergia smog luft luftqualität allergie aire pol·len al·lèrgia' },
   message: { name: 'Mensaje', help: 'El mensaje de esta pantalla.', icon: 'message', tags: 'mensaje texto nota message text note mensagem bericht tekst besked komunikat tekst notatka nachricht text notiz missatge text nota' },
   todo: { name: 'Lista de tareas', help: 'Las tareas de la lista de esta pantalla.', icon: 'checklist', tags: 'tareas pendientes lista compra todo tasks list shopping tarefas taken lijst opgaver liste zadania lista zakupy aufgaben liste einkaufsliste tasques llista compra pendents' },
   news: { name: 'Noticias', help: 'Los titulares de tus fuentes de noticias.', icon: 'news', tags: 'noticias titulares rss news headlines notícias nieuws nyheder wiadomości nagłówki nachrichten schlagzeilen notícies titulars' },
@@ -131,7 +133,7 @@ export const AWAY_NOTE = 'Solo en la versión instalada en casa';
 export const outOfEdition = (k: CanvasKind, env: { cloud: boolean; cameras?: boolean }): boolean => env.cloud && CANVAS_KINDS[k]?.edition === 'local' && !(k === 'ha.camera' && env.cameras);
 
 /** Why a kind cannot be added here (null: it can). Spanish t() keys. */
-export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean; videos?: boolean; cameras?: boolean }): string | null {
+export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly string[]; stocks?: boolean; spotify?: boolean; commute?: boolean; kioskPower?: boolean; photoBg?: boolean; videos?: boolean; cameras?: boolean; warnings?: boolean; air?: boolean }): string | null {
   const d = CANVAS_KINDS[k];
   if (!d) return 'No disponible en este servidor';
   // (the Cámara card: Marco Cloud shows Marco's own cameras in it, #57)
@@ -143,6 +145,8 @@ export function lockOf(k: CanvasKind, env: { cloud: boolean; allowed: readonly s
   if (k === 'nowplaying' && env.spotify === false) return 'No disponible en este servidor';
   // Trayectos asks Google with the owner's own key from the server (feature commute)
   if (k === 'commute' && env.commute === false) return 'No disponible en este servidor';
+  // Avisos del tiempo and Aire y polen are read by the server (features weatherWarnings, airQuality)
+  if ((k === 'weather.alerts' && env.warnings === false) || (k === 'weather.air' && env.air === false)) return 'No disponible en este servidor';
   // Salir del kiosko and Apagar act on the computer that runs the server (feature kioskPower)
   if ((k === 'nav.kiosk' || k === 'nav.poweroff') && env.kioskPower === false) return 'No disponible en este servidor';
   // Vídeo plays the server's own video library (feature videos, self-hosted only)

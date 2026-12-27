@@ -95,8 +95,9 @@ export function capsFrom(health: Partial<HealthResponse> | null | undefined): Ca
  *  the Vídeos layout and the Vídeo card (self-hosted servers with /api/admin/videos); eventNotes: the notes of calendar
  *  events on touch screens and their switch per calendar (servers that send them, #51); cameras: Marco's own cameras
  *  (servers with /api/admin/cameras, #57); camerasLan: every camera type and home network addresses (self-hosted;
- *  without it, snapshot cameras on public https addresses only). */
-const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan'];
+ *  without it, snapshot cameras on public https addresses only); weatherWarnings, airQuality, reminders, watch: servers
+ *  that read the weather warnings, the air quality, and run the reminders and the watch (server/notices.js). */
+const OPT_IN: readonly FeatureName[] = ['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'googleTasks', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'weatherWarnings', 'airQuality', 'reminders', 'watch'];
 
 export function hasFeature(caps: Caps, feature: FeatureName): boolean {
   if (!caps.features) return !OPT_IN.includes(feature);

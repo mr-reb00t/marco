@@ -10,8 +10,9 @@ import { toast } from '../components/feedback';
 import { has } from '../caps';
 import { kmh, t } from '../i18n';
 import type { SectionProps } from './common';
+import { WarningsCard } from './Notices';
 
-export function WeatherSection({ cfg, set, errors }: SectionProps) {
+export function WeatherSection({ cfg, set, errors, full, setFull, saved }: SectionProps) {
   const w = cfg.weather;
   const haOffered = has('homeassistant');
   const haOn = haOffered && cfg.homeassistant.enabled;
@@ -78,8 +79,12 @@ export function WeatherSection({ cfg, set, errors }: SectionProps) {
           </div>
           <ToggleRow icon="🕐" label={t('Previsión por horas')} hint={t('Próximas 8 horas')} checked={w.showHourly} onChange={(v) => set((d) => void (d.weather.showHourly = v))} />
           <ToggleRow icon="☔" label={t('Probabilidad de lluvia')} checked={w.showPrecipChance} onChange={(v) => set((d) => void (d.weather.showPrecipChance = v))} />
+          {has('airQuality') && (
+            <ToggleRow icon="🍃" label={t('Aire y polen')} hint={t('La calidad del aire y el polen más alto de hoy, junto al viento y la humedad. Datos de Open-Meteo y CAMS (Copernicus).')} checked={w.showAir === true} onChange={(v) => set((d) => void (d.weather.showAir = v))} />
+          )}
         </div>
       </Card>
+      {has('weatherWarnings') && <WarningsCard full={full} setFull={setFull} saved={saved} errors={errors} />}
       <WeatherSourceCard cfg={cfg} set={set} errors={errors} haOffered={haOffered} haOn={haOn} />
       {haOffered && (
         <Card id="wx-ha" scope="global" title={t('Datos de Home Assistant')} icon="home" desc={t('Opcional: usa tu estación meteorológica y sensores interiores.')} muted={!haOn}>

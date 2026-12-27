@@ -14,6 +14,7 @@ import { NOW_PLAYING_ACCOUNT_RE, NOW_PLAYING_MAX_ACCOUNTS, SPOTIFY_CLIENT_ID_RE,
 import { FAMILY_KEY_RE } from './familyCore.js';
 import { exportAccessPeople, importAccessPeople } from './familyAccessCore.js';
 import { COMMUTE_KEY_RE } from './commuteCore.js';
+import { WATCH_SECRET_RE, webhookUrlError } from './watchCore.js';
 
 /** Rotated backups kept per installation (or per household in the cloud). */
 export const KEEP_BACKUPS = 20;
@@ -45,6 +46,8 @@ export function exportSecrets(sec) {
     ...(sec.data?.stocksKey ? { data: { stocksKey: sec.data.stocksKey } } : {}),
     // The Google Maps / Routes API key of the commute widget, only when one is stored.
     ...(sec.commute?.apiKey ? { commute: { apiKey: sec.commute.apiKey } } : {}),
+    // The webhook of the watch and the secret that signs it, only when one is stored.
+    ...(sec.watch?.url ? { watch: { url: sec.watch.url, secret: sec.watch.secret || '' } } : {}),
     google: { accounts: sec.google?.accounts || {} },
     ...(sec.microsoft?.accounts && Object.keys(sec.microsoft.accounts).length ? { microsoft: { accounts: sec.microsoft.accounts } } : {}),
     // The household's own Spotify app and its linked accounts ("now playing"), only when an app is stored.
@@ -152,6 +155,7 @@ export function sanitizeImportedSecrets(s) {
   if (isObj(s.commute) && typeof s.commute.apiKey === 'string' && (s.commute.apiKey === '' || COMMUTE_KEY_RE.test(s.commute.apiKey))) {
     out.commuteKey = s.commute.apiKey;
   }
+  if (isObj(s.watch) && WATCH_SECRET_RE.test(String(s.watch.secret)) && !webhookUrlError(s.watch.url)) out.watch = { url: s.watch.url, secret: s.watch.secret };
   if (isObj(s.google) && isObj(s.google.accounts)) {
     const acc = {};
     for (const [email, a] of Object.entries(s.google.accounts).slice(0, 20)) {
@@ -251,7 +255,7 @@ function listSummary(d, noun, l) {
 
 /** Top-level keys that make up a v2 config (except version/revision). */
 export const IMPORT_SECTIONS = ['screens', 'defaultScreen', 'calendar', 'datetime', 'weather', 'news', 'todo', 'localEvents',
-  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'auth', 'family'];
+  'birthdays', 'eventRules', 'countdowns', 'schedules', 'carousels', 'widgets', 'cameras', 'homeassistant', 'immich', 'auth', 'family', 'notices'];
 
 /** Short localized summary of what changes per section (ImportPreview.sections); `l` = es | en | pt. */
 export function sectionSummaries(cur, next, l = 'en', absent = new Set()) {
@@ -390,6 +394,12 @@ export function importPreview(bundle, current, l = 'en', currentSecrets = null) 
 export function mergeImport(current, imported, sections, absent = new Set()) {
   // sections the file does not carry are never taken from it (they would come back as defaults)
   const all = !Array.isArray(sections) || !sections.length;
+  // `notices` is only in a file whose owner changed something of it: without it, the current one stays
+  if (all && absent.size === 1 && absent.has('notices')) {
+    const out = { ...structuredClone(imported), revision: current.revision };
+    if (current.notices) out.notices = structuredClone(current.notices);
+    return out;
+  }
   if (all && !absent.size) return { ...structuredClone(imported), revision: current.revision };
   const take = new Set((all ? IMPORT_SECTIONS : sections).filter((s) => IMPORT_SECTIONS.includes(s) && !absent.has(s)));
   if (take.has('screens')) take.add('defaultScreen');
@@ -400,7 +410,10 @@ export function mergeImport(current, imported, sections, absent = new Set()) {
   // and the cameras their Cámara cards show (#57)
   if (take.has('screens') && !absent.has('cameras')) take.add('cameras');
   const out = structuredClone(current);
-  for (const k of take) out[k] = structuredClone(imported[k]);
+  for (const k of take) {
+    if (imported[k] === undefined) delete out[k];
+    else out[k] = structuredClone(imported[k]);
+  }
   if (!out.screens.some((s) => s.id === out.defaultScreen)) out.defaultScreen = out.screens[0].id;
   // screens and carousels can come from different sides (an older file has no carousels, or only one of them was
   // picked): a carousel whose address is now a screen's gets a free one, so the import is not refused on save

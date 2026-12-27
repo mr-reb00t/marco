@@ -6,6 +6,7 @@ import { Button, Card, Empty, PageHeader, StatusDot } from '../components/ui';
 import { has, runtime } from '../caps';
 import { formatDuration, relTime, t } from '../i18n';
 import type { SectionProps } from './common';
+import { WatchCard } from './Notices';
 import { fetchErrorText } from '../apiErrors';
 import { sourceRowName } from '../util';
 import { UpdatesCard } from '../components/Updates';
@@ -22,7 +23,7 @@ function todoErrorText(code: string): string {
   return t('No se pudo leer ({code})', { code });
 }
 
-export function StatusSection({ cfg }: SectionProps) {
+export function StatusSection({ cfg, full, setFull, saved, errors }: SectionProps) {
   const newsOn = has('news');
   const showUptime = runtime() !== 'workers';
   const [st, setSt] = useState<AdminStatus | null>(null);
@@ -311,6 +312,7 @@ export function StatusSection({ cfg }: SectionProps) {
           )}
         </>
       )}
+      {has('watch') && <WatchCard full={full} setFull={setFull} saved={saved} errors={errors} haOffered={has('homeassistant')} />}
       <UpdatesCard />
     </>
   );

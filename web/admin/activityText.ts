@@ -15,6 +15,7 @@ export const ACTIVITY_GROUPS: { value: string; label: string; icon: IconName }[]
   { value: 'backup', label: 'Copias', icon: 'archive' },
   { value: 'source', label: 'Calendarios', icon: 'calendar' },
   { value: 'announce', label: 'Avisos', icon: 'megaphone' },
+  { value: 'watch', label: 'Vigilancia', icon: 'eye' },
   { value: 'token', label: 'API', icon: 'key' },
   { value: 'display', label: 'Pantallas', icon: 'monitor' },
   { value: 'privacy', label: 'Modo privado', icon: 'lock' },
@@ -31,7 +32,7 @@ export function sectionLabel(key: string): string {
     birthdays: 'Cumpleaños', eventRules: 'Filtros', countdowns: 'Cuentas atrás', schedules: 'Mensajes programados', homeassistant: 'Home Assistant', immich: 'Immich',
     auth: 'Seguridad', screens: 'Pantallas', defaultScreen: 'Pantalla predeterminada', screen: 'Ajustes', layout: 'Diseño', background: 'Fondo',
     message: 'Mensaje', alerts: 'Avisos', security: 'Acceso a las pantallas', privacy: 'Modo privado', carousels: 'Carruseles',
-    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras',
+    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', notices: 'Avisos y vigilancia',
   };
   if (m) return `${m[1]}${m[2] ? ` › ${t(names[m[2]] ?? m[2])}` : ''}`;
   return t(names[key] ?? key);
@@ -111,6 +112,16 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       return { icon: 'alert', text: t('Error en el calendario {name}: {error}', { name: q(d.name ?? d.sourceId), error: fetchErrorText(str(d.error)) }) };
     case 'source.recovered':
       return { icon: 'check', text: t('Calendario {name} recuperado', { name: q(d.name ?? d.sourceId) }) };
+    case 'watch.problem':
+    case 'watch.recovered': {
+      const names = Array.isArray(d.names) ? d.names.map(str).join(', ') : '';
+      const bad = e.type === 'watch.problem';
+      return { icon: bad ? 'alert' : 'check', text: d.what === 'calendar' ? (bad ? t('Calendario que no se actualiza: {names}', { names }) : t('Calendario al día otra vez: {names}', { names })) : bad ? t('Pantalla sin conexión: {names}', { names }) : t('Pantalla conectada otra vez: {names}', { names }) };
+    }
+    case 'watch.failed':
+      return { icon: 'alert', text: t('No se pudo entregar un mensaje de la vigilancia ({channel})', { channel: d.channel === 'ha' ? 'Home Assistant' : 'webhook' }) };
+    case 'watch.webhook':
+      return { icon: 'link', text: d.set ? t('Webhook de la vigilancia guardado: {host}', { host: str(d.host) }) : t('Webhook de la vigilancia quitado') };
     case 'announce.sent':
       return { icon: 'megaphone', text: t('Aviso enviado: {title}', { title: q(d.title) || '–' }) + (d.via === 'hook' ? ` · ${t('vía webhook')}` : '') };
     case 'announce.cleared':

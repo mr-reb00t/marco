@@ -90,6 +90,12 @@ import type {
   ImmichAlbum,
   ImmichStatus,
   MealieStatus,
+  NoticesStatus,
+  NoticesTestRequest,
+  NoticesTestResponse,
+  WarningAreasResponse,
+  WarningsStatus,
+  WebhookStatus,
   MealieTokenStatus,
   TestMealieResponse,
   CameraCredentialsStatus,
@@ -272,6 +278,13 @@ export const api = {
   setPricesToken: (token: string) => request<WeatherKeyStatus & { checked?: boolean }>('PUT', '/api/admin/prices/token', { token }),
   testCommute: (origin: string, destination: string, mode: CommuteMode = 'driving') =>
     request<TestCommuteResponse>('POST', '/api/admin/test/commute', { origin, destination, mode }),
+  // weather warnings, reminders and the watch (features.weatherWarnings, reminders, watch)
+  warningsStatus: () => request<WarningsStatus>('GET', `/api/admin/notices/warnings?lang=${getLang()}`),
+  warningAreas: (country = '') => request<WarningAreasResponse>('GET', `/api/admin/notices/areas${country ? `?country=${encodeURIComponent(country)}` : ''}`),
+  noticesStatus: () => request<NoticesStatus>('GET', '/api/admin/notices/status'),
+  /** '' removes it; `secret` (to check the signature) only comes in this answer */
+  saveWebhook: (url: string) => request<WebhookStatus>('PUT', '/api/admin/notices/webhook', { url }),
+  testNotice: (body: NoticesTestRequest) => request<NoticesTestResponse>('POST', '/api/admin/notices/test', body),
   commuteKey: () => request<CommuteKeyStatus>('GET', '/api/admin/commute/key'),
   setCommuteKey: (key: string) => request<CommuteKeyStatus>('PUT', '/api/admin/commute/key', { key }),
   testHomeAssistant: (url: string, token?: string) =>

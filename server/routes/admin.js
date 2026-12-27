@@ -385,7 +385,7 @@ export function adminRouter({ onConfigSaved } = {}) {
     const places = previewPlacesOf(req.body);
     if (!places) return res.status(400).json({ error: 'invalid_places' });
     const lang = LANGS.includes(req.body?.lang) ? req.body.lang : 'en';
-    res.json({ places: await previewWeather(places, lang) });
+    res.json({ places: await previewWeather(places, lang, { air: req.body?.air === true }) });
   }));
 
   // --- gallery ---

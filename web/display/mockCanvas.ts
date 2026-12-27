@@ -503,6 +503,24 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'commute', pos: M(0, 12, 'band'), props: { routes: COMMUTE_ROUTES.slice(0, 3) } },
     ],
   },
+  // weather warnings and air (with ?warn=orange, &air=none|season): each card large, medium, small, a chip and a band
+  notices: {
+    canvas: { background: 'photo', dim: 0.2 },
+    items: [
+      { kind: 'weather.alerts', pos: B(0, 0, 10, 7) },
+      { kind: 'weather.air', pos: B(10, 0, 7, 7) },
+      { kind: 'weather.now', pos: B(17, 0, 7, 7), props: { air: true } },
+      { kind: 'weather.alerts', pos: B(0, 7, 6, 4) },
+      { kind: 'weather.air', pos: B(6, 7, 5, 4) },
+      { kind: 'weather.air', pos: B(11, 7, 9, 5) },
+      { kind: 'weather.now', pos: B(20, 7, 4, 4) },
+      { kind: 'weather.alerts', pos: B(0, 11, 4, 2) },
+      { kind: 'weather.air', pos: B(4, 11, 3, 2) },
+      { kind: 'weather.now', pos: B(7, 11, 4, 2) },
+      { kind: 'weather.alerts', pos: B(0, 13, 12, 2) },
+      { kind: 'weather.air', pos: B(12, 13, 6, 3) },
+    ],
+  },
   // in the sidebar, beside the data cards: a list and lines; on the main grid the routes side by side and one large
   // at a time
   commuteSide: {

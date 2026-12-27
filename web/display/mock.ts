@@ -4,7 +4,7 @@ import { presetBands } from '../../server/core/tariffsCore.js';
 import type {
   AlertStyle, Announcement, CalEvent, CarouselDots, CarouselTransition, ChoreSlot, CountdownItem, CountdownsResponse, DisplayConfig, EventsResponse,
   FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
-  WeatherResponse,
+  WeatherResponse, AirData, WeatherWarning
 } from '../shared/types';
 import { DEFAULT_ICON_RULES, resolveEventStyle } from '../shared/emoji';
 import { addDays, dateKeyInTz, keyToUTC, normLang, pad2, startOfWeek, zonedParts } from '../shared/i18n';
@@ -114,7 +114,7 @@ export function mockConfig(show?: string): DisplayConfig {
     slug: 'living-room',
     screen: { name: L('Living room', 'Salón', 'Sala'), language: DEMO_LANG, style: 'modern' },
     // ?wxplace=<name> → this screen shows the weather of another (made-up) place (#11)
-    weather: { locationName: L('Lisbon, Portugal', 'Lisboa, Portugal', 'Lisboa, Portugal'), ...(q.get('wxplace') ? { place: { name: q.get('wxplace')!, lat: 37.02, lon: -7.93 } } : {}) },
+    weather: { ...(q.has('air') ? { showAir: true } : {}), locationName: L('Lisbon, Portugal', 'Lisboa, Portugal', 'Lisboa, Portugal'), ...(q.get('wxplace') ? { place: { name: q.get('wxplace')!, lat: 37.02, lon: -7.93 } } : {}) },
     // ?photos=0 → no background photo
     ...(q.get('photos') === '0' ? { background: { enabled: false } } : {}),
     // ?h12=1 → 12-hour clock
@@ -812,7 +812,37 @@ export function mockWeather(now = new Date(), wx?: string | null): WeatherRespon
     [w.current.code, w.current.description] = DEMO_WX[wx];
     if (wx === 'clear') w.current.isDay = true; // sun rays need daylight
   } else if (wx && Number.isFinite(Number(wx))) w.current.code = Number(wx);
+  w.air = mockAir(now);
+  w.warnings = mockWarnings(now);
   return w;
+}
+
+/** ?warn=yellow|orange|red (that warning and a lower one after it) or ?warn=none: the weather warnings, as IPMA writes them. */
+function mockWarnings(now: Date): WeatherResponse['warnings'] {
+  const level = new URLSearchParams(location.search).get('warn') as WeatherWarning['level'] | 'none' | null;
+  if (!level) return undefined;
+  const t0 = Math.floor(now.getTime() / 3600_000) * 3600_000;
+  const mk = (type: WeatherWarning['type'], lv: WeatherWarning['level'], from: number, to: number, text: string): WeatherWarning => ({
+    type, level: lv, from: new Date(t0 + from * 3600_000).toISOString(), to: new Date(t0 + to * 3600_000).toISOString(), area: 'Lisboa', event: '', text, sent: null, sender: 'IPMA',
+  });
+  const items = level === 'none' ? [] : [
+    mk('wind', level, -2, 7, 'Vento forte de noroeste, com rajadas até 90 km/h, em especial na faixa costeira e nas terras altas.'),
+    mk('coastal', 'yellow', 5, 26, 'Ondas de noroeste com 4 a 5 metros.'),
+  ];
+  return { pill: true, here: true, source: { id: 'ipma', name: 'IPMA' }, okAt: now.toISOString(), items };
+}
+
+/** The air of a spring day; ?air=none: a place without pollen data; ?air=season: out of season. */
+function mockAir(now: Date): AirData {
+  const T = dateKeyInTz(now, TZ);
+  const mode = new URLSearchParams(location.search).get('air');
+  const days = [0, 1, 2, 3].map((i) => addDays(T, i));
+  const pollen: AirData['pollen'] = mode === 'none' || mode === 'season' ? [] : ([['grass', [3, 3, 2, 2]], ['olive', [2, 3, 3, 2]], ['birch', [1, 1, 0, 0]], ['ragweed', [0, 1, 1, 0]]] as const)
+    .map(([kind, lv]) => ({ kind, days: days.map((date, i) => ({ date, level: lv[i] })) }));
+  return {
+    updatedAt: now.toISOString(), eu: 34, us: 61, mainEu: 'o3', mainUs: 'pm25', days: days.map((date, i) => ({ date, eu: 40 + i * 6, us: 62 + i * 5 })), pollen,
+    pollenState: mode === 'none' ? 'none' : mode === 'season' ? 'season' : 'ok',
+  };
 }
 
 /**
@@ -1057,6 +1087,15 @@ export function mockAnnouncements(which: string): Announcement[] {
     warning: mk(3, 'warning', '🌧️', L('Rain in 20 minutes', 'Va a llover en 20 minutos', 'Vai chover em 20 minutos'), L('Bring the laundry in', 'Recoged la ropa del tendedero', 'Recolham a roupa do estendal')),
     urgent: mk(3, 'urgent', '🚨', L('Garage door is open', 'Puerta del garaje abierta', 'Portão da garagem aberto'), L('It has been open for more than 15 minutes', 'Lleva abierta más de 15 minutos', 'Está aberto há mais de 15 minutos')),
   };
+  // ?announce=reminder | leave: a reminder of an event, and when to leave for it (the screen words them itself)
+  if (which === 'reminder' || which === 'leave') {
+    const at = new Date(Math.ceil(Date.now() / 300_000) * 300_000 + (which === 'leave' ? 40 : 10) * 60_000);
+    const leaveAt = new Date(at.getTime() - 30 * 60_000).toISOString();
+    return [{
+      ...mk(3, 'info', which === 'leave' ? '🚗' : '🦷', '', ''), via: 'system', by: 'reminder', kind: 'reminder', look: 'quiet',
+      event: { title: L('Dentist', 'Dentista', 'Dentista'), at: at.toISOString(), ...(which === 'leave' ? { leaveAt, tripMin: 25, traffic: true } : {}) },
+    }];
+  }
   if (which === 'all' || which === 'compact') return [all.info, all.warning, all.success];
   return [all[which] ?? all.success];
 }

@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
+  <link type="application/atom+xml" rel="self" href="https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-spain"/>
+  <link type="text/html" rel="alternate" href="https://meteoalarm.org"/>
+  <rights>Copyright © 2026 MeteoAlarm.Org. Licensed under terms equivalent to CC BY 4.0, with additional requirements for redistributing outlined in our Terms and Conditions.</rights>
+  <generator>MeteoAlarm Producer Server</generator>
+  <logo>https://feeds.meteoalarm.org/images/logo.svg</logo>
+  <author>
+    <name>meteoalarm.org</name>
+    <uri>https://meteoalarm.org</uri>
+    <email>meteoalarm@geosphere.at</email>
+  </author>
+  <id>tag:meteoalarm.org,2021-02-19:ES</id>
+  <title>MeteoAlarm - Alerting Europe for Extreme Weather</title>
+  <updated>2026-12-27T10:21:34.140411Z</updated>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES188</value>
+    </cap:geocode>
+    <link title="Depresión central de Lleida" href="https://meteoalarm.org?geocode=EMMA_ID:ES188" hreflang="en"/>
+    <cap:areaDesc>Depresión central de Lleida</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T10:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-27T21:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.692503NINI281164528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/adeda3ef-df98-4f6b-a332-0ab49b54f73b"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/adeda3ef-df98-4f6b-a332-0ab49b54f73b?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Depresión central de Lleida</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES890</value>
+    </cap:geocode>
+    <link title="Costa - Ampurdán" href="https://meteoalarm.org?geocode=EMMA_ID:ES890" hreflang="en"/>
+    <cap:areaDesc>Costa - Ampurdán</cap:areaDesc>
+    <cap:event>Severe coastalevent warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T07:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-27T09:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.691703COCO280864528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/630bf701-3900-49d7-b063-0721394adf9d"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/630bf701-3900-49d7-b063-0721394adf9d?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Orange Coastalevent Warning issued for Spain - Costa - Ampurdán</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES182</value>
+    </cap:geocode>
+    <link title="Pirineo de Girona" href="https://meteoalarm.org?geocode=EMMA_ID:ES182" hreflang="en"/>
+    <cap:areaDesc>Pirineo de Girona</cap:areaDesc>
+    <cap:event>Moderate wind warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T04:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-27T09:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.691701VIRM280564528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/e8a4673b-91c2-4c01-a186-aa0593c0d41e"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/e8a4673b-91c2-4c01-a186-aa0593c0d41e?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Wind Warning issued for Spain - Pirineo de Girona</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES890</value>
+    </cap:geocode>
+    <link title="Costa - Ampurdán" href="https://meteoalarm.org?geocode=EMMA_ID:ES890" hreflang="en"/>
+    <cap:areaDesc>Costa - Ampurdán</cap:areaDesc>
+    <cap:event>Moderate coastalevent warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T22:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-28T08:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.691703COCO282364528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/fecdf455-4a48-4dc6-b58d-0c12cca938e7"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/fecdf455-4a48-4dc6-b58d-0c12cca938e7?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Coastalevent Warning issued for Spain - Costa - Ampurdán</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES101</value>
+    </cap:geocode>
+    <link title="Sur de Huesca" href="https://meteoalarm.org?geocode=EMMA_ID:ES101" hreflang="en"/>
+    <cap:areaDesc>Sur de Huesca</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T22:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-28T21:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.622203NINI282364528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/9906e477-4220-4bf2-9e13-dc4e990e0206"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/9906e477-4220-4bf2-9e13-dc4e990e0206?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Sur de Huesca</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES188</value>
+    </cap:geocode>
+    <link title="Depresión central de Lleida" href="https://meteoalarm.org?geocode=EMMA_ID:ES188" hreflang="en"/>
+    <cap:areaDesc>Depresión central de Lleida</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T22:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-28T21:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.692503NINI282364528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/3a10ca50-89cf-4ab4-b9ee-5a2010ad6e0d"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/3a10ca50-89cf-4ab4-b9ee-5a2010ad6e0d?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Depresión central de Lleida</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES099</value>
+    </cap:geocode>
+    <link title="Pirineo oscense" href="https://meteoalarm.org?geocode=EMMA_ID:ES099" hreflang="en"/>
+    <cap:areaDesc>Pirineo oscense</cap:areaDesc>
+    <cap:event>Moderate wind warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T04:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-27T09:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.622201VIRM280564528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/ad34f832-693a-4c17-b4fd-2bd920da1c28"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/ad34f832-693a-4c17-b4fd-2bd920da1c28?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Wind Warning issued for Spain - Pirineo oscense</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES187</value>
+    </cap:geocode>
+    <link title="Pirineo de Lleida" href="https://meteoalarm.org?geocode=EMMA_ID:ES187" hreflang="en"/>
+    <cap:areaDesc>Pirineo de Lleida</cap:areaDesc>
+    <cap:event>Moderate wind warning</cap:event>
+    <cap:sent>2026-12-27T09:42:08+00:00</cap:sent>
+    <cap:expires>2026-12-28T04:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T09:39:36+00:00</cap:effective>
+    <cap:onset>2026-12-27T09:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227094208.692502VIRM280564528</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/c8ef5dd7-4bc6-413d-b22a-65528d8ecb52"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T09:42:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/c8ef5dd7-4bc6-413d-b22a-65528d8ecb52?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Wind Warning issued for Spain - Pirineo de Lleida</title>
+    <updated>2026-12-27T09:42:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES867</value>
+    </cap:geocode>
+    <link title="Costa - Litoral sur de Tarragona" href="https://meteoalarm.org?geocode=EMMA_ID:ES867" hreflang="en"/>
+    <cap:areaDesc>Costa - Litoral sur de Tarragona</cap:areaDesc>
+    <cap:event>Moderate coastalevent warning</cap:event>
+    <cap:sent>2026-12-27T07:48:09+00:00</cap:sent>
+    <cap:expires>2026-12-27T22:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-27T07:45:01+00:00</cap:effective>
+    <cap:onset>2026-12-27T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261227074809.694304COCO272357689</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/a7fd1ded-0cfe-43e9-9b33-ef34d634ad2f"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-27T07:48:09Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/a7fd1ded-0cfe-43e9-9b33-ef34d634ad2f?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Coastalevent Warning issued for Spain - Costa - Litoral sur de Tarragona</title>
+    <updated>2026-12-27T07:48:09Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES125</value>
+    </cap:geocode>
+    <link title="Cumbres de La Palma" href="https://meteoalarm.org?geocode=EMMA_ID:ES125" hreflang="en"/>
+    <cap:areaDesc>Cumbres de La Palma</cap:areaDesc>
+    <cap:event>Moderate wind warning</cap:event>
+    <cap:sent>2026-12-26T18:04:08+00:00</cap:sent>
+    <cap:expires>2026-12-27T07:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-26T18:02:02+00:00</cap:effective>
+    <cap:onset>2026-12-26T19:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261226180408.659302VIRM270808248</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/26cc7fbf-78f5-4ffa-87f9-bcce32d5f3ba"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-26T18:04:08Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/26cc7fbf-78f5-4ffa-87f9-bcce32d5f3ba?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Wind Warning issued for Spain - Cumbres de La Palma</title>
+    <updated>2026-12-26T18:04:08Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES160</value>
+    </cap:geocode>
+    <link title="Meseta de Zamora" href="https://meteoalarm.org?geocode=EMMA_ID:ES160" hreflang="en"/>
+    <cap:areaDesc>Meseta de Zamora</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-26T18:02:09+00:00</cap:sent>
+    <cap:expires>2026-12-28T22:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-26T17:59:24+00:00</cap:effective>
+    <cap:onset>2026-12-28T21:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261226180209.674902NINI282308129</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/803ef152-83bf-4980-9ebc-3e1bce7453bb"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-26T18:02:09Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/803ef152-83bf-4980-9ebc-3e1bce7453bb?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Meseta de Zamora</title>
+    <updated>2026-12-26T18:02:09Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES158</value>
+    </cap:geocode>
+    <link title="Meseta de Valladolid" href="https://meteoalarm.org?geocode=EMMA_ID:ES158" hreflang="en"/>
+    <cap:areaDesc>Meseta de Valladolid</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-26T18:02:09+00:00</cap:sent>
+    <cap:expires>2026-12-28T22:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-26T17:59:24+00:00</cap:effective>
+    <cap:onset>2026-12-28T21:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261226180209.674701NINI282308129</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/66a7eddc-b6c5-4b28-8998-ddb5c2dbc043"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-26T18:02:09Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/66a7eddc-b6c5-4b28-8998-ddb5c2dbc043?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Meseta de Valladolid</title>
+    <updated>2026-12-26T18:02:09Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES160</value>
+    </cap:geocode>
+    <link title="Meseta de Zamora" href="https://meteoalarm.org?geocode=EMMA_ID:ES160" hreflang="en"/>
+    <cap:areaDesc>Meseta de Zamora</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-26T18:02:09+00:00</cap:sent>
+    <cap:expires>2026-12-28T10:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-26T17:59:24+00:00</cap:effective>
+    <cap:onset>2026-12-27T23:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261226180209.674902NINI281108129</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/541c8c09-dd00-4018-a5d4-bb402e803409"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-26T18:02:09Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/541c8c09-dd00-4018-a5d4-bb402e803409?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Meseta de Zamora</title>
+    <updated>2026-12-26T18:02:09Z</updated>
+  </entry>
+<entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>ES158</value>
+    </cap:geocode>
+    <link title="Meseta de Valladolid" href="https://meteoalarm.org?geocode=EMMA_ID:ES158" hreflang="en"/>
+    <cap:areaDesc>Meseta de Valladolid</cap:areaDesc>
+    <cap:event>Moderate fog warning</cap:event>
+    <cap:sent>2026-12-26T18:02:09+00:00</cap:sent>
+    <cap:expires>2026-12-28T10:59:59+00:00</cap:expires>
+    <cap:effective>2026-12-26T17:59:24+00:00</cap:effective>
+    <cap:onset>2026-12-27T23:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.724.0.ES.261226180209.674701NINI281108129</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/d3e01154-9f25-42ba-9156-832964460a7f"/>
+    <link title="Spain" rel="related" href="https://meteoalarm.org?region=ES" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-26T18:02:09Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain/d3e01154-9f25-42ba-9156-832964460a7f?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Fog Warning issued for Spain - Meseta de Valladolid</title>
+    <updated>2026-12-26T18:02:09Z</updated>
+  </entry>
+</feed>
