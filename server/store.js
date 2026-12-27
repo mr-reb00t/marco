@@ -32,6 +32,7 @@ export function initStore(dataDir = process.env.DATA_DIR || path.join(ROOT, 'dat
   paths.activity = path.join(paths.data, 'activity.jsonl'); // activity log
   paths.announcements = path.join(paths.data, 'announcements.json'); // active + history
   paths.displays = path.join(paths.data, 'displays.json'); // known displays registry
+  paths.showing = path.join(paths.data, 'showing.json'); // what a screen shows instead of its own (server/showing.js)
   paths.privacy = path.join(paths.data, 'privacy.json'); // privacy mode state per screen (server/privacy.js)
   paths.family = path.join(paths.data, 'family.json'); // routines done, rewards redeemed, stars (server/family.js)
   paths.values = path.join(paths.data, 'values.json'); // values pushed by POST /api/hooks/values (server/values.js)

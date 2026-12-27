@@ -23,6 +23,7 @@ import { logActivity } from './activity.js';
 import { resolveScreen, screenRuleGalleryFiles, screenShowsGallery } from './core/screens.js';
 import { untrustedProxy } from './lib/net.js';
 import { screenPrivacy } from './privacy.js';
+import { shownInstead } from './showing.js';
 import {
   carouselList, carouselMembers, emptyCarouselScreen, carouselScreenNow, findCarousel, findTarget, isTargetId, targetInfo,
   reachableScreens, readableScreens,
@@ -175,6 +176,8 @@ const ERRORS = {
  *   - not bound, ?screen=<carousel>: the screen it shows now; ?screen=<screen>&via=<carousel>: that screen, with
  *     the carousel when the screen belongs to it
  *   - a carousel with no screens left: a blank screen (core/carousels.js emptyCarouselScreen), `empty: true`
+ *   - a screen or carousel told to show another screen (server/showing.js): that one, or a screen its "Ir a pantalla"
+ *     cards lead to. Displays only: an admin session (previews) gets the screen itself.
  * An unknown ?screen= never reaches here over HTTP, nor (open mode) a request with no screen from another machine:
  * displayAuth answers 404 screen_not_found first.
  * @returns {{ screen: object, fallback: boolean, carousel: object | null, empty?: boolean }}
@@ -182,6 +185,13 @@ const ERRORS = {
 export function requestScreen(cfg, req) {
   const q = req.query || {};
   const id = req.displayAccess?.screenId;
+  const home = homeTarget(cfg, req);
+  const instead = shownInstead(cfg, home);
+  if (instead) {
+    const hit = findTarget(cfg, q.screen);
+    const led = hit?.kind === 'screen' && hit.id !== home && reachableScreens(cfg, [instead.id]).includes(hit.id);
+    return { screen: led ? hit.screen : instead, fallback: false, carousel: null };
+  }
   if (id) {
     const bound = cfg.screens.find((s) => s.id === id);
     if (bound) {
@@ -200,6 +210,17 @@ export function requestScreen(cfg, req) {
     return { screen: t.screen, fallback: false, carousel: via && reachableScreens(cfg, carouselMembers(cfg, via)).includes(t.id) ? via : null };
   }
   return { ...resolveScreen(cfg, q.screen), carousel: null };
+}
+
+/**
+ * The screen or carousel a display stands for: the one its credential is bound to, or in open mode the one its address
+ * names. '' for an admin session (and for a call without a request).
+ */
+function homeTarget(cfg, req) {
+  const a = req.displayAccess;
+  if (a?.screenId) return isTargetId(cfg, a.screenId) ? a.screenId : '';
+  if (a?.via !== 'open') return '';
+  return (findTarget(cfg, req.query?.via) ?? findTarget(cfg, req.query?.screen))?.id ?? resolveScreen(cfg, '').screen.id;
 }
 
 /**
@@ -321,7 +342,9 @@ export function mediaScreens(cfg, access, screenId = '') {
   if (id) {
     const bound = cfg.screens.find((s) => s.id === id);
     const c = bound ? null : carouselList(cfg).find((x) => x.id === id);
-    list = bound || c ? readableScreens(cfg, id).map((sid) => cfg.screens.find((s) => s.id === sid)).filter(Boolean) : [];
+    const instead = shownInstead(cfg, id);
+    const ids = [...readableScreens(cfg, id), ...(instead ? reachableScreens(cfg, [instead.id]) : [])];
+    list = bound || c ? [...new Set(ids)].map((sid) => cfg.screens.find((s) => s.id === sid)).filter(Boolean) : [];
   }
   return list.filter((sc) => !(sc.privacy?.hidePhotos && screenPrivacy(cfg, sc).active));
 }

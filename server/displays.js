@@ -11,6 +11,7 @@ import { ringPayloadFor } from './doorbell.js';
 import { KIND_PRIORITY } from './core/doorbellCore.js';
 import { bareScreenRequest, deviceName, isLoopbackClient, requestScreen } from './displayAccess.js';
 import { carouselMembers, findTarget, isCarouselId, isTargetId, targetInfo, targetMembers } from './core/carousels.js';
+import { shownInstead } from './showing.js';
 import { ipBucket } from './lib/net.js';
 import { listsRev } from './lists.js';
 import { CARE_SWEEP_MAX_SEC, CARE_SWEEP_MIN_SEC } from './core/careCore.js';
@@ -153,10 +154,16 @@ function screenMeta(cfg, screenId) {
  */
 export function subscriptionFor(cfg, key) {
   const t = findTarget(cfg, key);
-  if (t?.kind === 'carousel') return { screenId: t.id, memberIds: carouselMembers(cfg, t.carousel) };
+  if (t?.kind === 'carousel') return { screenId: t.id, memberIds: withInstead(cfg, t.id, carouselMembers(cfg, t.carousel)) };
   const r = resolveScreen(cfg, key);
   if (r.fallback) return { screenId: '', memberIds: null, notFound: true };
-  return { screenId: r.screen.id, memberIds: null };
+  return { screenId: r.screen.id, memberIds: withInstead(cfg, r.screen.id, null) };
+}
+
+/** `memberIds` of what a target gets live events for, with the screen it shows instead of its own (showing.js). */
+function withInstead(cfg, targetId, memberIds) {
+  const s = shownInstead(cfg, targetId);
+  return s ? [...new Set([...(memberIds ?? [targetId]), s.id])] : memberIds;
 }
 
 /** Screens behind a client: its carousel's screens, or its own screen. */
@@ -396,11 +403,14 @@ export function pollDisplay(req, nowMs = Date.now()) {
   if (!anonymous && !mayUse(raw, ownerOf(streamAccess(req), req?.ip), nowMs)) anonymous = true;
   const bound = boundScreen(cfg, req);
   // a display on a carousel is registered under the carousel and gets the live events of all its screens
-  const sub = carousel ? { screenId: carousel.id, memberIds: carouselMembers(cfg, carousel) } : { screenId: screen.id, memberIds: null };
+  const key = bound || (typeof q.screen === 'string' ? q.screen.trim().slice(0, 64) : '');
+  const home = carousel ? null : subscriptionFor(cfg, key);
+  const instead = home && home.screenId !== screen.id && shownInstead(cfg, home.screenId) ? screen.id : '';
+  const sub = carousel ? { screenId: carousel.id, memberIds: carouselMembers(cfg, carousel) } : instead ? home : { screenId: screen.id, memberIds: null };
   const client = {
     clientId: anonymous ? '' : raw,
     ...sub,
-    screenKey: bound || (typeof q.screen === 'string' ? q.screen.trim().slice(0, 64) : ''),
+    screenKey: key,
     anonymous,
     preview,
     ip: req?.ip || '',
@@ -418,8 +428,9 @@ export function pollDisplay(req, nowMs = Date.now()) {
   const res = {
     revision: cfg.revision,
     ...(out.reset ? { listsRev: listsRev() } : {}),
-    // the screen or carousel this display is bound to: a different one later (device moved) reloads the page
-    screenId: client.screenId,
+    // the screen or carousel this display is bound to, or the screen it shows instead: another one later (device moved,
+    // told to show something else) reloads the page
+    screenId: instead || client.screenId,
     targetKind: carousel ? 'carousel' : 'screen',
     now: new Date(nowMs).toISOString(),
     serverVersion,
@@ -569,7 +580,7 @@ export function recordHeartbeat(body, req) {
     screenKey: stream ? stream.screenKey : bound || hb.screen,
     screenId,
     // a display on a carousel reports the screen it shows (hb.screenId, one of the carousel's screens)
-    showingScreenId: isCarouselId(screenId) && hb.screenId && targetMembers(cfg, screenId).includes(hb.screenId) ? hb.screenId : null,
+    showingScreenId: shownInstead(cfg, screenId)?.id ?? (isCarouselId(screenId) && hb.screenId && targetMembers(cfg, screenId).includes(hb.screenId) ? hb.screenId : null),
     ...(req?.displayAccess ? { access: access.via, deviceId: access.deviceId } : {}),
     ip: req?.ip || d.ip,
     userAgent: String(req?.get?.('user-agent') || d.userAgent || '').slice(0, 300),
