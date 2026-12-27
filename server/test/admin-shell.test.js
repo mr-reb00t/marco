@@ -98,7 +98,10 @@ test('connections: ids are unique, routes exist and every text is translated', (
   for (const c of conn.CONNECTIONS) {
     assert.equal(nav.parseRoute(`#/${c.route}`).id, c.route.split('/')[0], c.id);
     assert.ok(conn.CONN_GROUPS.some((g) => g.id === c.group), c.id);
-    assert.ok(dict.EN[c.desc], c.desc);
+    for (const caps of [cloudWith([]), selfHosted()]) {
+      capsMod.setCaps(caps);
+      assert.ok(dict.EN[c.desc], c.desc);
+    }
     assert.ok(brand.test(c.name) || dict.EN[c.name], c.name);
   }
   for (const g of [...conn.CONN_GROUPS, ...nav.NAV_GROUPS]) assert.ok(dict.EN[g.label], g.label);

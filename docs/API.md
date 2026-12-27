@@ -861,6 +861,8 @@ scanned pages. Nothing of the document is written to disk or to a log.
 
 - `GET /api/admin/event-import` → `{ info: { ready, name, host, leaves }, key: { set, hint, otherUrl }, calendars, members }`.
   `ready: false`: no provider, only texts can be read. `leaves`: the document goes out of the house, to `host`.
+  Marco Cloud also sends `info.own` `{ lang, tz, monthFirst }`: the page reads the texts itself and `read` only gets
+  `{ local: true, found: [{ title, date, startTime }] }`, answered with `dup`, the positions of the ones a calendar already has.
 - `PUT /api/admin/event-import/key` `{ key, provider, url?, model }` saves the provider's key (write-only, tied to the address
   it is saved for); an empty `key` removes it.
 - `POST /api/admin/event-import/test` `{ provider, model, url?, key? }` → `{ ok, vision?, name?, error?, models? }`: a question

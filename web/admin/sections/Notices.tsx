@@ -7,6 +7,7 @@ import { HA_NOTICE_MODES, LEAVE_PER_DAY, MAX_REMINDER_MINUTES, noticesOf, REMIND
 import { WARNING_LEVELS, WARNING_TYPES, warningWhen } from '../../../server/core/noticeWords.js';
 import type { CommuteMode, NoticesSettings, NoticesStatus, NoticesTestResponse, StoredConfig, WarningArea, WarningAreasResponse, WarningsStatus, WarningType, WebhookStatus } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { isSelfHosted } from '../caps';
 import { ScreenTargets } from '../components/AnnounceForm';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
@@ -325,7 +326,12 @@ function WebhookField({ st, onSaved }: { st: WebhookStatus | null; onSaved: (s: 
       setUrl('');
       toast(v ? t('Dirección guardada') : t('Dirección quitada'));
     } catch (e) {
-      toast((e as ApiError).status === 400 ? t('Esa dirección no vale. Tiene que empezar por http:// o https:// y no llevar usuario ni contraseña.') : (e as ApiError).message, 'error');
+      toast(
+        (e as ApiError).status !== 400 ? (e as ApiError).message
+          : isSelfHosted() ? t('Esa dirección no vale. Tiene que empezar por http:// o https:// y no llevar usuario ni contraseña.')
+            : t('Esa dirección no vale. Tiene que ser una dirección https pública y no llevar usuario ni contraseña.'),
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -335,7 +341,12 @@ function WebhookField({ st, onSaved }: { st: WebhookStatus | null; onSaved: (s: 
   };
   return (
     <>
-      <Field label={t('Dirección del webhook')} hint={t('Marco envía ahí un POST con JSON firmado. Se guarda solo en el servidor. En tu red usa la IP o el nombre del equipo, no localhost.')}>
+      <Field
+        label={t('Dirección del webhook')}
+        hint={isSelfHosted()
+          ? t('Marco envía ahí un POST con JSON firmado. Se guarda solo en el servidor. En tu red usa la IP o el nombre del equipo, no localhost.')
+          : t('Marco envía ahí un POST con JSON firmado. Se guarda solo en el servidor. Tiene que ser una dirección https pública de internet.')}
+      >
         {st?.set && !edit ? (
           <div class="search-row">
             <span class="wx-key-saved">

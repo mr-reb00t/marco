@@ -1294,13 +1294,14 @@
       "callers": [
         "readDocument"
       ],
-      "request": "{ text?: string; images?: string[]; local?: boolean }",
+      "request": "EventImportRequest",
       "response": "EventImportResult",
       "responseArray": false,
       "responseKeys": [
         "events",
         "with",
-        "dropped"
+        "dropped",
+        "dup?"
       ]
     },
     {
