@@ -8,6 +8,7 @@
 import type { Photo, PhotoClip } from '../shared/types';
 import { ctx } from './ctx';
 import { mediaUrl } from './identity';
+import { lessMotion } from './legible';
 import type { PicRect } from './photoFit';
 import { videosHeld } from './videoPlayer';
 
@@ -22,10 +23,9 @@ const STALL_MS = 15_000;
 const FRAME_MS = 15_000;
 const MAX_SIDE = 1920;
 
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function clipsAllowed(): boolean {
   const c = document.documentElement.classList;
-  return !document.hidden && !videosHeld() && !c.contains('lite') && !c.contains('night') && !still() && !clipEnv.low();
+  return !document.hidden && !videosHeld() && !c.contains('lite') && !c.contains('night') && !lessMotion() && !clipEnv.low();
 }
 
 function makeVideo(src: string): HTMLVideoElement {
@@ -241,7 +241,9 @@ export function stillUrl(p: Pick<Photo, 'url' | 'clip'>): string | Promise<strin
   let f = frames.get(src);
   if (!f) {
     f = firstFrame(src);
-    f.then(() => { opened++; }, () => {
+    f.then(() => { opened++; }, (e) => {
+      // the server away or the video gone says nothing of what this browser can open: asked for again the next time
+      if (!(e instanceof NoDecoder)) return void (frames.get(src) === f && frames.delete(src));
       refused++;
       // iPhone videos (HEVC) on a browser that cannot open them: ask for a list without such videos
       if (!opened && refused >= 3 && !clipEnv.noVideo) {
@@ -259,13 +261,30 @@ export function stillUrl(p: Pick<Photo, 'url' | 'clip'>): string | Promise<strin
   return f;
 }
 
+/** The video is there and this browser cannot show it. */
+class NoDecoder extends Error {}
+/** A failed <video> gives the same error for a format it cannot open and for a server that does not answer: ask. */
+async function isThere(src: string): Promise<boolean> {
+  const c = new AbortController();
+  try {
+    return (await fetch(mediaUrl(src), { headers: { range: 'bytes=0-0' }, signal: c.signal })).ok;
+  } catch {
+    return false;
+  } finally {
+    c.abort();
+  }
+}
+
 async function firstFrame(src: string): Promise<string> {
   const v = makeVideo(src);
   try {
     await new Promise<void>((res, rej) => {
       const t = setTimeout(() => rej(new Error('video did not load')), FRAME_MS);
-      v.onloadeddata = () => { clearTimeout(t); if (v.videoWidth) res(); else rej(new Error('no picture')); };
-      v.onerror = () => { clearTimeout(t); rej(new Error('video cannot be played')); };
+      v.onloadeddata = () => { clearTimeout(t); if (v.videoWidth) res(); else rej(new NoDecoder('no picture')); };
+      v.onerror = () => {
+        clearTimeout(t);
+        void isThere(src).then((there) => rej(there ? new NoDecoder('video cannot be played') : new Error('video did not come')));
+      };
     });
     const c = frameOf(v);
     return await new Promise<string>((res, rej) => c.toBlob((b) => (b ? res(URL.createObjectURL(b)) : rej(new Error('no frame'))), 'image/jpeg', 0.9));

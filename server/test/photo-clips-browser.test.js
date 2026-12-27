@@ -134,17 +134,19 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
     });
   }
 
-  test('what cannot play leaves the still: a clip that is gone, HEVC; lite mode asks for none; night stops one', { timeout: 120_000 }, async () => {
+  test('what cannot play leaves the still: a clip that is gone, HEVC; lite mode and less motion ask for none; night stops one', { timeout: 120_000 }, async () => {
     await show({ assets: [live(1)], videos: {}, clips: { live: 'loop' } }, async ({ p, asked }) => {
       await until(() => asked.length, 'the clip is asked for', 20_000);
       await until(() => none(p));
       await until(async () => (await marks(p)).red, 'the still');
     });
-    await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'loop' }, query: '&lite=1' }, async ({ p, asked }) => {
-      await until(async () => (await marks(p)).red, 'the still', 20_000);
-      await wait(4000);
-      assert.deepEqual(asked, []);
-    });
+    for (const o of [{ query: '&lite=1' }, { screen: (s) => { s.screen.lessMotion = true; } }]) {
+      await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'loop' }, ...o }, async ({ p, asked }) => {
+        await until(async () => (await marks(p)).red, 'the still', 20_000);
+        await wait(4000);
+        assert.deepEqual(asked, []);
+      });
+    }
     await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'loop' } }, async ({ p }) => {
       await until(() => playing(p), 'it plays', 20_000);
       await wait(3500);
@@ -181,6 +183,26 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
     await show({ assets: [], folder: { '1.mov': CLIPS.hevc, '2.mov': CLIPS.hevc, '3.mov': CLIPS.hevc, 'foto.jpg': await still(800, 600) }, clips: { videos: 'only' } }, async ({ p }) => {
       if (await p.eval('!!document.createElement("video").canPlayType(\'video/mp4; codecs="hvc1.1.6.L93.B0"\')')) return;
       await until(async () => (await marks(p)).red, 'the photos, as no video opens', 40_000);
+    });
+  });
+
+  test('a server that is away for a while does not turn the videos off', { timeout: 120_000 }, async () => {
+    // (no photo among them: each failed video is the next one tried)
+    const files = Object.fromEntries([1, 2, 3, 4].map((n) => [`${n}.mp4`, CLIPS.short]));
+    await show({ assets: [], folder: files, clips: { videos: 'only' }, bg: { intervalSec: 10 } }, async ({ p }) => {
+      await p.send('Network.enable');
+      await p.send('Network.setBlockedURLs', { urls: ['*/media/folder-clips/*'] });
+      const from = p.events.length;
+      const asks = () => p.events.slice(from).filter((e) => e.method === 'Network.requestWillBeSent').map((e) => e.params.request.url);
+      await p.eval('location.reload()').catch(() => undefined);
+      const failed = () => new Set(p.events.slice(from).filter((e) => e.method === 'Network.loadingFailed' && e.params.type === 'Media').map((e) => e.params.requestId)).size;
+      await until(() => failed() >= 3, 'three videos that did not come', 60_000);
+      await wait(1500);
+      assert.deepEqual(asks().filter((u) => /[?&]stills=1/.test(u)), [], 'videos are still asked for');
+      // (what counts the videos went with the reload)
+      await p.eval('window.__most = 0');
+      await p.send('Network.disable');
+      await until(async () => (await marks(p)).blue, 'and one shows once the server is back', 60_000);
     });
   });
 
