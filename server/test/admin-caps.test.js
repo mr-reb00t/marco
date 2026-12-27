@@ -52,7 +52,7 @@ test('caps: old servers and self-hosted keep every feature on', () => {
   assert.equal(old.edition, 'self-hosted');
   assert.equal(old.features, null);
   // accountMenu, microsoftCalendar, updates, feedback, privacy and the doorbell only exist on servers that say so
-  for (const k of FEATURE_KEYS) assert.equal(hasFeature(old, k), !['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts', 'timetable', 'weatherWarnings', 'airQuality', 'reminders', 'watch', 'eventImport', 'mcp', 'photoFolders', 'mqtt', 'eink', 'touchActions', 'touchPin', 'timers'].includes(k), k);
+  for (const k of FEATURE_KEYS) assert.equal(hasFeature(old, k), !['accountMenu', 'microsoftCalendar', 'updates', 'feedback', 'privacy', 'doorbell', 'doorbellLive', 'carousels', 'immich', 'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute', 'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarWriteAccounts', 'calendarFeed', 'configHistory', 'ownLists', 'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts', 'timetable', 'weatherWarnings', 'airQuality', 'reminders', 'watch', 'eventImport', 'mcp', 'photoFolders', 'mqtt', 'eink', 'touchActions', 'touchPin', 'timers'].includes(k), k);
   // carousels: on for this server, off for servers that do not say so (they would drop config.carousels)
   assert.equal(hasFeature(selfHosted(), 'carousels'), true);
   assert.equal(hasFeature(capsFrom({ ok: true, uptime: 1, version: '0.5.0', edition: 'self-hosted', features: { news: true } }), 'carousels'), false);
@@ -149,7 +149,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   const all = nav.NAV_ITEMS.map((n) => n.id);
   assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, selfHosted()).map((n) => n.id), all);
   // old servers have no carousels page (opt-in: it would drop the section on save), no Immich proxy and no Familia
-  assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, oldServer()).map((n) => n.id), all.filter((id) => !['carousels', 'immich', 'family', 'meals', 'widgets', 'spotify', 'videos', 'cameras', 'doorbell'].includes(id)));
+  assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, oldServer()).map((n) => n.id), all.filter((id) => !['carousels', 'immich', 'family', 'meals', 'widgets', 'spotify', 'videos', 'cameras', 'doorbell', 'eink'].includes(id)));
   const routes = all;
   // every entry except the account ones (features.accountMenu, multi-tenant servers only), Microsoft calendars
   // (features.microsoftCalendar), updates (features.updates) and the doorbell (features.doorbell): an old server lists

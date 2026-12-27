@@ -59,6 +59,7 @@ export const NAV_ITEMS: NavMeta[] = [
   { id: 'screen', label: 'Ajustes', icon: 'settings', group: 'screen', perScreen: true },
   { id: 'datetime', label: 'Fecha y hora', icon: 'clock', group: 'screen', enabled: (c) => c.datetime.enabled, perScreen: true },
   { id: 'message', label: 'Mensaje', icon: 'message', group: 'screen', enabled: (c) => c.message.enabled, perScreen: true },
+  { id: 'eink', label: 'Tinta electrónica', icon: 'news', group: 'screen', feature: 'eink', perScreen: true, keywords: 'eink e-ink epaper papel kindle trmnl inkplate esphome waveshare' },
   { id: 'screens', label: 'Pantallas', icon: 'monitor', group: 'screens', keywords: 'perfiles profiles' },
   { id: 'carousels', label: 'Carruseles', icon: 'repeat', group: 'screens', feature: 'carousels', keywords: 'rotación rotation bucle loop playlist escena scene carrusel carousel carrossel' },
   { id: 'displays', label: 'Dispositivos conectados', icon: 'wifi', group: 'screens', keywords: 'kiosk dispositivos' },
@@ -137,6 +138,7 @@ export function navGroups<T extends NavMeta>(pages: readonly T[], view: AppConfi
 
 /** Settings that moved to another page; links to the old place (docs, bookmarks) keep working. */
 const MOVED: Record<string, string> = {
+  'screen/screen-eink': 'eink',
   'homeassistant/ha-doorbell': 'doorbell/ha-doorbell',
   'cameras/ha-doorbell': 'doorbell/ha-doorbell',
   'api/api-doorbell': 'doorbell/api-doorbell',

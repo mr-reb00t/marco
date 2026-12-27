@@ -60,6 +60,7 @@ import { LayoutSection } from './sections/Layout';
 import { LocalEventsSection } from './sections/LocalEvents';
 import { MealsSection } from './sections/Meals';
 import { MenuSection } from './sections/Menu';
+import { EinkSection } from './sections/Eink';
 import { MessageSection, NewsSection, TodoSection } from './sections/News';
 import { PhotosSection } from './sections/Photos';
 import { VideosSection } from './sections/Videos';
@@ -97,6 +98,7 @@ const SECTIONS: Record<string, (p: SectionProps) => any> = {
   family: FamilySection,
   meals: MealsSection,
   message: MessageSection,
+  eink: EinkSection,
   alerts: AlertsSection,
   doorbell: DoorbellSection,
   photos: PhotosSection,

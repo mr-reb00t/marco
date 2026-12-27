@@ -273,7 +273,8 @@ The admin and the display read these fields to decide which sections, actions an
   [Cameras](#cameras)), `camerasLan` (MJPEG and go2rtc cameras and private addresses; without it only `snapshot`
   cameras on public `https`), `caldav` (CalDAV calendars, `/api/admin/caldav/*`; see [CalDAV accounts](#caldav-accounts)),
   `calendarWrite` (adding and changing events from touch screens and phones, `/api/display/calendar/*` and
-  `GET /api/admin/calendar-write`; see [Changing events](#changing-events)), `calendarFeed` (the private iCal link,
+  `GET /api/admin/calendar-write`; see [Changing events](#changing-events)), `calendarWriteAccounts` (also in Google and Microsoft
+  calendars; Marco Cloud only reads those), `calendarFeed` (the private iCal link,
   `/api/admin/calendar-feed` and `GET /ical/<key>.ics`), `configHistory` (the change history of *Backups*, `GET /api/admin/history`, and the
   preview before a restore), `ownLists` (several own lists and shopping lists, see [Lists](#lists)), `designGallery` (the
   screen designs of marcohome.app in the editor's template picker, `GET /api/admin/designs`, see
@@ -333,7 +334,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 

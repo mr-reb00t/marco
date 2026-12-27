@@ -3418,6 +3418,8 @@ export interface Features {
   /** Adding and changing events from touch screens (screen.touchEdit) and phones, also in the Google, Microsoft and
    *  CalDAV calendars with `write` on (/api/display/calendar/*, GET /api/admin/calendar-write). Absent = off. */
   calendarWrite: boolean;
+  /** also in Google and Microsoft calendars (Marco Cloud only reads those) */
+  calendarWriteAccounts: boolean;
   /** The private iCal link of Marco's own calendar (B6): /api/admin/calendar-feed, GET /ical/<key>.ics. Absent = off. */
   calendarFeed: boolean;
   /** The change history (GET /api/admin/history) and the preview before a restore. Absent = off. */
