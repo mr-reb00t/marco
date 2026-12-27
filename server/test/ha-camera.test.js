@@ -26,7 +26,7 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetPrivacy } from '../privacy.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from '../haService.js';
 import { _resetHaRoutes } from '../routes/ha.js';
-import { _resetDoorbell, FRAME_CACHE_MS as DOORBELL_CACHE_MS } from '../doorbell.js';
+import { _resetDoorbell, ringPayloadFor, runDoorbell, FRAME_CACHE_MS as DOORBELL_CACHE_MS } from '../doorbell.js';
 import { MultipartReader, livePart, liveStats, watchLive, LIVE_BOUNDARY, LIVE_LIMITS, FRAME_CACHE_MS, _setLiveLimits } from '../haCamera.js';
 import { createToken } from '../tokens.js';
 import { fakeHa, FAKE_HA_TOKEN, FAKE_JPEG } from './fakeHa.js';
@@ -655,5 +655,112 @@ test('live: at most 4 cameras and 8 viewers per server; a viewer is cut when its
     assert.equal((await call('PUT', '/api/admin/config', { body: cfg, headers: { cookie } })).status, 200);
     await until(() => a.ended, 8000, 'the viewer is cut');
     await until(() => liveStats().upstreams === 0, 2000, 'upstream closed');
+  });
+});
+
+// ------------------------------------------------------------------------------------------------ the doorbell (#74)
+
+const ringWith = (camera, screenIds = [store.getConfig().screens[0].id]) => runDoorbell({ action: 'ring', screenIds, screensGiven: true, seconds: 60, camera, sound: false });
+
+test('doorbell: a ring says its Home Assistant camera plays live, and tells cameras apart without naming them', NEEDS_WS, async () => {
+  await withApp(async () => {
+    const sid = store.getConfig().screens[0].id;
+    ringWith('camera.front');
+    const a = ringPayloadFor(sid);
+    ringWith('camera.garden');
+    const b = ringPayloadFor(sid);
+    ringWith('camera.front');
+    assert.deepEqual([a.live, b.live], ['ha', 'ha']);
+    assert.equal(a.id, b.id, 'the same ring');
+    assert.notEqual(a.liveCam, b.liveCam);
+    assert.equal(ringPayloadFor(sid).liveCam, a.liveCam);
+    assert.doesNotMatch(JSON.stringify([a, b]), /camera\.|front|garden/);
+    ringWith('');
+    assert.equal(ringPayloadFor(sid).live, undefined);
+  });
+});
+
+test('doorbell over WebRTC: only the screen that rings, only its camera, only while it rings', NEEDS_WS, async () => {
+  await withApp(async ({ call, key, stream, login, ha }) => {
+    const main = await stream();
+    const hall = await stream('hall');
+    const post = (step, body, { slug = 'main', headers = {} } = {}) => call('POST', `/api/display/doorbell/webrtc/${step}`, { headers: { 'x-marco-key': key(slug), ...headers }, body });
+    const offer = { streamToken: main.token, offer: OFFER };
+    const no = async (status, error, body = offer, o = {}) => {
+      for (const step of ['config', 'offer']) {
+        const r = await post(step, body, o);
+        assert.deepEqual([r.status, r.json?.error], [status, error], `${step}: ${r.text}`);
+      }
+    };
+    await no(404, 'no_ring');
+    ringWith('camera.front');
+    await no(404, 'no_ring', { ...offer, streamToken: hall.token }, { slug: 'hall' });
+    await no(403, 'stream_invalid', { ...offer, streamToken: hall.token });
+    await no(403, 'lan_only', offer, { headers: { 'x-forwarded-for': '203.0.113.9' } });
+    await no(403, 'cross_origin', offer, { headers: { origin: 'http://evil.example', 'sec-fetch-site': 'cross-site' } });
+    assert.equal((await post('offer', { ...offer, pad: 'x'.repeat(70_000) })).status, 413);
+    const cookie = await login();
+    assert.equal((await call('POST', '/api/display/doorbell/webrtc/offer', { headers: { cookie }, body: offer })).json.error, 'preview');
+    ringWith('');
+    await no(404, 'not_live');
+    assert.equal(sent(ha, 'camera/webrtc/offer').length + sent(ha, 'camera/webrtc/get_client_config').length, 0, 'Home Assistant was never asked');
+
+    // a card that is not live (camera.front) plays in the ring all the same: the ring decides
+    ringWith('camera.front');
+    assert.equal((await post('config', offer)).status, 200);
+    let r = await post('offer', offer);
+    assert.equal(r.status, 200, r.text);
+    const { sessionId } = r.json;
+    assert.equal(sent(ha, 'camera/webrtc/offer')[0].entity_id, 'camera.front');
+    await until(() => main.events.length, 2000, 'session');
+    assert.deepEqual(main.events[0], { sessionId, itemId: 'doorbell', type: 'session' });
+    assert.equal((await post('candidate', { ...offer, sessionId, candidate: { candidate: 'candidate:1' } })).status, 200);
+    // another camera now: the first one's video ends within seconds
+    ringWith('camera.garden');
+    await until(() => main.events.at(-1).type === 'closed', 8000, 'closed');
+    r = await post('offer', offer);
+    assert.equal(sent(ha, 'camera/webrtc/offer').at(-1).entity_id, 'camera.garden');
+    // the ring is over: so is its video, and the display may still close it
+    runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+    assert.equal((await post('close', { ...offer, sessionId: r.json.sessionId })).status, 200);
+    await until(() => sent(ha, 'unsubscribe_events').length === 2, 2000, 'both unsubscribed');
+    await no(404, 'no_ring');
+    main.close();
+    hall.close();
+  });
+});
+
+test('doorbell over WebRTC: the live cards of a display do not take its place, nor the other way round', NEEDS_WS, async () => {
+  await withApp(async ({ call, key, stream, rtc }) => {
+    const streams = [await stream(), await stream(), await stream()];
+    for (const s of streams.slice(0, 2)) assert.equal((await rtc('offer', { streamToken: s.token, offer: OFFER })).status, 200);
+    assert.equal((await rtc('offer', { streamToken: streams[2].token, offer: OFFER })).json.error, 'busy');
+    ringWith('camera.front');
+    const ring = (s) => call('POST', '/api/display/doorbell/webrtc/offer', { headers: { 'x-marco-key': key('main') }, body: { streamToken: s.token, offer: OFFER } });
+    assert.equal((await ring(streams[0])).status, 200);
+    assert.equal((await ring(streams[1])).status, 200);
+    assert.equal((await ring(streams[2])).json.error, 'busy', 'two per credential');
+    for (const s of streams) s.close();
+  });
+});
+
+test('doorbell: the picture stream of a Home Assistant camera, for the screen that rings, until the ring ends', NEEDS_WS, async () => {
+  await withApp(async ({ display, base, key, ha }) => {
+    const url = '/api/display/doorbell/live';
+    assert.deepEqual([(await display(url)).status, (await display(url)).json.error], [404, 'no_ring']);
+    ringWith('camera.front');
+    assert.equal((await display(url, 'hall')).json.error, 'no_ring');
+    assert.equal((await display(url, 'main', { 'x-forwarded-for': '203.0.113.9' })).json.error, 'lan_only');
+    const r = await realFetch(base + url, { headers: { 'x-marco-key': key('main') } });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), new RegExp(`boundary=${LIVE_BOUNDARY}`));
+    let ended = false;
+    let parts = 0;
+    const reader = new MultipartReader(LIVE_BOUNDARY, { onPart: () => parts++, onError: () => undefined, maxPart: 4 * 1024 * 1024 });
+    void (async () => { for await (const c of r.body) reader.push(Buffer.from(c)); ended = true; })();
+    await until(() => parts > 2, 3000, 'pictures');
+    assert.deepEqual(ha.liveStreams().map((x) => x.id), ['camera.front']);
+    runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+    await until(() => ended && !ha.liveStreams().length, 8000, 'ended with the ring');
   });
 });

@@ -79,7 +79,7 @@ export function startConfigPoll(o: ConfigPollOptions): { close(): void; tick(): 
 // ---------------------------------------------------------------------------------------------
 // Event dispatch, shared by the SSE stream and the poll channel
 // ---------------------------------------------------------------------------------------------
-/** One step of a Home Assistant camera's WebRTC setup for the card `itemId` (docs/API.md, the `webrtc` event). */
+/** One step of a Home Assistant camera's WebRTC setup for the card `itemId`, or 'doorbell' (docs/API.md, the `webrtc` event). */
 export type WebrtcEvent = { sessionId: string; itemId: string } & (
   | { type: 'session' }
   | { type: 'answer'; answer: string }

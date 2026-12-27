@@ -94,8 +94,9 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `POST /api/display/heartbeat` | Body `DisplayHeartbeat` (≤ 4 kB: clientId, screen, version, resolution, dpr, webgl, night state, photo frame…) → `HeartbeatResponse` |
 | `GET /api/stream?screen=&client=&k=` | Server-Sent Events, see below |
 | `GET /api/display/poll?screen=&client=&cursor=&rev=&hidden=&preview=` | `PollResponse`: the same events as commands, for displays without a stream. See below |
-| `GET /api/display/doorbell/live` | The live picture of the MJPEG Marco camera this screen rings with, only while it rings (`multipart/x-mixed-replace`, Marco's own boundary). See [Doorbell camera](#doorbell-camera) |
+| `GET /api/display/doorbell/live` | The live picture of the MJPEG Marco camera or the Home Assistant camera this screen rings with, only while it rings (`multipart/x-mixed-replace`, Marco's own boundary). See [Doorbell camera](#doorbell-camera) |
 | `GET /api/display/doorbell/go2rtc` | `{ url, src }` where the go2rtc Marco camera this screen rings with plays, only while it rings. See [Doorbell camera](#doorbell-camera) |
+| `POST /api/display/doorbell/webrtc/config`, `/offer`, `/candidate`, `/close` | The WebRTC setup of the Home Assistant camera this screen rings with, only while it rings: the same bodies and answers as `/api/display/ha/camera/<itemId>/webrtc/*` below, with `itemId: "doorbell"` in the `webrtc` events. `404 { error: "no_ring" }`, `404 { error: "not_live" }` when the ring has no Home Assistant camera, `503 { error: "ha_off" }`. Its sessions are counted apart from the cards' (2 per credential, 8 on the server). See [Doorbell camera](#doorbell-camera) |
 | `GET /api/display/doorbell/frame?n=` | The doorbell camera picture for this display's screen (`image/jpeg`, `image/png`, `image/webp` or `image/gif`, `Cache-Control: private, no-store`), only while that screen rings. `n` is a counter the display adds so nothing caches it. `404 { code: "no_ring" }` when the screen is not ringing (also for open display access from outside the LAN), `404 { code: "no_camera" }` when the ring has no camera, `503 { code: "homeassistant_off" }`, `502 { code: "camera_unavailable" }` (Home Assistant failed, took more than 6 s, answered something that is not an image or more than 4 MB). See [Doorbell camera](#doorbell-camera) |
 | `GET /api/display/ha?screen=` | `HaSnapshot` of a Personalizado screen's Home Assistant cards: `{ rev, conn: "ok" \| "down", full: true, screenId, states }`, `states` keyed by alias `<itemId>:<n>` (an entity id, a Home Assistant URL or an `entity_picture` never reaches a display). Each state is a slim view of one entity (`d`: light, switch, climate, cover, media, sensor, binary, scene, lock, alarm, other or unavailable; `n` its name; `at` when it last changed, ms; `c` the controls the card offers on a screen that allows touch, empty otherwise; `cf: true` when they need two taps). `{}` while the screen is private. `Cache-Control: no-store`. Displays on the poll channel ask every 10 s while a Home Assistant card is on screen |
 | `GET /api/display/ha/history/<itemId>` | `{ period, series: [{ label, unit, points: [[ms, value]] }] }` for a chart item (`1h`, `6h`, `24h` from the recorder history, `7d` from hourly statistics) or a sensor item with its curve (24 h). At most 200 points per series. Cached 2 min (15 min for 7 days) and shared by every screen. `404` for an item that is not one of these on this screen, `403 { error: "private" }`, `503 { error: "ha_off" }`, `502 { error: "ha_error" }` |
@@ -1681,17 +1682,20 @@ values of *Admin → Home Assistant → Doorbell and camera* (`homeassistant.doo
 - With one of Marco's own cameras (`cam_…`) the frames come from that camera (see [Cameras](#cameras)), with no Home
   Assistant: one shared picture per camera, at the camera's own refresh (2 to 60 s). The doorbell setting can be a
   Marco camera too, also when Home Assistant is off (*Admin → Cameras*).
-- A Marco camera that moves (MJPEG or go2rtc) plays live on the screens that ring, for as long as they ring: the
-  `doorbell` event then has `live: "mjpeg"` or `live: "go2rtc"`. An MJPEG camera is read from
+- A Marco camera that moves (MJPEG or go2rtc) or a Home Assistant camera plays live on the screens that ring, for as
+  long as they ring: the `doorbell` event then has `live: "mjpeg"`, `"go2rtc"` or `"ha"`, and `liveCam`, which tells
+  one camera from another (a Marco camera's id; an opaque tag for a Home Assistant one, never its entity id). A Home
+  Assistant camera plays over WebRTC as on a live Cámara card (`/api/display/doorbell/webrtc/*`, also with `?lite=1`);
+  when it has none, or no video comes within 10 s, the screen reads `GET /api/display/doorbell/live` and later alerts
+  with that camera do so at once (for 30 and 10 minutes). An MJPEG camera is read from
   `GET /api/display/doorbell/live` (Marco's multipart stream, as a live Cámara card gets it), a go2rtc camera from
   go2rtc itself with `{ url, src }` from `GET /api/display/doorbell/go2rtc`. The still frames stay as the picture until
   the video plays, and come back if it cannot play or stops (no picture for 5 s); live is tried again a little later
   while the ring lasts. Both routes answer only the screen that rings with that camera, and only while it rings: `404
-  { error: "no_ring" }` otherwise, `404 { error: "not_live" }` for a camera that does not move or a Home Assistant
-  camera, `403 { error: "lan_only" }` under *Cameras only on the home network*, `403 { error: "preview" }` for the
+  { error: "no_ring" }` otherwise, `404 { error: "not_live" }` for a camera that does not move, `403 { error: "lan_only" }` under *Cameras only on the home network*, `403 { error: "preview" }` for the
   admin's preview, `409 { error: "go2rtc_auth" }` for a go2rtc with its own sign-in, `503 { error: "busy" }` past the
   server's live limits. The MJPEG stream ends within 5 s of the ring (or the camera) changing, and the screen closes it
-  when the ring ends. Home Assistant cameras keep the still frames.
+  when the ring ends.
 
 **Servers with snapshots instead of a live camera** (`features.doorbell` on, `features.doorbellLive` off: Marco Cloud,
 which cannot reach Home Assistant) take the picture with the ring. `POST /api/hooks/doorbell` then also accepts

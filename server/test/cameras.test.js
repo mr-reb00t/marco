@@ -640,12 +640,12 @@ test('doorbell live: MJPEG and go2rtc only for the screen that rings, only while
     assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'go2rtc_auth');
     await call('PUT', '/api/admin/cameras/cam_door/credentials', { body: { username: '', password: '' }, headers: { cookie } });
 
-    // a snapshot camera or a Home Assistant one: stills only, no live
+    // a snapshot camera: stills only, no live; a Home Assistant one has its own (ha-camera.test.js)
     assert.equal((await ringWith('cam_front')).status, 200);
     assert.equal(ringPayloadFor('s_hall').live, undefined);
     assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'not_live');
     assert.equal((await ringWith('camera.front_door')).status, 200);
-    assert.equal(ringPayloadFor('s_hall').live, undefined);
+    assert.equal(ringPayloadFor('s_hall').live, 'ha');
     assert.equal((await display('/api/display/doorbell/go2rtc', 'hall')).json.error, 'not_live');
     // over: nothing
     await call('POST', '/api/hooks/doorbell', { body: { action: 'dismiss' }, headers: auth });

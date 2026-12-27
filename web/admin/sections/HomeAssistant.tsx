@@ -359,8 +359,8 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
   const ha = cfg.homeassistant;
   const db = ha.doorbell ?? { camera: '', seconds: 60, screenIds: [], sound: true };
   const [busy, setBusy] = useState<'' | 'ring' | 'motion' | 'sample' | 'dismiss'>('');
-  // one of Marco's cameras that moves: the screens play it live, the admin's preview never does (#57)
-  const liveCam = !snapshot && (full.cameras ?? []).some((c) => c.id === db.camera && (c.type === 'mjpeg' || c.type === 'go2rtc'));
+  // a camera that moves (one of Marco's, or a Home Assistant one): the screens play it live, the admin's preview never does (#57)
+  const liveCam = !snapshot && (/^camera\./.test(db.camera) || (full.cameras ?? []).some((c) => c.id === db.camera && (c.type === 'mjpeg' || c.type === 'go2rtc')));
   const upd = (fn: (d: typeof db) => void) => set((d) => {
     d.homeassistant.doorbell ??= { camera: '', seconds: 60, screenIds: [], sound: true };
     fn(d.homeassistant.doorbell);

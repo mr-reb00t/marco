@@ -26,7 +26,7 @@ import { demoCameraFrame } from '../../mockHa';
 import { aliasOf } from '../ha/haui';
 import { el } from './ha';
 import { go2rtcPlayer, type Go2rtcPlayer } from './go2rtc';
-import { haWebrtcPlayer, RtcError, type HaWebrtcPlayer } from './haWebrtc';
+import { haWebrtcPlayer, RtcError, rtcPoster, type HaWebrtcPlayer } from './haWebrtc';
 import type { AdapterEnv, CanvasAdapter } from './types';
 
 type Props = Record<string, any>;
@@ -368,15 +368,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   };
 
   /** One step of the WebRTC setup, over this server (routes/ha.js). */
-  const rtcPost = async <T,>(step: string, body: object): Promise<T> => {
-    const r = await fetch(withScreen(`${base()}/webrtc/${step}`), {
-      method: 'POST', headers: { ...authHeaders(), 'content-type': 'application/json' }, cache: 'no-store',
-      body: JSON.stringify({ ...body, streamToken: env.streamToken() }),
-    }).catch(() => null);
-    const data = (await r?.json().catch(() => null)) as { error?: string } | null;
-    if (!r?.ok || !data) throw new RtcError(data?.error || (r ? `HTTP ${r.status}` : 'unreachable'));
-    return data as T;
-  };
+  const rtcPost = rtcPoster((step) => withScreen(`${base()}/webrtc/${step}`), () => env.streamToken());
 
   /** A Home Assistant camera over WebRTC; without it, or when its video does not get here, the server's live picture. */
   const openHaWebrtc = async (): Promise<void> => {

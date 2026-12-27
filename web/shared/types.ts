@@ -3685,11 +3685,12 @@ export interface DoorbellRing {
   /** the screen that rings (a display on a carousel asks for that screen's frames); older servers: absent */
   screenId?: string;
   /**
-   * one of Marco's cameras that moves (#57): the display may play it live (GET /api/display/doorbell/live for MJPEG,
-   * /api/display/doorbell/go2rtc for go2rtc), with the frames until it plays and whenever it cannot. Absent: frames only
+   * a camera that moves (#57): the display may play it live (GET /api/display/doorbell/live for MJPEG,
+   * /api/display/doorbell/go2rtc for go2rtc; 'ha', a Home Assistant camera (#74): /api/display/doorbell/webrtc/*, else
+   * /api/display/doorbell/live), with the frames until it plays and whenever it cannot. Absent: frames only
    */
-  live?: 'mjpeg' | 'go2rtc';
-  /** with `live`: which Marco camera (its id, not a secret), so a ring that names another one restarts the video */
+  live?: 'mjpeg' | 'go2rtc' | 'ha';
+  /** with `live`: which camera (a Marco camera's id, an opaque tag for a Home Assistant one), so a ring that names another one restarts the video */
   liveCam?: string;
   /** 'ring' (the doorbell, the chime) or 'motion' (a quieter alert, #62); older servers: absent (a ring) */
   kind?: 'ring' | 'motion';

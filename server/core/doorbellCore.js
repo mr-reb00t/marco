@@ -235,8 +235,8 @@ export function dismiss(rings, screenIds, now = Date.now(), kind = undefined) {
  * What a display gets in the `doorbell` event. No camera entity id and no Home Assistant address: the display asks
  * Marco for frames (GET /api/display/doorbell/frame) and Marco knows which camera to use. `frames: false` means there
  * is no picture to show (no camera chosen); `refreshMs` is how often to ask for a new frame (a server that only has
- * an uploaded snapshot can send a longer one). `live` ('mjpeg' or 'go2rtc', a self-hosted server only): the display
- * may also play the camera live, with the frames as the picture until it plays and whenever it cannot.
+ * an uploaded snapshot can send a longer one). `live` ('mjpeg', 'go2rtc' or 'ha', a self-hosted server only): the
+ * display may also play the camera live, with the frames as the picture until it plays and whenever it cannot.
  */
 export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_REFRESH_MS, live, liveCam, camName } = {}) {
   // screenId: the screen that rings (a display on a carousel asks for that screen's frames)
@@ -250,9 +250,10 @@ export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_R
   if (pri !== KIND_PRIORITY[kind]) out.priority = pri;
   const label = (typeof r.label === 'string' && r.label) || (kind === 'motion' && typeof camName === 'string' ? [...camName.trim()].slice(0, LABEL_MAX).join('').trim() : '');
   if (label) out.label = label;
-  // `live` ('mjpeg' | 'go2rtc'): the camera moves and this server can play it (never on Marco Cloud: no LAN cameras)
-  // `liveCam`: which camera (a Marco camera id), so a display restarts its video when a ring names another one
-  if (frames && (live === 'mjpeg' || live === 'go2rtc')) {
+  // `live` ('mjpeg' | 'go2rtc' | 'ha'): the camera moves and this server can play it (never on Marco Cloud: no LAN
+  // cameras). `liveCam`: which camera (a Marco camera id, an opaque tag for a Home Assistant one, never its entity
+  // id), so a display restarts its video when a ring names another one
+  if (frames && (live === 'mjpeg' || live === 'go2rtc' || live === 'ha')) {
     out.live = live;
     if (typeof liveCam === 'string' && liveCam) out.liveCam = liveCam;
   }

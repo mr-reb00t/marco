@@ -1,8 +1,10 @@
-// The live picture of a Home Assistant camera over WebRTC (PR #72). Marco's server passes on only the setup: this page
-// posts its offer and ICE candidates to /api/display/ha/camera/<card>/webrtc/*, Home Assistant's answers come back as
+// The live picture of a Home Assistant camera over WebRTC (PR #72), for the Cámara card and the doorbell overlay (#74).
+// Marco's server passes on only the setup: this page posts its offer and ICE candidates to
+// /api/display/ha/camera/<card>/webrtc/* (or /api/display/doorbell/webrtc/*), Home Assistant's answers come back as
 // the `webrtc` event of the live stream (`signal()`), and the video goes straight from Home Assistant to this display.
 // No sound: the card is a picture. `play()` resolves once the video plays and rejects with an RtcError when it cannot;
 // `onEnd` is called when it stops afterwards.
+import { authHeaders } from '../../identity';
 import type { WebrtcEvent } from '../../live';
 import { watchVideo } from './go2rtc';
 
@@ -23,6 +25,19 @@ export class RtcError extends Error {
   }
 }
 
+export type RtcPost = <T>(step: string, body: object) => Promise<T>;
+
+/** Posts one step of the setup to `url(step)`, naming the live stream the answers come back on. */
+export const rtcPoster = (url: (step: string) => string, streamToken: () => string): RtcPost => async <T>(step: string, body: object): Promise<T> => {
+  const r = await fetch(url(step), {
+    method: 'POST', headers: { ...authHeaders(), 'content-type': 'application/json' }, cache: 'no-store',
+    body: JSON.stringify({ ...body, streamToken: streamToken() }),
+  }).catch(() => null);
+  const data = (await r?.json().catch(() => null)) as { error?: string } | null;
+  if (!r?.ok || !data) throw new RtcError(data?.error || (r ? `HTTP ${r.status}` : 'unreachable'));
+  return data as T;
+};
+
 interface ClientConfig {
   iceServers: RTCIceServer[];
   dataChannel?: string;
@@ -35,8 +50,8 @@ export interface HaWebrtcPlayer {
   signal(e: WebrtcEvent): void;
 }
 
-/** `post` sends one step to the server (with the stream's token) and rejects with an RtcError. */
-export function haWebrtcPlayer(video: HTMLVideoElement, post: <T>(step: string, body: object) => Promise<T>, onEnd: () => void): HaWebrtcPlayer {
+/** `post` (rtcPoster) sends one step to the server and rejects with an RtcError; `connectMs`: how long the first picture may take. */
+export function haWebrtcPlayer(video: HTMLVideoElement, post: RtcPost, onEnd: () => void, connectMs = CONNECT_MS): HaWebrtcPlayer {
   let pc: RTCPeerConnection | null = null;
   let sessionId = '';
   let ready = false;
@@ -149,7 +164,7 @@ export function haWebrtcPlayer(video: HTMLVideoElement, post: <T>(step: string, 
       });
     }
     if (stopped) return;
-    timer = setTimeout(() => end('webrtc_failed'), CONNECT_MS);
+    timer = setTimeout(() => end('webrtc_failed'), connectMs);
     const r = await post<{ sessionId: string }>('offer', { offer: peer.localDescription?.sdp ?? '' });
     if (stopped) return void post('close', { sessionId: r.sessionId }).catch(() => undefined);
     sessionId = r.sessionId;

@@ -7,6 +7,7 @@
 //     GET /display/ha/camera/:item    → one picture of a Cámara card (image bytes; home network only by default)
 //     GET /display/ha/camera/:item/live → its live picture (multipart/x-mixed-replace, Marco's own boundary)
 //     POST /display/ha/camera/:item/webrtc/config|offer|candidate|close → its live video: the WebRTC setup only
+//     POST /display/doorbell/webrtc/config|offer|candidate|close → the same for the camera this screen rings with
 //     POST /display/ha/action         → a tap on a control (the checks of displayAction(), in order)
 //   haAdminRouter() mounted at /api/admin (session):
 //     POST /homeassistant/action      → the builder's Probar button (the same allowlist, no touch switch)
@@ -39,6 +40,8 @@ import { haConn, haLive, haStatus, mirroredState, screenSnapshot, setHaConnectio
 import { hasConditions, hiddenItems } from '../canvasConditions.js';
 import { STAT_PERIODS, STAT_TYPES } from '../core/canvasCore.js';
 import { findClientByToken, send } from '../sse.js';
+import { ringFor } from '../doorbell.js';
+import { liveRing } from './cameras.js';
 
 const HISTORY_SHORT_TTL = 2 * 60_000;
 const HISTORY_LONG_TTL = 15 * 60_000;
@@ -60,7 +63,7 @@ const LIVE_CHECK_MS = 5000;
 export const LIVE_PER_CREDENTIAL = 2;
 const liveByCred = new Map(); // credential (or open-mode address) → open live pictures
 
-/** Open WebRTC sessions (LIVE_PER_CREDENTIAL of them per credential, WEBRTC_MAX in all). */
+/** Open WebRTC sessions (LIVE_PER_CREDENTIAL of them per credential, WEBRTC_MAX in all; the doorbell's apart). */
 const webrtcSessions = new Set();
 const WEBRTC_MAX = 8;
 /** ICE candidates one session may send (a browser sends a handful per network it has). */
@@ -366,7 +369,10 @@ function webrtcCaller(req, res) {
   return { body, client, cred };
 }
 
-/** webrtcCaller() for a live Cámara card the requesting screen may show now: adds { item, entity, screenId }. */
+/**
+ * webrtcCaller() for a live Cámara card the requesting screen may show now: adds { itemId, entity, slot, allowed() },
+ * `allowed()` asked again while the video plays.
+ */
 function webrtcCard(req, res) {
   const x = webrtcCaller(req, res);
   const item = x && screenItem(req, res, ['ha.camera']);
@@ -380,13 +386,35 @@ function webrtcCard(req, res) {
     res.status(404).json({ error: 'hidden' });
     return null;
   }
-  return { ...x, item, entity, screenId: requestScreen(getConfig(), req).screen.id };
+  const screenId = requestScreen(getConfig(), req).screen.id;
+  return { ...x, itemId: item.id, entity, slot: 'card', allowed: () => liveStillAllowed(screenId, item.id, entity) };
 }
 
-const webrtcAllowed = ({ client, screenId, item, entity }) => findClientByToken(client.token) === client && liveStillAllowed(screenId, item.id, entity);
+/** The `itemId` of the doorbell's video in the `webrtc` events (a card's is cv_…). */
+const DOORBELL_ITEM = 'doorbell';
+
+/** webrtcCaller() for the Home Assistant camera the requesting screen rings with, for as long as it does (#74). */
+function webrtcRing(req, res) {
+  const x = webrtcCaller(req, res);
+  const hit = x && liveRing(req, res);
+  if (!hit) return null;
+  const entity = hit.ring.camera;
+  if (!CAMERA_RE.test(entity)) {
+    res.status(404).json({ error: 'not_live' });
+    return null;
+  }
+  if (!ha.haUsable()) {
+    res.status(503).json({ error: 'ha_off' });
+    return null;
+  }
+  // (its own slot: a ring plays even when the screens' cards use theirs)
+  return { ...x, itemId: DOORBELL_ITEM, entity, slot: 'doorbell', allowed: () => ringFor(hit.screen.id)?.camera === entity && ha.haUsable() };
+}
+
+const webrtcAllowed = (x) => findClientByToken(x.client.token) === x.client && x.allowed();
 
 /** The open session a request names, when it is the caller's own. */
-const webrtcSession = ({ body, client, item }) => [...webrtcSessions].find((s) => s.id === body.sessionId && s.client === client && s.itemId === item.id);
+const webrtcSession = ({ body, client, itemId }) => [...webrtcSessions].find((s) => s.id === body.sessionId && s.client === client && s.itemId === itemId);
 
 /** What a display needs of Home Assistant's client configuration (WebRTCClientConfiguration), and nothing else. */
 function clientConfig(c) {
@@ -430,14 +458,15 @@ function webrtcFailed(res, err, what) {
 }
 
 /**
- * A session: one offer of one card, for at most LIVE_CONN_MS, ended as soon as the card may not show the camera, its
- * stream closes or Home Assistant goes away. The video does not pass through here, so the display is told when a
- * session ends (`close(false)`: it knows already) and Home Assistant stops sending when the subscription goes.
+ * A session: one offer of one card (or the doorbell), for at most LIVE_CONN_MS, ended as soon as the card may not show
+ * the camera, its stream closes or Home Assistant goes away. The video does not pass through here, so the display is
+ * told when a session ends (`close(false)`: it knows already) and Home Assistant stops sending when the subscription
+ * goes.
  */
 function openWebrtcSession(x) {
-  const tell = (data) => send(x.client, 'webrtc', { sessionId: session.id, itemId: x.item.id, ...data });
+  const tell = (data) => send(x.client, 'webrtc', { sessionId: session.id, itemId: x.itemId, ...data });
   const session = {
-    id: randomUUID(), client: x.client, cred: x.cred, itemId: x.item.id, haSessionId: '', subscription: null, candidates: 0, closed: false, failed: false,
+    id: randomUUID(), client: x.client, cred: x.cred, slot: x.slot, itemId: x.itemId, haSessionId: '', subscription: null, candidates: 0, closed: false, failed: false,
     close(notify = true) {
       if (session.closed) return;
       session.closed = true;
@@ -494,6 +523,81 @@ export function haStreamHello(client) {
 /** A display's stream closed: its WebRTC sessions go with it (their answers have nowhere to go). */
 export function haStreamClose(client) {
   for (const s of [...webrtcSessions]) if (s.client === client) s.close(false);
+}
+
+/**
+ * The live video of a Home Assistant camera over WebRTC, under `path`: these routes and the `webrtc` SSE event carry
+ * only the connection setup (SDP and ICE), the video goes straight from Home Assistant (or its go2rtc) to the display.
+ * `target(req, res)`: webrtcCard or webrtcRing; `itemOf(req)`: the item a close is for.
+ */
+function webrtcRoutes(r, path, target, itemOf) {
+  r.post(`${path}/config`, async (req, res) => {
+    const x = target(req, res);
+    if (!x) return;
+    if (!allow(webrtcAsks, `${x.slot}|${x.cred}`, WEBRTC_RATE)) return res.status(429).json({ error: 'rate' });
+    try {
+      const c = await ha.wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: x.entity });
+      if (!webrtcAllowed(x)) return res.status(503).json({ error: 'camera_unavailable' });
+      res.json(clientConfig(c));
+    } catch (err) {
+      webrtcFailed(res, err, 'config');
+    }
+  });
+
+  r.post(`${path}/offer`, async (req, res) => {
+    const x = target(req, res);
+    if (!x) return;
+    const { offer } = x.body;
+    if (typeof offer !== 'string' || !offer.startsWith('v=0') || offer.length > 50_000) return res.status(400).json({ error: 'bad_request' });
+    if (!allow(webrtcAsks, `${x.slot}|${x.cred}`, WEBRTC_RATE)) return res.status(429).json({ error: 'rate' });
+    // a card that asks again has given up on the video it had
+    for (const s of [...webrtcSessions]) if (s.client === x.client && s.itemId === x.itemId) s.close(false);
+    const others = [...webrtcSessions].filter((s) => s.slot === x.slot);
+    if (others.length >= WEBRTC_MAX || others.filter((s) => s.cred === x.cred).length >= LIVE_PER_CREDENTIAL) return res.status(503).json({ error: 'busy' });
+    // counted before Home Assistant answers, so offers sent together cannot pass the limit
+    const session = openWebrtcSession(x);
+    // the display gave up while Home Assistant was still answering
+    res.once('close', () => {
+      if (!res.writableFinished) session.close(false);
+    });
+    try {
+      const sub = await ha.wsSubscribe({ type: 'camera/webrtc/offer', entity_id: x.entity, offer }, (event) => session.onEvent(event));
+      if (session.closed) {
+        sub.unsubscribe();
+        if (!res.destroyed) res.status(410).json({ error: session.failed ? 'webrtc_failed' : 'session_closed' });
+        return;
+      }
+      session.subscription = sub;
+      res.json({ sessionId: session.id });
+    } catch (err) {
+      session.close(false);
+      if (!res.destroyed) webrtcFailed(res, err, 'offer');
+    }
+  });
+
+  r.post(`${path}/candidate`, async (req, res) => {
+    const x = target(req, res);
+    if (!x) return;
+    const candidate = iceCandidate(x.body.candidate);
+    if (!candidate) return res.status(400).json({ error: 'bad_request' });
+    const session = webrtcSession(x);
+    if (!session?.haSessionId) return res.status(404).json({ error: 'session_not_found' });
+    if (++session.candidates > WEBRTC_CANDIDATES) return res.status(429).json({ error: 'rate' });
+    try {
+      await ha.wsCommand({ type: 'camera/webrtc/candidate', entity_id: x.entity, session_id: session.haSessionId, candidate });
+      res.json({ ok: true });
+    } catch (err) {
+      webrtcFailed(res, err, 'candidate');
+    }
+  });
+
+  // (the card may be gone, hidden or private by now, the ring over: closing asks only for the credential that opened it)
+  r.post(`${path}/close`, (req, res) => {
+    const x = webrtcCaller(req, res);
+    if (!x) return;
+    webrtcSession({ ...x, itemId: itemOf(req) })?.close(false);
+    res.json({ ok: true });
+  });
 }
 
 export function haDisplayRouter() {
@@ -660,75 +764,8 @@ export function haDisplayRouter() {
     }, LIVE_CHECK_MS);
     res.on('close', end);
   });
-  // the live video of a Home Assistant camera over WebRTC: these routes and the `webrtc` SSE event carry only the
-  // connection setup (SDP and ICE), the video goes straight from Home Assistant (or its go2rtc) to the display
-  r.post('/display/ha/camera/:item/webrtc/config', async (req, res) => {
-    const x = webrtcCard(req, res);
-    if (!x) return;
-    if (!allow(webrtcAsks, x.cred, WEBRTC_RATE)) return res.status(429).json({ error: 'rate' });
-    try {
-      const c = await ha.wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: x.entity });
-      if (!webrtcAllowed(x)) return res.status(503).json({ error: 'camera_unavailable' });
-      res.json(clientConfig(c));
-    } catch (err) {
-      webrtcFailed(res, err, 'config');
-    }
-  });
-
-  r.post('/display/ha/camera/:item/webrtc/offer', async (req, res) => {
-    const x = webrtcCard(req, res);
-    if (!x) return;
-    const { offer } = x.body;
-    if (typeof offer !== 'string' || !offer.startsWith('v=0') || offer.length > 50_000) return res.status(400).json({ error: 'bad_request' });
-    if (!allow(webrtcAsks, x.cred, WEBRTC_RATE)) return res.status(429).json({ error: 'rate' });
-    // a card that asks again has given up on the video it had
-    for (const s of [...webrtcSessions]) if (s.client === x.client && s.itemId === x.item.id) s.close(false);
-    const mine = [...webrtcSessions].filter((s) => s.cred === x.cred).length;
-    if (mine >= LIVE_PER_CREDENTIAL || webrtcSessions.size >= WEBRTC_MAX) return res.status(503).json({ error: 'busy' });
-    // counted before Home Assistant answers, so offers sent together cannot pass the limit
-    const session = openWebrtcSession(x);
-    // the display gave up while Home Assistant was still answering
-    res.once('close', () => {
-      if (!res.writableFinished) session.close(false);
-    });
-    try {
-      const sub = await ha.wsSubscribe({ type: 'camera/webrtc/offer', entity_id: x.entity, offer }, (event) => session.onEvent(event));
-      if (session.closed) {
-        sub.unsubscribe();
-        if (!res.destroyed) res.status(410).json({ error: session.failed ? 'webrtc_failed' : 'session_closed' });
-        return;
-      }
-      session.subscription = sub;
-      res.json({ sessionId: session.id });
-    } catch (err) {
-      session.close(false);
-      if (!res.destroyed) webrtcFailed(res, err, 'offer');
-    }
-  });
-
-  r.post('/display/ha/camera/:item/webrtc/candidate', async (req, res) => {
-    const x = webrtcCard(req, res);
-    if (!x) return;
-    const candidate = iceCandidate(x.body.candidate);
-    if (!candidate) return res.status(400).json({ error: 'bad_request' });
-    const session = webrtcSession(x);
-    if (!session?.haSessionId) return res.status(404).json({ error: 'session_not_found' });
-    if (++session.candidates > WEBRTC_CANDIDATES) return res.status(429).json({ error: 'rate' });
-    try {
-      await ha.wsCommand({ type: 'camera/webrtc/candidate', entity_id: x.entity, session_id: session.haSessionId, candidate });
-      res.json({ ok: true });
-    } catch (err) {
-      webrtcFailed(res, err, 'candidate');
-    }
-  });
-
-  // (the card may be gone, hidden or private by now: closing asks only for the credential that opened it)
-  r.post('/display/ha/camera/:item/webrtc/close', (req, res) => {
-    const x = webrtcCaller(req, res);
-    if (!x) return;
-    webrtcSession({ ...x, item: { id: req.params.item } })?.close(false);
-    res.json({ ok: true });
-  });
+  webrtcRoutes(r, '/display/ha/camera/:item/webrtc', webrtcCard, (req) => req.params.item);
+  webrtcRoutes(r, '/display/doorbell/webrtc', webrtcRing, () => DOORBELL_ITEM);
   return r;
 }
 

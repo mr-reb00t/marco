@@ -54,6 +54,7 @@ import { Announcements, IdentifyOverlay, ScheduleBanners, serverNow, setServerNo
 import { AccessCodeOverlay } from './widgets/accessCode';
 import { Countdowns } from './widgets/countdowns';
 import { DoorbellOverlay, type DoorbellLive, type FrameSource } from './widgets/doorbell';
+import { rtcPoster } from './widgets/canvas/haWebrtc';
 import { mockDoorbellFrame, mockDoorbellRing } from './mockDoorbell';
 import { MonthCalendar } from './widgets/calendar';
 import { AUTO_WEEKS_MAX } from './cards';
@@ -153,9 +154,12 @@ const doorbellFrames: FrameSource = async (n, signal) => {
   if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) throw new Error(`frame: HTTP ${r.status}`);
   return r.blob();
 };
-/** The live picture of a Marco camera that moves (#57), for the screen that rings; never in the preview or the demo. */
+/** The live picture of the camera of a ring (#57, #74), for the screen that rings; never in the preview or the demo. */
 const doorbellLive: DoorbellLive = {
-  on: () => !state.demo && !isPreview && params.get('lite') !== '1',
+  on: () => !state.demo && !isPreview,
+  lite: () => params.get('lite') === '1',
+  rtcReady: () => typeof RTCPeerConnection === 'function' && !!streamToken,
+  rtcPost: rtcPoster((step) => withScreen(`/api/display/doorbell/webrtc/${step}`, doorbellScreen() || undefined), () => streamToken),
   preview: () => isPreview,
   mjpeg: (signal) => fetch(withScreen('/api/display/doorbell/live', doorbellScreen() || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
   go2rtc: (signal) => fetch(withScreen('/api/display/doorbell/go2rtc', doorbellScreen() || undefined), { headers: authHeaders(), cache: 'no-store', signal }),
@@ -3019,7 +3023,7 @@ async function goLive(): Promise<void> {
   liveStream = connectStream({
     ...liveHandlers,
     hello: onHello,
-    webrtc: (d) => canvasView.webrtc(d),
+    webrtc: (d) => (d.itemId === 'doorbell' ? doorbell : canvasView).webrtc(d),
     down: () => {
       streamToken = '';
       setOnline(false);

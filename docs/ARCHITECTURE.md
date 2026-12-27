@@ -428,7 +428,10 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   and a two-tone WebAudio door chime. Frames come from a `FrameSource` that asks `GET /api/display/doorbell/frame`
   with a counter every `refreshMs` (the credential in `X-Marco-Key`, the answer turned into a blob URL), decodes the
   next picture off screen and flips two `<img>` so it never flickers; an error keeps the last picture, `404` stops
-  asking. The overlay does not know whether the frame is live (self-hosted) or an uploaded snapshot. It ends at
+  asking. The overlay does not know whether the frame is live (self-hosted) or an uploaded snapshot. A ring with `live`
+  also plays its camera over the pictures (a Home Assistant one with `haWebrtc.ts`, else the MJPEG stream). A request
+  or a video goes on when the same ring is extended; it stops with the ring or when the ring names another camera
+  (`liveCam`). It ends at
   `expiresAt`, on `doorbell-end`, or when `hello` / a poll reset names another ring. The server side lives in
   `server/doorbell.js` (rings in memory, Home Assistant proxy with a 500 ms shared frame cache) and
   `server/core/doorbellCore.js` (validation, ring / extend / dismiss, payload).

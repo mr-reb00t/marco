@@ -1,7 +1,7 @@
 // A live Home Assistant camera on a real display page (PR #72): the fake Home Assistant (fakeHa.js) hands the offer to
 // a second Chrome page that plays the camera, so real video goes over WebRTC and is seen on the card. Without WebRTC,
-// or when no video comes, the card shows the server's live picture; a video that stops goes back to stills. Skipped
-// without a browser (set CHROME_PATH).
+// or when no video comes, the card shows the server's live picture; a video that stops goes back to stills. The same
+// for the doorbell and motion alerts (#74). Skipped without a browser (set CHROME_PATH).
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { validateConfig } from '../core/validate.js';
 import { canvasDefaults, defaultCanvas, defaultItemStyle } from '../core/canvasCore.js';
 import { ensurePassword, hashPassword } from '../auth.js';
 import { createApp } from '../app.js';
-import { closeAll } from '../sse.js';
+import { clientCount, closeAll } from '../sse.js';
 import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess, listDisplayLinks, syncDisplayKeys } from '../displayAccess.js';
@@ -21,6 +21,7 @@ import { _resetPrivacy } from '../privacy.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from '../haService.js';
 import { _resetHaRoutes } from '../routes/ha.js';
 import { _setLiveLimits } from '../haCamera.js';
+import { _resetDoorbell, runDoorbell } from '../doorbell.js';
 import { fakeHa, FAKE_HA_TOKEN } from './fakeHa.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 
@@ -63,7 +64,7 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
   before(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-rtc-'));
     globalThis.fetch = (url, opts) => (/^https?:\/\/127\.0\.0\.1[:/]/.test(String(url)) ? realFetch(url, opts) : Promise.reject(new Error('offline test')));
-    ha = await fakeHa({ states: [{ entity_id: 'camera.garden', state: 'streaming', attributes: { friendly_name: 'Garden' } }] });
+    ha = await fakeHa({ states: ['garden', 'porch', 'drive'].map((n) => ({ entity_id: `camera.${n}`, state: 'streaming', attributes: { friendly_name: n } })) });
     ha.state.cameraJpeg = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAF0lEQVR42mOMymtiIAUwMZAIRjXQRAMARxYBXP/o5IYAAAAASUVORK5CYII=', 'base64');
     ha.state.cameraEveryMs = 200;
     const c = defaultConfig();
@@ -180,6 +181,101 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
       assert.deepEqual([c.live, c.video, ha.liveStreams().length], [false, false, 0]);
       assert.equal(ha.wsLog.filter((m) => m.type === 'camera/webrtc/get_client_config').length, 1);
     } finally {
+      await p.close();
+    }
+  });
+
+  // ---- the doorbell and motion alerts (#74)
+  const alert = (camera, kind = 'motion') => runDoorbell({ action: 'ring', screenIds: [store.getConfig().screens[0].id], screensGiven: true, seconds: 60, camera, sound: false, kind });
+  const dismiss = () => runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+  const overlay = (p) => p.eval(`(() => {
+    const r = document.querySelector('#doorbell');
+    const v = r.querySelector('video');
+    return { on: r.classList.contains('show'), frame: r.classList.contains('has-frame'), video: !!v && !v.hidden, w: v?.videoWidth || 0, t: v?.currentTime || 0, live: !!r.querySelector('.db-live.on') };
+  })()`);
+  const offersOf = (camera) => ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer' && m.entity_id === camera).length;
+  /** The display, listening, on a screen without cards of its own. */
+  const openQuiet = async (q = '') => {
+    _resetDoorbell();
+    ha.state.cameraDelay = 0;
+    const cfg = store.getConfig();
+    if (cfg.screens[0].canvas.items.length) store.saveConfig({ ...cfg, screens: [{ ...cfg.screens[0], canvas: { ...cfg.screens[0].canvas, items: [] } }, ...cfg.screens.slice(1)] });
+    await until(() => !clientCount(), 'the display before gone');
+    const p = await open(q);
+    await until(() => clientCount() > 0, 'the display listening');
+    return p;
+  };
+
+  for (const [name, q] of [['', ''], [', also in lite mode', '&lite=1']]) {
+    test(`an alert with a Home Assistant camera plays its video${name}; another camera takes over; both end with the alert`, async () => {
+      const p = await openQuiet(q);
+      try {
+        alert('camera.porch');
+        const a = await until(async () => { const x = await overlay(p); return x.on && x.video && x; }, 'the video');
+        assert.deepEqual([a.w, a.live], [320, true]);
+        await wait(700);
+        assert.ok((await overlay(p)).t > a.t, 'it moves');
+        // the sensor fires again: the same video goes on
+        alert('camera.porch');
+        await wait(700);
+        assert.equal((await overlay(p)).video, true);
+        assert.equal(offersOf('camera.porch'), 1);
+        // the other camera
+        alert('camera.drive');
+        await until(async () => offersOf('camera.drive') === 1 && (await overlay(p)).video, 'the video of the other camera');
+        assert.equal(ha.liveStreams().length, 0, 'no picture stream through the server');
+        dismiss();
+        await until(async () => { const x = await overlay(p); return !x.on && !x.video; }, 'gone');
+        await until(() => ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer').every((o) => ha.wsLog.some((m) => m.type === 'unsubscribe_events' && m.subscription === o.id)), 'Home Assistant told to stop both');
+      } finally {
+        await p.close();
+      }
+    });
+  }
+
+  test('an alert whose camera has no WebRTC, or whose video does not start: the picture stream, at once the next time', async () => {
+    for (const [how, camera] of [['none', 'camera.porch'], ['error', 'camera.drive']]) {
+      ha.wsLog.length = 0;
+      ha.state.webrtc = how === 'none' ? 'none' : 'ok';
+      ha.state.onWebrtcOffer = (m, emit) => emit({ type: 'error', code: 'webrtc_offer_failed', message: 'no' });
+      const p = await openQuiet();
+      try {
+        for (let i = 0; i < 2; i++) {
+          alert(camera);
+          await until(async () => { const x = await overlay(p); return x.on && x.frame && x.live && ha.liveStreams().some((s) => s.id === camera); }, `${how}: the picture stream`);
+          // fired again while it plays: the stream goes on
+          alert(camera);
+          await wait(500);
+          assert.equal(ha.liveStreams().length, 1);
+          dismiss();
+          await until(() => !ha.liveStreams().length, 'closed with the alert');
+          await until(async () => !(await overlay(p)).on, 'gone');
+        }
+        assert.equal(ha.wsLog.filter((m) => m.type === 'camera/webrtc/get_client_config').length, 1, `${how}: asked for WebRTC once`);
+      } finally {
+        await p.close();
+      }
+    }
+  });
+
+  test('a sensor that fires again and again never stops the still pictures', async () => {
+    ha.state.webrtc = 'none';
+    const p = await openQuiet('&lite=1');
+    const stills = () => ha.hits.filter((h) => h.url.startsWith('/api/camera_proxy/')).length;
+    try {
+      ha.state.cameraDelay = 400;
+      alert('camera.porch');
+      await until(async () => (await overlay(p)).frame, 'a still');
+      // while a picture is on its way
+      for (let i = 0; i < 12; i++) {
+        await wait(170);
+        alert('camera.porch');
+      }
+      const n = stills();
+      await until(() => stills() >= n + 3, 'more stills', 6000);
+      dismiss();
+    } finally {
+      ha.state.cameraDelay = 0;
       await p.close();
     }
   });

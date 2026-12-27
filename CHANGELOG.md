@@ -5,7 +5,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-27
+
+### Added
+- Doorbell and motion alerts play Home Assistant cameras live (#74, thanks @aswormboy): the same smooth WebRTC video as a
+  *Camera* card set to *Live*, also in lite mode, with nothing to change in your webhooks. The screen has to reach Home
+  Assistant itself (port 8555). When it cannot, or the camera has no WebRTC, the alert shows Home Assistant's own live
+  picture, and still pictures until either starts.
+
 ### Fixed
+- An alert that arrived while another was on screen (a second camera, a sensor that fires again) could freeze the picture
+  of the camera, or stop its live video for 5 seconds.
 - Carousels on a slow device (`?lowpower=1`, lite mode, a Mali GPU): the photo of the screen that leaves could still show
   for a moment on the new screen, even with the new photo already loaded.
 

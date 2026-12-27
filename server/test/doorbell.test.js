@@ -515,7 +515,7 @@ test('delivery: poll reset and commands reach only the ringing screen, without s
     const k1 = await poll('kitchen', { client: 'kiosk-k1', cursor: k0.cursor });
     const db = k1.commands.find((c) => c.type === 'doorbell');
     assert.ok(db, JSON.stringify(k1.commands));
-    assert.deepEqual(Object.keys(db).sort(), ['expiresAt', 'frames', 'id', 'refreshMs', 'screenId', 'sound', 'startedAt', 'type', 'updatedAt']);
+    assert.deepEqual(Object.keys(db).sort(), ['expiresAt', 'frames', 'id', 'live', 'liveCam', 'refreshMs', 'screenId', 'sound', 'startedAt', 'type', 'updatedAt']);
     assert.equal(db.frames, true);
     const text = JSON.stringify(k1);
     for (const secret of [HA_TOKEN, 'camera.front_door', '127.0.0.1']) assert.equal(text.includes(secret), false, secret);

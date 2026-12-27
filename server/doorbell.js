@@ -5,9 +5,10 @@
 // screens asks Home Assistant for at most about two frames a second. The frames come from server/haCamera.js, which
 // the Cámara cards of Personalizado screens share. The camera can also be one of Marco's own cameras (#57,
 // server/cameras.js): its pictures come from there. See docs/API.md and docs/ARCHITECTURE.md.
+import { createHmac, randomBytes } from 'node:crypto';
 import { getConfig } from './store.js';
 import { publish } from './pollHub.js';
-import { activeRing, dismiss, pruneRings, ringPayload, ringScreens, targetScreens } from './core/doorbellCore.js';
+import { CAMERA_RE, activeRing, dismiss, pruneRings, ringPayload, ringScreens, targetScreens } from './core/doorbellCore.js';
 import { cameraFrame, pruneFrames, _resetHaCamera } from './haCamera.js';
 import { CAMERA_ID_RE, cameraHasLive, cameraRefreshMs, findCamera } from './core/cameraCore.js';
 import { cameraStill, _resetCameras } from './cameras.js';
@@ -17,13 +18,18 @@ export { FRAME_CACHE_MS, FRAME_MAX_BYTES, FRAME_TIMEOUT_MS, cameraFrame } from '
 /** { [screenId]: Ring } */
 let rings = {};
 
+const TAG_KEY = randomBytes(16);
+/** A name for a Home Assistant camera that tells a display one from another, and nothing else (never the entity id). */
+const haCameraTag = (entity) => `ha_${createHmac('sha256', TAG_KEY).update(entity).digest('hex').slice(0, 12)}`;
+
 /**
  * A Marco camera (#57) gives a new picture as often as it is set to (a Home Assistant one every 750 ms). One that
  * moves (MJPEG, go2rtc) says so: the display plays it live (GET /api/display/doorbell/live or /go2rtc, routes/
- * cameras.js) with the still pictures until it plays and whenever it cannot.
+ * cameras.js) with the still pictures until it plays and whenever it cannot. A Home Assistant camera (#74) plays over
+ * WebRTC (/api/display/doorbell/webrtc/*, routes/ha.js), else from /api/display/doorbell/live.
  */
 const payloadFor = (r) => {
-  if (!CAMERA_ID_RE.test(r.camera || '')) return ringPayload(r);
+  if (!CAMERA_ID_RE.test(r.camera || '')) return ringPayload(r, CAMERA_RE.test(r.camera || '') ? { live: 'ha', liveCam: haCameraTag(r.camera) } : {});
   const cam = findCamera(getConfig().cameras, r.camera);
   // camName: a motion alert without a label of its own says which camera saw it (#62)
   return ringPayload(r, { frames: !!cam, refreshMs: cameraRefreshMs(cam), live: cameraHasLive(cam) ? cam.type : undefined, liveCam: cam?.id, camName: cam?.name });

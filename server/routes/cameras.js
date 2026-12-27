@@ -9,7 +9,8 @@
 //     GET /display/camera/:item/live  → its live picture, for an MJPEG camera (multipart/x-mixed-replace, Marco's own
 //                                      boundary)
 //     GET /display/camera/:item/go2rtc → { url, src } where a go2rtc camera of a live card plays, under the same rules
-//     GET /display/doorbell/live      → the live picture of the MJPEG camera this screen rings with, while it rings
+//     GET /display/doorbell/live      → the live picture of the MJPEG or Home Assistant camera this screen rings
+//                                      with, while it rings
 //     GET /display/doorbell/go2rtc    → { url, src } of the go2rtc camera this screen rings with, while it rings
 // Displays name a card, never a camera address; the server fetches only the addresses saved in config.cameras.
 import { Router } from 'express';
@@ -21,8 +22,9 @@ import { isLanClient } from '../lib/net.js';
 import { logActivity } from '../activity.js';
 import { mirroredState } from '../haLive.js';
 import { hiddenItems } from '../canvasConditions.js';
-import { LIVE_BOUNDARY } from '../haCamera.js';
+import { LIVE_BOUNDARY, watchLive } from '../haCamera.js';
 import { CANVAS_ID_RE, canvasCards } from '../core/canvasCore.js';
+import { CAMERA_RE } from '../core/doorbellCore.js';
 import {
   CAMERA_ID_RE, CAMERA_TYPES, GO2RTC_STREAM_RE, cameraCredentials, cameraOrigin, cameraUrlError, credentialsStatus, findCamera, go2rtcBase,
   sanitizeCameraCredentials,
@@ -175,10 +177,10 @@ function liveStillAllowed(screenId, itemId, camId, sig) {
 }
 
 /**
- * The Marco camera of type `type` the requesting screen rings with now (the doorbell), or null (the answer is sent):
- * the home network rule, never the admin's preview, a ring on this screen, a Marco camera of that type.
+ * What the requesting screen rings with now, for its live picture: { ring, screen }, or null (the answer is sent):
+ * the home network rule, never the admin's preview, a ring on this screen. Also for its WebRTC video (routes/ha.js).
  */
-function ringCamera(req, res, type) {
+export function liveRing(req, res) {
   if (lanBlocked(req)) {
     res.status(403).json({ error: 'lan_only' });
     return null;
@@ -187,27 +189,30 @@ function ringCamera(req, res, type) {
     res.status(403).json({ error: 'preview' });
     return null;
   }
-  const cfg = getConfig();
-  const { screen } = requestScreen(cfg, req);
+  const { screen } = requestScreen(getConfig(), req);
   const ring = ringFor(screen.id);
   if (!ring) {
     res.status(404).json({ error: 'no_ring' });
     return null;
   }
-  const cam = findCamera(cfg.cameras, ring.camera);
-  if (!cam || cam.type !== type) {
-    res.status(404).json({ error: 'not_live' });
-    return null;
-  }
-  return { cam, screen };
+  return { ring, screen };
+}
+
+/** The Marco camera of a ring when it is of type `type`, or null (the answer is sent). */
+function ringCamera(res, ring, type) {
+  const cam = findCamera(getConfig().cameras, ring.camera);
+  if (cam?.type === type) return cam;
+  res.status(404).json({ error: 'not_live' });
+  return null;
 }
 
 /**
- * Send the live picture of the MJPEG camera `cam` on `res` (multipart/x-mixed-replace, Marco's own boundary). `slot`
- * and `max`: how many of these one display credential may hold open at once. `allowed()` is asked every few seconds;
- * the picture ends when it says no, after CAMERA_LIVE_CONN_MS, or when the display goes.
+ * Send a live picture on `res` (multipart/x-mixed-replace, Marco's own boundary). `watch(sink)`: watchCamera or
+ * watchLive of the camera. `slot` and `max`: how many of these one display credential may hold open at once.
+ * `allowed()` is asked every few seconds; the picture ends when it says no, after CAMERA_LIVE_CONN_MS, or when the
+ * display goes.
  */
-function pipeLive(req, res, cam, { slot, max, allowed }) {
+function pipeLive(req, res, watch, { slot, max, allowed }) {
   const cred = `${req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`}|${slot}`;
   if ((liveByCred.get(cred) ?? 0) >= max) return res.status(503).json({ error: 'busy' });
   let ended = false;
@@ -229,7 +234,7 @@ function pipeLive(req, res, cam, { slot, max, allowed }) {
     }
     if (!res.writableEnded) res.end();
   };
-  w = watchCamera(cam.id, {
+  w = watch({
     frame(bytes) {
       // a viewer that cannot keep up skips pictures instead of piling them up in memory
       if (ended || res.writableNeedDrain) return;
@@ -297,31 +302,38 @@ export function camerasDisplayRouter() {
     const { item, cam, screen } = hit;
     if (item.props?.mode !== 'live' || cam.type !== 'mjpeg') return res.status(404).json({ error: 'not_live' });
     const sig = cameraSig(cam.id);
-    pipeLive(req, res, cam, { slot: 'card', max: LIVE_PER_CREDENTIAL, allowed: () => liveStillAllowed(screen.id, item.id, cam.id, sig) });
+    pipeLive(req, res, (sink) => watchCamera(cam.id, sink), { slot: 'card', max: LIVE_PER_CREDENTIAL, allowed: () => liveStillAllowed(screen.id, item.id, cam.id, sig) });
   });
 
-  // The doorbell (#57): while this screen rings with one of Marco's cameras that moves, its live picture, under the
-  // same rules as a live card (the home network rule, never the admin's preview, the server's limits), and only for
-  // as long as the ring lasts with that camera. Without it (or when it fails) the overlay keeps the still pictures
-  // of GET /display/doorbell/frame.
+  // The doorbell (#57): while this screen rings with a camera that moves (one of Marco's, or a Home Assistant one that
+  // does not play over WebRTC, #74), its live picture, under the same rules as a live card (the home network rule,
+  // never the admin's preview, the server's limits), and only for as long as the ring lasts with that camera. Without
+  // it (or when it fails) the overlay keeps the still pictures of GET /display/doorbell/frame.
   r.get('/display/doorbell/live', (req, res) => {
     res.set('cache-control', 'private, no-store, max-age=0');
-    const hit = ringCamera(req, res, 'mjpeg');
+    const hit = liveRing(req, res);
     if (!hit) return;
-    const { cam, screen } = hit;
-    const sig = cameraSig(cam.id);
+    const { ring, screen } = hit;
+    const camera = ring.camera;
     // its own slot per screen: a ring plays even when the screen's cards use theirs; two (two devices on one key, a
     // proxy in open mode, a reconnect before the old one has closed)
-    pipeLive(req, res, cam, { slot: `doorbell:${screen.id}`, max: 2, allowed: () => ringFor(screen.id)?.camera === cam.id && cameraUnchanged(cam.id, sig) });
+    const slot = { slot: `doorbell:${screen.id}`, max: 2 };
+    const still = () => ringFor(screen.id)?.camera === camera;
+    if (CAMERA_RE.test(camera)) return pipeLive(req, res, (sink) => watchLive(camera, sink), { ...slot, allowed: still });
+    const cam = ringCamera(res, ring, 'mjpeg');
+    if (!cam) return;
+    const sig = cameraSig(cam.id);
+    pipeLive(req, res, (sink) => watchCamera(cam.id, sink), { ...slot, allowed: () => still() && cameraUnchanged(cam.id, sig) });
   });
 
   // where the go2rtc camera of the ring on this screen plays, under the same rules (see /display/camera/:item/go2rtc)
   r.get('/display/doorbell/go2rtc', (req, res) => {
     res.set('cache-control', 'private, no-store, max-age=0');
-    const hit = ringCamera(req, res, 'go2rtc');
-    if (!hit) return;
-    if (cameraCredentials(getSecrets(), hit.cam)) return res.status(409).json({ error: 'go2rtc_auth' });
-    res.json({ url: go2rtcBase(hit.cam.url), src: hit.cam.stream });
+    const hit = liveRing(req, res);
+    const cam = hit && ringCamera(res, hit.ring, 'go2rtc');
+    if (!cam) return;
+    if (cameraCredentials(getSecrets(), cam)) return res.status(409).json({ error: 'go2rtc_auth' });
+    res.json({ url: go2rtcBase(cam.url), src: cam.stream });
   });
   return r;
 }

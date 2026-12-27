@@ -10,6 +10,8 @@
 // pictures), a go2rtc camera from go2rtc itself (go2rtc.ts, its address from GET /api/display/doorbell/go2rtc). The
 // still pictures stay until it plays and come back when it stops or cannot play (the home network rule, a camera
 // that stops sending); it is tried again a little later while the ring lasts, and stopped as soon as the ring ends.
+// A Home Assistant camera (#74, ring.live 'ha') plays over WebRTC as on the Cámara card (haWebrtc.ts, also in lite
+// mode); without WebRTC for it, or when its video does not get here, as an MJPEG camera through the server.
 // A motion alert (#62, ring.kind 'motion') uses the same overlay with a calmer look: its own icon, label and accent,
 // no swinging bell (and no chime unless the request asked for one). ring.label is written as text, never as HTML.
 import type { DoorbellRing } from '../../shared/types';
@@ -21,6 +23,8 @@ import { serverNow } from './alerts';
 import { doorChime } from './chime';
 import { LiveParts } from './canvas/camera';
 import { go2rtcPlayer, type Go2rtcPlayer } from './canvas/go2rtc';
+import { haWebrtcPlayer, RtcError, type HaWebrtcPlayer, type RtcPost } from './canvas/haWebrtc';
+import type { WebrtcEvent } from '../live';
 
 /**
  * One frame for request number `n`: an image Blob, or null when there is no picture to ask for (no ring on this
@@ -29,21 +33,27 @@ import { go2rtcPlayer, type Go2rtcPlayer } from './canvas/go2rtc';
 export type FrameSource = (n: number, signal: AbortSignal) => Promise<Blob | null>;
 
 /**
- * Live pictures for the ringing screen (main.ts). `on()`: this display plays live at all (not the admin's preview,
- * the demo or ?lite=1). The two ask the server for this screen's ring; the server answers only while it rings.
+ * Live pictures for the ringing screen (main.ts). `on()`: this display plays live at all (not the admin's preview or
+ * the demo). The requests are for this screen's ring; the server answers only while it rings.
  */
 export interface DoorbellLive {
   on(): boolean;
+  /** ?lite=1: only a Home Assistant camera's WebRTC video (the rest is too much work for that device) */
+  lite(): boolean;
   /**
    * The admin's preview: it never plays a ring live (it would take one of the live pictures the screen's own
    * credential may hold open), so a ring that plays live on the screens says so there instead of showing still
    * pictures with no word (#57: the Test button rings in the preview right next to it).
    */
   preview(): boolean;
-  /** GET /api/display/doorbell/live: Marco's multipart stream of an MJPEG camera */
+  /** GET /api/display/doorbell/live: Marco's multipart stream of an MJPEG or Home Assistant camera */
   mjpeg(signal: AbortSignal): Promise<Response>;
   /** GET /api/display/doorbell/go2rtc: { url, src } where a go2rtc camera plays */
   go2rtc(signal: AbortSignal): Promise<Response>;
+  /** this browser has WebRTC and a live stream for Home Assistant's answers */
+  rtcReady(): boolean;
+  /** POST /api/display/doorbell/webrtc/<step> */
+  rtcPost: RtcPost;
 }
 
 /** Live: no picture for this long and it has stopped (back to the still pictures). */
@@ -54,6 +64,11 @@ const LIVE_FIRST_MS = 15_000;
 const LIVE_MIN_GAP_MS = 100;
 /** Live failed: tried again after this long while the ring lasts (the last one again and again). */
 const LIVE_RETRY_MS = [5000, 15_000, 30_000];
+/** WebRTC: from the offer to the first picture. Shorter than on a card: an alert may last only 20 s. */
+const RTC_CONNECT_MS = 10_000;
+/** A camera without WebRTC, or whose video did not get here: alerts with it go straight to the server's picture for this long. */
+const RTC_NONE_MS = 30 * 60_000;
+const RTC_FAILED_MS = 10 * 60_000;
 /** Server answers that will not change during a ring: live is not tried again for it. */
 const LIVE_NEVER = new Set(['lan_only', 'not_live', 'go2rtc_auth', 'preview', 'no_ring']);
 
@@ -98,7 +113,10 @@ export class DoorbellOverlay {
   private liveAfter = 0;
   private liveTimer: ReturnType<typeof setTimeout> | null = null;
   private liveWatch: ReturnType<typeof setInterval> | null = null;
-  private player: Go2rtcPlayer | null = null;
+  private player: Go2rtcPlayer | HaWebrtcPlayer | null = null;
+  private rtc: HaWebrtcPlayer | null = null;
+  /** by ring.liveCam: until then this camera is not asked for WebRTC */
+  private rtcAfter = new Map<string, number>();
   private video: HTMLVideoElement | null = null;
 
   constructor(private root: HTMLElement, private source: FrameSource, onChange: (on: boolean) => void = () => undefined, private live: DoorbellLive | null = null) {
@@ -148,6 +166,8 @@ export class DoorbellOverlay {
       this.stopLive();
       this.liveFails = 0;
       this.liveAfter = 0;
+      // the stills of the new camera until it plays (they were off while the other one did)
+      if (r.frames && !this.stopped) this.schedule(0);
     }
     // the same ring now without a camera (a ring that takes over a motion alert, #62): its picture goes
     if (same && this.ring!.frames && !r.frames) {
@@ -337,9 +357,11 @@ export class DoorbellOverlay {
     const kill = setTimeout(() => ctl.abort(), 10_000);
     const t0 = Date.now();
     let wait = Math.max(250, Number(r.refreshMs) || 1000);
+    // (the ring may be extended meanwhile: the same ring goes on. A ring that ended took `ctl` with it)
+    const over = () => this.ctl !== ctl || this.stopped;
     try {
       const blob = await this.source(++this.n, ctl.signal);
-      if (this.ring !== r) return;
+      if (over()) return;
       if (!blob) {
         // nothing more to show for this ring (it ended, or there is no camera): keep the last picture until it ends
         this.stopped = true;
@@ -348,11 +370,11 @@ export class DoorbellOverlay {
       // live started meanwhile: its pictures win
       if (this.liveOn) return;
       await this.swap(blob);
-      if (this.ring !== r) return;
+      if (over()) return;
       this.lastFrameAt = Date.now();
       this.failed = false;
     } catch {
-      if (this.ring !== r) return;
+      if (over()) return;
       this.failed = true;
       wait = Math.max(wait, RETRY_MS);
     } finally {
@@ -379,7 +401,22 @@ export class DoorbellOverlay {
       }
       return;
     }
-    void (r.live === 'go2rtc' ? this.openGo2rtc(r) : this.openMjpeg(r));
+    if (r.live === 'ha') return this.openHa(r.liveCam ?? '');
+    if (this.live.lite()) return;
+    void (r.live === 'go2rtc' ? this.openGo2rtc() : this.openMjpeg());
+  }
+
+  /** A step of the WebRTC setup came on the live stream. */
+  webrtc(e: WebrtcEvent): void {
+    this.rtc?.signal(e);
+  }
+
+  /** A Home Assistant camera: WebRTC, else the server's picture (never in lite mode: asked again a little later). */
+  private openHa(cam: string): void {
+    if (this.live!.rtcReady() && Date.now() >= (this.rtcAfter.get(cam) ?? 0)) return void this.openWebrtc(cam);
+    if (!this.live!.lite()) return void this.openMjpeg();
+    this.liveAfter = Date.now() + LIVE_RETRY_MS[1];
+    this.maybeLive();
   }
 
   /** Live is on screen: the still pictures stop, the "live" dot is red. */
@@ -399,7 +436,7 @@ export class DoorbellOverlay {
     this.liveCtl = null;
     this.liveOn = false;
     this.player?.stop();
-    this.player = null;
+    this.player = this.rtc = null;
     if (this.video) this.video.hidden = true;
     if (this.liveWatch) clearInterval(this.liveWatch);
     this.liveWatch = null;
@@ -420,7 +457,7 @@ export class DoorbellOverlay {
   }
 
   /** MJPEG through the server: Marco's own multipart stream, drawn in the two pictures like the still ones. */
-  private async openMjpeg(r: DoorbellRing): Promise<void> {
+  private async openMjpeg(): Promise<void> {
     const c = new AbortController();
     this.liveCtl = c;
     let last = Date.now();
@@ -446,7 +483,7 @@ export class DoorbellOverlay {
       let decoding = false;
       for (;;) {
         const { done, value } = await reader.read();
-        if (done || this.ring !== r || this.liveCtl !== c) break;
+        if (done || this.liveCtl !== c) break;
         for (const part of parts.push(value)) {
           last = Date.now();
           seen = true;
@@ -472,7 +509,7 @@ export class DoorbellOverlay {
   }
 
   /** go2rtc: asks the server where it plays (only while this screen rings with it), then plays from go2rtc. */
-  private async openGo2rtc(r: DoorbellRing): Promise<void> {
+  private async openGo2rtc(): Promise<void> {
     const c = new AbortController();
     this.liveCtl = c;
     let g: { url: string; src: string } | null = null;
@@ -485,8 +522,35 @@ export class DoorbellOverlay {
     } catch {
       why = 'unreachable';
     }
-    if (this.liveCtl !== c || this.ring !== r) return;
+    if (this.liveCtl !== c) return;
     if (!g) return this.liveDone(c, why);
+    const pl = go2rtcPlayer(this.videoEl(), g.url, g.src, () => this.liveDone(c));
+    try {
+      await this.playVideo(c, pl);
+    } catch {
+      this.liveDone(c);
+    }
+  }
+
+  /** A Home Assistant camera over WebRTC; when it cannot, the server's picture. */
+  private async openWebrtc(cam: string): Promise<void> {
+    const c = new AbortController();
+    this.liveCtl = c;
+    this.rtc = haWebrtcPlayer(this.videoEl(), this.live!.rtcPost, () => this.liveDone(c), RTC_CONNECT_MS);
+    try {
+      await this.playVideo(c, this.rtc);
+    } catch (err) {
+      if (this.liveCtl !== c) return;
+      const why = err instanceof RtcError ? err.code : '';
+      if (why === 'no_webrtc' || why === 'webrtc_failed') this.rtcAfter.set(cam, Date.now() + (why === 'no_webrtc' ? RTC_NONE_MS : RTC_FAILED_MS));
+      if (LIVE_NEVER.has(why) || this.live!.lite()) return this.liveDone(c, why);
+      this.stopLive();
+      void this.openMjpeg();
+    }
+  }
+
+  /** The <video> of a camera that plays outside the server, over the pictures (hidden until it plays). */
+  private videoEl(): HTMLVideoElement {
     if (!this.video) {
       const v = document.createElement('video');
       v.className = 'db-video';
@@ -497,21 +561,21 @@ export class DoorbellOverlay {
       this.root.querySelector('.db-stage')!.append(v);
       this.video = v;
     }
-    const v = this.video;
-    const pl = go2rtcPlayer(v, g.url, g.src, () => this.liveDone(c));
+    return this.video;
+  }
+
+  /** Play `pl` in the <video> and show it; rejects when it does not start. */
+  private async playVideo(c: AbortController, pl: Go2rtcPlayer | HaWebrtcPlayer): Promise<void> {
+    const v = this.video!;
     this.player = pl;
-    try {
-      await pl.play();
-      if (this.liveCtl !== c || this.ring !== r) return pl.stop();
-      v.hidden = false;
-      this.liveStarted();
-      // the video plays without the overlay seeing its pictures: the "live" dot stays red while it does
-      this.liveWatch = setInterval(() => {
-        if (this.liveCtl === c && !v.paused) this.lastFrameAt = Date.now();
-      }, 1000);
-    } catch {
-      this.liveDone(c);
-    }
+    await pl.play();
+    if (this.liveCtl !== c) return pl.stop();
+    v.hidden = false;
+    this.liveStarted();
+    // the video plays without the overlay seeing its pictures: the "live" dot stays red while it does
+    this.liveWatch = setInterval(() => {
+      if (this.liveCtl === c && !v.paused) this.lastFrameAt = Date.now();
+    }, 1000);
   }
 
   /** Decode the new frame off screen, then flip the two images, so the picture never flickers. */
