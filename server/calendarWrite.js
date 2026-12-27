@@ -118,6 +118,8 @@ function log(action, { draft, sourceId, scope = '', error = '' }, { by, req, log
   const calendar = sourceId === LOCAL_SOURCE_ID ? cfg.localEvents.name : cfg.calendar.sources.find((s) => s.id === sourceId)?.name ?? '';
   const data = {
     title: String(draft?.title ?? '').slice(0, 60), date: draft?.date ?? '', ...(draft && !draft.allDay ? { time: draft.startTime } : {}), calendar, ...(scope ? { scope } : {}), ...(error ? { error } : {}),
+    // the save it made, for the change history (history.js); a calendar kept elsewhere makes none
+    ...(sourceId === LOCAL_SOURCE_ID && !error ? { revision: cfg.revision } : {}),
   };
   // a phone dashboard has its own entry for a new event (family.event)
   const type = own && action === 'created' ? own.type : 'calendar.event';

@@ -6,7 +6,7 @@
 import { listActivity } from './activity.js';
 import { backupFiles, readBackup, parseImport, repairConfig } from './backups.js';
 import { describeChanges } from './core/historyCore.js';
-import { getConfig, paths } from './store.js';
+import { getConfig, keepLists, paths } from './store.js';
 
 const MAX_CACHED = 64;
 /** A parsed version is kept only while someone is going through the list. */
@@ -68,8 +68,10 @@ function whoOf(log, { before, after }) {
  * the save left (null: it is the one in use). `first`: the oldest version kept, from before every save listed.
  */
 export function listHistory() {
-  const log = listActivity({ type: 'config.saved,config.restored,config.imported,family.todo,family.event,todo.task', limit: 200 }).items
-    .map((e) => ({ actor: e.actor, ts: Date.parse(e.ts), revision: Number.isInteger(e.data?.revision) ? e.data.revision : null }));
+  // (what changes the lists saves no config; a calendar.event without a revision is one of a calendar kept elsewhere)
+  const log = listActivity({ type: 'config.saved,config.restored,config.imported,family.event,family.meal,calendar.event', limit: 200 }).items
+    .map((e) => ({ type: e.type, actor: e.actor, ts: Date.parse(e.ts), revision: Number.isInteger(e.data?.revision) ? e.data.revision : null }))
+    .filter((e) => e.type !== 'calendar.event' || e.revision !== null);
   const list = steps();
   const cur = getConfig().revision;
   return {
@@ -106,21 +108,24 @@ export function historyChanges(id) {
  * and other settings fall back to defaults (backups may predate schema changes, or hold values a newer validator
  * rejects). Display access (private links / open LAN mode) belongs to the running install: a restore never changes it
  * (an old backup must neither reopen private displays nor lock out open-mode kiosks). Switch it in Security.
+ * `lists: false` keeps the household's own lists as they are now, for going back in the history: what was added to
+ * the shopping since then is no setting.
  * @returns {{ ok: true, value: object, fixed: string[], warnings: number } | { ok: false, errors: object[] }}
  */
-export function restoredConfig(raw, cur = getConfig()) {
+export function restoredConfig(raw, cur = getConfig(), { lists = true } = {}) {
   const parsed = parseImport(raw);
   if (!parsed.value) return { ok: false, errors: parsed.errors };
   const r = parsed.ok ? { ok: true, value: parsed.value, fixed: [] } : repairConfig(parsed.value);
   if (!r.ok) return { ok: false, errors: r.errors };
-  return { ok: true, value: { ...r.value, security: keepSecurity(cur, r.value) }, fixed: r.fixed, warnings: parsed.errors.length };
+  const value = { ...r.value, security: keepSecurity(cur, r.value) };
+  return { ok: true, value: lists ? value : keepLists(value, cur), fixed: r.fixed, warnings: parsed.errors.length };
 }
 
 /** security for a restored / imported config: the current one (display access is owned by this install). */
 export const keepSecurity = (cur, incoming) => ({ ...(incoming?.security || {}), ...structuredClone(cur.security) });
 
 /** What going back to a backup would change now: { changes, more, repaired }. Same errors as the restore. */
-export function restorePreview(raw) {
-  const r = restoredConfig(raw);
+export function restorePreview(raw, opts) {
+  const r = restoredConfig(raw, getConfig(), opts);
   return r.ok ? { ok: true, ...describeChanges(getConfig(), r.value), repaired: r.fixed.length } : r;
 }

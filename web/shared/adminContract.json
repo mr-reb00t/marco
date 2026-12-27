@@ -434,7 +434,9 @@
     {
       "method": "GET",
       "path": "/api/admin/backups/:id/preview",
-      "query": [],
+      "query": [
+        "lists"
+      ],
       "feature": "backups",
       "callers": [
         "backupPreview"
@@ -457,7 +459,7 @@
       "callers": [
         "restoreBackup"
       ],
-      "request": "{}",
+      "request": "{lists?}",
       "response": "inline",
       "responseArray": false,
       "responseKeys": [

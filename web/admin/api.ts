@@ -541,9 +541,11 @@ export const api = {
   backupUrl: (id: string) => `/api/admin/backups/${encodeURIComponent(id)}`,
   /** A backup file's content (a 401 here, as for every call, sends the admin through sign in again first). */
   backupFile: (id: string) => request<unknown>('GET', `/api/admin/backups/${encodeURIComponent(id)}`),
-  restoreBackup: (id: string) => request<{ ok: true; config: StoredConfig; repaired?: string[] }>('POST', `/api/admin/backups/${encodeURIComponent(id)}/restore`, {}),
+  /** `keepLists`: the household's own lists stay as they are now (going back in the change history). */
+  restoreBackup: (id: string, keepLists = false) =>
+    request<{ ok: true; config: StoredConfig; repaired?: string[] }>('POST', `/api/admin/backups/${encodeURIComponent(id)}/restore`, keepLists ? { lists: 'keep' } : {}),
   /** What restoring that backup would change. */
-  backupPreview: (id: string) => request<RestorePreview>('GET', `/api/admin/backups/${encodeURIComponent(id)}/preview`),
+  backupPreview: (id: string, keepLists = false) => request<RestorePreview>('GET', `/api/admin/backups/${encodeURIComponent(id)}/preview?lists=${keepLists ? 'keep' : 'all'}`),
   history: () => request<HistoryResponse>('GET', '/api/admin/history'),
   historyChanges: (id: string) => request<HistoryChanges>('GET', `/api/admin/history/${encodeURIComponent(id)}`),
   deleteBackup: (id: string) => request<{ ok: true }>('DELETE', `/api/admin/backups/${encodeURIComponent(id)}`),

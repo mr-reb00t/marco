@@ -247,9 +247,10 @@ const LIST_KEYS = ['items', 'boards', 'aisles', 'familyLists'];
 
 /**
  * The admin saves the whole config it loaded, which may be minutes old, while phones and screens add and tick items.
- * Those have their own path (server/lists.js), so the lists of an admin save are always the ones stored now.
+ * Those have their own path (server/lists.js), so the lists of an admin save are always the ones stored now (and so
+ * are those of a version the change history goes back to, history.js).
  */
-function keepLists(input, now) {
+export function keepLists(input, now) {
   const todo = input?.todo;
   if (!now || !todo || typeof todo !== 'object' || Array.isArray(todo)) return input;
   const next = { ...todo };
