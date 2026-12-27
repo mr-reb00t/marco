@@ -1467,6 +1467,8 @@ export const PL: Record<string, string> = {
   'Hay una pantalla en {where} esperando con este código. Mostrará «{screen}».': 'Ekran w {where} czeka z tym kodem. Pokaże „{screen}”.',
   'Hay una pantalla esperando con este código. Mostrará «{screen}».': 'Ekran czeka z tym kodem. Pokaże „{screen}”.',
   'Vincula solo una pantalla que tengas delante. Si el código te llegó en un enlace o un mensaje de otra persona, cancela.': 'Paruj tylko ekran, który masz przed sobą. Jeśli kod przyszedł w linku lub wiadomości od kogoś innego, anuluj.',
+  '¿Es {where} la dirección de la pantalla que tienes delante?': 'Czy {where} to adres ekranu, który masz przed sobą?',
+  'La encuentras en los ajustes de red de la pantalla. Si es otra, cancela: el código es de otro aparato.': 'Znajdziesz go w ustawieniach sieci ekranu. Jeśli jest inny, anuluj: kod należy do innego urządzenia.',
   'Abre Marco en la pantalla nueva (o la dirección /pair): mostrará un código de {n} caracteres. Escríbelo aquí.': 'Otwórz Marco na nowym ekranie (lub adres /pair): pokaże kod o długości {n} znaków. Wpisz go tutaj.',
   'Demasiadas búsquedas seguidas. Espera unos minutos.': 'Zbyt wiele wyszukiwań pod rząd. Poczekaj kilka minut.',
   'Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.': 'Zbyt wiele żądań pod rząd. Poczekaj chwilę i spróbuj ponownie.',

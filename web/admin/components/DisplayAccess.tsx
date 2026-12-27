@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { DisplayAccessMode, DisplayLinksResponse, PairConfirm, PairedDevice, StoredConfig } from '../../shared/types';
 import { caps, has, pairCodeLength } from '../caps';
-import { claimErrorCode, cleanCode, confirmWhere, formatCode } from '../pairCode';
+import { claimErrorCode, cleanCode, confirmWhere, formatCode, isIpAddress } from '../pairCode';
 import { inSidebar, serverOrigin } from '../origin';
 import { displayOriginOf, refreshDisplayLinks, useDisplayLinks, usesPrivateLinks } from '../displayLinks';
 import { api, ApiError } from '../api';
@@ -318,6 +318,11 @@ function PairDialog({ initialCode, saved, defaultScreenId, onClose, onPaired }: 
               ? t('Hay una pantalla en {where} esperando con este código. Mostrará «{screen}».', { where: ask.where, screen: ask.screenName })
               : t('Hay una pantalla esperando con este código. Mostrará «{screen}».', { screen: ask.screenName })}
           </p>
+          {isIpAddress(ask.where) && (
+            <p>
+              <strong>{t('¿Es {where} la dirección de la pantalla que tienes delante?', { where: ask.where })}</strong> {t('La encuentras en los ajustes de red de la pantalla. Si es otra, cancela: el código es de otro aparato.')}
+            </p>
+          )}
           <Callout kind="warn">{t('Vincula solo una pantalla que tengas delante. Si el código te llegó en un enlace o un mensaje de otra persona, cancela.')}</Callout>
           <button type="submit" hidden />
         </form>

@@ -1495,6 +1495,8 @@ export const NL: Record<string, string> = {
   'Hay una pantalla en {where} esperando con este código. Mostrará «{screen}».': 'Een scherm in {where} wacht met deze code. Het gaat “{screen}” tonen.',
   'Hay una pantalla esperando con este código. Mostrará «{screen}».': 'Er wacht een scherm met deze code. Het gaat “{screen}” tonen.',
   'Vincula solo una pantalla que tengas delante. Si el código te llegó en un enlace o un mensaje de otra persona, cancela.': 'Koppel alleen een scherm dat voor je staat. Kreeg je de code in een link of bericht van iemand anders, annuleer dan.',
+  '¿Es {where} la dirección de la pantalla que tienes delante?': 'Is {where} het adres van het scherm dat voor je staat?',
+  'La encuentras en los ajustes de red de la pantalla. Si es otra, cancela: el código es de otro aparato.': 'Je vindt het in de netwerkinstellingen van het scherm. Is het een ander adres, annuleer dan: de code is van een ander apparaat.',
   'Abre Marco en la pantalla nueva (o la dirección /pair): mostrará un código de {n} caracteres. Escríbelo aquí.': 'Open Marco op het nieuwe scherm (of het adres /pair): daar staat een code van {n} tekens. Typ die hier.',
   'Demasiadas búsquedas seguidas. Espera unos minutos.': 'Te veel zoekopdrachten achter elkaar. Wacht een paar minuten.',
   'Demasiadas peticiones seguidas. Espera un momento y vuelve a intentarlo.': 'Te veel verzoeken achter elkaar. Wacht even en probeer het opnieuw.',

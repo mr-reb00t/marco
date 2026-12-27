@@ -162,6 +162,27 @@ class KeeperTest {
         assertNotNull(photos.get("/85.jpg"))
     }
 
+    @Test fun `being told to forget again and again is one piece of work, and all of it is done`() {
+        val files = tmp.root.resolve("files")
+        val pictures = tmp.root.resolve("pictures")
+        val work = ArrayDeque<Runnable>()
+        val keeper = Keeper(files, pictures, work = { work.add(it) })
+        fun keep() = listOf(files, pictures).forEach { it.mkdirs(); it.resolve("a").writeText("a") }
+        keep()
+        keeper.forget("photos")
+        repeat(1000) { keeper.forget("all") }
+        repeat(1000) { keeper.forget("photos") }
+        assertEquals(1, work.size)
+        work.removeFirst().run()
+        assertEquals(emptyList<String>(), kept(files) + kept(pictures))
+        // and it listens again
+        keep()
+        keeper.forget("photos")
+        work.removeFirst().run()
+        assertEquals(listOf("a"), kept(files) + kept(pictures))
+        assertTrue(files.exists())
+    }
+
     @Test fun `a photo is kept under its address without the key`() {
         val k = "k=md_0123456789"
         assertEquals("/media/photos/a.jpg?v=1", Keeper.photoKey("/media/photos/a.jpg", "v=1&$k"))

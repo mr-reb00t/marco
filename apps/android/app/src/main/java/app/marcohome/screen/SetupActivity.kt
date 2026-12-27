@@ -125,9 +125,8 @@ class SetupActivity : Activity() {
         b.setOnClickListener { save(f) }
         list.addView(b)
         searching.setText(R.string.found)
-        // the usual house has one server: OK on the remote takes it (unless somebody is typing already)
-        val at = currentFocus
-        if (list.childCount == 1 && (at == null || at === boot || (at === address && address.text.isEmpty()))) b.requestFocus()
+        // It does not get the focus: anything on the network can answer like Marco, so taking one is always a choice
+        // somebody made, looking at its address.
     }
 
     private fun useTyped() {

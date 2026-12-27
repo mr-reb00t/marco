@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -32,6 +33,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.security.SecureRandom
 
 /**
  * The screen: the server's own display page, full screen, in a WebView. The page does the pairing, the drawing and the
@@ -46,6 +48,9 @@ class ScreenActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var web: WebView? = null
     private var home: Home? = null
+
+    /** What the page must say to be listened to (Bridge). */
+    private val key = Base64.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) }, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
     /** The last load failed: the note covers the WebView's own error page. */
     private var failed = false
@@ -165,12 +170,23 @@ class ScreenActivity : Activity() {
     }
 
     /**
-     * What the page may ask of the app. Every frame can call it, a web widget from another site too: it only makes this
-     * device forget, tells nothing and opens nothing.
+     * What the page may ask of the app: to forget what it keeps, nothing else. Every frame finds this, a web widget from
+     * another site too, so it only listens to [key], which only the display's own page is given (introduce).
      */
     private inner class Bridge {
         @JavascriptInterface
-        fun forget(what: String) = marco.keeper.forget(what)
+        fun forget(what: String?, said: String?) {
+            if (said == key && what != null) marco.keeper.forget(what)
+        }
+    }
+
+    /**
+     * Give the server's page the key (web/display/offline/keeper.ts waits for it). It runs in the page itself, never in a
+     * frame, and a frame from another site cannot read a value of the page.
+     */
+    private fun introduce(view: WebView, url: String?) {
+        if (view !== web || failed || Home.originOf(url) != home?.origin) return
+        view.evaluateJavascript("window.marcoAppKey='$key';window.dispatchEvent(new Event('marco:app'))", null)
     }
 
     private inner class Client : WebViewClient() {
@@ -189,9 +205,12 @@ class ScreenActivity : Activity() {
                 tries = 0
                 showNote(null)
             }
+            introduce(view, url)
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            // (Android 5 has no onPageCommitVisible)
+            introduce(view, url)
             if (view === web && !failed) marco.keeper.refresh()
         }
 

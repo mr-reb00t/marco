@@ -13,7 +13,7 @@
 // only while the display keeps polling (claims for a display that stopped waiting fail). Claims need an admin
 // session and are rate-limited per session + client address and globally (brute-force math in SECURITY.md).
 import crypto from 'node:crypto';
-import { clientBucket } from './lib/net.js';
+import { clientBucket, containerGateway } from './lib/net.js';
 import { createDevice } from './displayAccess.js';
 import { getConfig } from './store.js';
 import { logActivityThrottled } from './activity.js';
@@ -119,11 +119,13 @@ function rateKey(req) {
   return `${sid}|${clientBucket(req)}`;
 }
 
-/** The waiting display's address as the owner would recognise it ("192.168.1.50"; "" when unknown). */
+/** The waiting display's address as the owner would recognise it ("192.168.1.50"; "" when it is not known). */
 export function displayAddress(ip) {
   const a = String(ip || '').replace(/^::ffff:/i, '').trim();
   if (!a) return '';
   if (a === '::1' || a.startsWith('127.')) return 'localhost';
+  // in Docker every screen may come from this one: nothing to compare with
+  if (a === containerGateway()) return '';
   return a.slice(0, 64);
 }
 
