@@ -20,6 +20,7 @@
 //   - showHomeCameraFrame(n) the driveway picture (a stock photo with a camera's timestamp) for demoCameraFrame.
 import type { CanvasConfig, CanvasItem, HaHistory, HaSlim, HaStatistic } from '../../shared/types';
 import { getTimezone, now } from '../time';
+import { showName } from './names';
 
 type Raw = { kind: CanvasItem['kind']; pos: CanvasItem['pos']; props?: Record<string, unknown>; style?: Partial<CanvasItem['style']> };
 /** A box of its own: w×h cells (the named size is worked out by the validation). */
@@ -131,7 +132,8 @@ const itemIndex = (id: string): number => (/^cv_demo(\d{4})$/.test(id) ? Number(
 /** The made-up state of a demo alias of this screen (`cv_demo0003:0`), or null when it has none of its own. */
 export function showHomeState(alias: string): HaSlim | null {
   const [id, slot] = alias.split(':');
-  return CARDS[itemIndex(id)]?.states?.[Number(slot)] ?? null;
+  const st = CARDS[itemIndex(id)]?.states?.[Number(slot)] ?? null;
+  return st && 'n' in st && st.n ? { ...st, n: showName(st.n) } : st;
 }
 
 /** The value of this screen's statistic card `itemId`, or null. */
@@ -171,7 +173,7 @@ export function showHomeHistory(itemId: string): HaHistory | null {
     series: series.map((sr) => {
       const sun = /solar/i.test(sr.label ?? '');
       return {
-        label: sr.label ?? '',
+        label: showName(sr.label ?? ''),
         unit: 'kW',
         points: Array.from({ length: n }, (_, i): [number, number] => {
           const t = end - span + (span * i) / (n - 1);

@@ -45,7 +45,11 @@
   --cell-we: rgb(0 0 0 / 0.025);
 }
 
-* { box-sizing: border-box; cursor: none !important; }
+* { box-sizing: border-box; }
+/* a wall screen has no pointer to show; it comes back while a mouse is in use (pointer.ts) */
+:root:not(.has-pointer) * { cursor: none !important; }
+.has-pointer :is(button, [role='button'], [role='slider'], .is-tap, .k-chore) { cursor: pointer !important; }
+.has-pointer :is([data-eid], [data-tday], [data-tcd], [data-wday], .news-tap, .is-tap, .k-chore, .cal-nav button):hover { filter: brightness(1.18); }
 
 html {
   font-size: var(--u);

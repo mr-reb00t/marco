@@ -102,10 +102,12 @@ import { calTouchOn, calTouchReset, calTouchSync, setCalTouchHost } from './calT
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { isTap } from './taps';
+import { watchPointer } from './pointer';
 
 const params = ctx.params;
 if (isWidgetOnly) document.documentElement.classList.add('widget-only');
 const forceDemo = params.get('demo') === '1';
+watchPointer(() => calTouchOn(), forceDemo && !params.has('shot') && !params.has('now'));
 const lite = ctx.lite;
 if (lite) document.documentElement.classList.add('lite');
 
