@@ -28,6 +28,7 @@ import { defaultPrivacyOf, privacyModeOptions } from './Privacy';
 import { LimitNote } from '../components/LimitNote';
 import { AgendaDaysField, EventStyleField, WeeksField } from '../components/PlannerFields';
 import { WeekdaysField } from '../components/ShownDaysField';
+import { connectOutside } from '../connectOutside';
 import { t } from '../i18n';
 import { allSourceOptions, builtinNameClashes, guessKind, HOLIDAY_PRESETS, isGoogleIcalUrl, isHttpUrl, KIND_EMOJI, moveItem, SWATCHES, uid } from '../util';
 import { setIntent } from '../intent';
@@ -430,6 +431,7 @@ function LinkedAccounts({ cfg, set, dirty, save, me }: SectionProps) {
   }, [configuredKey]);
 
   const go = async (p: Provider, account = '') => {
+    if (await connectOutside('calendars/cal-accounts')) return;
     if (dirty) {
       const ok = await confirmDialog({
         title: t('Guardar cambios antes de continuar'),

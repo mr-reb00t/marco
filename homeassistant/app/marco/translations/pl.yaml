@@ -1,0 +1,24 @@
+configuration:
+  public_url:
+    name: "Adres publiczny"
+    description: "Adres https Marco we własnej domenie, jeśli jest. Tam łączy się konta Google i Microsoft."
+  allowed_hosts:
+    name: "Inne nazwy hosta"
+    description: "Dodatkowe nazwy, na które odpowiada Marco. Nazwy i adresy lokalne działają zawsze."
+  trust_proxy:
+    name: "Zaufane proxy"
+    description: "Adres, z którego łączy się Twoje reverse proxy, na przykład 172.30.33.0/24, jeśli też jest aplikacją."
+  google_client_id:
+    name: "Identyfikator klienta Google"
+    description: "Z własnego projektu Google Cloud, do łączenia kalendarzy i zadań Google."
+  google_client_secret:
+    name: "Klucz tajny klienta Google"
+    description: "Należy do identyfikatora klienta Google."
+  microsoft_client_id:
+    name: "Identyfikator klienta Microsoft"
+    description: "Z własnej aplikacji Entra, do łączenia kalendarzy Outlook i To Do."
+  microsoft_client_secret:
+    name: "Klucz tajny klienta Microsoft"
+    description: "Należy do identyfikatora klienta Microsoft."
+network:
+  3000/tcp: "Ekrany: adres, który otwierają telewizory, tablety i telefony"

@@ -60,6 +60,15 @@ export function handleShow(req, via) {
   return [200, { ok: true, showing: next || null, delivered }];
 }
 
+/** Every screen and carousel that shows another one now, for the admin. */
+export function listShowing(cfg) {
+  return Object.keys(load()).flatMap((id) => {
+    const t = targetInfo(cfg, id);
+    const s = shownInstead(cfg, id);
+    return t && s ? [{ id, name: t.name, screenId: s.id, screenName: s.name }] : [];
+  });
+}
+
 /** Config saved: what names a deleted screen or carousel is forgotten. */
 export function pruneShowing(cfg) {
   let changed = false;

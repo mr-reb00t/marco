@@ -823,7 +823,7 @@ export function haAdminRouter() {
     res.set('cache-control', 'no-store');
     // whether a token is saved, and for another address than the saved one (never the token or any part of it)
     const tokenSaved = !!getSecrets().homeassistant?.token;
-    res.json({ ...haStatus(), tokenSaved, tokenForOtherUrl: tokenSaved && ha.tokenForOtherUrl() });
+    res.json({ ...haStatus(), tokenSaved, tokenForOtherUrl: tokenSaved && ha.tokenForOtherUrl(), ...(ha.haManaged() ? { managed: true } : {}) });
   });
 
   // the builder's preview of items not saved yet: their entities' slim states, from the mirror or over REST

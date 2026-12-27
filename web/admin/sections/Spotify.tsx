@@ -11,6 +11,7 @@ import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { CopyField } from '../components/share';
 import { Button, Callout, Card, Empty, Field, PageHeader, Select, TextInput } from '../components/ui';
+import { connectOutside } from '../connectOutside';
 import { t } from '../i18n';
 import type { SectionProps } from './common';
 
@@ -162,7 +163,7 @@ export function SpotifySection({ full, dirty, save }: SectionProps) {
   };
 
   const connect = async () => {
-    if (!st) return;
+    if (!st || (await connectOutside('spotify'))) return;
     // the page leaves for Spotify: keep what was being edited first
     if (dirty && !(await save())) return;
     if (st.paste) {

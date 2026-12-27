@@ -228,7 +228,9 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
   /* ------------------------------------------------------------ validation per step */
   const pwProblem = passwordProblem(pw);
   const pwMismatch = !!pw2 && pw2 !== pw;
-  const pwOk = !pwProblem && pw === pw2;
+  // in Home Assistant's sidebar the password is only for Marco's own address: it may be left for later
+  const pwOptional = !!status.ingress;
+  const pwOk = (pwOptional && !pw && !pw2) || (!pwProblem && pw === pw2);
   const tzOk = validTz(tz);
   const manualLat = latText.trim() === '' ? NaN : Number(latText.replace(',', '.'));
   const manualLon = lonText.trim() === '' ? NaN : Number(lonText.replace(',', '.'));
@@ -428,7 +430,7 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
   const isLocalhost = /^(localhost|127\.|\[::1\])/.test(location.hostname);
   const lanIp = isLocalhost ? status.lanAddresses?.[0] : undefined;
   const portPart = location.port ? `:${location.port}` : '';
-  const origin = lanIp ? `${location.protocol}//${lanIp}${portPart}` : location.origin;
+  const origin = status.ingress ? status.displayOrigin || '' : lanIp ? `${location.protocol}//${lanIp}${portPart}` : location.origin;
   // Private display access (fresh installs): the Done step shows the screen's private link instead of the bare URL.
   const displayUrl = done?.displayPath ? `${origin}${done.displayPath}` : `${origin}/`;
   const privateLink = !!done?.displayPath;
@@ -512,8 +514,10 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
     );
   } else if (step === 1) {
     title = t('Crea la contraseña del panel');
-    lead = t('Protege la configuración. La pantalla se ve sin contraseña; el panel no.');
-    const showErr = pwTried || pw.length >= MIN_PASSWORD;
+    lead = pwOptional
+      ? t('Dentro de Home Assistant entras sin contraseña. Esta solo hace falta para abrir el panel en la dirección propia de Marco. Puedes dejarla en blanco y ponerla después.')
+      : t('Protege la configuración. La pantalla se ve sin contraseña; el panel no.');
+    const showErr = (pwTried && !pwOk) || pw.length >= MIN_PASSWORD;
     content = (
       <>
         <input type="text" name="username" autocomplete="username" value="admin" hidden readOnly />
@@ -539,7 +543,7 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
         <div id="wz-strength">
           <StrengthMeter pw={pw} />
         </div>
-        <Field label={t('Repite la contraseña')} error={(pwTried || pw2.length >= pw.length) && pwMismatch ? t('Las contraseñas no coinciden') : pwTried && !pw2 ? t('Repite la contraseña') : undefined}>
+        <Field label={t('Repite la contraseña')} error={(pwTried || pw2.length >= pw.length) && pwMismatch ? t('Las contraseñas no coinciden') : pwTried && !pwOk && !pw2 ? t('Repite la contraseña') : undefined}>
           <div class={`input-group input-group--lg ${pwMismatch ? 'is-invalid' : ''}`}>
             <span class="input-group__addon">
               <Icon name="check" size={16} />
@@ -547,11 +551,13 @@ export function SetupWizard({ status: initial, onDone, onLang }: { status: Setup
             <input class="input" type={(showPw ? 'text' : 'password') as 'password'} autocomplete="new-password" value={pw2} onInput={(e) => setPw2(e.currentTarget.value)} />
           </div>
         </Field>
-        <ul class="wz-rules">
-          <Rule ok={[...pw].length >= MIN_PASSWORD}>{t('Al menos {n} caracteres', { n: MIN_PASSWORD })}</Rule>
-          <Rule ok={!!pw && pwProblem !== 'too_common' && pwProblem !== 'too_short'}>{t('Nada obvio (password, 1234567890, qwerty…)')}</Rule>
-          <Rule ok={!!pw2 && pw === pw2}>{t('Las dos coinciden')}</Rule>
-        </ul>
+        {(!pwOptional || pw || pw2) && (
+          <ul class="wz-rules">
+            <Rule ok={[...pw].length >= MIN_PASSWORD}>{t('Al menos {n} caracteres', { n: MIN_PASSWORD })}</Rule>
+            <Rule ok={!!pw && pwProblem !== 'too_common' && pwProblem !== 'too_short'}>{t('Nada obvio (password, 1234567890, qwerty…)')}</Rule>
+            <Rule ok={!!pw2 && pw === pw2}>{t('Las dos coinciden')}</Rule>
+          </ul>
+        )}
         <p class="muted small">{t('Consejo: tres o cuatro palabras al azar son fáciles de recordar y difíciles de adivinar.')}</p>
       </>
     );

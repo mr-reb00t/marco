@@ -7,6 +7,9 @@ export const TOKEN_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'd
 /** Scopes '*' does not include: they must be ticked one by one (a token that changes what a screen shows). */
 export const EXPLICIT_SCOPES = Object.freeze(['screen']);
 
+/** What the Home Assistant integration needs (homeassistant/integration): the admin's "Home Assistant" choice. */
+export const INTEGRATION_SCOPES = Object.freeze(['announce', 'commands', 'privacy', 'status', 'screen']);
+
 /**
  * The scopes of a stored token, cleaned: ['*'] when the field is missing, else the known scopes in TOKEN_SCOPES order
  * ('*' first when present), possibly none.

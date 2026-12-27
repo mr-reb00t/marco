@@ -3,6 +3,7 @@ import { canvasCards } from '../../../server/core/canvasCore.js';
 import { useEffect, useState } from 'preact/hooks';
 import type { CameraDef, HaLiveStatus, TestHomeAssistantResponse } from '../../shared/types';
 import { api, ApiError, doorbellWithImage } from '../api';
+import { serverOrigin } from '../origin';
 import { fetchErrorText } from '../apiErrors';
 import { toast } from '../components/feedback';
 import { HaEntityPicker, invalidateHaEntities } from '../components/HaEntityPicker';
@@ -14,6 +15,7 @@ import { t } from '../i18n';
 import { withPollNote } from '../liveNote';
 import type { SectionProps } from './common';
 import { CodeBlock } from './Api';
+import { HaMoreCard } from './HaMore';
 
 /** The doorbell's camera as the example names it: a Home Assistant entity, a Marco camera's name (its id when the name has quotes). */
 function motionCamArg(camera: string, cams: CameraDef[]): string {
@@ -53,6 +55,7 @@ export function HomeAssistantSection(props: SectionProps) {
     <>
       <HomeAssistantMain {...props} />
       {props.cfg.homeassistant.enabled && <LiveCard {...props} />}
+      {props.cfg.homeassistant.enabled && <HaMoreCard />}
       {has('doorbell') && has('doorbellLive') && <DoorbellCard {...props} />}
     </>
   );
@@ -68,6 +71,9 @@ function HomeAssistantMain({ cfg, set, errors, saved }: SectionProps) {
   const [reloadKey, setReloadKey] = useState(0);
   // whether a token is saved (and for this address): the placeholder and the warnings say so
   const [tok, setTok] = useState<{ saved: boolean; other: boolean } | null>(null);
+  // as a Home Assistant app Marco is connected to its own one, unless another address was typed
+  const managed = has('haApp') && !ha.url.trim();
+  const [other, setOther] = useState(false);
   const loadTok = () =>
     api.haStatus().then(
       (s) => setTok({ saved: !!s.tokenSaved, other: !!s.tokenForOtherUrl }),
@@ -106,11 +112,22 @@ function HomeAssistantMain({ cfg, set, errors, saved }: SectionProps) {
       <Card id="ha-conn" title={t('Conexión')} icon="home">
         <ToggleRow
           label={t('Activar Home Assistant')}
-          hint={ha.enabled && tok && !tok.saved ? <span class="warn-text">{t('Falta el token: pégalo abajo y pulsa Guardar token.')}</span> : undefined}
+          hint={ha.enabled && !managed && tok && !tok.saved ? <span class="warn-text">{t('Falta el token: pégalo abajo y pulsa Guardar token.')}</span> : undefined}
           checked={ha.enabled}
           onChange={(v) => set((d) => void (d.homeassistant.enabled = v))}
         />
+        {managed && !other ? (
+          <div class={`stack ${ha.enabled ? '' : 'is-disabled'}`}>
+            <Callout kind="ok">{t('Conectado con este Home Assistant, sin dirección ni token: Marco funciona como app suya.')}</Callout>
+            <div>
+              <Button size="sm" variant="ghost" onClick={() => setOther(true)}>
+                {t('Usar otro Home Assistant')}
+              </Button>
+            </div>
+          </div>
+        ) : (
         <div class={`stack ${ha.enabled ? '' : 'is-disabled'}`}>
+          {has('haApp') && <p class="muted small">{t('Con la URL en blanco, Marco usa el Home Assistant donde está instalado.')}</p>}
           <Field label="URL" error={errors['homeassistant.url']} hint={t('Dirección local, p. ej. http://homeassistant.local:8123')}>
             <TextInput mono value={ha.url} error={!!errors['homeassistant.url']} placeholder="http://homeassistant.local:8123" onValue={(v) => set((d) => void (d.homeassistant.url = v))} prefix={<Icon name="link" size={14} />} />
           </Field>
@@ -168,6 +185,7 @@ function HomeAssistantMain({ cfg, set, errors, saved }: SectionProps) {
           </div>
           <Callout>{t('Recuerda guardar la configuración (barra inferior) tras cambiar la URL o activar la integración.')}</Callout>
         </div>
+        )}
       </Card>
       <Card
         title={t('Tiempo e interior')}
@@ -459,7 +477,7 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
           <p class="muted small">
             {t('Con "kind": "motion" el mismo webhook muestra la cámara como aviso de movimiento: sin sonido de timbre (salvo "sound": true), 20 segundos si no dices otro tiempo y con el nombre de la cámara. Cada aviso tiene una prioridad (timbre 10, movimiento 5, o "priority" de 0 a 100): una pantalla que ya muestra un aviso más importante lo mantiene y la respuesta la lista en "skipped". Lo que no se muestra no se guarda para después.')}
           </p>
-          <CodeBlock lang="yaml" code={motionYaml(location.origin, motionCamArg(db.camera, full.cameras ?? []))} />
+          <CodeBlock lang="yaml" code={motionYaml(serverOrigin(), motionCamArg(db.camera, full.cameras ?? []))} />
         </details>
       )}
       {example}

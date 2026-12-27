@@ -1830,6 +1830,8 @@ export interface HaLiveStatus {
   tokenSaved?: boolean;
   /** the saved token belongs to another Home Assistant address than the saved one: it is not used until saved again */
   tokenForOtherUrl?: boolean;
+  /** Marco runs as a Home Assistant app and is connected through it: no address or token to set up */
+  managed?: boolean;
 }
 
 /** GET /api/display/config[?screen=<slug|id>] */
@@ -2620,6 +2622,10 @@ export interface Features {
   /** Every camera type (MJPEG, go2rtc) and home network addresses. Absent = off: snapshot cameras on public https
    *  addresses only (Marco Cloud). */
   camerasLan: boolean;
+  /** What the Home Assistant integration uses: GET /api/hooks/status, POST /api/hooks/show and their token scopes. */
+  haIntegration: boolean;
+  /** The server runs as a Home Assistant app: connected to Home Assistant on its own. */
+  haApp: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -2801,7 +2807,7 @@ export interface AuthUser {
   email: string;
   name: string;
   picture?: string;
-  method: 'password' | 'google' | 'account';
+  method: 'password' | 'google' | 'account' | 'ingress';
   /** Marco Cloud accounts: the account's language (emails), whether it has a password, and when it was made (epoch ms) */
   lang?: Lang;
   hasPassword?: boolean;
@@ -2842,6 +2848,9 @@ export interface AuthMeResponse {
   googleTasks?: boolean;
   /** Two-step sign-in: the password (or Google) was right and this browser still has to send the code (POST /api/auth/2fa). */
   twoFactorPending?: boolean;
+  /** Only in Home Assistant's sidebar: signed in by Home Assistant, and whether Marco has a password for its own address. */
+  ingress?: boolean;
+  passwordSet?: boolean;
 }
 
 /** GET /api/admin/2fa */
@@ -2920,6 +2929,9 @@ export interface SetupStatus {
   /** only while needsSetup, for LAN clients: this machine's LAN IPv4 addresses (kiosk / wizard opened on localhost → QR code).
    *  Empty in a container unless LAN_ADDRESS is set. */
   lanAddresses?: string[];
+  /** only in Home Assistant's sidebar: no setup code, the password may be left out, and where the screens open Marco */
+  ingress?: boolean;
+  displayOrigin?: string;
 }
 
 /** POST /api/setup/complete */
@@ -3171,6 +3183,8 @@ export interface SourceStatus {
   ok: boolean;
   count: number;
   error?: string | null;
+  /** a short code of the last failure: auth_failed, fetch_failed or parse_failed */
+  errorCode?: string;
   /** ISO time when a manual refresh is allowed again; null or absent = now (absent on Marco Cloud). */
   refreshAfter?: string | null;
   /** Seconds until then (0 = now), counted from the server's clock so a device with another time waits right. */
@@ -3635,6 +3649,14 @@ export interface DisplayInfo {
 export interface DisplaysResponse {
   displays: DisplayInfo[];
   serverVersion: string;
+  /** screens and carousels that show another screen instead of their own (POST /api/hooks/show); absent on Marco Cloud */
+  showing?: { id: string; name: string; screenId: string; screenName: string }[];
+}
+
+/** POST /api/admin/displays/show (and /api/hooks/show): `screen` null = back to its own. Ids or slugs. */
+export interface DisplayShowRequest {
+  target: string;
+  screen: string | null;
 }
 
 export interface DisplayCommandRequest {
@@ -3842,7 +3864,7 @@ export interface ApiTokenInfo {
   scopes?: TokenScope[];
 }
 
-export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'screen';
+export type TokenScope = '*' | 'announce' | 'commands' | 'privacy' | 'doorbell' | 'values' | 'status' | 'screen';
 
 /** A value pushed by POST /api/hooks/values (GET /api/hooks/values, GET /api/admin/values). */
 export interface HookValueInfo {
@@ -4009,6 +4031,7 @@ export type ActivityType =
   | 'token.rejected'
   | 'display.connected'
   | 'display.command'
+  | 'display.show'
   | 'privacy.changed'
   | 'display.link_regenerated'
   | 'display.paired'

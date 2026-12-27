@@ -1,0 +1,45 @@
+# Marco as a Home Assistant app. Every key: https://contributors.home-assistant.io/apps/reference/configuration/
+# `version` is the release of Marco it runs (the Dockerfile starts from its image), so it is always package.json's version:
+# npm run check:release says when it is not.
+name: "Marco"
+version: "0.70.0"
+slug: "marco"
+description: "Family wall calendar and dashboard for any screen: calendars, weather, photos, to-dos and your home"
+url: "https://github.com/mr-reb00t/marco"
+arch:
+  - aarch64
+  - amd64
+startup: application
+# the admin, in the sidebar of the administrators of Home Assistant (server/ingress.js)
+ingress: true
+ingress_port: 8099
+ingress_entry: "admin/"
+# photos and videos are uploaded as they are read, not kept in memory first
+ingress_stream: true
+panel_icon: "mdi:calendar-heart"
+panel_title: "Marco"
+panel_admin: true
+# the screens open Marco here
+ports:
+  3000/tcp: 3000
+watchdog: "http://[HOST]:[PORT:3000]/api/health"
+# entities, calendars and to-do lists, through the Supervisor's proxy: no address and no token to set up
+homeassistant_api: true
+# the Marco integration finds this app on its own
+discovery:
+  - marco
+environment:
+  MARCO_HA_APP: "1"
+backup_exclude:
+  - "cache/*"
+# all optional: only for opening Marco from outside home, or linking Google and Microsoft accounts (DOCS.md)
+options: {}
+schema:
+  public_url: "url?"
+  allowed_hosts:
+    - "str?"
+  trust_proxy: "str?"
+  google_client_id: "str?"
+  google_client_secret: "password?"
+  microsoft_client_id: "str?"
+  microsoft_client_secret: "password?"

@@ -3,7 +3,7 @@ import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import { initStore, getConfig, events as storeEvents, paths, ROOT, migratedOnLoad, StoreError } from './store.js';
-import { ensurePassword } from './auth.js';
+import { ensurePassword, needsSetup } from './auth.js';
 import { createApp } from './app.js';
 import { checkTrustProxy } from './lib/trustProxy.js';
 import { syncDisplayKeys, onDisplayAccessConfig, revalidateStreams } from './displayAccess.js';
@@ -25,6 +25,8 @@ import { startPhotoSweep } from './familyPhotos.js';
 import { cleanStoredPhotos } from './photos.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from './haService.js';
 import { startMealie, stopMealie } from './mealie.js';
+import { startIngress } from './ingress.js';
+import { INGRESS_PORT, announceToHomeAssistant, prepareHaApp, refreshScreensOrigin, runsAsHaApp } from './haApp.js';
 
 // TRUST_PROXY: a value Express cannot read stops here with a plain message (not a stack trace later on)
 const trust = checkTrustProxy(process.env.TRUST_PROXY);
@@ -50,8 +52,9 @@ if (migratedOnLoad) {
 // it aligned when the zone is changed in the admin or the wizard, see the 'config' listener below). A TZ set in
 // the environment wins and is never changed.
 const tzFromEnv = Boolean(process.env.TZ);
-if (!tzFromEnv) process.env.TZ = getConfig().datetime.timezone;
 await ensurePassword();
+if (runsAsHaApp()) prepareHaApp({ fresh: needsSetup() });
+if (!tzFromEnv) process.env.TZ = getConfig().datetime.timezone;
 
 // Every display screen gets its private-link key (secrets.json; displayAccess.js).
 syncDisplayKeys();
@@ -107,6 +110,17 @@ const server = app.listen(PORT, process.env.HOST || '0.0.0.0', (err) => {
   serverUpdater(pkg.version).start();
 });
 
+// Home Assistant's sidebar, on a port of its own (ingress.js), and the integration's discovery message
+const ingress = runsAsHaApp() ? startIngress(app, { port: INGRESS_PORT }) : null;
+if (ingress) {
+  const tell = (left) => Promise.all([refreshScreensOrigin(), announceToHomeAssistant()]).catch((err) => {
+    // Home Assistant may still be starting
+    if (left > 1) setTimeout(() => tell(left - 1), 60_000).unref();
+    else console.warn('[ha-app] could not tell Home Assistant about Marco:', err.message);
+  });
+  tell(5);
+}
+
 function shutdown(sig) {
   console.log(`[server] ${sig}, shutting down`);
   stopRefresher();
@@ -116,6 +130,7 @@ function shutdown(sig) {
   serverUpdater(pkg.version).stop();
   try { flushDisplays(); flushTokenUsage(); flushValues(); } catch { /* ignore */ }
   closeAll();
+  ingress?.close();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }

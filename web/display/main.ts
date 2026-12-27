@@ -1,4 +1,6 @@
 // Wall display entry point: wires config, data polling, SSE, the ticker, widgets and WebGL layers.
+// first: the path Marco is served under in the admin of Home Assistant's sidebar (shared/base.ts)
+import { ownPath } from '../shared/base';
 // Self-hosted fonts (bundled by Vite): the display must render with no Internet.
 import '@fontsource-variable/inter';
 import '@fontsource-variable/outfit';
@@ -2877,7 +2879,7 @@ async function boot(): Promise<void> {
     startPolling();
     return;
   }
-  const pairing = location.pathname === '/pair' && !credential;
+  const pairing = ownPath() === '/pair' && !credential;
   // A display with a credential is on its way to its screen: the clock and the date meanwhile (bootShell.ts), in the
   // settings of the config it has (bootstrap) or of the last visit. Nothing of the family's is drawn from storage.
   if ((booted || credential) && !isWidgetOnly) armBootShell(peekBoot<DisplayConfig>('/api/display/config') ?? loadCache<DisplayConfig>('config'));

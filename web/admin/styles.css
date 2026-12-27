@@ -1873,6 +1873,8 @@ input[type='number']::-webkit-inner-spin-button {
   gap: 12px;
   margin-bottom: 10px;
 }
+.ha-more { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ha-more p { margin: 2px 0 0; }
 .todoist-steps {
   margin: 0;
   padding-left: 20px;

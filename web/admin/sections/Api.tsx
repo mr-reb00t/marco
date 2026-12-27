@@ -1,6 +1,8 @@
+import { INTEGRATION_SCOPES } from '../../../server/core/valuesCore.js';
 import { useEffect, useState } from 'preact/hooks';
 import type { ApiTokenCreated, ApiTokenInfo, TokenScope } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { inSidebar, serverOrigin } from '../origin';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { canCopy } from '../components/share';
@@ -61,24 +63,45 @@ export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
 }
 
 /** What a token may do, as the admin reads it (Spanish t() keys), only the ones this server has. */
-function scopeList(): { id: Exclude<TokenScope, '*' | 'screen'>; label: string; hint: string }[] {
-  const out: { id: Exclude<TokenScope, '*' | 'screen'>; label: string; hint: string }[] = [
+function scopeList(): { id: Exclude<TokenScope, '*'>; label: string; hint: string }[] {
+  const out: { id: Exclude<TokenScope, '*'>; label: string; hint: string }[] = [
     { id: 'announce', label: 'Avisos', hint: 'POST /api/hooks/announce' },
-    { id: 'commands', label: 'Recargar y modo noche', hint: 'POST /api/hooks/reload, /night' },
+    has('haIntegration')
+      ? { id: 'commands', label: 'Recargar, identificar y modo noche', hint: 'POST /api/hooks/reload, /identify, /night' }
+      : { id: 'commands', label: 'Recargar y modo noche', hint: 'POST /api/hooks/reload, /night' },
   ];
   if (has('privacy')) out.push({ id: 'privacy', label: 'Modo privado', hint: 'GET, POST /api/hooks/privacy' });
   if (has('doorbell')) out.push({ id: 'doorbell', label: 'Timbre', hint: 'POST /api/hooks/doorbell' });
   if (has('valueHooks')) out.push({ id: 'values', label: 'Valores', hint: '/api/hooks/values' });
+  if (has('haIntegration')) {
+    out.push({ id: 'status', label: 'Ver el estado de las pantallas', hint: 'GET /api/hooks/status' });
+    out.push({ id: 'screen', label: 'Cambiar qué muestra una pantalla', hint: 'POST /api/hooks/show' });
+  }
   return out;
 }
 
-/** "Todo" (the default) or some of the scopes. */
+const INTEGRATION = INTEGRATION_SCOPES as readonly TokenScope[];
+
+/** "Todo" (the default), what the Home Assistant integration needs, or some of the scopes. */
 function ScopePicker({ value, onChange }: { value: TokenScope[]; onChange: (v: TokenScope[]) => void }) {
   const all = value.includes('*');
   const list = scopeList();
   return (
     <div class="stack api-scopes">
-      <ToggleRow label={t('Todo')} hint={t('Todo lo que permite la API, también lo que se añada más adelante.')} checked={all} onChange={(on) => onChange(on ? ['*'] : list.map((x) => x.id))} />
+      <ToggleRow
+        label={t('Todo')}
+        hint={has('haIntegration') ? t('Todo lo que permite la API, también lo que se añada más adelante. Cambiar qué muestra una pantalla se marca aparte.') : t('Todo lo que permite la API, también lo que se añada más adelante.')}
+        checked={all}
+        onChange={(on) => onChange(on ? ['*'] : list.map((x) => x.id))}
+      />
+      {has('haIntegration') && (
+        <ToggleRow
+          label="Home Assistant"
+          hint={t('Lo justo para la integración de Marco en Home Assistant.')}
+          checked={!all && INTEGRATION.length === value.length && INTEGRATION.every((x) => value.includes(x))}
+          onChange={(on) => onChange(on ? [...INTEGRATION] : ['*'])}
+        />
+      )}
       {!all &&
         list.map((x) => (
           <ToggleRow
@@ -258,7 +281,7 @@ export function ApiSection(props: SectionProps) {
   // On Workers (Marco Cloud) the hooks live on the panel's own public origin.
   const workers = runtime() === 'workers';
   const lanPanel = workers || isLanHost(location.hostname);
-  const base = lanPanel ? location.origin : `http://${t('<ip-de-la-pi>')}:3000`;
+  const base = inSidebar && serverOrigin() ? serverOrigin() : lanPanel && !inSidebar ? location.origin : `http://${t('<ip-de-la-pi>')}:3000`;
   const token = fresh || 'cs_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
   const slugs = full.screens.map((s) => s.slug);
   const washer = t('La lavadora ha terminado');

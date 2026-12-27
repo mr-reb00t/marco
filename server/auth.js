@@ -11,6 +11,7 @@ import { CONNECT_BACK, connectBack } from './core/microsoftGraph.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { passwordProblem, PASSWORD_MESSAGES } from './lib/password.js';
 import { isPrivateIp, isLanClient, clientBucket, hostAllowed, hostnameOf } from './lib/net.js';
+import { ingressOf, ingressValid } from './ingress.js';
 import { LANGS } from './core/lib/i18n.js';
 import { twoFactorEnabled, startChallenge, challengeOf, dropChallenge, dropAllChallenges, checkSecondFactor, CHALLENGE_ATTEMPTS } from './twofactor.js';
 
@@ -50,6 +51,10 @@ export async function verifyPassword(password, stored) {
 }
 
 const WEAK_DEFAULTS = new Set(['', 'admin', 'password', 'change-me']);
+
+/** What stands for the password when setup was finished in Home Assistant's sidebar without one: nothing matches it. */
+export const NO_PASSWORD = 'none';
+export const hasPassword = () => String(getSecrets().passwordHash || '').startsWith('scrypt$');
 
 /** Fresh install: no admin password has been set yet → the admin shows the setup wizard (server/setup.js). */
 export const needsSetup = () => !getSecrets().passwordHash;
@@ -98,10 +103,18 @@ export function sessionMiddleware() {
   // Secure flag decided per request: https requests (directly or via a trusted proxy) get a Secure cookie,
   // plain-http LAN access (http://<pi-ip>:3000/admin/) still works. COOKIE_SECURE=0 disables it, =1 forces it.
   const mode = process.env.COOKIE_SECURE;
-  return (req, res, next) => mw(req, res, () => {
-    if (req.sessionOptions) req.sessionOptions.secure = mode === '1' ? true : mode === '0' ? false : Boolean(req.secure);
-    next();
-  });
+  return (req, res, next) => {
+    // Home Assistant's sidebar: signed in by Home Assistant on every request, so there is no cookie to read or set
+    const ingress = ingressOf(req);
+    if (ingress) {
+      req.session = { user: { email: ingress.user.name || 'Home Assistant', name: ingress.user.name || 'Home Assistant', picture: '', method: 'ingress' } };
+      return next();
+    }
+    mw(req, res, () => {
+      if (req.sessionOptions) req.sessionOptions.secure = mode === '1' ? true : mode === '0' ? false : Boolean(req.secure);
+      next();
+    });
+  };
 }
 
 // Server-side session records (secrets.sessions): the cookie carries a random session id, the server keeps only its
@@ -140,6 +153,7 @@ function sessionRecord(req) {
 /** Server-side validity of a cookie session: its record (logout, expiry), epoch (revocation), login method still allowed, Google email still allowed. */
 export function sessionValid(req) {
   if (needsSetup()) return false;
+  if (ingressOf(req)) return ingressValid(req);
   const u = req.session?.user;
   if (!u) return false;
   const sec = getSecrets();
@@ -170,8 +184,12 @@ function touchSession(req) {
   try { updateSecrets((s) => pruneSessions(sessionStore(), now)); } catch { /* retried on the next request */ }
 }
 
-/** True when this session signed in (or confirmed the password) within RECENT_AUTH_MS. */
+/**
+ * True when this session signed in (or confirmed the password) within RECENT_AUTH_MS. Always in Home Assistant's
+ * sidebar: its administrators can already read everything Marco stores (backups), and Marco has no password of theirs.
+ */
 export function recentlyAuthenticated(req) {
+  if (ingressOf(req)) return ingressValid(req);
   const rec = sessionRecord(req);
   return Boolean(rec && Date.now() - (rec.authAt ?? rec.iat) <= RECENT_AUTH_MS);
 }
@@ -258,6 +276,9 @@ export function foreignOrigin(req) {
   if (origin === undefined) return false;
   let host;
   try { host = origin && origin !== 'null' ? new URL(origin).host : ''; } catch { host = ''; }
+  // Home Assistant's sidebar: the page is on Home Assistant's own origin, whatever name that has
+  const ingress = ingressOf(req);
+  if (ingress) return !host || host !== ingress.host;
   if (!host || !hostAllowed(hostnameOf(host))) return true;
   const allowed = new Set([req.get('host'), req.get('x-forwarded-host')].filter(Boolean));
   if (process.env.PUBLIC_URL) { try { allowed.add(new URL(process.env.PUBLIC_URL).host); } catch { /* ignore */ } }
@@ -453,6 +474,7 @@ export function twoFactorLoginHandler(req, res) {
  * (password_required / password_incorrect / code_incorrect / reauth_required) or 429 and returns false otherwise.
  */
 export async function requirePasswordOrCode(req, res, { password, code } = {}) {
+  if (ingressValid(req)) return true;
   if (typeof password === 'string' && password && req.session?.user?.method === 'password') {
     const r = await confirmPassword(req, password);
     if (r.ok) return true;
@@ -508,6 +530,8 @@ export function meHandler(req, res) {
     microsoftConfigured: microsoft.microsoftConfigured(),
     passwordLoginEnabled: getConfig().auth.passwordLoginEnabled,
     // The password (or Google) was right and this browser still has to type the code (POST /api/auth/2fa).
+    // Home Assistant's sidebar: signed in by Home Assistant; whether Marco has a password for its own address
+    ...(ingressOf(req) ? { ingress: true, passwordSet: hasPassword() } : {}),
     twoFactorPending: !valid && Boolean(challengeOf(req.session?.tfa)),
   });
 }
@@ -552,14 +576,18 @@ export async function changePasswordHandler(req, res) {
   const { current, next } = req.body || {};
   const problem = passwordProblem(next);
   if (problem) return res.status(400).json({ error: PASSWORD_MESSAGES[problem], code: problem });
-  const check = await confirmPassword(req, current, { reason: 'password_change_wrong_current' });
-  if (check.status === 429) return res.status(429).json({ error: check.error });
-  if (!check.ok) return res.status(401).json({ error: 'current password incorrect' });
+  // in Home Assistant's sidebar nobody typed a password to get in (there may be none yet)
+  const ingress = ingressValid(req);
+  if (!ingress) {
+    const check = await confirmPassword(req, current, { reason: 'password_change_wrong_current' });
+    if (check.status === 429) return res.status(429).json({ error: check.error });
+    if (!check.ok) return res.status(401).json({ error: 'current password incorrect' });
+  }
   const h = await hashPassword(next);
   updateSecrets((x) => { x.passwordHash = h; x.passwordIsDefault = false; delete x.passwordFromEnv; });
   // Revoke every session; this browser continues with a new one.
   rotateSessionEpoch();
-  startSession(req, req.session.user);
+  if (!ingress) startSession(req, req.session.user);
   logActivity('auth.password_changed', { req, level: 'warn' });
   res.json({ ok: true });
 }

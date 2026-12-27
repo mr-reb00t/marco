@@ -67,7 +67,8 @@ const iso = (ms) => new Date(ms).toISOString();
  * deviceRegistry, history: { entity: [[ms, value]] }, statistics: { entity: [[ms, mean]] }, statValues: { entity:
  * { change, mean, min, max } } for recorder/statistic_during_period, calendars: { entity: [event] } (GET
  * /api/calendars/<entity>), todos: { entity: [{ uid, summary, status, due }] } (todo/item/list, todo/item/subscribe and
- * the todo.* services), users: [{ id, name, is_owner, is_active, group_ids }] (config/auth/list) }.
+ * the todo.* services), users: [{ id, name, is_owner, is_active, group_ids }] (config/auth/list), supervisor: { network,
+ * hostname } (it answers as the Supervisor: Home Assistant is under /core, and /addons/self/info and /discovery) }.
  */
 export async function fakeHa(opts = {}) {
   const token = opts.token ?? FAKE_HA_TOKEN;
@@ -105,6 +106,7 @@ export async function fakeHa(opts = {}) {
   const calendars = opts.calendars ?? {};
   const todos = opts.todos ?? {};
   const users = opts.users ?? [];
+  const discovery = new Map(); // uuid → the message
   /** Tell every subscriber of a to-do list what it holds now. */
   const todoChanged = (id) => {
     for (const c of sockets) for (const [sid, e] of c.todoSubs ?? []) if (e === id) c.send({ id: sid, type: 'event', event: { items: todos[id] } });
@@ -126,6 +128,20 @@ export async function fakeHa(opts = {}) {
         return res.end();
       }
       if (!authOk(req)) return json(res, 401, { message: 'unauthorized' });
+      if (opts.supervisor) {
+        if (req.url === '/addons/self/info') return json(res, 200, { result: 'ok', data: { hostname: 'abc123-marco', network: { '3000/tcp': 3000 }, ...opts.supervisor } });
+        if (req.url === '/discovery' && req.method === 'POST') {
+          const uuid = crypto.randomUUID().replace(/-/g, '');
+          discovery.set(uuid, JSON.parse(body));
+          return json(res, 200, { result: 'ok', data: { uuid } });
+        }
+        if (req.url.startsWith('/discovery/') && req.method === 'DELETE') {
+          discovery.delete(req.url.slice('/discovery/'.length));
+          return json(res, 200, { result: 'ok', data: {} });
+        }
+        if (!req.url.startsWith('/core/')) return json(res, 404, { result: 'error' });
+        req.url = req.url.slice('/core'.length);
+      }
       if (state.restDown) return json(res, 500, { message: 'boom' });
       const u = new URL(req.url, 'http://x');
       const p = decodeURIComponent(u.pathname);
@@ -224,7 +240,7 @@ export async function fakeHa(opts = {}) {
   // ---- WebSocket
   server.on('upgrade', (req, socket) => {
     hits.push({ method: 'WS', url: req.url, auth: req.headers.authorization ?? null });
-    if (state.wsDown || req.url !== '/api/websocket' || state.redirectTo) {
+    if (state.wsDown || req.url !== (opts.supervisor ? '/core/api/websocket' : '/api/websocket') || state.redirectTo) {
       if (state.redirectTo) socket.end(`HTTP/1.1 302 Found\r\nLocation: ${state.redirectTo}/api/websocket\r\nContent-Length: 0\r\n\r\n`);
       else socket.destroy();
       return;
@@ -357,6 +373,7 @@ export async function fakeHa(opts = {}) {
     calendars,
     todos,
     users,
+    discovery,
     /** A to-do list was changed in Home Assistant itself: `fn(items)` edits it, then its subscribers hear. */
     editTodo(id, fn) {
       fn(todos[id]);

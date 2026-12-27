@@ -6,6 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { DisplayLinksResponse, StoredConfig } from '../shared/types';
 import { api } from './api';
 import { caps, has } from './caps';
+import { inSidebar } from './origin';
 import { screenUrl } from './screenUrl';
 
 type State = { status: 'idle' | 'loading' | 'ready' | 'error'; revision: number; data: DisplayLinksResponse | null };
@@ -85,7 +86,7 @@ export function screenHref(
   const wanted = usesPrivateLinks(saved);
   if (wanted && !links.settled) return null;
   const link = links.data?.links.find((l) => l.screenId === scr.id);
-  return screenUrl({ slug: scr.slug, linkKey: link?.key ?? null, displayOrigin: displayOriginOf(links.data), origin: location.origin, preview });
+  return screenUrl({ slug: scr.slug, linkKey: link?.key ?? null, displayOrigin: preview && inSidebar ? null : displayOriginOf(links.data), origin: location.origin, preview });
 }
 
 /** Tests only. */

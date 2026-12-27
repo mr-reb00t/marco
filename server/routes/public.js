@@ -24,7 +24,9 @@ import { needsSetup } from '../auth.js';
 import { addDays, localDate, isDateStr, daysBetween } from '../core/lib/tz.js';
 import { healthBody } from '../capabilities.js';
 import { lanAddresses } from '../setup.js';
-import { hostAllowed, hostnameOf, untrustedProxy } from '../lib/net.js';
+import { ingressOf } from '../ingress.js';
+import { screensOrigin } from '../haApp.js';
+import { hostAllowed, hostnameOf, publicOrigin, untrustedProxy } from '../lib/net.js';
 import { screenPrivacy, screenPrivacyNext } from '../privacy.js';
 import { privatizeEvents } from '../core/privacy.js';
 import { hash } from '../lib/text.js';
@@ -113,7 +115,9 @@ export function publicRouter({ version }) {
 
   // A display opened on the server itself (a kiosk on http://localhost) gets this machine's LAN addresses, so its
   // pairing screen can say where other devices reach the admin. Nobody else gets them.
-  r.get('/health', (req, res) => res.json(healthBody({ version, lanAddresses: onThisMachine(req) ? lanAddresses() : undefined })));
+  r.get('/health', (req, res) => res.json(healthBody({
+    version, lanAddresses: onThisMachine(req) ? lanAddresses() : undefined, ...(ingressOf(req) ? { displayOrigin: screensOrigin(), adminOrigin: publicOrigin() || screensOrigin() } : {}),
+  })));
 
   r.get('/display/config', (req, res) => res.json(displayConfigFor(getConfig(), req)));
 

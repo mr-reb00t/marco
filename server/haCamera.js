@@ -32,6 +32,8 @@ const LIVE_DEFAULTS = Object.freeze({
   /** the shortest gap between two pictures sent to the screens (10 a second): some cameras send 60 or more, megabytes
    *  a second that a Raspberry Pi would spend its time downloading and reading */
   minFrameMs: 100,
+  /** the gap between two snapshots, where the camera's stream cannot be read (runSnapshots) */
+  snapshotMs: 500,
   /** a part's headers must fit in this */
   headMaxBytes: 8 * 1024,
 });
@@ -55,9 +57,9 @@ const frames = new Map();
 const pending = new Map();
 
 function settingsOrThrow() {
-  const { url, token, enabled } = haSettings();
+  const { url, token, enabled, managed } = haSettings();
   if (!enabled || !url || !token) throw fail('Home Assistant is not set up', 503, 'homeassistant_off');
-  return { url, token };
+  return { url, token, managed };
 }
 
 /** Fetch one frame from Home Assistant. Throws { status, code } on failure. */
@@ -291,6 +293,25 @@ function armStall(s) {
   s.stall.unref?.();
 }
 
+/**
+ * The Supervisor's proxy reads an answer to its end before passing it on, so a camera's stream, which has none, never
+ * comes through it. As an app, the live picture is one snapshot after another.
+ */
+async function runSnapshots(s) {
+  while (streams.get(s.camera) === s) {
+    const at = Date.now();
+    try {
+      s.last = { ...await fetchFrame(s.camera), at };
+      sendLast(s);
+      s.failed = 0;
+    } catch {
+      s.failed = (s.failed ?? 0) + 1;
+      if (s.failed >= 3) return closeStream(s, 'camera_unavailable');
+    }
+    await new Promise((r) => { s.held = setTimeout(r, Math.max(LIVE_LIMITS.minFrameMs, LIVE_LIMITS.snapshotMs - (Date.now() - at))); });
+  }
+}
+
 async function runUpstream(s) {
   // never close a stream before watchLive() has added its first viewer
   await null;
@@ -300,6 +321,7 @@ async function runUpstream(s) {
   } catch {
     return closeStream(s, 'homeassistant_off');
   }
+  if (settings.managed) return runSnapshots(s);
   const connect = setTimeout(() => s.ctl.abort(), LIVE_LIMITS.connectMs);
   try {
     const r = await fetch(`${settings.url}/api/camera_proxy_stream/${encodeURIComponent(s.camera)}`, {

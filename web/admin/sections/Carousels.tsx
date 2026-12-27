@@ -2,6 +2,7 @@
 // Global (not per screen). Every TV on the same carousel changes screen at the same moment (server/core/carousels.js).
 import { useEffect, useState } from 'preact/hooks';
 import type { Carousel, CarouselDots, CarouselSpeed, CarouselTransition, StoredConfig } from '../../shared/types';
+import { serverOrigin } from '../origin';
 import { slugify } from '../../shared/screens';
 import {
   carouselBlock, carouselPhase, cycleMs, DEFAULT_SPEED, DEFAULT_STEP_SEC, DEFAULT_TRANSITION, MAX_CAROUSEL_STEPS, MAX_STEP_SEC, MIN_STEP_SEC, speedOf,
@@ -163,7 +164,7 @@ export function CarouselsSection({ full, setFull, saved, errors, go, dirty, save
   const openMode = saved.security?.displayAccess === 'open';
   const linkState = useDisplayLinks(saved);
   const links = linkState.data;
-  const origin = openMode ? location.origin : shareOrigin(links) || location.origin;
+  const origin = openMode ? serverOrigin() : shareOrigin(links) || serverOrigin();
   const items = full.carousels?.items ?? [];
   const screens = full.screens;
   const displays = useDisplays();

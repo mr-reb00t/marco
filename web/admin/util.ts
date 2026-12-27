@@ -248,7 +248,8 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
   });
   if (!(c.news.rotateSec >= 3)) e['news.rotateSec'] = 'Mínimo 3 s';
   if (!(c.news.maxItems >= 1 && c.news.maxItems <= 200)) e['news.maxItems'] = 'Entre 1 y 200';
-  if (ha && c.homeassistant.enabled && !isHttpUrl(c.homeassistant.url)) e['homeassistant.url'] = 'URL no válida';
+  // (as a Home Assistant app it needs no address)
+  if (ha && c.homeassistant.enabled && !(hasFeature(caps, 'haApp') && !c.homeassistant.url.trim()) && !isHttpUrl(c.homeassistant.url)) e['homeassistant.url'] = 'URL no válida';
   if (hasFeature(caps, 'immich') && c.immich?.enabled && !isHttpUrl(c.immich.url)) e['immich.url'] = 'URL no válida';
   c.auth.allowedGoogleEmails.forEach((m, i) => {
     if (!EMAIL_RE.test(m)) e[`auth.allowedGoogleEmails.${i}`] = 'Email no válido';

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DisplayInfo, DisplaysResponse, NightCommand, StoredConfig } from '../../shared/types';
 import { carouselBlock, carouselPhase } from '../../shared/carousels';
 import { api, ApiError } from '../api';
+import { serverOrigin } from '../origin';
 import { confirmDialog, toast } from '../components/feedback';
 import { OpenModeCallout, openPairDialog, PairedDevicesCard } from '../components/DisplayAccess';
 import { Icon } from '../components/icons';
@@ -167,7 +168,7 @@ function AccessBadge({ d }: { d: DisplayInfo }) {
 }
 
 /** "/?screen=x" → "https://host/?screen=x" (absolute URLs unchanged). */
-const absUrl = (u: string | null) => (u ? new URL(u, location.origin).href : '');
+const absUrl = (u: string | null) => (u ? new URL(u, serverOrigin() || location.origin).href : '');
 
 export function DisplaysSection({ saved, go }: SectionProps) {
   const [data, setData] = useState<DisplaysResponse | null>(null);
@@ -251,6 +252,24 @@ export function DisplaysSection({ saved, go }: SectionProps) {
       </PageHeader>
 
       {saved.security?.displayAccess === 'open' && <OpenModeCallout go={go} />}
+
+      {(data?.showing ?? []).map((x) => (
+        <Callout kind="info" key={x.id}>
+          {t('«{target}» muestra «{screen}» en vez de lo suyo.', { target: x.name, screen: x.screenName })}{' '}
+          <button
+            type="button"
+            class="link-btn"
+            onClick={() =>
+              api.displayShow({ target: x.id, screen: null }).then(
+                () => load(),
+                (e: ApiError) => toast(e.message, 'error'),
+              )
+            }
+          >
+            {t('Volver a lo suyo')}
+          </button>
+        </Callout>
+      ))}
 
       {outdated.length > 0 && (
         <Callout kind="warn">

@@ -139,6 +139,8 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       const label = a === 'reload' ? t('recargar') : a === 'identify' ? t('identificar') : a === 'night' ? `${t('modo noche')} ${str(d.mode)}` : a === 'sweep' ? t('barrido de refresco') : a;
       return { icon: 'monitor', text: t('Orden a pantallas: {action}', { action: label }) + (d.delivered != null ? ` · ${nScreens(Number(d.delivered))}` : '') };
     }
+    case 'display.show':
+      return { icon: 'monitor', text: d.screen ? t('{target} muestra {screen}', { target: str(d.target), screen: str(d.screen) }) : t('{target} vuelve a mostrar lo suyo', { target: str(d.target) }) };
     case 'cameras.credentials':
       return { icon: 'key', text: d.set ? t('Usuario y contraseña de la cámara {name} guardados', { name: str(d.camera) }) : t('Usuario y contraseña de la cámara {name} quitados', { name: str(d.camera) }) };
     case 'display.doorbell': {

@@ -60,6 +60,7 @@ import { StatusSection } from './sections/Status';
 import { WeatherSection } from './sections/Weather';
 import { WidgetsSection } from './sections/Widgets';
 import { UNAUTHORIZED_EVENT } from './api';
+import { inSidebar } from './origin';
 import { screenHref, useDisplayLinks, usesPrivateLinks, useScreenUrl } from './displayLinks';
 import { withPollNote } from './liveNote';
 import { clone, produce, sectionForError, sectionForServerPath, validateAll, type Errors } from './util';
@@ -1121,9 +1122,12 @@ export function App() {
                         <Icon name={accountPage ? 'user' : 'shield'} size={16} /> {t(accountPage ? 'Cuenta' : 'Seguridad')}
                       </a>
                     )}
-                    <button type="button" class="menu__item menu__item--danger" onClick={logout}>
-                      <Icon name="logout" size={16} /> {t('Cerrar sesión')}
-                    </button>
+                    {/* in Home Assistant's sidebar the session is Home Assistant's */}
+                    {!inSidebar && (
+                      <button type="button" class="menu__item menu__item--danger" onClick={logout}>
+                        <Icon name="logout" size={16} /> {t('Cerrar sesión')}
+                      </button>
+                    )}
                   </div>
                 </>
               )}

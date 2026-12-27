@@ -11,6 +11,7 @@ import { LimitNote } from '../components/LimitNote';
 import { TodoViewFields } from '../components/TodoViewFields';
 import { HaTodoCard } from './HaSources';
 import { TodoistCard } from './TodoistCard';
+import { connectOutside } from '../connectOutside';
 import { t } from '../i18n';
 import { isHttpUrl, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
@@ -260,6 +261,7 @@ function TaskListsCard({ cfg, set, dirty, save, provider: p }: SectionProps & { 
 
   /** Connect the same account again (preselected), or another one; its calendars and lists stay. */
   const connect = async (email: string) => {
+    if (await connectOutside('todo')) return;
     if (dirty) {
       const ok = await confirmDialog({
         title: t('Guardar cambios antes de continuar'),

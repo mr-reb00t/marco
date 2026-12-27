@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { choresForDay, KIDS_PRESETS, MAX_CHORES, MAX_MEMBERS, MAX_REWARDS, PASTELS } from '../../../server/core/familyCore.js';
 import type { AppConfig, ChoreSlot, FamilyAdminState, FamilyChore, FamilyMember, StoredConfig } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { serverOrigin } from '../origin';
 import { isLocalhost, shareOrigin } from '../components/DisplayAccess';
 import { choiceDialog, confirmDialog, toast } from '../components/feedback';
 import { AvatarFace, MemberAvatarPicker } from '../components/AvatarPhoto';
@@ -1373,7 +1374,7 @@ function FamilyLinkCard({ saved, fam }: { saved: StoredConfig; fam: FamilyStateA
   const [busy, setBusy] = useState('');
   const link = st?.link;
   const origin = shareOrigin(st);
-  const url = link?.path ? `${origin || location.origin}${link.path}` : '';
+  const url = link?.path ? `${origin || serverOrigin()}${link.path}` : '';
   const create = async (again: boolean) => {
     if (again) {
       const ok = await confirmDialog({

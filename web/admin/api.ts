@@ -38,6 +38,7 @@ import type {
   DashboardResponse,
   DisplayCommandRequest,
   DisplaysResponse,
+  DisplayShowRequest,
   DisplayLink,
   DisplayLinksResponse,
   DevicesResponse,
@@ -351,6 +352,8 @@ export const api = {
   privacy: () => request<PrivacyResponse>('GET', '/api/admin/privacy'),
   setPrivacy: (body: PrivacyRequest) => request<PrivacyChangeResponse>('POST', '/api/admin/privacy', body),
   displayCommand: (body: DisplayCommandRequest) => request<{ ok: true; delivered: number }>('POST', '/api/admin/displays/command', body),
+  /** what a screen or carousel shows instead of its own (`screen` null: back to it) */
+  displayShow: (body: DisplayShowRequest) => request<{ ok: true; showing: string | null; delivered: number }>('POST', '/api/admin/displays/show', body),
   forgetDisplay: (clientId: string) => request<{ ok: true }>('DELETE', `/api/admin/displays/${encodeURIComponent(clientId)}`),
 
   // ---- display access: private links, paired devices, pairing (docs/API.md "Display access") ----

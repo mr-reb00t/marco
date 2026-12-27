@@ -445,12 +445,12 @@ export function SecuritySection({ cfg, set, errors, me, saved, go }: SectionProp
   const pwErr = problemText || (rep && rep !== next ? t('Las contraseñas no coinciden') : '');
   const change = async (e: Event) => {
     e.preventDefault();
-    if (pwErr || !next || !cur) return;
+    if (pwErr || !next || (!cur && !me.ingress)) return;
     setBusy(true);
     try {
       await api.changePassword(cur, next);
       toast(t('Contraseña actualizada'));
-      if (me.mustChangePassword) location.reload();
+      if (me.mustChangePassword || (me.ingress && !me.passwordSet)) location.reload();
       setCur('');
       setNext('');
       setRep('');
@@ -475,7 +475,8 @@ export function SecuritySection({ cfg, set, errors, me, saved, go }: SectionProp
             <div>
               <strong>{me.user.name || me.user.email}</strong>
               <div class="muted small">
-                {me.user.email} · {me.user.method === 'google' ? t('sesión con Google') : me.user.method === 'account' ? t('sesión con tu cuenta') : t('sesión con contraseña')}
+                {me.user.method === 'ingress' ? '' : `${me.user.email} · `}
+                {me.user.method === 'google' ? t('sesión con Google') : me.user.method === 'account' ? t('sesión con tu cuenta') : me.user.method === 'ingress' ? t('sesión de Home Assistant') : t('sesión con contraseña')}
               </div>
             </div>
           </div>
@@ -510,6 +511,13 @@ export function SecuritySection({ cfg, set, errors, me, saved, go }: SectionProp
           {!me.mustChangePassword && me.passwordFromEnv && (
             <Callout>{t('La contraseña viene de ADMIN_PASSWORD (instalación sin asistente). Te recomendamos cambiarla aquí: después ya no se usará la del .env.')}</Callout>
           )}
+          {me.ingress && (
+            <Callout>
+              {me.passwordSet
+                ? t('Dentro de Home Assistant no hace falta. Es la contraseña para abrir el panel en la dirección propia de Marco.')
+                : t('Marco no tiene contraseña: el panel solo se abre desde Home Assistant. Ponla si también quieres abrirlo en su propia dirección.')}
+            </Callout>
+          )}
           <ToggleRow
             label={t('Permitir entrar con contraseña')}
             hint={errors['auth.passwordLoginEnabled'] ? <span class="err-text">{t(errors['auth.passwordLoginEnabled'])}</span> : undefined}
@@ -518,9 +526,11 @@ export function SecuritySection({ cfg, set, errors, me, saved, go }: SectionProp
           />
           <form class="pw-form" onSubmit={change}>
             <input type="text" name="username" autocomplete="username" value="admin" hidden readOnly />
-            <Field label={t('Contraseña actual')}>
-              <input class="input" type="password" autocomplete="current-password" value={cur} onInput={(e) => setCur(e.currentTarget.value)} />
-            </Field>
+            {!me.ingress && (
+              <Field label={t('Contraseña actual')}>
+                <input class="input" type="password" autocomplete="current-password" value={cur} onInput={(e) => setCur(e.currentTarget.value)} />
+              </Field>
+            )}
             <div class="grid grid--2">
               <Field label={t('Nueva contraseña')} error={problemText || undefined} hint={t('Mínimo {n} caracteres; nada obvio.', { n: MIN_PASSWORD })}>
                 <input class="input" type="password" autocomplete="new-password" value={next} onInput={(e) => setNext(e.currentTarget.value)} />
@@ -530,14 +540,14 @@ export function SecuritySection({ cfg, set, errors, me, saved, go }: SectionProp
               </Field>
             </div>
             <div>
-              <Button type="submit" variant="primary" icon="shield" loading={busy} disabled={!!pwErr || !cur || !next || rep !== next}>
-                {t('Cambiar contraseña')}
+              <Button type="submit" variant="primary" icon="shield" loading={busy} disabled={!!pwErr || (!cur && !me.ingress) || !next || rep !== next}>
+                {me.ingress && !me.passwordSet ? t('Guardar contraseña') : t('Cambiar contraseña')}
               </Button>
             </div>
           </form>
         </Card>
       )}
-      {has('twoFactor') && me.user && <TwoFactorCard me={me} />}
+      {has('twoFactor') && me.user && (!me.ingress || me.passwordSet) && <TwoFactorCard me={me} />}
       {(pwOn || googleOn) && (
         <Card id="sec-sessions" title={t('Sesiones')} icon="shield">
           <p class="muted small">{t('Cierra la sesión en todos los navegadores y dispositivos (también en este). Cambiar la contraseña cierra las demás sesiones automáticamente.')}</p>
