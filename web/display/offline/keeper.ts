@@ -3,6 +3,7 @@
 // or Marco's Android app, which does the same for its WebView on any address (apps/android). Neither is asked for
 // before the server has let the screen in, and both forget everything when its access is gone.
 import type { DisplayClient, DisplayConfig } from '../../shared/types';
+import { forgetFiles } from '../../shared/kept';
 import { isPreview } from '../identity';
 
 declare global {
@@ -29,12 +30,6 @@ export const canStartAlone = canHaveWorker || (!!nativeApp && !isPreview);
 
 /** The part of the site this page's worker answers for: never the admin's or the family's pages unless "/" is the display. */
 const scopeOf = (path: string): string => (path.startsWith('/d/') ? '/d/' : path === '/pair' ? '/pair' : '/');
-
-const ours = async (): Promise<ServiceWorkerRegistration[]> =>
-  (await navigator.serviceWorker.getRegistrations()).filter((r) => {
-    const w = r.active ?? r.waiting ?? r.installing;
-    return !!w && new URL(w.scriptURL).pathname === WORKER;
-  });
 
 let started = false;
 /** The server let this screen in: keep what it needs to start without it. `offline: false`: this one may not. */
@@ -64,12 +59,5 @@ export function forgetPhotos(): void {
 /** The screen's access is gone (or it may not keep anything): files, photos and the worker itself go. */
 export async function leaveNothing(): Promise<void> {
   if (nativeApp) return void window.MarcoApp?.forget('all');
-  if (!canHaveWorker) return;
-  try {
-    for (const r of await ours()) {
-      r.active?.postMessage({ type: 'marco:leave' });
-      await r.unregister();
-    }
-    for (const k of await caches.keys()) if (k.startsWith('marco-')) await caches.delete(k);
-  } catch { /* no storage: nothing was kept */ }
+  if (canHaveWorker) await forgetFiles();
 }

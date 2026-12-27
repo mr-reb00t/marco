@@ -135,7 +135,7 @@ by their content). Both answer 404 with `MARCO_OFFLINE=0` and on servers without
 delete them. See [Starting without the server](ARCHITECTURE.md#starting-without-the-server).
 
 `GET /api/display/config` carries `offline: false` when this display may not keep anything (an admin session,
-`MARCO_OFFLINE=0`), and `privacy.ahead` on a screen with a privacy schedule that is not private now: the periods
+`MARCO_OFFLINE=0`): it then deletes the data, files and photos it had. And `privacy.ahead` on a screen with a privacy schedule that is not private now: the periods
 `[from, to]` (ISO) of the next two weeks in which it will be; the last one has `to: null`, nothing is known after it.
 
 ### Heartbeat
@@ -1263,7 +1263,8 @@ Images (and, on a server with `webWidgets`, web pages) the owner puts on screens
   Warnings: `refuses_framing`, `http_on_https`, `large_image`, `same_origin`.
 - Web pages load in `<iframe sandbox="allow-scripts allow-same-origin">` with no referrer, no permissions and no
   top navigation or popups, never from the display's own origin. Pages of this server only load in a frame as the
-  admin preview (`?preview=1`, same origin): any other framed request gets a sandboxed `403`.
+  admin preview (`?preview=1`, same origin): any other framed request gets a sandboxed `403`, and where the browser does
+  not say it is one (plain http) the display does not start.
 
 ### Exchange rates
 

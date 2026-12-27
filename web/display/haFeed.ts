@@ -154,6 +154,8 @@ export class HaFeed implements HaSource {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private fetchTimer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
+  /** counts forget(): an answer asked for before it is dropped */
+  private asks = 0;
   private preview: Record<string, HaState> = {};
   private previewHistory = new Map<string, HaHistory>();
   private previewFrames = new Map<string, Blob>();
@@ -286,10 +288,24 @@ export class HaFeed implements HaSource {
     }
     if (this.busy) return;
     this.busy = true;
+    const n = this.asks;
     getJSON<HaSnapshot>(withScreen('/api/display/ha'), 8000)
-      .then((s) => this.apply({ ...s, full: true }))
+      .then((s) => (n === this.asks ? this.apply({ ...s, full: true }) : undefined))
       .catch(() => undefined)
-      .finally(() => (this.busy = false));
+      .finally(() => {
+        if (n === this.asks) this.busy = false;
+      });
+  }
+
+  /** Private mode began on `screenId`: its states, charts and covers go. */
+  forget(screenId: string): void {
+    this.asks++;
+    this.busy = false;
+    this.stores.delete(screenId);
+    this.hist.clear();
+    this.stats.clear();
+    for (const a of this.arts.values()) if (a.url) URL.revokeObjectURL(a.url);
+    this.arts.clear();
   }
 
   private refreshSoon(): void {

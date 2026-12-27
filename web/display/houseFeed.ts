@@ -72,6 +72,12 @@ export class HouseFeed implements HouseSource {
     this.refresh();
   }
 
+  /** Private mode began on `screenId`: what its cards showed goes (an answer still on its way too: `sig`). */
+  forget(screenId: string): void {
+    this.kept.delete(screenId);
+    if (screenId === this.screenId) this.sig = '';
+  }
+
   /** The screen's calendars changed: the bins and the days off may come from one. */
   calendars(): void {
     if (this.kinds.has('bins') || this.kinds.has('family.timetable')) this.later(CALENDAR_MS);

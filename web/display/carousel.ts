@@ -28,8 +28,12 @@ export interface Bundle {
   countdownsAt: number;
   photos: PhotosResponse | null;
   photosAt: number;
-  /** a live event said this screen changed (privacy, config, calendar data): refresh before showing it */
+  /** a live event said this screen changed (privacy, config, calendar data): refreshed before it shows, or only the time shows */
   dirty: boolean;
+  /** the live events were away for a while: ask before showing it, what there is shows when nobody answers */
+  check: boolean;
+  /** counts what made it dirty: an answer asked for before that does not clean it */
+  asks: number;
 }
 
 export type BundlePart = 'config' | 'events' | 'countdowns' | 'photos';
@@ -43,7 +47,7 @@ export interface CarouselDeps {
   alertOn: () => boolean;
   /** fetch these parts for `screenId`; resolves with what came back (missing = failed) */
   fetch: (screenId: string, parts: BundlePart[], cfg: DisplayConfig | null) => Promise<Partial<Pick<Bundle, BundlePart>>>;
-  /** put `screenId` on screen with its bundle; `sw` says how to animate it (web/display/switchPlan.ts) */
+  /** put `screenId` on screen with its bundle (still `dirty`: only the time and the date); `sw` says how to animate it (web/display/switchPlan.ts) */
   show: (screenId: string, b: Bundle, sw: SwitchInfo) => void;
   /** the next screen's data is ready a few seconds before it comes on (main.ts loads its first photo then) */
   upcoming?: (screenId: string, b: Bundle) => void;
@@ -69,8 +73,19 @@ export const IDLE_CHECK_MS = 30_000;
 export const HOLD_CHECK_MS = 1_000;
 
 export const emptyBundle = (): Bundle => ({
-  config: null, configAt: 0, events: null, eventsAt: 0, countdowns: null, countdownsAt: 0, photos: null, photosAt: 0, dirty: false,
+  config: null, configAt: 0, events: null, eventsAt: 0, countdowns: null, countdownsAt: 0, photos: null, photosAt: 0, dirty: false, check: false, asks: 0,
 });
+
+/** Private by its schedule at `now`, for a config sent before that period began. */
+export function privateByClock(c: DisplayConfig | null | undefined, now: number): boolean {
+  const p = c?.privacy;
+  return !p?.active && !!p?.ahead?.some(([from, to]) => now >= Date.parse(from) && (!to || now < Date.parse(to)));
+}
+
+const touch = (b: Bundle): void => {
+  b.dirty = true;
+  b.asks++;
+};
 
 export class CarouselController {
   readonly bundles = new Map<string, Bundle>();
@@ -310,7 +325,7 @@ export class CarouselController {
   revisionSeen(revision: number): void {
     if (revision > this.revision) {
       this.revision = revision;
-      for (const [id, b] of this.bundles) if (id !== this.active) b.dirty = true;
+      for (const [id, b] of this.bundles) if (id !== this.active) touch(b);
     }
   }
 
@@ -318,9 +333,28 @@ export class CarouselController {
   invalidate(screenId?: string | null, parts?: BundlePart[]): void {
     const list = screenId ? [this.bundles.get(screenId)].filter(Boolean) as Bundle[] : [...this.bundles.values()];
     for (const b of list) {
-      if (!parts) b.dirty = true;
+      if (!parts) touch(b);
       else for (const p of parts) (b as any)[`${p}At`] = 0;
     }
+  }
+
+  /** The live events were away: something may have changed on any screen meanwhile. */
+  recheck(): void {
+    for (const b of this.bundles.values()) b.check = true;
+  }
+
+  /** Private mode began on a screen: all that is here of it goes, but for what `bare` keeps of its config. */
+  hide(screenId: string, bare: (c: DisplayConfig) => DisplayConfig): void {
+    const b = this.bundles.get(screenId);
+    if (!b) return;
+    Object.assign(b, emptyBundle(), { config: b.config && bare(b.config), asks: b.asks });
+    touch(b);
+  }
+
+  /** main.ts asked for this screen's config and events itself, and both came. */
+  settle(screenId: string): void {
+    const b = this.bundles.get(screenId);
+    if (b?.config && b.events) b.dirty = b.check = false;
   }
 
   stop(): void {
@@ -380,7 +414,7 @@ export class CarouselController {
         this.prefetchTimer = null;
         if (typeof document !== 'undefined' && document.hidden) return;
         void this.ensure(next.screenId).then((b) => {
-          if (b && !this.stopped && this.active !== next.screenId) this.d.upcoming?.(next.screenId, b);
+          if (b && !b.dirty && !this.stopped && this.active !== next.screenId) this.d.upcoming?.(next.screenId, b);
         });
       }, Math.max(0, endsAt - lead - now));
     }
@@ -402,7 +436,7 @@ export class CarouselController {
     const out: BundlePart[] = [];
     const priv = b.config.privacy;
     const privDue = [priv?.next, priv?.active ? priv?.until : null, b.config.canvas?.next].some((x) => x && Date.parse(x) <= now);
-    if (b.dirty || b.config.revision < this.revision || privDue) out.push('config', 'events', 'countdowns');
+    if (b.dirty || b.check || b.config.revision < this.revision || privDue) out.push('config', 'events', 'countdowns');
     else {
       if (!b.events || now - b.eventsAt > EVENTS_MAX_AGE) out.push('events');
       if (!b.countdowns || now - b.countdownsAt > COUNTDOWNS_MAX_AGE) out.push('countdowns');
@@ -416,18 +450,24 @@ export class CarouselController {
     if (!screenId) return Promise.resolve(null);
     const running = this.loading.get(screenId);
     if (running) return running;
-    const parts = this.stale(screenId);
-    if (!parts.length) return Promise.resolve(this.bundle(screenId));
+    if (!this.stale(screenId).length) return Promise.resolve(this.bundle(screenId));
     const p = (async () => {
       try {
-        const b0 = this.bundle(screenId);
-        const got = await this.d.fetch(screenId, parts, b0.config);
-        const at = this.d.now();
-        for (const k of parts) if (got[k]) this.put(screenId, k, got[k], at);
-        const b = this.bundle(screenId);
-        if (got.config) b.dirty = false;
-        if (screenId === this.active && !this.stopped) this.d.refreshed?.(screenId, b, parts.filter((k) => got[k]));
-        return b.config ? b : null;
+        for (;;) {
+          const parts = this.stale(screenId);
+          const { config, asks } = this.bundle(screenId);
+          const got = await this.d.fetch(screenId, parts, config);
+          const b = this.bundle(screenId);
+          // private mode began while this was on its way: it may be from before that, so it is asked again
+          if (b.asks !== asks && !this.stopped) continue;
+          const at = this.d.now();
+          for (const k of parts) if (got[k]) this.put(screenId, k, got[k], at);
+          // the new config with the old events is no answer: they may be what it hides now
+          if (parts.includes('config') && got.config) b.dirty = !got.events;
+          if (got.config) b.check = false;
+          if (screenId === this.active && !this.stopped) this.d.refreshed?.(screenId, b, parts.filter((k) => got[k]));
+          return b.config ? b : null;
+        }
       } catch {
         return this.bundles.get(screenId)?.config ? this.bundle(screenId) : null;
       } finally {
@@ -441,14 +481,15 @@ export class CarouselController {
   private switchTo(screenId: string): Promise<void> | void {
     const b = this.bundles.get(screenId);
     const ready = b?.config && b.events;
-    if (ready && !b.dirty && !(b.config!.revision < this.revision)) {
+    if (ready && !b.dirty && !b.check && !(b.config!.revision < this.revision) && !privateByClock(b.config, this.d.now())) {
       this.show(screenId, b);
       // anything old is refreshed while it is on screen
       if (this.stale(screenId).length) void this.ensure(screenId);
       return;
     }
     return this.ensure(screenId).then((fresh) => {
-      if (this.stopped || !fresh?.config || !fresh.events) return; // no data: stay, try again at the next step
+      // no data: stay, try again at the next step (a dirty one has its turn, with only the time and the date)
+      if (this.stopped || !fresh?.config || !(fresh.events || fresh.dirty)) return;
       if (this.wanted() !== screenId || this.active === screenId) return;
       if (this.block.holdOnAlert && this.d.alertOn()) return this.tick();
       this.show(screenId, fresh);

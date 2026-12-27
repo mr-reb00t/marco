@@ -62,6 +62,8 @@ export class NowPlayingFeed implements NowPlayingSource {
   private screenId = '';
   private timer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
+  /** counts forget(): an answer asked for before it is dropped */
+  private asks = 0;
   private next = DEFAULT_NEXT;
   private answered = false;
   /** the demo's answer (?demo=1): no server */
@@ -85,6 +87,17 @@ export class NowPlayingFeed implements NowPlayingSource {
     this.answered = false;
     this.stop();
     this.refresh();
+  }
+
+  /** Private mode began on `screenId`: what plays goes, and is asked for again. */
+  forget(screenId: string): void {
+    if (screenId !== this.screenId) return;
+    this.asks++;
+    this.items.clear();
+    this.prune();
+    // (config() asks again)
+    this.accounts = [];
+    this.answered = false;
   }
 
   private stop(): void {
@@ -112,8 +125,9 @@ export class NowPlayingFeed implements NowPlayingSource {
     if (document.hidden) return;
     this.busy = true;
     const asked = this.accounts.join(',');
+    const n = this.asks;
     const done = (items: Record<string, unknown>, next: number) => {
-      if (asked !== this.accounts.join(',')) return;
+      if (asked !== this.accounts.join(',') || n !== this.asks) return;
       this.next = next;
       const now = Date.now();
       const sig = JSON.stringify([...this.items.entries()].map(([k, v]) => [k, v.d?.title, v.d?.artist, v.d?.art]));
@@ -139,7 +153,7 @@ export class NowPlayingFeed implements NowPlayingSource {
     void p.catch(() => undefined).finally(() => {
       this.busy = false;
       // the accounts changed while this request ran (its answer was let go): ask for the new ones now
-      if (asked !== this.accounts.join(',')) this.refresh();
+      if (asked !== this.accounts.join(',') || n !== this.asks) this.refresh();
       else this.schedule();
     });
   }
