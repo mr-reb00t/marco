@@ -1591,7 +1591,6 @@ export const CA: Record<string, string> = {
   'Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.': "Prem “Vincular compte” per donar accés de només lectura al teu calendari d'Outlook.",
   'Vas a salir a Microsoft para vincular la cuenta. ¿Guardamos primero los cambios pendientes?': 'Sortiràs cap a Microsoft per vincular el compte. Desem primer els canvis pendents?',
   'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará su acceso. Para retirar también el permiso en Microsoft, entra en account.live.com/consent/Manage (cuenta personal) o en myapps.microsoft.com (cuenta del trabajo o del centro educativo).': 'Els seus calendaris es deixaran de mostrar a la pantalla i Marco suprimirà el seu accés. Per retirar també el permís a Microsoft, entra a account.live.com/consent/Manage (compte personal) o a myapps.microsoft.com (compte de la feina o del centre educatiu).',
-  'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:': 'Marco només llegeix els teus calendaris. Per retirar el permís també a Microsoft:',
   'cuenta personal': 'compte personal',
   'cuenta del trabajo o del centro educativo': 'compte de la feina o del centre educatiu',
   'Conecta calendarios iCal, Google y Microsoft, y decide cómo se muestran.': 'Connecta calendaris iCal, Google i Microsoft, i decideix com es mostren.',

@@ -1614,7 +1614,6 @@ export const DA: Record<string, string> = {
   'Pulsa “Vincular cuenta” para dar acceso de solo lectura a tu calendario de Outlook.': 'Tryk på “Tilknyt konto” for at give læseadgang til din Outlook-kalender.',
   'Vas a salir a Microsoft para vincular la cuenta. ¿Guardamos primero los cambios pendientes?': 'Du sendes til Microsoft for at tilknytte kontoen. Vil du gemme dine ændringer først?',
   'Se dejarán de mostrar sus calendarios en la pantalla y Marco borrará su acceso. Para retirar también el permiso en Microsoft, entra en account.live.com/consent/Manage (cuenta personal) o en myapps.microsoft.com (cuenta del trabajo o del centro educativo).': 'Dens kalendere vises ikke længere på skærmen, og Marco sletter adgangen. Vil du også fjerne tilladelsen hos Microsoft, så gå til account.live.com/consent/Manage (personlig konto) eller myapps.microsoft.com (arbejds- eller skolekonto).',
-  'Marco solo lee tus calendarios. Para retirar el permiso también en Microsoft:': 'Marco læser kun dine kalendere. Sådan fjerner du også tilladelsen hos Microsoft:',
   'cuenta personal': 'personlig konto',
   'cuenta del trabajo o del centro educativo': 'arbejds- eller skolekonto',
   'Conecta calendarios iCal, Google y Microsoft, y decide cómo se muestran.': 'Forbind iCal-, Google- og Microsoft-kalendere, og bestem, hvordan de vises.',

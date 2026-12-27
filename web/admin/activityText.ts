@@ -14,6 +14,7 @@ export const ACTIVITY_GROUPS: { value: string; label: string; icon: IconName }[]
   { value: 'config', label: 'Configuración', icon: 'settings' },
   { value: 'backup', label: 'Copias', icon: 'archive' },
   { value: 'source', label: 'Calendarios', icon: 'calendar' },
+  { value: 'calendar', label: 'Eventos cambiados', icon: 'edit' },
   { value: 'announce', label: 'Avisos', icon: 'megaphone' },
   { value: 'token', label: 'API', icon: 'key' },
   { value: 'display', label: 'Pantallas', icon: 'monitor' },
@@ -35,6 +36,15 @@ export function sectionLabel(key: string): string {
   };
   if (m) return `${m[1]}${m[2] ? ` › ${t(names[m[2]] ?? m[2])}` : ''}`;
   return t(names[key] ?? key);
+}
+
+/** Why an event was not added, changed or deleted (EventWriteError), in words; '' for one with nothing to say. */
+function writeErrorText(code: string): string {
+  const texts: Record<string, string> = {
+    offline: 'el calendario no responde', conflict: 'había cambiado mientras tanto', not_found: 'ya no estaba', no_permission: 'la cuenta no deja escribir',
+    reconnect: 'hay que volver a vincular la cuenta', events_full: 'el calendario local está lleno', read_only: 'ese evento no se puede cambiar', calendar_off: 'el calendario local está apagado',
+  };
+  return Object.hasOwn(texts, code) ? t(texts[code]) : '';
 }
 
 export function describeActivity(e: ActivityEntry): { icon: IconName; text: string } {
@@ -72,6 +82,24 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       return { icon: 'microsoft', text: t('Cuenta de Microsoft vinculada: {email}', { email: str(d.email ?? d.account) }) };
     case 'microsoft.removed':
       return { icon: 'microsoft', text: t('Cuenta de Microsoft desvinculada: {email}', { email: str(d.email ?? d.account) }) };
+    case 'caldav.connected':
+      return { icon: 'calendar', text: t('Cuenta CalDAV vinculada: {email}', { email: str(d.account) }) };
+    case 'caldav.removed':
+      return { icon: 'calendar', text: t('Cuenta CalDAV desvinculada: {email}', { email: str(d.account) }) };
+    case 'calendar.event': {
+      const vars = { title: q(d.title) || '–', calendar: str(d.calendar) };
+      const text = d.action === 'created' ? t('Evento añadido en {calendar}: {title}', vars)
+        : d.action === 'updated' ? t('Evento cambiado en {calendar}: {title}', vars)
+          : d.action === 'deleted' ? t('Evento eliminado de {calendar}: {title}', vars)
+            : t('No se pudo cambiar un evento de {calendar}: {title}', vars);
+      const why = d.action === 'failed' ? writeErrorText(str(d.error)) : '';
+      return { icon: d.action === 'failed' ? 'alert' : d.action === 'deleted' ? 'trash' : 'calendar', text: text + (d.date ? ` · ${str(d.date)}` : '') + (d.scope === 'all' ? ` · ${t('toda la serie')}` : '') + (why ? ` · ${why}` : '') };
+    }
+    case 'calendar.feed':
+      return {
+        icon: d.action === 'rejected' ? 'alert' : 'link',
+        text: d.action === 'revoked' ? t('Enlace iCal de Marco quitado') : d.action === 'regenerated' ? t('Enlace iCal de Marco cambiado por uno nuevo') : d.action === 'rejected' ? t('Enlace iCal no válido') : t('Enlace iCal de Marco creado'),
+      };
     case 'spotify.connected':
       return { icon: 'music', text: t('Cuenta de Spotify conectada: {name}', { name: str(d.name) }) };
     case 'spotify.removed':
@@ -261,7 +289,7 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
     case 'family.todo':
       return { icon: 'checklist', text: t('Tarea añadida por {person}: {text}', { person: str(d.person), text: q(d.text) }) };
     case 'family.event':
-      return { icon: 'calendar', text: t('Evento añadido por {person}: {title}', { person: str(d.person), title: q(d.title) }) + (d.date ? ` · ${str(d.date)}${d.time ? ` ${str(d.time)}` : ''}` : '') };
+      return { icon: 'calendar', text: t('Evento añadido por {person}: {title}', { person: str(d.person), title: q(d.title) }) + (d.date ? ` · ${str(d.date)}${d.time ? ` ${str(d.time)}` : ''}` : '') + (d.calendar ? ` · ${str(d.calendar)}` : '') };
     case 'family.key_rejected':
       return { icon: 'alert', text: d.reason === 'rate_limited' ? t('Demasiados intentos con un enlace familiar no válido') : t('Enlace familiar no válido') };
     case 'ha.action': {

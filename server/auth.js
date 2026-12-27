@@ -712,5 +712,6 @@ export async function microsoftCallbackHandler(req, res) {
   }
   microsoft.storeAccount(result.email, result.tokens);
   logActivity('microsoft.connected', { req, data: { email: result.email } });
+  if (pendingConnect.write && !microsoft.accountWritesCalendars(result.email)) return back('error=microsoft_write_denied');
   return back(`microsoft=${encodeURIComponent(result.email)}`);
 }

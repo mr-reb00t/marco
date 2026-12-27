@@ -4245,7 +4245,7 @@ export interface DashboardResponse {
   activity: ActivityEntry[];
   /**
    * codes: default_password | source_errors | no_displays | outdated_displays | google_auth_failed | microsoft_auth_failed
-   * | spotify_auth_failed | spotify_app_refused
+   * | caldav_auth_failed | spotify_auth_failed | spotify_app_refused
    */
   warnings: string[];
 }

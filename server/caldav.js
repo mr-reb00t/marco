@@ -128,7 +128,7 @@ function check(res) {
   if (status >= 200 && status < 300) return res;
   const code = status === 401 ? 'auth_failed' : status === 403 ? 'forbidden' : status === 404 || status === 410 ? 'not_found'
     : status === 409 || status === 412 ? 'conflict' : status === 405 || status === 501 ? 'not_caldav' : 'offline';
-  throw new CaldavError(code, `HTTP ${status}`, { status });
+  throw new CaldavError(code, `${code === 'auth_failed' ? 'CalDAV account refused, ' : ''}HTTP ${status}`, { status });
 }
 
 async function multistatus(acc, method, url, body, depth) {

@@ -190,7 +190,10 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   // the change history: servers without /api/admin/history
   const historyEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'configHistory').length;
   assert.equal(historyEntries, 1);
-  assert.equal(nav.filterSettings(search.SETTINGS_INDEX, oldServer(), routes).length, search.SETTINGS_INDEX.length - accountEntries - updateEntries - doorbellEntries - carouselEntries - immichEntries - familyEntries - widgetEntries - twoFactorEntries - accessEntries - spotifyEntries - mealieEntries - videoEntries - cameraEntries - historyEntries);
+  // CalDAV, writing in calendars and the private iCal link: servers without those routes
+  const caleditEntries = search.SETTINGS_INDEX.filter((e) => ['caldav', 'calendarWrite', 'calendarFeed'].includes(e.feature)).length;
+  assert.equal(caleditEntries, 4);
+  assert.equal(nav.filterSettings(search.SETTINGS_INDEX, oldServer(), routes).length, search.SETTINGS_INDEX.length - accountEntries - updateEntries - doorbellEntries - carouselEntries - immichEntries - familyEntries - widgetEntries - twoFactorEntries - accessEntries - spotifyEntries - mealieEntries - videoEntries - cameraEntries - historyEntries - caleditEntries);
   // without Google credentials a self-hosted admin still lists the Google entries (with the setup hint); the doorbell
   // has one entry with a live camera and another without, so one of them is out
   const snapshotEntries = search.SETTINGS_INDEX.filter((e) => e.unless === 'doorbellLive').length;

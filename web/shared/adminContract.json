@@ -484,6 +484,160 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/admin/caldav/accounts",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "caldavAccounts"
+      ],
+      "request": null,
+      "response": "CaldavAccount[]",
+      "responseArray": true,
+      "responseKeys": [
+        "id",
+        "user",
+        "host",
+        "url",
+        "insecureTls?"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/caldav/accounts/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "removeCaldavAccount"
+      ],
+      "request": null,
+      "response": null,
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/caldav/calendars",
+      "query": [
+        "account"
+      ],
+      "feature": null,
+      "callers": [
+        "caldavCalendars"
+      ],
+      "request": null,
+      "response": "CaldavCalendarItem[]",
+      "responseArray": true,
+      "responseKeys": [
+        "url",
+        "name",
+        "color?",
+        "readOnly?"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/caldav/connect",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "caldavConnect"
+      ],
+      "request": "CaldavConnectRequest",
+      "response": "CaldavConnectResponse",
+      "responseArray": false,
+      "responseKeys": [
+        "account",
+        "calendars"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "removeCalendarFeed"
+      ],
+      "request": null,
+      "response": null,
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "calendarFeed"
+      ],
+      "request": null,
+      "response": "CalendarFeedInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "createdAt",
+        "include",
+        "mealsOn",
+        "lanAddresses",
+        "publicUrl"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "setCalendarFeed"
+      ],
+      "request": "{include}",
+      "response": "CalendarFeedInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "createdAt",
+        "include",
+        "mealsOn",
+        "lanAddresses",
+        "publicUrl"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/calendar-feed",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "newCalendarFeed"
+      ],
+      "request": "{}",
+      "response": "CalendarFeedInfo",
+      "responseArray": false,
+      "responseKeys": [
+        "path",
+        "createdAt",
+        "include",
+        "mealsOn",
+        "lanAddresses",
+        "publicUrl"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/calendar-write",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "calendarWrite"
+      ],
+      "request": null,
+      "response": "Record<string, CalendarWriteState>",
+      "responseArray": false,
+      "responseKeys": null
+    },
+    {
       "method": "PUT",
       "path": "/api/admin/cameras/:id/credentials",
       "query": [],
@@ -1339,7 +1493,8 @@
         "name?",
         "picture?",
         "tasks?",
-        "tasksWrite?"
+        "tasksWrite?",
+        "calendarWrite?"
       ]
     },
     {
@@ -1817,7 +1972,8 @@
       "responseKeys": [
         "email",
         "tasks?",
-        "tasksWrite?"
+        "tasksWrite?",
+        "calendarWrite?"
       ]
     },
     {
