@@ -14,6 +14,7 @@ import type { Announcement, CanvasPos, DisplayCanvas, DisplayCanvasItem, Display
 import type { WeatherFxPlan } from '../icons';
 import { CANVAS_KINDS, fullLookMin, gridDims, isBehind, isEdge, lookSize, photoInsets, posCells, sideBackdropId, sizeCells } from '../../../server/core/canvasCore.js';
 import { glassVars, normalizeGlass } from '../../shared/glass';
+import { highContrast, pastFloor } from '../legible';
 import { parseColor, readableOn, rgbStr } from '../color';
 import { ctx } from '../ctx';
 import { pastOpacity } from '../defaults';
@@ -112,7 +113,7 @@ function applyScale(e: { kind: string; item: DisplayCanvasItem; body: HTMLElemen
   e.body.style.setProperty('--cv-scale', String(k));
   e.body.style.zoom = k !== 1 && !OWN_SCALE.test(e.kind) ? String(k) : '';
   // a calendar card's own "Eventos pasados" (#32), not the screen's
-  if (e.kind.startsWith('calendar.')) e.body.style.setProperty('--past-op', pastOpacity((e.item.props as { pastEvents?: unknown }).pastEvents));
+  if (e.kind.startsWith('calendar.')) e.body.style.setProperty('--past-op', pastFloor(pastOpacity((e.item.props as { pastEvents?: unknown }).pastEvents)));
 }
 
 /**
@@ -885,6 +886,9 @@ export class Canvas {
     const backdrop = e.zone === 'side' && !!this.backdrop;
     const inherit = e.zone === 'side' && cv.sidebar.fill !== 'photo' && !backdrop ? 'none' : cv.defaults.surface;
     let surface = st?.surface && st.surface !== 'inherit' ? st.surface : inherit;
+    // high contrast: no text over the photo without a card under it (inside a plain bar, the bar is the card)
+    const hc = highContrast();
+    if (hc && !(surface === 'none' && inherit === 'none' && e.zone === 'side')) surface = 'solid';
     if (e.kind === 'spacer') surface = 'none';
     // a photo out to the edges has square corners, as the Modern design's photo
     const radius = (e.zone === 'main' || e.id === this.backdrop) && isEdge(e.item) ? 'sq' : st?.radius && st.radius !== 'inherit' ? st.radius : cv.defaults.radius;
@@ -909,7 +913,8 @@ export class Canvas {
     const cfg = this.screen;
     const cv = this.cv;
     if (!cfg || !cv) return;
-    const low = this.deps.low();
+    const hc = highContrast();
+    const low = this.deps.low() || hc;
     const bg = cfg.background;
     const photoOn = !!bg.enabled && !document.getElementById('app')?.classList.contains('no-photo');
     const screenPhoto = photoOn && bg.scope === 'screen';
@@ -949,8 +954,9 @@ export class Canvas {
     const frame = this.deps.photoArea();
     const fr = frame && frame.isConnected ? frame.getBoundingClientRect() : null;
     for (const e of this.entries.values()) {
-      const st = e.item.style;
-      const { g, auto } = glassOf(e);
+      // high contrast: one solid card for all, in the theme's ink (styles-legible.css), whatever its own colours are
+      const st = hc ? null : e.item.style;
+      const { g, auto } = hc ? { g: base, auto: true } : glassOf(e);
       const hasPhoto = behind(e);
       const photo = photoBehind(e);
       const r = rects.get(e.id);
@@ -959,10 +965,10 @@ export class Canvas {
         : null;
       const covers = opaque(e);
       const noBlur = !low && !covers && e.surface === 'glass' && hasPhoto && g.blur > 0 && !blurs.has(e.id) && shown.includes(e);
-      const tint: GlassConfig['tint'] = auto ? (region ? (region.lum > 0.55 ? 'light' : 'dark') : cfg.screen.theme === 'light' ? 'light' : 'dark') : g.tint;
+      const tint: GlassConfig['tint'] = auto ? (region && !hc ? (region.lum > 0.55 ? 'light' : 'dark') : cfg.screen.theme === 'light' ? 'light' : 'dark') : g.tint;
       const color = st?.color ?? null;
       const accent = st?.accent ?? null;
-      const key = [e.surface, JSON.stringify(g), tint, color, accent, hasPhoto, low, noBlur, covers, region ? `${region.tone.toFixed(2)}|${region.rgb}` : photo && photoStats ? `${photoStats.tone}|${photoStats.rgb}` : '-'].join('|');
+      const key = [e.surface, hc, JSON.stringify(g), tint, color, accent, hasPhoto, low, noBlur, covers, region ? `${region.tone.toFixed(2)}|${region.rgb}` : photo && photoStats ? `${photoStats.tone}|${photoStats.rgb}` : '-'].join('|');
       if (key === e.lookKey) continue;
       e.lookKey = key;
       e.noBlur = noBlur;

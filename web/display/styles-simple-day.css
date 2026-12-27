@@ -1,0 +1,97 @@
+/* =============================================================================================
+   Marco: Simple day (layout 'simpleDay', widgets/simpleDayView.ts), a screen for older people. The same look with both
+   styles: one ink on a plain page, the legible typeface, no colours that mean something. #app is the grid; .main and
+   #view step aside (display: contents), so the photo of the screen gets a frame of its own next to the words.
+   Every text is at least 7:1. --k and --w: the fitting (fitSimpleDay) makes a text smaller only when it has no room.
+   ============================================================================================= */
+#app#app.preset-simpleDay {
+  --sd-bg: #000; --sd-card: #1c1c20; --sd-ink: #fff; --sd-ink-2: #dcdce2; --sd-line: #6e6e78;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+  grid-template-rows: minmax(0, 0.76fr) minmax(0, 0.76fr) minmax(0, 1fr);
+  grid-template-areas: 'when when' 'when when' 'next next';
+  gap: 3rem;
+  padding: 3.4rem 4rem;
+  background: var(--sd-bg);
+  color: var(--sd-ink);
+  font-family: 'Marco Digits', 'Marco Legible', var(--font-ui);
+  letter-spacing: 0;
+}
+.theme-light #app#app.preset-simpleDay { --sd-bg: #f3f1ec; --sd-card: #fff; --sd-ink: #111114; --sd-ink-2: #33333a; --sd-line: #77777f; }
+/* night: dark in both themes, in a warm ink */
+#app#app.preset-simpleDay.sd-night { --sd-bg: #000; --sd-card: #17120c; --sd-ink: #ffdcb3; --sd-ink-2: #e8c49a; --sd-line: #7a624a; }
+#app#app.preset-simpleDay > .main, #app#app.preset-simpleDay #view { display: contents; color: inherit; }
+#app#app.preset-simpleDay .main > :not(#view), #app#app.preset-simpleDay > .side { display: none !important; }
+
+/* the words on the left, the photo and the clock face on the right */
+#app#app.preset-simpleDay.has-photo { grid-template-areas: 'when photo' 'when photo' 'next next'; }
+#app#app.preset-simpleDay.sd-has-face { grid-template-areas: 'when face' 'when face' 'next next'; }
+#app#app.preset-simpleDay.has-photo.sd-has-face { grid-template-areas: 'when face' 'when photo' 'next next'; }
+#app#app.preset-simpleDay.sd-has-extra { grid-template-areas: 'when when' 'when when' 'next extra'; }
+#app#app.preset-simpleDay.has-photo.sd-has-extra { grid-template-areas: 'when photo' 'when photo' 'next extra'; }
+#app#app.preset-simpleDay.sd-has-face.sd-has-extra { grid-template-areas: 'when face' 'when face' 'next extra'; }
+#app#app.preset-simpleDay.has-photo.sd-has-face.sd-has-extra { grid-template-areas: 'when face' 'when photo' 'next extra'; }
+
+/* a list or a note needs more width than a photo */
+#app#app.preset-simpleDay.landscape.sd-has-extra { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); }
+
+#app#app.preset-simpleDay > .photo-area { display: none; grid-area: photo; border-radius: 3rem; }
+#app#app.preset-simpleDay.has-photo > .photo-area { display: block; }
+#app.preset-simpleDay .scrim { display: none; }
+#app.preset-simpleDay .ph { animation: none; }
+
+.sd-when { grid-area: when; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-evenly; }
+.sd-when > div { flex: none; white-space: nowrap; line-height: 1.12; }
+#app .sd-day { font-size: calc(15rem * var(--k, 1) * var(--w, 1)); font-weight: 700; }
+#app .sd-part { font-size: calc(8rem * var(--k, 1) * var(--w, 1)); font-weight: 500; }
+#app .sd-time { font-size: calc(25rem * var(--k, 1) * var(--w, 1)); font-weight: 700; line-height: 0.95; font-variant-numeric: tabular-nums; }
+#app .sd-date { font-size: calc(7.6rem * var(--k, 1) * var(--w, 1)); font-weight: 500; }
+#app .sd-time small { margin-left: 0.25em; font-size: 0.42em; }
+/* nothing beside the words: they are in the middle */
+#app.preset-simpleDay:not(.has-photo):not(.sd-has-face) .sd-when { align-items: center; }
+
+.sd-face { display: none; grid-area: face; min-width: 0; min-height: 0; }
+.sd-has-face .sd-face { display: block; position: relative; }
+#app .sd-face .v-clock { display: block; position: absolute; inset: 0; margin: 0; }
+.sd-face .date { display: none; }
+#app .sd-face .clock.analog, #app .sd-face .clock.analog svg { display: block; width: 100%; height: 100%; filter: none; }
+#app .sd-face .clock.analog .rim { fill: var(--sd-card); stroke: var(--sd-line); stroke-width: 2; }
+#app .sd-face .clock.analog .tk { stroke: none; }
+#app .sd-face .clock.analog .tk.big { stroke: var(--sd-ink); stroke-width: 3.4; }
+#app .sd-face .clock.analog :is(.hh, .mh) { stroke: var(--sd-ink); }
+#app .sd-face .clock.analog .hh { stroke-width: 9; }
+#app .sd-face .clock.analog .mh { stroke-width: 5.5; }
+#app .sd-face .clock.analog .pin { fill: var(--sd-card); }
+
+.sd-next, .sd-extra { min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box; padding: 2.6rem 4rem; border: 0.2rem solid var(--sd-line); border-radius: 3rem; background: var(--sd-card); }
+.sd-next { grid-area: next; display: flex; flex-direction: column; justify-content: center; gap: calc(1.6rem * var(--k, 1)); }
+.sd-extra { display: none; }
+.sd-has-extra .sd-extra { grid-area: extra; display: flex; flex-direction: column; justify-content: center; gap: calc(2.4rem * var(--k, 1)); }
+.sd-no-next .sd-next { display: none; }
+#app .sd-next p, #app .sd-extra p, #app .sd-extra h2 { margin: 0; overflow-wrap: break-word; }
+#app .sd-main { font-size: calc(9.4rem * var(--k, 1)); font-weight: 650; line-height: 1.15; text-wrap: balance; }
+#app .sd-sub { font-size: calc(7rem * var(--k, 1)); font-weight: 500; line-height: 1.2; color: var(--sd-ink-2); text-wrap: balance; }
+.sd-sub:empty, .sd-also:empty, .sd-note:empty { display: none; }
+#app .sd-also h2 { font-size: calc(4.2rem * var(--k, 1)); font-weight: 700; line-height: 1.2; }
+#app .sd-also p { margin-top: calc(0.9rem * var(--k, 1)); font-size: calc(4.6rem * var(--k, 1)); font-weight: 500; line-height: 1.2; }
+#app .sd-note { font-size: calc(5.6rem * var(--k, 1)); font-weight: 600; line-height: 1.25; }
+.sd-also:not(:empty) + .sd-note:not(:empty) { padding-top: calc(2.4rem * var(--k, 1)); border-top: 0.2rem solid var(--sd-line); }
+
+/* portrait: one under the other */
+#app#app.preset-simpleDay.portrait { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'when' 'next'; padding: 3.6rem; }
+#app#app.preset-simpleDay.portrait:is(.has-photo, .sd-has-face) { grid-template-rows: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.8fr); grid-template-areas: 'when' 'photo' 'next'; }
+#app#app.preset-simpleDay.portrait.sd-has-face:not(.has-photo) { grid-template-areas: 'when' 'face' 'next'; }
+#app#app.preset-simpleDay.portrait.has-photo.sd-has-face { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); grid-template-areas: 'when when' 'face photo' 'next next'; }
+#app#app.preset-simpleDay.portrait.sd-has-extra { grid-template-rows: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 0.6fr); grid-template-areas: 'when' 'next' 'extra'; }
+#app#app.preset-simpleDay.portrait.sd-has-extra:is(.has-photo, .sd-has-face) { grid-template-rows: minmax(0, 1fr) minmax(0, 0.55fr) minmax(0, 0.64fr) minmax(0, 0.6fr); grid-template-areas: 'when' 'photo' 'next' 'extra'; }
+#app#app.preset-simpleDay.portrait.sd-has-extra.sd-has-face:not(.has-photo) { grid-template-areas: 'when' 'face' 'next' 'extra'; }
+#app#app.preset-simpleDay.portrait.sd-has-extra.has-photo.sd-has-face { grid-template-areas: 'when when' 'face photo' 'next next' 'extra extra'; }
+#app.portrait .sd-when { align-items: center; }
+#app.portrait .sd-day { font-size: calc(18rem * var(--k, 1) * var(--w, 1)); }
+#app.portrait .sd-time { font-size: calc(32rem * var(--k, 1) * var(--w, 1)); }
+#app.portrait .sd-main { font-size: calc(10rem * var(--k, 1)); }
+/* (the clock layouts of a portrait screen set their own size) */
+#app#app.portrait .sd-next, #app#app.portrait .sd-extra { padding: 2.6rem 3.4rem; }
+/* no calendar on this screen: the note takes the sentence's place, or the words the whole height */
+#app#app.preset-simpleDay.sd-no-next.sd-has-extra .sd-extra { grid-area: next; grid-column: 1 / -1; }
+#app#app.preset-simpleDay.sd-no-next:not(.sd-has-extra) :is(.sd-when, .sd-face), #app#app.preset-simpleDay.sd-no-next:not(.sd-has-extra) > .photo-area { grid-row-end: -1; }
+#app#app.preset-simpleDay.portrait.sd-no-next:not(.sd-has-extra):is(.has-photo, .sd-has-face) .sd-when { grid-row-end: span 1; }

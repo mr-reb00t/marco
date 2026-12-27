@@ -2,6 +2,7 @@
 // Self-hosted fonts (bundled by Vite): the display must render with no Internet.
 import '@fontsource-variable/inter';
 import '@fontsource-variable/outfit';
+import '../shared/legible-font.css';
 import '../shared/emoji-font.css';
 import './styles.css';
 import './styles-views.css';
@@ -13,6 +14,8 @@ import './styles-ha.css';
 import './styles-data.css';
 import './styles-canvas-room.css';
 import './styles-canvas-mini.css';
+import './styles-simple-day.css';
+import './styles-legible.css';
 import type {
   Announcement, CountdownsResponse, DisplayConfig, EventsResponse, FamilyDisplayState, Lang, NewsResponse, NightCommand, Photo, PhotosResponse, PlannerBar, StreamHello, WeatherResponse,
 } from '../shared/types';
@@ -33,7 +36,8 @@ import { CarouselGesture, carouselTouch, GESTURE_SKIP, HOLD_MS, NavIdle, PRESS_R
 import type { NavProgress, NavSource } from './widgets/canvas/types';
 import { ScreenSwitcher, type SwitchGL } from './screenSwitch';
 import { isArmDesktop, isArmLinuxUA, isLowPower, isLowPowerGPU, isMaliGPU, planSwitch, type SwitchInfo, type SwitchPlan } from './switchPlan';
-import { $ } from './dom';
+import { $, reducedMotion } from './dom';
+import { applyLegible, easyReading, highContrast, lessMotion, onReduceMotion, pastFloor } from './legible';
 import { type NEvent, normalizeEvents } from './eventModel';
 import type { AmbientLayer } from './gl/ambientLayer';
 import type { DissolveLayer } from './gl/dissolveLayer';
@@ -185,16 +189,10 @@ const videoLayout = new VideoLayout(app);
 const decor = new ScreenDecor();
 function renderDecor(dayKey = current().dayKey): void {
   const cfg = state.config ? ctx.cfg : null;
-  let reduce = false;
-  try {
-    reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    /* no matchMedia */
-  }
   // private mode hides the owner's HTML (it may show anything, photos too); the built-in decorations stay
   const screen = isWidgetOnly || !cfg ? null : state.config?.privacy?.active ? { ...cfg.screen, overlays: [] } : cfg.screen;
   decor.render(screen, dayKey, {
-    calm: lite || cfg?.canvas?.perf === 'low' || reduce,
+    calm: cfg?.canvas?.perf === 'low' || reducedMotion(),
     light: document.documentElement.classList.contains('theme-light'),
     portrait: !!cfg && isPortrait(cfg),
   });
@@ -340,7 +338,7 @@ let liquidLoad: Promise<typeof import('./liquidGlass')> | null = null;
 function syncLiquid(cfg: DisplayConfig): void {
   const urlOn = params.get('glass') === 'liquid';
   const set = normalizeGlass(cfg.screen.glass).liquid;
-  const on = !lite && (urlOn || (set.enabled && cfg.screen.style === 'modern'));
+  const on = !lite && !highContrast() && (urlOn || (set.enabled && cfg.screen.style === 'modern'));
   if (!on) {
     liquidKey = '';
     if (liquid) {
@@ -500,6 +498,8 @@ function hueShift(hex: string, deg: number): string {
 
 const PRESETS = [
   'bigCalendar', 'leftRight', 'topBottom', 'bigTime', 'agenda', 'today', 'people', 'photoFrame', 'twoWeeks', 'board', 'bedside', 'planner',
+  // for older people: the day in very large words (widgets/simpleDayView.ts)
+  'simpleDay',
   // one widget fills the screen (widgets/custom.ts)
   'widget',
   // Vídeos (widgets/videoLayout.ts): videos on the whole screen
@@ -642,6 +642,7 @@ function applyGlass(): void {
   root.classList.toggle('glass-thin', g.thin && !canvas);
 }
 window.addEventListener('marco:photo-tone', () => applyGlass());
+onReduceMotion(() => state.config && applyConfig(state.config));
 
 /** The shape of the screen as far as the week-row caps in applyConfig go (portrait or not, small landscape or not). */
 let lastFrameKey = '';
@@ -723,6 +724,11 @@ function applyConfig(raw: DisplayConfig): void {
   if (params.has('clockSize') && pcs >= 0.6 && pcs <= 1.6) cfg.datetime.clockSize = pcs;
   const pcd = params.get('cards');
   if (pcd === '0' || pcd === '1') cfg.calendar.eventStyle = pcd === '1' ? 'cards' : 'lines';
+  // ?dayFace=0|1&dayLater=0|1 (the Simple day's clock face and its list of what else there is today)
+  for (const [q, k] of [['dayFace', 'face'], ['dayLater', 'later']] as const) {
+    if (params.get(q) === '1') cfg.layout.simpleDay = { ...cfg.layout.simpleDay, [k]: true };
+    else if (params.get(q) === '0') delete cfg.layout.simpleDay?.[k];
+  }
   // ?nightAction=dim|bedside|black&nightView=clock|agenda|weeks&nightWeeks=1..4&nightWake=0|1 (what night mode does,
   // #38; with ?night=1 to see it by day)
   const nm = cfg.screen.nightMode;
@@ -755,10 +761,14 @@ function applyConfig(raw: DisplayConfig): void {
   if (params.has('calBlur') && Number.isFinite(pcb)) cfg.background.calendarBlur = Math.min(40, Math.max(0, Math.round(pcb)));
   const pfx = params.get('wxfx');
   if (pfx === 'off' || pfx === 'simple' || pfx === 'rich') cfg.background.weatherFx = pfx;
+  // high contrast, easier reading, less motion (legible.ts): classes on <html>, and the settings they take over
+  applyLegible(cfg);
+  // easier reading: fewer weeks, so the days have room for titles on two lines in a large type
+  if (easyReading()) capWeeks(isPortrait(cfg) ? 4 : 3);
   // the top-bottom preset has a shorter calendar: cap the number of week rows so chips stay readable
-  if (effectivePreset(cfg) === 'topBottom') capWeeks(4);
+  if (effectivePreset(cfg) === 'topBottom') capWeeks(easyReading() && !isPortrait(cfg) ? 2 : 4);
   // so has the planner with its clock and weather in a strip above or below the month (landscape)
-  if (plannerBar(cfg, effectivePreset(cfg), isPortrait(cfg)) !== 'side') capWeeks(4);
+  if (plannerBar(cfg, effectivePreset(cfg), isPortrait(cfg)) !== 'side') capWeeks(easyReading() ? 2 : 4);
   // Two weeks: the month grid with two roomy rows (more events per day)
   if (effectivePreset(cfg) === 'twoWeeks') {
     cfg.calendar.view = 'month';
@@ -778,6 +788,13 @@ function applyConfig(raw: DisplayConfig): void {
   if (effectivePreset(cfg) === 'bedside' || (isKidsPreset(effectivePreset(cfg)) && !photoOnWholeScreen(cfg.background, effectivePreset(cfg)))) {
     cfg.background.enabled = false;
     cfg.background.ambient = 'none';
+  }
+  // Simple day: a still photo in its own frame, nothing moving
+  if (effectivePreset(cfg) === 'simpleDay') {
+    cfg.background.scope = 'side';
+    cfg.background.ambient = 'none';
+    cfg.background.weatherFx = 'off';
+    if (cfg.background.transition === 'webgl') cfg.background.transition = 'fade';
   }
   // Vídeos: black behind the videos, nothing moving
   if (effectivePreset(cfg) === 'video') {
@@ -803,7 +820,7 @@ function applyConfig(raw: DisplayConfig): void {
   root.style.setProperty('--accent-rgb', parseColor(accent).join(' '));
   root.style.setProperty('--fs', String(cfg.screen.fontScale));
   // calendar.pastEvents (#32): the least opacity of the events that have ended (styles.css, "past events")
-  root.style.setProperty('--past-op', pastOpacity(cfg.calendar.pastEvents));
+  root.style.setProperty('--past-op', pastFloor(pastOpacity(cfg.calendar.pastEvents)));
   root.style.setProperty('--panel-blur', String(cfg.background.panelBlur ?? 18));
   root.style.setProperty('--panel-shade', String((cfg.background.panelShade ?? 0.5) * 2));
   root.style.setProperty('--side-w', `${(cfg.layout.sideWidth * 100).toFixed(2)}%`);
@@ -1057,7 +1074,10 @@ function renderCanvas(): void {
 
 /** Content of the layouts with their own view (no-op for the others). */
 function renderView(tick: Tick): void {
-  views.render({ events: ctx.cfg.calendar.enabled ? eventsNormalized() : [], weather: screenWeather(), countdowns: state.countdowns }, tick);
+  views.render({
+    events: ctx.cfg.calendar.enabled ? eventsNormalized() : [], weather: screenWeather(), countdowns: state.countdowns,
+    eventsKnown: ctx.cfg.calendar.enabled && !!state.events, people: state.family?.private ? [] : state.family?.members ?? [],
+  }, tick);
 }
 
 /**
@@ -1684,7 +1704,8 @@ let familyTaps = 0;
 const wantsFamily = () => {
   if (!state.config || !ctx.cfg.family?.enabled) return false;
   const p = effectivePreset(ctx.cfg);
-  return isKidsPreset(p) || (p === 'canvas' && canvasCards(ctx.cfg.canvas?.items).some((it) => !it.disabled && CANVAS_KINDS[it.kind]?.family));
+  // (the Simple day says whose an event is)
+  return isKidsPreset(p) || p === 'simpleDay' || (p === 'canvas' && canvasCards(ctx.cfg.canvas?.items).some((it) => !it.disabled && CANVAS_KINDS[it.kind]?.family));
 };
 
 /** The answer to request `seq` for screen `sid`: kept unless a newer request was answered first, with the taps on top. */
@@ -2036,14 +2057,6 @@ async function fetchBundle(id: string, parts: BundlePart[], known: DisplayConfig
   return out;
 }
 
-const reducedMotion = () => {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-};
-
 /**
  * The plain caches (config, events, countdowns) always hold the screen on display, all three from the same one:
  * an offline boot reads them together. Each screen also keeps its own copy (saveScreenCache).
@@ -2265,7 +2278,7 @@ function showScreen(id: string, b: Bundle, sw: SwitchInfo): void {
     // ?tr=<name> forces one animation and ?trSpeed= its speed (filming, the admin's "Probar")
     // the light fade: a slow browser, a Mali GPU, or a device whose GL effects had to step down already (glTune.ts)
     const light = switchLight || maliGPU || (tuner?.tier ?? 0) > 0;
-    plan = planSwitch(sw, { reduced: reducedMotion(), lowPower: light, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
+    plan = planSwitch(sw, { reduced: lessMotion(), lowPower: light, gl: !!dissolve && !!engine, force: params.get('tr'), forceSpeed: params.get('trSpeed') });
     // other photos: the light fade takes the GL photo with the page
     const photoChange = !!photoSig && !!b.config && photoSigOf(slideBgOf(b.config), b.photos?.rule) !== photoSig;
     switcher.switch(plan, apply, photoChange);
@@ -2706,6 +2719,7 @@ on('photos', (s) => {
 on('family', () => {
   canvasView.onData('family');
   renderKids(current());
+  if (effectivePreset(ctx.cfg) === 'simpleDay') renderView(current());
 });
 photos.onExhausted = () => fetchPhotos();
 // a carousel switch and a new photo at the same moment look like a glitch: the slideshow steps around switches

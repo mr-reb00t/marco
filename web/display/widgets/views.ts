@@ -3,7 +3,7 @@
 // dim clock, also the night view of any screen whose night mode is set to it, #38). The other layouts (and Two weeks, which is the month grid with two rows) leave #view empty.
 // Everything is plain HTML strings + setHTML (patched only when it changes) and one fitting pass that drops whole
 // rows that do not fit, so nothing is ever cut in half.
-import type { CountdownItem, CountdownsResponse, DisplayConfig, NightView, PublicCalendarSource, WeatherResponse } from '../../shared/types';
+import type { CountdownItem, CountdownsResponse, DisplayConfig, FamilyMemberView, NightView, PublicCalendarSource, WeatherResponse } from '../../shared/types';
 import { addDays, diffDays, formatCountdown, formatDateLine, formatTime, keyToUTC, monthName, relativeDayLabel } from '../../shared/i18n';
 import { calTouchOn, cdKey, eidAttr, tapZone, tdayAttr } from '../calTouch';
 import { touchScroll } from '../touchScroll';
@@ -17,15 +17,20 @@ import type { Tick } from '../time';
 import { Agenda } from './agenda';
 import { MonthCalendar } from './calendar';
 import { Clock } from './clock';
+import { fitSimpleDay, renderSimpleDay, simpleDayClock, SIMPLE_DAY_SKELETON } from './simpleDayView';
 import { upcomingCountdowns } from './countdowns';
 import { todoHeadOf, todoItemsOf, todoMetaHtml, todoSub } from './extras';
 
-export const VIEW_PRESETS = ['today', 'people', 'photoFrame', 'board', 'bedside'];
+export const VIEW_PRESETS = ['today', 'people', 'photoFrame', 'board', 'bedside', 'simpleDay'];
 
 export interface ViewData {
   events: NEvent[];
   weather: WeatherResponse | null;
   countdowns: CountdownsResponse | null;
+  /** the calendar is on and its events have come (the Simple day says nothing about them until then) */
+  eventsKnown?: boolean;
+  /** the family's people, to say whose an event is (none while private) */
+  people?: FamilyMemberView[];
 }
 
 /** The static markup each view draws into (renderTodayView and renderPeopleView expect theirs). */
@@ -37,6 +42,7 @@ export const SKELETON: Record<string, string> = {
   photoFrame: `<div class="pf-card"><div class="v-clock"></div><div class="pf-wx"></div><div class="pf-next"></div></div>`,
   board: `<div class="bd-cols"></div>`,
   bedside: `<div class="bs"><div class="v-clock"></div><div class="bs-info"><div class="bs-wx"></div><div class="bs-next"></div></div></div>`,
+  simpleDay: SIMPLE_DAY_SKELETON,
   // the night bedside view with the agenda or a few weeks under a smaller clock (#38): the calendar fills the rest
   bedsideList: `<div class="bs bs-list"><div class="bs-head"><div class="v-clock"></div><div class="bs-info"><div class="bs-wx"></div></div></div><div class="bs-cal"></div></div>`,
 };
@@ -444,7 +450,7 @@ export class Views {
       }
     }
     const ck = this.root.querySelector<HTMLElement>('.v-clock');
-    if (ck) this.clock = new Clock(ck, { seconds: false });
+    if (ck) this.clock = new Clock(ck, { seconds: false, ...(kind === 'simpleDay' ? { cfg: simpleDayClock() } : {}) });
     if (this.lastTick) this.clock?.update(this.lastTick);
   }
 
@@ -463,6 +469,7 @@ export class Views {
     else if (this.kind === 'photoFrame') this.frame(d, tick);
     else if (this.kind === 'board') this.board(d, tick);
     else if (this.kind === 'bedside') this.bedside(d, tick);
+    else if (this.kind === 'simpleDay') renderSimpleDay(this.root, d, tick);
   }
 
   /** Touch (#51) on the Photo frame and the Board: their rows open (the Today and Per person renderers mark their own). */
@@ -475,6 +482,7 @@ export class Views {
     if (this.kind === 'today') fitTodayView(this.root);
     else if (this.kind === 'people') fitPeopleView(this.root);
     else if (this.kind === 'board') this.fitBoard();
+    else if (this.kind === 'simpleDay') fitSimpleDay(this.root);
   }
 
   // ------------------------------------------------------------------------------------------------ Today

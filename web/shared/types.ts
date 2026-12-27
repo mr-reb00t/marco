@@ -6,6 +6,8 @@ export type Lang = 'es' | 'en' | 'pt' | 'nl' | 'da' | 'pl' | 'de' | 'ca';
 export type LayoutPreset =
   | 'bigCalendar' | 'leftRight' | 'topBottom' | 'bigTime' | 'agenda'
   | 'today' | 'people' | 'photoFrame' | 'twoWeeks' | 'board' | 'bedside' | 'planner'
+  // for older people: the day in very large words and what is next in a sentence (layout.simpleDay)
+  | 'simpleDay'
   // one widget fills the screen (layout.widgetId)
   | 'widget'
   // kids layouts (Modern style only; with Classic the display shows bigCalendar)
@@ -133,6 +135,12 @@ export interface ScreenConfig {
   /** "Volver solo tras" (#51): minutes without a touch before what is open closes and lists and calendars go back
    *  (1, 2, 5 or 10). Stored only when not 2. Since 0.56. */
   touchBack?: 1 | 5 | 10;
+  /** Solid cards and black or white text on every layout, in both themes. Stored only when on. */
+  highContrast?: true;
+  /** A more legible typeface, no small text, no capitals, and long titles on two lines. Stored only when on. */
+  easyReading?: true;
+  /** Nothing on the screen moves by itself (effects, transitions, sliding text). Stored only when on. */
+  lessMotion?: true;
 }
 
 /** When the HTML overlay shows: always, or every year from one day to another (MM-DD, may run over New Year). */
@@ -168,6 +176,18 @@ export interface LayoutConfig {
   widgetId?: string | null;
   /** 'planner' layout on a landscape screen: clock and weather in the side column (default), or a strip above / below the month. */
   plannerBar?: PlannerBar;
+  /** 'simpleDay' layout: its options, only the ones that are on. Missing = none. */
+  simpleDay?: SimpleDayOptions;
+}
+
+/** Options of the 'simpleDay' layout (server/core/legibleCore.js). */
+export interface SimpleDayOptions {
+  /** a clock face next to the time */
+  face?: true;
+  /** what else there is today, up to three things */
+  later?: true;
+  /** the family member this screen is for: their own events are said without their name */
+  forId?: string;
 }
 
 export type PlannerBar = 'side' | 'top' | 'bottom';

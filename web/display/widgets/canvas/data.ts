@@ -6,6 +6,7 @@
 import type { CurrencyData, DataItemData, DisplayCanvasItem, MarketCoinData, MarketData, SportsData, SportsGame, SportsSide, StockQuoteData, StocksData } from '../../../shared/types';
 import { ctx } from '../../ctx';
 import { reducedMotion } from '../../dom';
+import { easyReading } from '../../legible';
 import { ago } from '../ha/haui';
 import { bigType, fitWidth } from './clock';
 import { bleed, chartStyleOf, curve, type ChartStyle } from './curve';
@@ -997,7 +998,7 @@ function stocks(item0: DisplayCanvasItem): CanvasAdapter {
     for (const q of quotes) track.appendChild(one(q));
     vp.appendChild(track);
     root.appendChild(vp);
-    const moving = !b.env.low() && !reducedMotion();
+    const moving = !b.env.low() && !reducedMotion() && !easyReading();
     requestAnimationFrame(() => {
       if (!vp.isConnected) return;
       const w = track.scrollWidth;

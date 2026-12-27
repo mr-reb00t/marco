@@ -9,6 +9,7 @@ export const VALUE_FIELDS = Object.freeze([
   // per screen
   'name', 'slug',
   'screen.language', 'screen.fontScale', 'screen.theme', 'screen.style', 'screen.accent', 'screen.orientation', 'screen.touch',
+  'screen.highContrast', 'screen.easyReading', 'screen.lessMotion',
   'screen.nightMode.enabled', 'screen.nightMode.from', 'screen.nightMode.to', 'screen.nightMode.dim', 'screen.nightMode.action',
   'layout.preset',
   'background.enabled', 'background.source', 'background.intervalSec', 'background.brightness', 'background.ambient',
@@ -30,7 +31,7 @@ export const VALUE_FIELDS = Object.freeze([
 /** Settings named without their value: addresses, code, accounts. Also labelled in web/admin/historyText.ts. */
 export const NAMED_FIELDS = Object.freeze([
   'screen.customCss', 'screen.overlays', 'screen.decoration', 'screen.glass', 'background.rules', 'calendar.sourceIds', 'privacy.schedule',
-  'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals',
+  'layout.simpleDay', 'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals',
   '*.url', '*.match', '*.privacy', '*.kind', '*.schedule', '*.days', '*.pos', '*.portrait', '*.props', '*.style', '*.steps', '*.options',
 ]);
 
