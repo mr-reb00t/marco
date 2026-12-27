@@ -6,7 +6,7 @@ import { TIMER_MAX_MS, TIMER_NAME_MAX, TIMER_PRESETS, TIMERS_MAX } from '../../s
 import { api, ApiError } from './api';
 import { calTouchOn, calTouchWakes, changed, closeSheet, panelShown, showPanel, type SheetPanel } from './calTouch';
 import { ctx } from './ctx';
-import { esc } from './dom';
+import { el, esc } from './dom';
 import { getActiveScreen, isPreview, screenNs } from './identity';
 import { openKeyboard } from './keyboard';
 import { state } from './store';
@@ -224,16 +224,42 @@ const BTN = {
   stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
 };
 
-/** One timer with its buttons (the sheet and the card). */
-export function timerRowHtml(t: KitchenTimer, touch: boolean): string {
+const button = (attrs: Record<string, string>, html = ''): HTMLButtonElement => {
+  const b = el('button', '', html);
+  b.type = 'button';
+  for (const [k, v] of Object.entries(attrs)) b.setAttribute(k, v);
+  return b;
+};
+/** One timer with its buttons (the sheet and the card). Its name is what somebody typed: only ever text. */
+export function timerRow(t: KitchenTimer, touch: boolean): HTMLElement {
   const left = timers.left(t);
   const paused = t.left !== undefined;
-  const b = (id: string, html: string, label: string) => `<button type="button" data-tm-act="${id}" data-tm-id="${esc(t.id)}" aria-label="${esc(label)}">${html}</button>`;
-  return `<div class="tm-row${paused ? ' is-paused' : left <= 0 ? ' is-over' : ''}" data-tm="${esc(t.id)}"><span class="tm-n">${esc(timerName(t))}</span><b>${esc(clockText(left))}</b>${touch
-    ? `<span class="tm-btns">${b('add', '+1', ctx.t('tmPlus1'))}${left <= 0 && !paused ? '' : b(paused ? 'resume' : 'pause', BTN[paused ? 'resume' : 'pause'], ctx.t(paused ? 'tmResume' : 'tmPause'))}${b('stop', BTN.stop, ctx.t('tmStop'))}</span>` : ''}</div>`;
+  const row = el('div', `tm-row${paused ? ' is-paused' : left <= 0 ? ' is-over' : ''}`);
+  row.dataset.tm = t.id;
+  const n = el('span', 'tm-n');
+  n.textContent = timerName(t);
+  const time = el('b');
+  time.textContent = clockText(left);
+  row.append(n, time);
+  if (!touch) return row;
+  const btns = el('span', 'tm-btns');
+  const b = (act: string, html: string, label: string) => button({ 'data-tm-act': act, 'data-tm-id': t.id, 'aria-label': label }, html);
+  btns.append(b('add', '+1', ctx.t('tmPlus1')));
+  if (paused) btns.append(b('resume', BTN.resume, ctx.t('tmResume')));
+  else if (left > 0) btns.append(b('pause', BTN.pause, ctx.t('tmPause')));
+  btns.append(b('stop', BTN.stop, ctx.t('tmStop')));
+  row.append(btns);
+  return row;
 }
 /** The minutes offered with one tap, and any other time. */
-export const presetsHtml = (): string => `${TIMER_PRESETS.map((m) => `<button type="button" data-tm-min="${m}">${m}<small>min</small></button>`).join('')}<button type="button" class="is-other" data-tm-act="other">${esc(ctx.t('tmOther'))}</button>`;
+export function timerPresets(): HTMLElement {
+  const box = el('div', 'tm-presets');
+  for (const m of TIMER_PRESETS) box.append(button({ 'data-tm-min': String(m) }, `${m}<small>min</small>`));
+  const any = button({ class: 'is-other', 'data-tm-act': 'other' });
+  any.textContent = ctx.t('tmOther');
+  box.append(any);
+  return box;
+}
 
 /** A tap on something of a timer. False: it was none. */
 export function timerTap(el: Element): boolean {
@@ -270,8 +296,8 @@ function sheetHtml(): string {
   const nameRow = `<button type="button" class="tm-name" data-tm-name="1">✏️ ${esc(name || t('tmName'))}</button>`;
   const make = other
     ? `<div class="tm-other"><b>${esc(other.min ? spanText(other.min * 60_000) : '0 min')}</b><div class="tm-steps">${STEPS.map(step).join('')}</div>${nameRow}<div class="cs-acts"><button type="button" class="cs-act" data-tm-step="0">${esc(t('eeCancel'))}</button><button type="button" class="cs-act is-yes" data-tm-go="1"${other.min ? '' : ' disabled'}>${esc(t('tmStart'))}</button></div></div>`
-    : `<h3>${esc(t('tmNew'))}</h3><div class="tm-presets">${presetsHtml()}</div>${nameRow}`;
-  return `<div class="tm-sheet"><h2 class="cs-title">⏲️ ${esc(t('timers'))}</h2>${list.length ? `<div class="tm-list">${list.map((x) => timerRowHtml(x, true)).join('')}</div>` : ''}${make}</div>`;
+    : `<h3>${esc(t('tmNew'))}</h3>${timerPresets().outerHTML}${nameRow}`;
+  return `<div class="tm-sheet"><h2 class="cs-title">⏲️ ${esc(t('timers'))}</h2>${list.length ? `<div class="tm-list">${list.map((x) => timerRow(x, true).outerHTML).join('')}</div>` : ''}${make}</div>`;
 }
 const sheet: SheetPanel = {
   cls: 'tm-card',

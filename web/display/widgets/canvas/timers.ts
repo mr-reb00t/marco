@@ -3,11 +3,11 @@
 // first, then the buttons.
 import type { DisplayCanvasItem } from '../../../shared/types';
 import { ctx } from '../../ctx';
-import { esc } from '../../dom';
+import { el } from '../../dom';
 import { calTouchOn, calTouchWakes } from '../../calTouch';
 import { isPreview } from '../../identity';
 import { isTap } from '../../taps';
-import { onTimers, openTimers, presetsHtml, timerRowHtml, timers, timerTap } from '../../timers';
+import { onTimers, openTimers, timerPresets, timerRow, timers, timerTap } from '../../timers';
 import type { AdapterEnv, CanvasAdapter } from './types';
 
 function card(): CanvasAdapter {
@@ -23,8 +23,14 @@ function card(): CanvasAdapter {
     if (s === sig) return;
     sig = s;
     root.classList.toggle('is-touch', touch());
-    root.innerHTML = `${list.length ? `<div class="tm-list">${list.map((t) => timerRowHtml(t, touch())).join('')}</div>` : `<div class="tm-none"><span class="em">⏲️</span><span>${esc(ctx.t(buttons ? 'tmNew' : 'tmNone'))}</span></div>`}`
-      + (buttons ? `<div class="tm-presets">${presetsHtml()}</div>` : '');
+    const body = el('div', list.length ? 'tm-list' : 'tm-none');
+    if (list.length) body.append(...list.map((t) => timerRow(t, touch())));
+    else {
+      const say = el('span');
+      say.textContent = ctx.t(buttons ? 'tmNew' : 'tmNone');
+      body.append(el('span', 'em', '⏲️'), say);
+    }
+    root.replaceChildren(body, ...(buttons ? [timerPresets()] : []));
     fit();
   };
   /** The buttons go first when there is no room, then the last timers. */
