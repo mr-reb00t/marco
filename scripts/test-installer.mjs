@@ -184,9 +184,9 @@ function rootOwns(b, dir, user) {
   assert.match(b.ok(`runuser -u ${user} -- sh -c 'touch ${dir}/x ${dir}/releases/x ${dir}/current/x; echo >> ${dir}/.env; echo >> ${dir}/current/server/index.js' 2>&1; true`), /^(.*(Permission|cannot create).*\n?){5}$/);
   assert.equal(b.ok(`runuser -u ${user} -- cat ${dir}/.env | grep -c SESSION_SECRET=`), '1', 'the server can read its settings');
 }
-/** Everything in it belongs to the desktop user: root wrote nothing there. */
-function userOwns(b, dir, user) {
-  assert.equal(b.ok(`find /home/${user} ! -user ${user}`), '', `nothing of root in the home of ${user}`);
+/** Everything in it belongs to the desktop user: root wrote nothing there (0.70 left links of root, which do no harm). */
+function userOwns(b, dir, user, { links = false } = {}) {
+  assert.equal(b.ok(`find /home/${user} ! -user ${user} ${links ? '! -type l' : ''}`), '', `nothing of root in the home of ${user}`);
   assert.equal(b.ok(`stat -c '%U %a' ${dir}/.env`), `${user} 600`);
 }
 
@@ -200,6 +200,9 @@ async function press(b, dir, user, body = { target: latest, by: 'admin' }) {
   const r = b.run(`cat ${dir}/data/update/status.json`);
   return r.code === 0 ? JSON.parse(r.out) : null;
 }
+
+// a browser that does nothing, for the installs with a screen
+const CHROMIUM = 'printf "#!/bin/sh\\nexit 0\\n" > /usr/local/bin/chromium && chmod 755 /usr/local/bin/chromium';
 
 const once = (make) => {
   let p;
@@ -228,7 +231,7 @@ const oldRoot = once(async () => {
 const freshHome = once(async () => {
   release('1.0.0');
   const b = await Box.start();
-  b.ok('printf "#!/bin/sh\\nexit 0\\n" > /usr/local/bin/chromium && chmod 755 /usr/local/bin/chromium');
+  b.ok(CHROMIUM);
   const r = b.install(newInstaller, '--mode all --yes', { user: 'pi' });
   assert.equal(r.code, 0, r.out);
   await running(b, '/home/pi/marco', '1.0.0');
@@ -346,6 +349,29 @@ it('0.70: a new version that does not start goes back to 0.70', async () => {
   await running(b, '/opt/marco', OLD);
   release('1.0.0');
   assert.equal((await press(b, '/opt/marco', 'marco')).state, 'done');
+});
+
+it('0.70: in a home folder nothing has to change hands', async () => {
+  release(OLD);
+  const b = await Box.start();
+  b.ok(CHROMIUM);
+  let r = b.install(oldInstaller, '--mode all --yes', { user: 'pi' });
+  assert.equal(r.code, 0, r.out);
+  release('1.0.0');
+  r = b.run('marco update', { user: 'pi' });
+  assert.equal(r.code, 0, r.out);
+  await running(b, '/home/pi/marco', '1.0.0');
+  const started = b.ok('systemctl show -p MainPID --value marco');
+  // what the new server asks for
+  assert.equal(await press(b, '/home/pi/marco', 'pi', { by: 'layout' }), null);
+  assert.equal(b.ok('grep MARCO_OWNER= /etc/marco.conf'), 'MARCO_OWNER=pi');
+  assert.equal(b.ok('grep MARCO_NODE= /etc/marco.conf'), 'MARCO_NODE=/usr/local/bin/node', 'the rest of it stays');
+  assert.equal(b.ok('systemctl show -p MainPID --value marco'), started, 'no restart');
+  userOwns(b, '/home/pi/marco', 'pi', { links: true });
+  // the next one takes the release of 0.70 away
+  release('1.0.1');
+  assert.equal((await press(b, '/home/pi/marco', 'pi')).state, 'done');
+  assert.equal(b.ok('ls -A /home/pi/marco/releases'), '1.0.0\n1.0.1');
 });
 
 // ---------------------------------------------------------------- a desktop user with sudo
