@@ -1,7 +1,7 @@
 // Icon/colour rules and calendar-kind normalisation (pure functions; unit-tested).
 import { fold } from './lib/text.js';
 import { t } from './core/lib/i18n.js';
-import { keywordMatches } from './lib/keywords.js';
+import { firstRule, keywordMatches } from './lib/keywords.js';
 
 export const KIND_EMOJI = { airbnb: '🏠', birthdays: '🎂', holidays: '🎉' };
 
@@ -16,10 +16,7 @@ export const cleanDescription = (d) => String(d ?? '').replace(BOILERPLATE_RE, '
 /** First rule (in order) whose keywords match title + description, or null. */
 export function matchRule(rules, title, description = '') {
   const text = fold(`${title ?? ''}\n${cleanDescription(description)}`);
-  for (const r of rules || []) {
-    if ((r.match || []).some((k) => keywordMatches(text, k))) return r;
-  }
-  return null;
+  return rules?.[firstRule(rules, text)] ?? null;
 }
 
 /** Emoji: rule > source.emoji > kind default > ''. Color: rule.color > source.color. */
