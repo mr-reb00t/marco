@@ -106,6 +106,7 @@ import type {
   AiKeyStatus,
   AiTestResult,
   EventDraft,
+  EventImportRequest,
   EventImportResult,
   EventImportSaved,
   EventImportState,
@@ -504,7 +505,7 @@ export const api = {
   eventImport: () => request<EventImportState>('GET', '/api/admin/event-import'),
   setAiKey: (key: string, ai: AiConfig) => request<AiKeyStatus>('PUT', '/api/admin/event-import/key', { key, ...ai }),
   testAi: (body: AiConfig & { key?: string }) => request<AiTestResult>('POST', '/api/admin/event-import/test', body),
-  readDocument: (body: { text?: string; images?: string[]; local?: boolean }, signal?: AbortSignal) => request<EventImportResult>('POST', '/api/admin/event-import/read', body, { signal }),
+  readDocument: (body: EventImportRequest, signal?: AbortSignal) => request<EventImportResult>('POST', '/api/admin/event-import/read', body, { signal }),
   saveImport: (body: { calendar: string; memberId: string | null; events: EventDraft[] }) => request<EventImportSaved>('POST', '/api/admin/event-import/save', body),
 
   eventsPreview: (body: EventsPreviewRequest) => request<EventsPreviewResponse>('POST', '/api/admin/events/preview', body),

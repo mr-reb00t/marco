@@ -13,13 +13,14 @@ import { defaultConfig } from '../core/defaults.js';
 import { displayConfig } from '../core/screens.js';
 import { validateConfig } from '../core/validate.js';
 import { addressAllowed, AI_PROVIDER_IDS, aiSettings, aiUrlError, failureOf, IMPORT_LIMITS, markDuplicates, readAnswer, readImportBody } from '../core/eventImportCore.js';
-import { HOURLY, readDocument, takeSlot, testImport, _resetEventImport, _setTransport } from '../eventImport.js';
+import { HOURLY, importInfo, readDocument, takeSlot, testImport, _resetEventImport, _setTransport } from '../eventImport.js';
 import { ensurePassword } from '../auth.js';
 import { createPerson, updatePerson, _resetFamilyAccess } from '../familyAccess.js';
 import { applyPrivacy, _resetPrivacy } from '../privacy.js';
 import { listActivity } from '../activity.js';
 import { closeAll } from '../sse.js';
 import { event, EVENTS, fakeAi } from './fakeAi.js';
+import { loadWebModules } from './webModules.js';
 
 const TODAY = '2026-10-05';
 const day = (i) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(Date.now() + i * 86_400_000));
@@ -467,5 +468,32 @@ describe('with a provider', () => {
       assert.equal((await send('POST', '/api/member/import/read', { text: 'x' }, { 'x-member-token': phone, origin: 'https://evil.example' })).status, 403);
       assert.equal(ai.seen.length, 0);
     });
+  });
+});
+
+describe('a text read in the page (DocumentReader.own)', () => {
+  const own = { lang: 'en', tz: 'Europe/Madrid', monthFirst: false };
+  const read = async (text, answer) => {
+    const [{ readHere }] = await loadWebModules('/web/import/readHere.ts');
+    const sent = [];
+    const result = await readHere(text, own, async (found) => { sent.push(found); return { events: [], with: 'local', dropped: 0, ...answer }; });
+    return { sent, result };
+  };
+
+  test('only the title, day and time of what was found leave it, and the answer marks what is already there', async () => {
+    const { sent, result } = await read(`Dentist on ${day(9)} at 18:20 in Green Street. Parents meeting on ${day(20)} at 17:30 in the main hall. Bring the signed form.`, { dup: [0] });
+    assert.deepEqual(sent.map((l) => l.map((e) => [Object.keys(e).sort().join(), e.date, e.startTime])), [[['date,startTime,title', day(9), '18:20'], ['date,startTime,title', day(20), '17:30']]]);
+    assert.doesNotMatch(JSON.stringify(sent), /Street|hall|form/);
+    assert.deepEqual(result.events.map((e) => [e.date, e.dup === true]), [[day(9), true], [day(20), false]]);
+    assert.equal(result.with, 'local');
+  });
+
+  test('nothing found: nothing is sent', async () => {
+    const { sent, result } = await read('A letter with no dates at all.', {});
+    assert.deepEqual([sent, result.events], [[], []]);
+  });
+
+  test('a server at home never says it', () => {
+    assert.equal('own' in importInfo(), false);
   });
 });

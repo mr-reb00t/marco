@@ -3052,6 +3052,24 @@ export interface DocumentReader {
   /** where it goes, '' when it stays at home */
   host: string;
   leaves: boolean;
+  /**
+   * The page reads texts itself (`local`) and sends only what it found: Marco Cloud, where the server is not at home. The
+   * household's language, time zone and order of the dates. Self-hosted servers leave it out and read the text.
+   */
+  own?: { lang: Lang; tz: string; monthFirst: boolean };
+}
+/** What a page that reads a text itself sends of each event, to know which ones a calendar already has. */
+export interface EventImportFound {
+  title: string;
+  date: string;
+  startTime: string;
+}
+/** POST …/read: a text or pictures; or `found`, only for a server that says `own`. */
+export interface EventImportRequest {
+  text?: string;
+  images?: string[];
+  local?: boolean;
+  found?: EventImportFound[];
 }
 /** An event found in a document, for review. */
 export interface ImportedEvent extends EventDraft {
@@ -3069,6 +3087,8 @@ export interface EventImportResult {
   with: string;
   /** entries of the answer that were no events */
   dropped: number;
+  /** the answer to `found`: the positions of the ones a calendar already has (`events` is empty) */
+  dup?: number[];
 }
 /** POST …/save: one result per event sent, in order */
 export interface EventImportSaved {
