@@ -157,7 +157,8 @@ export function qtyLabel(item, lang = 'en') {
 /** What was typed or pasted, as items: one per line, and for a shopping list one per comma too ("1,5 l" stays whole). */
 export function splitItems(raw, shopping = false) {
   const lines = String(raw ?? '').split(/[\r\n]+/);
-  const parts = shopping ? lines.flatMap((l) => l.split(/;|,(?!\d)|(?<!\d),/)) : lines;
+  // (a comma between two digits is a decimal one. Without a lookbehind, which iOS 16.3 and older cannot even load)
+  const parts = shopping ? lines.flatMap((l) => l.match(/(?:\d,(?=\d)|[^;,])+/g) ?? []) : lines;
   return parts.map((p) => cleanText(p)).filter(Boolean).slice(0, 50);
 }
 

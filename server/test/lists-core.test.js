@@ -106,6 +106,7 @@ test('quantities: before and after the item, units, fractions, and names that st
   assert.deepEqual(addQty({}, { qty: 2 }), { qty: 3 });
   assert.equal(addQty({ qty: 2 }, { qty: 500, unit: 'g' }), null);
   assert.deepEqual(splitItems('pan, 1,5 l leche\nhuevos; sal', true), ['pan', '1,5 l leche', 'huevos', 'sal']);
+  assert.deepEqual(splitItems('1,5,25 l,agua,,2,ajo 3,', true), ['1,5,25 l', 'agua', '2', 'ajo 3']);
   assert.deepEqual(splitItems('Llamar a Ana, luego a Luis', false), ['Llamar a Ana, luego a Luis']);
 });
 
