@@ -5,6 +5,8 @@ import { findKeyword } from '../../server/lib/keywords.js';
 import { MAX_SURCHARGE, MAX_VAT, MIN_SURCHARGE, priceZone } from '../../server/core/pricesCore.js';
 import { gridCompany, MAX_BAND_PRICE, MIN_BAND_PRICE } from '../../server/core/tariffsCore.js';
 import { VALUE_KEY_RE } from '../../server/core/canvasCore.js';
+import { SHIFTS_COLOR } from '../../server/core/shiftsCore.js';
+import { SHIFTS_SOURCE_ID } from '../shared/types';
 import { sanitizeCameras } from '../../server/core/cameraCore.js';
 import { caps as currentCaps, hasFeature, limitOf, type Caps, type LimitName } from './caps';
 
@@ -255,6 +257,30 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
     if ((h.kind === 'turns' || h.kind === 'grabs') && (h.memberIds?.length ?? 0) < (h.kind === 'turns' ? 2 : 1)) e[`fam.h.${h.id}.memberIds`] = h.kind === 'turns' ? 'Elige al menos dos personas.' : 'Elige al menos una persona.';
     if (h.repeat === 'once' && !/^\d{4}-\d{2}-\d{2}$/.test(h.date ?? '')) e[`fam.h.${h.id}.date`] = 'Elige el día.';
   });
+  // Turnos and Horario (server/core/shiftsCore.js, timetableCore.js)
+  const hex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
+  fam?.shifts?.types.forEach((y) => {
+    if (!y.name.trim()) e[`fam.st.${y.id}.name`] = 'Obligatorio';
+    if (!hex(y.color)) e[`fam.st.${y.id}.color`] = 'Color no válido';
+    if (!!y.from !== !!y.to) e[`fam.st.${y.id}.from`] = 'Escribe las dos horas';
+  });
+  fam?.shifts?.people.forEach((p) => {
+    if (p.pattern.length && !isValidDate(p.start)) e[`fam.sp.${p.memberId}.start`] = 'Elige el día.';
+  });
+  fam?.timetable?.subjects.forEach((x) => {
+    if (!x.name.trim()) e[`fam.sj.${x.id}.name`] = 'Obligatorio';
+    if (!hex(x.color)) e[`fam.sj.${x.id}.color`] = 'Color no válido';
+  });
+  fam?.timetable?.kids.forEach((k) => {
+    for (const [d, list] of Object.entries(k.days)) list.forEach((l, i) => {
+      if (!l.from || !l.to) e[`fam.tt.${k.memberId}.${d}.${i}`] = 'Escribe las dos horas';
+      else if (l.to <= l.from) e[`fam.tt.${k.memberId}.${d}.${i}`] = 'La hora de fin debe ser posterior a la de inicio';
+    });
+  });
+  fam?.timetable?.holidays?.ranges.forEach((r, i) => {
+    if (!isValidDate(r.from) || !isValidDate(r.to)) e[`fam.hol.${i}`] = 'Elige el día.';
+    else if (r.to < r.from) e[`fam.hol.${i}`] = 'El último día no puede ser anterior al primero';
+  });
   fam?.rewards.forEach((w) => {
     if (!w.title.trim()) e[`fam.w.${w.id}.title`] = 'Obligatorio';
     if (!(Number.isInteger(w.cost) && w.cost >= 1 && w.cost <= 500)) e[`fam.w.${w.id}.cost`] = 'Entre 1 y 500';
@@ -279,6 +305,14 @@ export const isPerScreenKey = (k: string) => PER_SCREEN_KEY.test(k);
 /** Validation of the global v2 lists (local events, birthdays, rules, countdowns, schedules, screens). */
 export function validateGlobal(c: StoredConfig): Errors {
   const e: Errors = {};
+  // Basura (server/core/binsCore.js)
+  c.bins?.items.forEach((x) => {
+    if (!x.name.trim()) e[`bins.${x.id}.name`] = 'Obligatorio';
+    if (!/^#[0-9a-f]{6}$/i.test(x.color)) e[`bins.${x.id}.color`] = 'Color no válido';
+    if (x.rule.type === 'days' ? !x.rule.days.length : !x.rule.words.length) e[`bins.${x.id}.rule`] = x.rule.type === 'days' ? 'Elige al menos un día de la semana.' : 'Escribe al menos una palabra.';
+    else if (x.rule.type === 'days' && x.rule.every > 1 && !isValidDate(x.rule.from ?? '')) e[`bins.${x.id}.rule`] = 'Elige el día.';
+  });
+  if (c.bins?.remind?.on && !c.bins.remind.at) e['bins.remind.at'] = 'Obligatorio';
   const seenSlugs = new Map<string, string>();
   const carouselSlugs = new Set((c.carousels?.items ?? []).map((x) => x.slug));
   for (const s of c.screens) {
@@ -494,7 +528,7 @@ export function sectionForServerPath(path: string): { screenIndex: number | null
     calendar: path.includes('iconRules') ? 'icons' : 'calendars',
     datetime: 'datetime', weather: 'weather', news: 'news', todo: 'todo', localEvents: 'local', birthdays: 'birthdays',
     eventRules: 'filters', countdowns: 'countdowns', schedules: 'alerts', homeassistant: 'homeassistant', immich: 'immich', auth: 'security',
-    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras', family: path.startsWith('family.meals') ? 'meals' : 'family',
+    screens: 'screens', defaultScreen: 'screens', carousels: 'carousels', widgets: 'widgets', cameras: 'cameras', family: path.startsWith('family.meals') ? 'meals' : 'family', bins: 'family',
   };
   return { screenIndex: null, section: map[top] ?? 'home' };
 }
@@ -527,11 +561,11 @@ export function sectionForError(key: string): string {
   if (key.startsWith('homeassistant.')) return 'homeassistant';
   if (key.startsWith('immich.')) return 'immich';
   if (key.startsWith('auth.')) return 'security';
-  if (key.startsWith('fam.') || key.startsWith('family.')) return 'family';
+  if (key.startsWith('fam.') || key.startsWith('family.') || key.startsWith('bins.')) return 'family';
   return 'screen';
 }
 
-type BuiltinCfg = Pick<StoredConfig, 'calendar' | 'localEvents' | 'birthdays'>;
+type BuiltinCfg = Pick<StoredConfig, 'calendar' | 'localEvents' | 'birthdays'> & { family?: StoredConfig['family'] };
 export type BuiltinListId = 'local' | 'birthdays';
 
 /** A built-in list with no items, or turned off, is left out of the display legend (server/core/screens.js publicSources). */
@@ -576,6 +610,7 @@ export function allSourceOptions(c: BuiltinCfg, opts: { includeDisabled?: boolea
     .map((s) => ({ id: s.id, name: s.name || s.id, color: s.color, emoji: s.emoji || KIND_EMOJI[s.kind] || '' }));
   out.push({ id: 'local', name: builtinListName(c, 'local'), color: c.localEvents.color, emoji: c.localEvents.emoji || '📅' });
   out.push({ id: 'birthdays', name: builtinListName(c, 'birthdays'), color: c.birthdays.color, emoji: c.birthdays.emoji || '🎂' });
+  if (c.family?.enabled && c.family.shifts?.calendar === 'events' && c.family.shifts.people.length) out.push({ id: SHIFTS_SOURCE_ID, name: t('Turnos'), color: SHIFTS_COLOR, emoji: '' });
   return out;
 }
 

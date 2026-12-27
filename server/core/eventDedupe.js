@@ -2,7 +2,7 @@
 // holiday calendars, one invitation in two accounts) shows once. Pure; server/calendars.js computeDetailed runs it on
 // the detailed events after the event rules, and Marco Cloud's events.js can call it the same way.
 import { fold } from './lib/text.js';
-import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID } from './defaults.js';
+import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID, SHIFTS_SOURCE_ID } from './defaults.js';
 import { sourcePrivacyMode } from './privacy.js';
 
 /** How much of a calendar private mode shows (the same scale as the birthday copies in server/calendars.js). */
@@ -13,7 +13,7 @@ const MAX_BUCKET = 500;
  * Stays and birthdays are never merged: two flats booked on the same dates are two stays even when both say
  * "Reserved", and birthdays have their own dedupe (Marco's list against Google Contacts) that keeps the age.
  */
-const eligible = (e) => !e.hidden && e.kind !== 'airbnb' && e.kind !== 'birthdays' && e.sourceId !== BIRTHDAYS_SOURCE_ID;
+const eligible = (e) => !e.hidden && e.kind !== 'airbnb' && e.kind !== 'birthdays' && e.sourceId !== BIRTHDAYS_SOURCE_ID && e.sourceId !== SHIFTS_SOURCE_ID;
 
 /** Title as the calendar has it (before rename rules), lower case, without accents, spaces collapsed. */
 export const dedupeTitle = (e) => fold(e.originalTitle ?? e.title).replace(/\s+/g, ' ').trim();

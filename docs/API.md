@@ -208,7 +208,8 @@ The admin and the display read these fields to decide which sections, actions an
   app, see [Now playing](#now-playing)), `sourceRefresh` (the manual download buttons on *Estado*,
   `POST /api/admin/status/refresh`; the admin hides them when a server leaves it out), `photoSources` (a photo card or
   the sidebar's photo may have photos of its own, `GET /api/photos?for=`; the admin offers *Propias* only with it),
-  `commute` (the `commute` widget type, `GET /api/display/commute`, `/api/admin/test/commute` and
+  `guestWifi`, `bins`, `notes`, `shifts` and `timetable` (the household cards and their pages, see
+  [Household cards](#household-cards)), `commute` (the `commute` widget type, `GET /api/display/commute`, `/api/admin/test/commute` and
   `/api/admin/commute/key`, see [Commute times](#commute-times); Marco Cloud answers `false`), `kioskPower` (the
   *Salir del kiosko* and *Apagar* cards of Personalizado and `/api/display/power`, see
   [Kiosk and power cards](#kiosk-and-power-cards); Marco Cloud answers `false`), `mealie` (the meal plan from a Mealie
@@ -273,7 +274,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -422,6 +423,7 @@ calendar's.
 | `doorbell` | `{ id, screenId, startedAt, updatedAt, expiresAt, sound, frames, refreshMs, kind?, priority?, label?, live?, liveCam? }` | someone rang or a camera saw motion (`kind`: `"motion"` for a motion alert, absent for a doorbell ring; `priority`: only when not the default of its kind (ring 10, motion 5); `label`: plain text, the request's or a motion alert's Marco camera name; a ring that takes over a motion alert keeps its `id` and drops `kind`. A display on a carousel shows the most important alert of its screens and keeps the others: when that one ends, the most important one still running shows; `screenId`: the ringing screen; a display on a carousel asks for its frames with `?screen=<screenId>`); replayed on connect while it lasts. The same `id` again with a later `expiresAt` extends it. `frames: false` = no camera, `refreshMs` = time between two frame requests (750). `live`: `"mjpeg"` or `"go2rtc"` for a Marco camera that moves (self-hosted only), with `liveCam` (its id, so a ring that names another camera restarts the video), see [Doorbell camera](#doorbell-camera) |
 | `doorbell-end` | `{ id }` | the ring was dismissed |
 | `todo` | `{}` | an own list changed, or the tasks of the Microsoft To Do, Google Tasks, Todoist or Home Assistant lists changed (read every 5 minutes, Home Assistant's as they change, or a task ticked on a screen): the display refetches its config, where they are `todo.items` |
+| `cards` | `{}` | a note, the guest wifi or another household card of this screen changed: ask for `GET /api/display/house` again |
 | `family` | `{ rev }` | Familia changed: a routine ticked (phone, TV or admin), stars, a reward, an import, a new or removed family link. Displays with a kids layout ask for `GET /api/display/family` again |
 | `access-code` | `{ id, code, name, expiresAt, url }` or `{ clear: true, id, expiresAt }` | the admin asked to show a family access code on this screen: the display draws the code, the person's name and a QR code of `<url>#code=<code>` (`url` is `…/my?lang=<household language>`) until `expiresAt` (two minutes). `clear` takes the code with that `id` down early (used, replaced, person removed). Never a token, and only sent to displays in with a screen key, a device token or the admin session (never in open display access mode) |
 | `ha` | `HaSnapshot` | Home Assistant states of a Personalizado screen: the full snapshot when the stream opens and when the connection to Home Assistant changes (`full: true`), then only the aliases that changed (`full: false`), at most one event a second per screen, aimed at that screen (`screenId`). Not sent on the poll channel |
@@ -452,7 +454,7 @@ Answer `{ revision, screenId, targetKind, now, serverVersion, cursor, reset, com
 
 - `commands`: in order and already filtered to this display. Each one is `{ type, ...payload }` with the SSE event
   names and payloads: `reload`, `night`, `sweep`, `identify` (filled in for this display), `announce`, `announce-clear`,
-  `photos`, `events`, `privacy`, `doorbell`, `doorbell-end`, `family` and `access-code`.
+  `photos`, `events`, `privacy`, `doorbell`, `doorbell-end`, `family`, `todo`, `cards` and `access-code`.
 - `reset: true` on the first poll, after a server restart, or for a cursor the server no longer knows. `commands` then
   only holds the announcements still active on this screen, like the replay on `/api/stream`, and old commands are
   never replayed.
@@ -1058,6 +1060,41 @@ corner, in the side column, on the whole screen (the `widget` layout) or in a Pe
   pair", "invalid currency code").
 - `DisplayWidget.currency` carries the options; `src` is empty. The widget's numbers come from the same cache entries
   as the cards': any pairs cost the source nothing more.
+
+### Household cards
+
+The cards Wifi de invitados (`wifi`), Basura y reciclaje (`bins`), Nota (`note`), Turnos (`family.shifts`) and Horario
+del cole (`family.timetable`) of a Personalizado screen. The Luna card (`moon`) asks for nothing. The rules are in
+`server/core/houseCore.js` and the modules it uses (shared with Marco Cloud).
+
+- `GET /api/display/house` (display auth, `Cache-Control: private, no-store`): one answer for the cards the screen shows
+  now (not hidden, their schedule and condition on), each part only when one of them needs it:
+  `{ today, wifi?, bins?, notes?, draw?, shifts?, timetable? }`.
+  - `wifi`: by card id, `{ qr, password? }` or `{ off }`. `qr` is the code packed as text (`core/qr.js unpackQr`);
+    `password` only when the card shows it in text. `off`: `ssid` (no network yet), `password` (none saved for this
+    network), `guests` (the card only shows in privacy mode and it is off), `untrusted` (a display with open access
+    that is not on the home network).
+  - `bins`: `{ when: 'eve' | 'day', items: [{ id, name, color, icon }], dates: [{ date, ids }] }`, the next 10 weeks.
+  - `notes`: by note id, `{ text, w, h, strokes: [{ id, c, w, d }], rev }`. `draw: true` when this display may write.
+  - `shifts`: `{ types, from, people: [{ id, days: [typeId or ''] }] }`, five weeks from the Monday of last week.
+  - `timetable`: `{ subjects, kids: [{ id, days: { '1': [{ s, from, to, bring? }] } }], off: { date: name }, bringAt }`.
+  - While the screen is private, `notes`, `shifts` and `timetable` are left out.
+- `POST /api/display/note` (display auth): a finger on a note. Body `{ note, do: 'add', c, w, d, sheet: [w, h] }` (a
+  line: colour 0 to 5, thickness 0 to 2, points packed by `notesCore.js packPoints`, the sheet it was drawn on, long side
+  1000), `{ note, do: 'undo', id? }` or `{ note, do: 'clear' }`. Answers `{ ok, note, id? }`. The screen must show that
+  note now (else `404 not_found`), have touch on, not be private, and the display must be trusted (else
+  `403 touch_off`). `409` with the note as it is: `stale` (the drawing is on another sheet by now) or `full` (400 lines,
+  60,000 characters). 240 a minute per screen (`429` with `Retry-After`), 16 KB per request.
+- Admin (session): `GET /api/admin/wifi` → `{ saved: [ssid] }`; `PUT /api/admin/wifi { ssid, password }` saves the
+  password of a network, `''` takes it out (`400 invalid_ssid`, `invalid_password`). It is never sent back.
+  `GET /api/admin/notes`, `POST /api/admin/notes { name?, text? }` (20 at most, `409 too_many`),
+  `PUT /api/admin/notes/:id { name?, text?, clear? }`, `DELETE /api/admin/notes/:id`: at once, apart from the config.
+  `POST /api/admin/bins/test`: the bin reminder now (`409 no_bins`).
+- `config.bins`, `config.family.shifts` and `config.family.timetable` are saved with the config; all optional. With
+  `family.shifts.calendar: 'strip'`, `GET /api/events` adds `strips: { date: [{ t, c, m, n }] }` (letters, the shift's
+  colour, the person's colour, "Ana, Mañana"); with `'events'` the shifts are events of the calendar `shifts`.
+- An export has the notes in `notes`, restored with the `screens` section, and the wifi passwords in `secrets.wifi` only
+  when it includes the secrets. *Exportar esta pantalla* leaves the network's name and the note out.
 
 ### Commute times
 

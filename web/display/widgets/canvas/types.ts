@@ -8,12 +8,13 @@ import type { ValueSource } from '../../valuesFeed';
 import type { DataSource } from '../../dataFeed';
 import type { NowPlayingSource } from '../../nowPlayingFeed';
 import type { CommuteSource } from '../../commuteFeed';
+import type { HouseSource } from '../../houseFeed';
 import type { BigView } from '../../cardSheetCore';
 import type { WebrtcEvent } from '../../live';
 export type { WebrtcEvent } from '../../live';
 
 /** Data topics an adapter can be told about. */
-export type CanvasTopic = 'events' | 'weather' | 'news' | 'countdowns' | 'photos' | 'family' | 'announcements' | 'config' | 'ha' | 'values' | 'data' | 'nowplaying' | 'commute' | 'nav';
+export type CanvasTopic = 'events' | 'weather' | 'news' | 'countdowns' | 'photos' | 'family' | 'announcements' | 'config' | 'ha' | 'values' | 'data' | 'nowplaying' | 'commute' | 'house' | 'nav';
 
 /** The family data as the kids layouts get it (main.ts): today's state, and whether taps check routines off now. */
 export interface FamilyView {
@@ -94,6 +95,8 @@ export interface AdapterEnv {
   nowPlaying: NowPlayingSource;
   /** travel times of the Trayectos cards, from this server only (commuteFeed.ts) */
   commute: CommuteSource;
+  /** what the household cards show (guest wifi, bins, notes, shifts, timetable), from this server only (houseFeed.ts) */
+  house: HouseSource;
   /** the navigation cards: taps, the carousel's progress (main.ts) */
   nav: NavSource;
   /**

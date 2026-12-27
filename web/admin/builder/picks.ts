@@ -18,6 +18,8 @@ export const PICK_TEXT: Record<CanvasPick, string> = {
   widget: 'Elige un widget',
   screen: 'Elige la pantalla',
   routes: 'Escribe las direcciones',
+  wifi: 'Escribe la red',
+  note: 'Elige una nota',
 };
 
 /** True when one of the item's Home Assistant slots (or its Home Assistant condition) is still empty. */
@@ -46,6 +48,8 @@ export function pendingPicks(it: CanvasItem, mark: PickMark | undefined): Canvas
     if (c === 'widget') return !(it.props as { widgetId?: string }).widgetId;
     if (c === 'screen') return !(it.props as { target?: string }).target;
     if (c === 'routes') return routeEmpty(it);
+    if (c === 'wifi') return !(it.props as { ssid?: string }).ssid;
+    if (c === 'note') return !(it.props as { note?: string }).note;
     return same;
   });
 }

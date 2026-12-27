@@ -10,6 +10,8 @@
 import { addDays } from './lib/tz.js';
 import { PHOTO_ID_RE, photoPath } from './familyPhotoCore.js';
 import { mealiePhotoPath, mealieUrlOk, normalizeMealieUrl } from './mealieCore.js';
+import { sanitizeShifts } from './shiftsCore.js';
+import { sanitizeTimetable } from './timetableCore.js';
 
 export const MAX_MEMBERS = 6;
 export const MAX_CHORES = 80;
@@ -300,6 +302,9 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
     }
   }
 
+  const shifts = sanitizeShifts(x.shifts, err, memberIds);
+  const timetable = sanitizeTimetable(x.timetable, err, memberIds, known);
+
   return {
     enabled: bool(err, 'family.enabled', x.enabled, D.enabled),
     members, chores, rewards,
@@ -311,6 +316,9 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
     ...(bool(err, 'family.allowRewardRequests', x.allowRewardRequests, true) ? {} : { allowRewardRequests: false }),
     privacy: oneOf(err, 'family.privacy', x.privacy, D.privacy, ['initials', 'hide']),
     meals,
+    // Turnos and Horario del cole (shiftsCore.js, timetableCore.js), stored only when somebody has one
+    ...(shifts ? { shifts } : {}),
+    ...(timetable ? { timetable } : {}),
   };
 }
 

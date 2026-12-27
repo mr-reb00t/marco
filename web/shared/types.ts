@@ -1443,8 +1443,8 @@ export type CanvasCategory = 'time' | 'calendar' | 'weather' | 'content' | 'nav'
 export type CanvasKind =
   | 'clock.digital' | 'clock.analog' | 'clock.flip' | 'clock.world' | 'date'
   | 'calendar.month' | 'calendar.week' | 'calendar.agenda' | 'calendar.today' | 'calendar.next' | 'calendar.people' | 'countdowns'
-  | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind'
-  | 'message' | 'todo' | 'news' | 'photo' | 'widget' | 'value' | 'spacer' | 'heading'
+  | 'weather.now' | 'weather.hourly' | 'weather.forecast' | 'weather.cities' | 'weather.wind' | 'moon'
+  | 'message' | 'todo' | 'news' | 'photo' | 'widget' | 'value' | 'spacer' | 'heading' | 'wifi' | 'note'
   // Rotativa: one slot that shows its cards one after another (RotatorProps)
   | 'rotator'
   // Navegación: touch screens go to another screen, pause the carousel or show where it is
@@ -1453,6 +1453,7 @@ export type CanvasKind =
   | 'nav.kiosk' | 'nav.poweroff'
   // Familia y hogar: the family data the display already has (GET /api/display/family)
   | 'family.members' | 'family.routines' | 'family.points' | 'family.rewards' | 'family.chores' | 'family.grabs'
+  | 'family.shifts' | 'family.timetable' | 'bins'
   | 'meals.today' | 'meals.week' | 'birthdays' | 'highlights' | 'announcement'
   | 'ha.tile' | 'ha.light' | 'ha.switch' | 'ha.climate' | 'ha.cover' | 'ha.sensor'
   | 'ha.room' | 'ha.chart' | 'ha.camera' | 'ha.media' | 'ha.scene' | 'ha.gauge' | 'ha.statistic'
@@ -2108,6 +2109,132 @@ export interface FamilyConfig {
   /** what privacy mode does on the TV */
   privacy: 'initials' | 'hide';
   meals: MealsConfig;
+  /** Turnos (server/core/shiftsCore.js); absent = nobody has shifts */
+  shifts?: FamilyShifts;
+  /** Horario del cole (server/core/timetableCore.js); absent = none */
+  timetable?: FamilyTimetable;
+}
+
+// ---- Turnos, Horario del cole, Basura, Nota (server/core/houseCore.js) ----
+
+/** A kind of shift: its hours are both 'HH:MM' or both '' (a day of holiday). An end at or before the start is the next day's. */
+export interface ShiftType {
+  id: string;
+  name: string;
+  /** up to three characters; '' = the first letter of the name */
+  code: string;
+  color: string;
+  from: string;
+  to: string;
+}
+/** A person's shifts: `pattern` repeats from `start` (a type id or null = off per day); `days` are the days that differ. */
+export interface FamilyShiftPerson {
+  memberId: string;
+  start: string;
+  pattern: (string | null)[];
+  days: Record<string, string | null>;
+}
+export interface FamilyShifts {
+  types: ShiftType[];
+  people: FamilyShiftPerson[];
+  /** in the calendars: a mark on each day of the month and week grids, or as events; absent = not shown */
+  calendar?: 'strip' | 'events';
+}
+export interface SchoolSubject {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  /** what to bring on the days it is on */
+  bring: string;
+}
+export interface SchoolLesson {
+  /** subject id */
+  s: string;
+  from: string;
+  to: string;
+  /** what to bring this day, instead of the subject's */
+  bring?: string;
+}
+export interface FamilyTimetable {
+  subjects: SchoolSubject[];
+  /** days: '0' (Sunday) to '6' */
+  kids: { memberId: string; days: Record<string, SchoolLesson[]> }[];
+  /** days without school: date ranges, and the events of these calendars (only those with one of `words`, when any) */
+  holidays?: { ranges: { from: string; to: string; name: string }[]; sourceIds: string[]; words: string[] };
+  /** from when "tomorrow, bring" shows ('HH:MM', absent = 17:00) */
+  bringAt?: string;
+}
+/** Which days a bin goes out: days of the week every `every` weeks from the week of `from`, or the events of calendars. */
+export type BinRule = { type: 'days'; days: number[]; every: number; from?: string } | { type: 'events'; sourceIds: string[]; words: string[] };
+export interface BinItem {
+  id: string;
+  name: string;
+  color: string;
+  /** an emoji on it, or '' */
+  icon: string;
+  rule: BinRule;
+}
+/** config.bins (server/core/binsCore.js). when 'eve': the days are the collection's, they go out the evening before. */
+export interface BinsConfig {
+  when: 'eve' | 'day';
+  items: BinItem[];
+  /** an announcement when they go out; screenIds [] = every screen */
+  remind?: { on: boolean; at: string; sound: boolean; screenIds: string[] };
+}
+/** One line of a drawing: colour and thickness by index (notesCore NOTE_COLORS, NOTE_WIDTHS), points packed (packPoints). */
+export interface NoteStroke {
+  id: string;
+  c: number;
+  w: number;
+  d: string;
+}
+/** A note as a screen gets it: w × h is the sheet its lines are on (0 without a drawing). */
+export interface DisplayNote {
+  text: string;
+  w: number;
+  h: number;
+  strokes: NoteStroke[];
+  rev: number;
+}
+export interface AdminNote extends DisplayNote {
+  id: string;
+  name: string;
+  at: string;
+}
+/** A guest wifi card's code: packed (server/core/qr.js), or why there is none. */
+export interface WifiCardData {
+  qr?: string;
+  /** only when the card shows it in text */
+  password?: string;
+  off?: 'ssid' | 'password' | 'guests' | 'untrusted';
+  /** the admin's preview: the network it is for (wifiCore wifiOf) */
+  of?: string;
+}
+/** GET /api/display/house: only the parts the cards on screen need. */
+export interface HouseResponse {
+  today: string;
+  /** by card id */
+  wifi?: Record<string, WifiCardData>;
+  bins?: { when: 'eve' | 'day'; items: Pick<BinItem, 'id' | 'name' | 'color' | 'icon'>[]; dates: { date: string; ids: string[] }[] };
+  /** by note id */
+  notes?: Record<string, DisplayNote>;
+  /** a finger may write on the notes here */
+  draw?: boolean;
+  /** each person's type id a day from `from` ('' = off) */
+  shifts?: { types: ShiftType[]; from: string; people: { id: string; days: string[] }[] };
+  timetable?: { subjects: SchoolSubject[]; kids: { id: string; days: Record<string, SchoolLesson[]> }[]; off: Record<string, string>; bringAt: string };
+}
+/** GET and PUT /api/admin/wifi: the networks with a password saved (never the password). */
+export interface WifiSavedResponse {
+  saved: string[];
+}
+/** POST /api/display/note, and its answer. */
+export type DrawRequest = { note: string } & ({ do: 'add'; c: number; w: number; d: string; sheet: [number, number] } | { do: 'undo'; id?: string } | { do: 'clear' });
+export interface DrawResponse {
+  ok: true;
+  note: DisplayNote;
+  id?: string;
 }
 
 /** Per-screen part (ScreenProfile.family). */
@@ -2533,6 +2660,8 @@ export interface EventsResponse {
   hash: string;
   events: CalEvent[];
   errors: { sourceId: string; message: string }[];
+  /** marks of the family's shifts by day (family.shifts.calendar 'strip'): code, colour, the person's colour, "Ana, Mañana" */
+  strips?: Record<string, { t: string; c: string; m: string; n: string }[]>;
 }
 
 export interface WeatherCurrent {
@@ -2826,6 +2955,16 @@ export interface Features {
   haIntegration: boolean;
   /** The server runs as a Home Assistant app: connected to Home Assistant on its own. */
   haApp: boolean;
+  /** The Wifi de invitados card and its saved passwords (/api/admin/wifi). Absent = off, as for the next four. */
+  guestWifi: boolean;
+  /** config.bins, the Basura y reciclaje card and its reminder. */
+  bins: boolean;
+  /** The Nota card (/api/admin/notes, POST /api/display/note). */
+  notes: boolean;
+  /** family.shifts, the Turnos card and the shifts in the calendars. */
+  shifts: boolean;
+  /** family.timetable and the Horario del cole card. */
+  timetable: boolean;
 }
 
 export type FeatureName = keyof Features;
@@ -2996,6 +3135,8 @@ export type StreamEvent =
   | { type: 'family'; rev: number }
   /** the tasks of the Microsoft To Do lists changed: refetch the config */
   | { type: 'todo' }
+  /** a note, the guest wifi or another household card changed: fetch GET /api/display/house again */
+  | { type: 'cards' }
   /** a code for a person's phone (family access), on this screen for two minutes */
   | ({ type: 'access-code' } & AccessCodePayload)
   | { type: 'access-code'; clear: true; id: string; expiresAt: string }
@@ -3501,6 +3642,8 @@ export interface SourceRefreshResponse {
 /** Built-in pseudo-source ids (F2). */
 export const LOCAL_SOURCE_ID = 'local';
 export const BIRTHDAYS_SOURCE_ID = 'birthdays';
+/** The family's shifts as events (family.shifts.calendar 'events'). */
+export const SHIFTS_SOURCE_ID = 'shifts';
 
 export type AlertStyle = 'info' | 'success' | 'warning' | 'urgent';
 export type NightCommand = 'on' | 'off' | 'auto';
@@ -3709,6 +3852,8 @@ export interface StoredConfig {
   auth: AuthConfig;
   security: SecurityConfig;
   family: FamilyConfig;
+  /** rubbish and recycling (server/core/binsCore.js); absent = no bins */
+  bins?: BinsConfig;
   /** the admin's own preferences (#58), stored only when they differ from the default; never sent to screens */
   admin?: AdminPrefs;
 }
@@ -3968,6 +4113,8 @@ export type DisplayCommand =
   | { type: 'family'; rev?: number }
   /** the tasks of the Microsoft To Do lists changed: fetch the config again */
   | { type: 'todo' }
+  /** a note, the guest wifi or another household card changed: fetch GET /api/display/house again */
+  | { type: 'cards' }
   /** a code for a person's phone (family access), on this screen for two minutes */
   | ({ type: 'access-code' } & AccessCodePayload)
   | { type: 'access-code'; clear: true; id: string; expiresAt: string };
@@ -4338,6 +4485,8 @@ export type ActivityType =
   | 'caldav.connected'
   | 'caldav.removed'
   | 'source.recovered'
+  | 'note.changed'
+  | 'wifi.password'
   | 'announce.sent'
   | 'announce.cleared'
   | 'token.created'

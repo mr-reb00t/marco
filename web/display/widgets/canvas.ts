@@ -31,6 +31,7 @@ import type { ValueSource } from '../valuesFeed';
 import type { DataSource } from '../dataFeed';
 import type { NowPlayingSource } from '../nowPlayingFeed';
 import type { CommuteSource } from '../commuteFeed';
+import { HOUSE_KIND, type HouseSource } from '../houseFeed';
 import { calTouchOn, calTouchWakes, sheetOpen, showPanel, type SheetPanel } from '../calTouch';
 import { bigRowOf, bigSheetHtml, type BigView } from '../cardSheetCore';
 import { isTap } from '../taps';
@@ -64,6 +65,8 @@ export interface CanvasDeps {
   nowPlaying: NowPlayingSource;
   /** travel times of this screen's Trayectos cards (commuteFeed.ts) */
   commute: CommuteSource;
+  /** what this screen's household cards show (houseFeed.ts) */
+  house: HouseSource;
   /** the navigation cards (main.ts, web/display/nav.ts) */
   nav: NavSource;
   /** the next batch of the screen's photos, after `after` (AdapterEnv.morePhotos) */
@@ -104,7 +107,7 @@ export const BLUR_BUDGET = 26;
  * layouts, so its body is zoomed instead: its text, icons and gaps grow or shrink together inside the same box, and the card's own fitting
  * (the agenda's "+N more", the cramped mark) measures the zoomed content.
  */
-const OWN_SCALE = /^(?:ha\.|clock\.|nav\.|date$|weather\.now$|weather\.wind$|value$|heading$|html$|market$|sports$|stocks$|currency$|commute$)/;
+const OWN_SCALE = /^(?:ha\.|clock\.|nav\.|date$|weather\.now$|weather\.wind$|value$|heading$|html$|market$|sports$|stocks$|currency$|commute$|moon$|wifi$|note$|bins$|family\.(?:shifts|timetable)$)/;
 
 /** The text size of a card on its body: --cv-scale for the kinds that read it, a zoom for the others (none at 100 %). */
 function applyScale(e: { kind: string; item: DisplayCanvasItem; body: HTMLElement }): void {
@@ -531,7 +534,7 @@ export class Canvas {
     // a card grown to its box (FILL) was measured with what it showed then (a "loading" line, last minute's list):
     // with new content it is fitted again, so how it looks never depends on when the data came
     // (Home Assistant, pushed values and data cards draw none of them)
-    if (topic !== 'ha' && topic !== 'values' && topic !== 'data' && topic !== 'nowplaying' && topic !== 'commute' && topic !== 'photos' && topic !== 'nav') for (const e of this.every()) if (FILL[e.kind]) this.relayoutSoon(e.parent?.id ?? e.id);
+    if (topic !== 'ha' && topic !== 'values' && topic !== 'data' && topic !== 'nowplaying' && topic !== 'commute' && topic !== 'house' && topic !== 'photos' && topic !== 'nav') for (const e of this.every()) if (FILL[e.kind]) this.relayoutSoon(e.parent?.id ?? e.id);
   }
 
   /** A step of a live camera's WebRTC setup, for its card. */
@@ -815,6 +818,7 @@ export class Canvas {
       data: this.deps.data,
       nowPlaying: this.deps.nowPlaying,
       commute: this.deps.commute,
+      house: this.deps.house,
       nav: this.deps.nav,
     };
   }
@@ -1172,6 +1176,8 @@ export class Canvas {
       if (off !== e.el.classList.contains('is-cond-off')) {
         e.el.classList.toggle('is-cond-off', off);
         blurChanged = true;
+        // the server says nothing of a card that is hidden: ask now that it shows
+        if (!off && [e, ...(e.subs ?? [])].some((s) => HOUSE_KIND.test(s.kind))) this.deps.house.refresh();
       }
       const over = (b: HTMLElement) => !!b.clientHeight && (b.scrollHeight > b.clientHeight + 2 || b.scrollWidth > b.clientWidth + 2);
       const needOf = (b: HTMLElement) => ({ w: Math.round((b.scrollWidth / Math.max(1, b.clientWidth)) * 100) / 100, h: Math.round((b.scrollHeight / Math.max(1, b.clientHeight)) * 100) / 100 });

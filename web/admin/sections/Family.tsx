@@ -3,7 +3,7 @@
 // stars and the family link are live state (GET /api/admin/family) and change at once.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { choresForDay, KIDS_PRESETS, MAX_CHORES, MAX_MEMBERS, MAX_REWARDS, PASTELS } from '../../../server/core/familyCore.js';
-import type { AppConfig, ChoreSlot, FamilyAdminState, FamilyChore, FamilyMember, StoredConfig } from '../../shared/types';
+import type { AppConfig, ChoreSlot, FamilyAdminState, FamilyChore, FamilyMember, FeatureName, StoredConfig } from '../../shared/types';
 import { api, ApiError } from '../api';
 import { serverOrigin } from '../origin';
 import { isLocalhost, shareOrigin } from '../components/DisplayAccess';
@@ -20,20 +20,29 @@ import { emojiForTitle, guessEmoji } from '../choreEmoji';
 import { setPreviewFamilyQr } from '../livePreview';
 import { allSourceOptions, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
+import { BinsTab } from './FamilyBins';
+import { ShiftsTab } from './FamilyShifts';
+import { TimetableTab } from './FamilyTimetable';
 
-type Tab = 'members' | 'routines' | 'rewards' | 'access';
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
+type Tab = 'members' | 'routines' | 'rewards' | 'timetable' | 'shifts' | 'bins' | 'access';
+const TABS: { id: Tab; label: string; icon: IconName; feature?: FeatureName }[] = [
   { id: 'members', label: 'Miembros', icon: 'users' },
   { id: 'routines', label: 'Rutinas', icon: 'checklist' },
   { id: 'rewards', label: 'Premios', icon: 'star' },
+  { id: 'timetable', label: 'Horario escolar', icon: 'calendar', feature: 'timetable' },
+  { id: 'shifts', label: 'Turnos', icon: 'clock', feature: 'shifts' },
+  { id: 'bins', label: 'Basura', icon: 'trash', feature: 'bins' },
   { id: 'access', label: 'Acceso', icon: 'link' },
 ];
+
+/** The tabs this server has. */
+const tabs = () => TABS.filter((x) => !x.feature || has(x.feature));
 
 /** Tab named by the route anchor: #/family/fam-routines (or #/family/routines). */
 function tabFromHash(): Tab | null {
   const a = (location.hash.replace(/^#\/?/, '').split('/')[1] || '').replace(/^fam-/, '');
   if (a === 'screen' || a === 'people') return 'access';
-  return TABS.some((x) => x.id === a) ? (a as Tab) : null;
+  return tabs().some((x) => x.id === a) ? (a as Tab) : null;
 }
 
 export const SLOTS: { id: ChoreSlot; label: string; emoji: string }[] = [
@@ -164,7 +173,7 @@ export function FamilySection(props: SectionProps) {
         )}
       </Card>
       <div class="fam-tabs">
-        <Segmented full value={tab} options={TABS.map((x) => ({ value: x.id, label: t(x.label), icon: x.icon }))} onChange={setTab} />
+        <Segmented full value={tab} options={tabs().map((x) => ({ value: x.id, label: t(x.label), ...(tabs().length > 5 ? {} : { icon: x.icon }) }))} onChange={setTab} />
       </div>
       {/* #53: rewards a kid asked for from a phone wait for a grown-up (the list is in Premios) */}
       {tab !== 'rewards' && (fam.st?.requests?.length ?? 0) > 0 && (
@@ -178,6 +187,9 @@ export function FamilySection(props: SectionProps) {
       {tab === 'members' && <MembersTab {...props} />}
       {tab === 'routines' && <RoutinesTab {...props} fam={fam} />}
       {tab === 'rewards' && <RewardsTab {...props} fam={fam} />}
+      {tab === 'timetable' && <TimetableTab {...props} />}
+      {tab === 'shifts' && <ShiftsTab {...props} />}
+      {tab === 'bins' && <BinsTab {...props} />}
       {tab === 'access' && <AccessTab {...props} fam={fam} />}
     </>
   );
@@ -224,6 +236,8 @@ function MembersTab({ full, setFull, errors }: SectionProps) {
         }
         return [{ ...h, memberIds: ids, memberId: ids.includes(h.memberId) ? h.memberId : ids[0] }];
       });
+      if (d.family.shifts) d.family.shifts.people = d.family.shifts.people.filter((x) => x.memberId !== m.id);
+      if (d.family.timetable) d.family.timetable.kids = d.family.timetable.kids.filter((x) => x.memberId !== m.id);
       for (const s of d.screens) if (s.family?.memberIds) s.family.memberIds = s.family.memberIds.filter((x) => x !== m.id);
     });
   };

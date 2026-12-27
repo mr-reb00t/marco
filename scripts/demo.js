@@ -92,6 +92,24 @@ const NL_DA_PL_DE_CA = {
   'Time to hang the laundry': ['De was kan opgehangen worden', 'Tøjet kan hænges op', 'Czas rozwiesić pranie', 'Wäsche aufhängen', 'És hora d\'estendre la roba'],
   'A parcel has arrived': ['Er is een pakketje bezorgd', 'Der er kommet en pakke', 'Przyszła paczka', 'Ein Paket ist da', 'Ha arribat un paquet'],
   "It's in the mailbox": ['Het ligt in de brievenbus', 'Den ligger i postkassen', 'Jest w skrzynce', 'Es liegt im Briefkasten', 'És a la bústia'],
+  // the household screen: shifts, timetable, bins, a note and the guest wifi
+  'Household': ['Huishouden', 'Husholdning', 'Dom', 'Haushalt', 'La llar'],
+  'Mum': ['Mama', 'Mor', 'Mama', 'Mama', 'Mare'],
+  'Dad': ['Papa', 'Far', 'Tata', 'Papa', 'Pare'],
+  'Early': ['Vroeg', 'Dag', 'Ranna', 'Früh', 'Matí'],
+  'Late': ['Laat', 'Aften', 'Popołudniowa', 'Spät', 'Tarda'],
+  'Night': ['Nacht', 'Nat', 'Nocna', 'Nacht', 'Nit'],
+  'Recycling': ['Plastic', 'Plast', 'Plastik', 'Gelbe Tonne', 'Envasos'],
+  'Paper': ['Papier', 'Papir', 'Papier', 'Papier', 'Paper'],
+  'Rubbish': ['Restafval', 'Restaffald', 'Zmieszane', 'Restmüll', 'Rebuig'],
+  'Maths': ['Rekenen', 'Matematik', 'Matematyka', 'Mathe', 'Mates'],
+  'Reading': ['Taal', 'Dansk', 'Polski', 'Deutsch', 'Llengua'],
+  'PE': ['Gym', 'Idræt', 'WF', 'Sport', 'Educació física'],
+  'Music': ['Muziek', 'Musik', 'Muzyka', 'Musik', 'Música'],
+  'gym kit': ['gymspullen', 'idrætstøj', 'strój na WF', 'Sportsachen', 'roba d\'esport'],
+  'recorder': ['blokfluit', 'blokfløjte', 'flet', 'Blockflöte', 'flauta'],
+  'Lasagne is in the oven!': ['Er staat lasagne in de oven!', 'Der er lasagne i ovnen!', 'W piekarniku jest lazania!', 'Lasagne ist im Ofen!', 'Hi ha lasanya al forn!'],
+  'Guests': ['Gasten', 'Gæster', 'Goście', 'Gäste', 'Convidats'],
   'Dinner is ready!': ['Het eten is klaar!', 'Maden er klar!', 'Obiad gotowy!', 'Essen ist fertig!', 'El sopar és a punt!'],
 };
 const MORE_COL = { nl: 0, da: 1, pl: 2, de: 3, ca: 4 }[LANG];
@@ -247,6 +265,61 @@ kitchen.todo.enabled = true;
 cfg.news.feeds = [{ id: 'n1', name: 'NASA – Image of the Day', url: 'https://www.nasa.gov/feeds/iotd-feed/', enabled: true }];
 cfg.screens.push(kitchen);
 
+// A Custom screen with the household cards: who works, the school timetable, the bins, the moon, a note, the guest wifi.
+const member = (mid, name, color, avatar, kid) => ({ id: mid, name, color, avatar, kid, calendarId: null });
+cfg.family.enabled = true;
+cfg.family.members = [
+  member('m_mum', L('Mum', 'Mamá', 'Mãe'), '#c3a6ff', '🌷', false), member('m_dad', L('Dad', 'Papá', 'Pai'), '#ffc46b', '☕', false),
+  member('m_lucia', 'Lucía', '#ff8fab', '🦊', true), member('m_mateo', 'Mateo', '#7cc6fe', '🐻', true),
+];
+const shift = (sid, name, code, color, from, to) => ({ id: sid, name, code, color, from, to });
+cfg.family.shifts = {
+  types: [
+    shift('st_early1', L('Early', 'Mañana', 'Manhã'), '', '#f5a524', '07:00', '15:00'), shift('st_late01', L('Late', 'Tarde', 'Tarde'), '', '#3b82f6', '15:00', '23:00'),
+    shift('st_night1', L('Night', 'Noche', 'Noite'), '', '#6d5bd0', '23:00', '07:00'),
+  ],
+  people: [
+    { memberId: 'm_mum', start: D(-9), pattern: ['st_early1', 'st_early1', 'st_late01', 'st_late01', 'st_night1', 'st_night1', null, null], days: {} },
+    { memberId: 'm_dad', start: firstWd(1), pattern: ['st_early1', 'st_early1', 'st_early1', 'st_early1', 'st_early1', null, null], days: {} },
+  ],
+  calendar: 'strip',
+};
+const subject = (sid, name, emoji, color, bring = '') => ({ id: sid, name, emoji, color, bring });
+const lessons = (...ids) => ids.map((s, i) => ({ s, from: ['09:00', '10:00', '11:30', '12:30'][i], to: ['10:00', '11:00', '12:30', '13:30'][i] }));
+cfg.family.timetable = {
+  subjects: [
+    subject('sj_maths1', L('Maths', 'Mates', 'Matemática'), '➗', '#3b82f6'), subject('sj_read01', L('Reading', 'Lengua', 'Português'), '📖', '#e5484d'),
+    subject('sj_pe0001', L('PE', 'Educación física', 'Educação física'), '🤸', '#f5a524', L('gym kit', 'ropa de deporte', 'roupa de ginástica')),
+    subject('sj_music1', L('Music', 'Música', 'Música'), '🎵', '#ec4899', L('recorder', 'flauta', 'flauta')),
+  ],
+  kids: ['m_lucia', 'm_mateo'].map((memberId, k) => ({
+    memberId,
+    days: Object.fromEntries([1, 2, 3, 4, 5].map((d) => [d, lessons(...[['sj_maths1', 'sj_read01', 'sj_pe0001', 'sj_read01'], ['sj_read01', 'sj_maths1', 'sj_music1', 'sj_maths1']][(d + k) % 2])])),
+  })),
+};
+const bin = (bid, name, color, icon, days) => ({ id: bid, name, color, icon, rule: { type: 'days', days, every: 1 } });
+cfg.bins = {
+  when: 'eve',
+  items: [
+    bin('bn_recyc1', L('Recycling', 'Envases', 'Embalagens'), '#f5c518', '♻️', [weekday(D(1))]), bin('bn_paper1', L('Paper', 'Papel', 'Papel'), '#2f80ed', '📦', [weekday(D(3))]),
+    bin('bn_rest01', L('Rubbish', 'Resto', 'Indiferenciado'), '#6b7280', '🗑️', [weekday(D(5))]),
+  ],
+  remind: { on: false, at: '20:30', sound: false, screenIds: [] },
+};
+const house = defaultScreenProfile({ id: 's_house', slug: 'house', name: L('Household', 'Hogar', 'Casa') });
+house.screen.language = LANG;
+house.screen.touch = true;
+house.layout = { ...house.layout, preset: 'canvas' };
+const card = (cid, kind, x, y, w, h, props = {}) => ({ id: cid, kind, pos: { zone: 'main', x, y, w, h, size: 'm' }, props });
+house.canvas = {
+  ...house.canvas, background: 'ambient', touch: true,
+  items: [
+    card('cv_house01', 'family.shifts', 0, 0, 10, 8, { view: 'week' }), card('cv_house02', 'family.timetable', 10, 0, 8, 8, { view: 'today' }), card('cv_house03', 'moon', 18, 0, 6, 8),
+    card('cv_house04', 'bins', 0, 8, 8, 8), card('cv_house05', 'note', 8, 8, 8, 8, { note: 'nt_demo01', paper: 'yellow' }), card('cv_house06', 'wifi', 16, 8, 8, 8, { ssid: L('Guests', 'Invitados', 'Convidados') }),
+  ],
+};
+cfg.screens.push(house);
+
 const { ok, errors, value } = validateConfig(cfg);
 if (!ok) {
   console.error('[demo] invalid demo config:', errors);
@@ -259,6 +332,7 @@ fs.mkdirSync(path.join(dataDir, 'photos', '.thumbs'), { recursive: true });
 const write = (f, v) => fs.writeFileSync(path.join(dataDir, f), typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 value.revision = 14;
 write('config.json', value);
+write('cards.json', { notes: [{ id: 'nt_demo01', name: L('Kitchen', 'Cocina', 'Cozinha'), text: L('Lasagne is in the oven!', '¡Hay lasaña en el horno!', 'Há lasanha no forno!'), w: 0, h: 0, strokes: [], rev: 1, at: '' }], reminded: '' });
 
 const ago = (min) => new Date(Date.now() - min * 60_000);
 const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
@@ -283,6 +357,7 @@ write('secrets.json', {
   sessionSecret: crypto.randomBytes(32).toString('hex'),
   sessionEpoch: crypto.randomBytes(16).toString('hex'),
   google: { accounts: {} },
+  wifi: [{ ssid: L('Guests', 'Invitados', 'Convidados'), password: 'girasol-2026' }], // a made-up network
   homeassistant: {},
   apiTokens: [{
     id: 'tk_demo00000001', name: 'Home Assistant', hash: crypto.createHash('sha256').update(demoToken).digest('hex'),

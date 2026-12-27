@@ -4,6 +4,7 @@ import { addDays, diffDays, gridStartOf, monthName, weekdayNames, weekdayOfKey }
 import { chipColors } from '../color';
 import { ctx } from '../ctx';
 import { esc, reconcile, setHTML, type Spec } from '../dom';
+import { stripHtml } from '../shiftStrips';
 import { type NEvent, normalizeEvents, sortForDay, timeLabel } from '../eventModel';
 import { type NavGrid, type NavKind, type NavOpts, navAllowed, navGrid, navKind, navRange, navTitle } from '../calTouchCore';
 import { calTouchJoin, calTouchOn, calTouchWakes, changed as calTouchChanged, rangeEvents, showDay, showEvent } from '../calTouch';
@@ -850,7 +851,7 @@ export class MonthCalendar {
       let label = first ? esc(monthName(lang, +key.slice(5, 7), 'short')) : String(dayNum);
       if (isWeek && !first) label = `${dayNum}`;
       const numHtml = isToday ? `<span class="dot"><span>${label}</span></span>` : `<span>${label}</span>`;
-      specs.push({ key: `n${key}`, className: `num${cls}`, style: `${col};grid-row:1`, html: numHtml, data: tday });
+      specs.push({ key: `n${key}`, className: `num${cls}`, style: `${col};grid-row:1`, html: numHtml + stripHtml(key), data: tday });
     }
     return specs;
   }

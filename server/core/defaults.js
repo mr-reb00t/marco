@@ -22,10 +22,12 @@ export const CONFIG_VERSION = 2;
 /** Built-in pseudo-source ids (F2). User sources can never take these ids. */
 export const LOCAL_SOURCE_ID = 'local';
 export const BIRTHDAYS_SOURCE_ID = 'birthdays';
+/** The family's shifts as events (core/shiftsCore.js), only while family.shifts.calendar is 'events'. */
+export const SHIFTS_SOURCE_ID = 'shifts';
 /** datetime.clockAlign: the layout's own place, or left, centre or right (#36). */
 export const CLOCK_ALIGNS = ['auto', 'left', 'center', 'right'];
 
-export const RESERVED_SOURCE_IDS = [LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID];
+export const RESERVED_SOURCE_IDS = [LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID, SHIFTS_SOURCE_ID];
 
 /** Per-screen part of the keys that are split between global and per-screen ("merged sections"). */
 export const SCREEN_SPLIT_KEYS = {

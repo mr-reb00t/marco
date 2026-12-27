@@ -16,6 +16,7 @@ import { Icon } from '../components/icons';
 import { FIELDS, type Spec } from './fieldSpecs';
 import { isLoneGroup } from './kinds';
 import { HtmlEditor } from './HtmlEditor';
+import { NoteField, WifiPassword } from './HouseFields';
 import { ValueKeyInput } from './ValueKeyInput';
 import { CoinsField, FollowField, PairsField, StocksKeyField, SymbolsField } from './DataPickers';
 import { PlaceChoice, PlaceList } from '../components/PlaceSearch';
@@ -757,6 +758,8 @@ export function ContentFields({ item, env, patch, nested = false }: { item: Canv
             </Field>
           );
         if (s.type === 'stocksKey') return <StocksKeyField />;
+        if (s.type === 'wifiPassword') return <WifiPassword item={item} />;
+        if (s.type === 'houseNote') return <NoteField key={item.id} item={item} put={(v) => put('note', v)} />;
         if (s.type === 'commuteKey') return <CommuteApiKey compact />;
         if (s.type === 'commuteRoutes') return <CommuteRoutesField item={item} put={put} />;
         if (s.type === 'spotifyAccount')

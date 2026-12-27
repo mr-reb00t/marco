@@ -11,6 +11,8 @@ import { displayPhotoSource, sanitizePhotoSource } from './photoSource.js';
 import { COMMUTE_LOOKS, commuteSig, displayCommuteOptions, sanitizeCommuteOptions } from './commuteCore.js';
 import { VIDEO_DEFAULTS, sanitizeVideoSettings } from './videoCore.js';
 import { CAMERA_ID_RE, cameraHasLive, displayCamera } from './cameraCore.js';
+import { WIFI_SECURITY, SSID_MAX_BYTES, cleanSsid } from './wifiCore.js';
+import { NOTE_ID_RE } from './notesCore.js';
 
 // ---- grid and sizes ----------------------------------------------------------------------------------------------
 
@@ -473,6 +475,12 @@ export const WIND_HOUR_CHOICES = [24, 48, 72];
 export const WIND_UNITS = ['auto', 'kmh', 'ms', 'kn', 'mph', 'bft'];
 export const WIND_ALERTS = [0, 30, 40, 50, 60, 70, 80, 90];
 
+/** Nota: the paper under it ('none': the card itself). */
+export const NOTE_PAPERS = ['none', 'yellow', 'white'];
+/** Turnos and Horario del cole: what the card shows. */
+export const SHIFT_VIEWS = ['week', 'next', 'home'];
+export const TIMETABLE_VIEWS = ['today', 'week'];
+
 /** "Ir a pantalla": what the button shows (icon and text, the icon alone, the text alone). */
 export const NAV_SHOW = ['both', 'icon', 'text'];
 /** "Volver solo tras": minutes without a touch before a device that navigated goes back (0 = it stays). */
@@ -727,6 +735,13 @@ export const CANVAS_KINDS = {
       };
     },
   },
+  // "Luna": the phase drawn as the household sees it (the display works it out, core/moon.js), its name, how much is lit
+  // and the next full and new moon. `south` is added by projectCanvas from the household's place.
+  moon: {
+    cat: 'weather', sizes: ['xs', 's', 'm', 'w', 't', 'l'], def: 's', cells: [2, 2, 8, 8], side: true, edition: 'all',
+    defaults: () => ({ lit: true, next: true }),
+    props: (c, p, x) => ({ lit: P.bool(c, `${p}.lit`, x.lit, true), next: P.bool(c, `${p}.next`, x.next, true) }),
+  },
   // ---- Contenido y fotos
   message: {
     cat: 'content', sizes: ['s', 'w', 'm', 'l'], def: 'w', cells: [3, 2, 12, 8], side: true, edition: 'all',
@@ -802,6 +817,39 @@ export const CANVAS_KINDS = {
         icon: P.str(c, `${p}.icon`, x.icon, '', 8),
         staleAfterMin: P.num(c, `${p}.staleAfterMin`, x.staleAfterMin, 60, 0, 1440),
       };
+    },
+  },
+  // "Wifi de invitados": the network's name and the QR a phone joins with (core/wifiCore.js). The password is a secret
+  // apart from the config, tied to the name; a screen gets the picture of the code from GET /api/display/house.
+  // guestsOnly: only while the screen's privacy mode is on, so it is never a `private` kind.
+  wifi: {
+    cat: 'content', sizes: ['xs', 's', 'm', 'w', 't', 'l'], def: 's', cells: [2, 2, 8, 8], side: true, edition: 'all', feature: 'guestWifi', perScreen: 4,
+    defaults: () => ({ ssid: '', security: 'wpa', hidden: false, showPassword: false, guestsOnly: false }),
+    props: (c, p, x) => {
+      const raw = P.str(c, `${p}.ssid`, x.ssid, '', 64);
+      const ssid = cleanSsid(raw);
+      if (raw.trim() && !ssid) c.err(`${p}.ssid`, `too long (max ${SSID_MAX_BYTES} bytes)`);
+      return {
+        ssid,
+        security: P.oneOf(c, `${p}.security`, x.security, 'wpa', WIFI_SECURITY),
+        hidden: P.bool(c, `${p}.hidden`, x.hidden, false),
+        showPassword: P.bool(c, `${p}.showPassword`, x.showPassword, false),
+        guestsOnly: P.bool(c, `${p}.guestsOnly`, x.guestsOnly, false),
+      };
+    },
+  },
+  // "Nota": one of the household's notes (core/notesCore.js): a text and what somebody drew on it, the same on every
+  // screen with that note. It opens large for a finger where the screen allows touch (canvas.touch).
+  note: {
+    cat: 'content', sizes: ['s', 'm', 'w', 't', 'l', 'xl', 'full'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', feature: 'notes', private: true, perScreen: 6,
+    defaults: () => ({ note: '', align: 'left', paper: 'none' }),
+    props: (c, p, x) => {
+      let note = P.str(c, `${p}.note`, x.note, '', 40).trim();
+      if (note && !NOTE_ID_RE.test(note)) {
+        c.err(`${p}.note`, 'invalid note id');
+        note = '';
+      }
+      return { note, align: P.oneOf(c, `${p}.align`, x.align, 'left', ['left', 'center']), paper: P.oneOf(c, `${p}.paper`, x.paper, 'none', NOTE_PAPERS) };
     },
   },
   // "Sección": a title (and an emoji) on a thin band that groups the cards around it, like Home Assistant's headings
@@ -909,6 +957,33 @@ export const CANVAS_KINDS = {
     cat: 'family', sizes: ['s', 't', 'm', 'l'], def: 't', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
     defaults: () => ({ memberIds: null, showDone: true }),
     props: (c, p, x, refs) => ({ memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12), showDone: P.bool(c, `${p}.showDone`, x.showDone, true) }),
+  },
+  // "Turnos": who works when (core/shiftsCore.js, config.family.shifts): this week, the next days, or who is home tonight
+  'family.shifts': {
+    cat: 'family', sizes: ['s', 'm', 'w', 't', 'l', 'xl', 'band'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', feature: 'shifts', family: true, private: true,
+    defaults: () => ({ memberIds: null, view: 'week', hours: true }),
+    props: (c, p, x, refs) => ({
+      memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12),
+      view: P.oneOf(c, `${p}.view`, x.view, 'week', SHIFT_VIEWS),
+      hours: P.bool(c, `${p}.hours`, x.hours, true),
+    }),
+  },
+  // "Horario del cole" (core/timetableCore.js, config.family.timetable): today's lessons of a child, or the week, and
+  // what to bring tomorrow from the evening on
+  'family.timetable': {
+    cat: 'family', sizes: ['s', 'm', 'w', 't', 'l', 'xl', 'full'], def: 't', cells: [3, 2, 12, 8], side: true, edition: 'all', feature: 'timetable', family: true, private: true,
+    defaults: () => ({ memberId: null, view: 'today', bring: true }),
+    props: (c, p, x, refs) => ({
+      memberId: typeof x.memberId === 'string' && (!refs.memberIds || refs.memberIds.has(x.memberId)) ? x.memberId : null,
+      view: P.oneOf(c, `${p}.view`, x.view, 'today', TIMETABLE_VIEWS),
+      bring: P.bool(c, `${p}.bring`, x.bring, true),
+    }),
+  },
+  // "Basura y reciclaje" (core/binsCore.js, config.bins): the next bins large, then the following ones
+  bins: {
+    cat: 'family', sizes: ['xs', 's', 'm', 'w', 't', 'l'], def: 's', cells: [2, 2, 12, 8], side: true, edition: 'all', feature: 'bins',
+    defaults: () => ({ max: 4 }),
+    props: (c, p, x) => ({ max: P.num(c, `${p}.max`, x.max, 4, 1, 8) }),
   },
   'meals.today': {
     cat: 'family', sizes: ['s', 'w', 'm'], def: 'w', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
@@ -1719,6 +1794,13 @@ const FINE_MIN = {
   'weather.cities': [4, 1],
   // the strip of hours needs its rows: no compact look
   'weather.wind': null,
+  // these draw at every box they allow with their full look (no compact one)
+  'moon': null,
+  'wifi': null,
+  'note': null,
+  'bins': null,
+  'family.shifts': null,
+  'family.timetable': null,
   'message': [4, 1],
   'todo': [4, 2],
   'news': [6, 1],
@@ -2743,7 +2825,7 @@ export function itemAliases(item) {
  * per-person calendars and custom cards; kinds this server does not allow get disabled 'feature'. Pure: only the
  * config decides it (the admin preview runs it too).
  * `opts` = { isPrivate, canvasKinds, haControls, members: [{ id, calendarId }], screens: [{ id, name }], trusted,
- * cameras (config.cameras) }.
+ * cameras (config.cameras), south (the household is south of the equator: the Luna card) }.
  * `taps` (the navigation cards and the swipe) needs the screen's touch switch, not private, and `trusted` not false.
  */
 export function projectCanvas(screen, opts = {}) {
@@ -2782,6 +2864,7 @@ export function projectCanvas(screen, opts = {}) {
       if (opts.screens && !names.has(props.target)) props = { ...props, target: '' };
       else props = { ...props, targetName: names.get(props.target) ?? '' };
     }
+    if (it.kind === 'moon') props = { ...props, south: opts.south === true };
     // Trayectos: what the card draws (route ids, names, modes, the display options) and `sig`, never the addresses
     // or the schedules; the display asks GET /api/display/commute?item=<id>&v=<sig> and the server reads the routes
     if (it.kind === 'commute') props = { look: props.look ?? 'auto', ...displayCommuteOptions(props), sig: commuteSig(props) };
@@ -3337,7 +3420,7 @@ export const CANVAS_FILE_VERSION = 1;
 /** Largest file the editor reads (bytes). */
 export const CANVAS_FILE_MAX = 512 * 1024;
 /** What a card asks for again after an import. */
-export const CANVAS_PICKS = ['calendars', 'people', 'entities', 'widget', 'screen', 'routes'];
+export const CANVAS_PICKS = ['calendars', 'people', 'entities', 'widget', 'screen', 'routes', 'wifi', 'note'];
 
 /** An item's props and condition with this household's references emptied; `removed` = the CANVAS_PICKS it lost. */
 function stripItem(it) {
@@ -3372,6 +3455,15 @@ function stripItem(it) {
   if (it.kind === 'commute' && Array.isArray(p.routes)) {
     if (p.routes.some((r) => isObj(r) && ((typeof r.origin === 'string' && r.origin) || (typeof r.destination === 'string' && r.destination)))) removed.add('routes');
     p.routes = p.routes.map((r) => (isObj(r) ? { ...r, origin: '', destination: '' } : r));
+  }
+  // the household's wifi and its notes stay at home
+  if (it.kind === 'wifi' && p.ssid) {
+    removed.add('wifi');
+    p.ssid = '';
+  }
+  if (it.kind === 'note' && p.note) {
+    removed.add('note');
+    p.note = '';
   }
   // a screen of this Marco means nothing in another one ('home' does)
   if (it.kind === 'nav.button' && p.target && p.target !== NAV_HOME) {

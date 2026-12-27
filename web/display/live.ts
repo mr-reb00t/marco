@@ -109,6 +109,8 @@ export interface StreamHandlers {
   family?: (d: { rev?: number }) => void;
   /** the tasks of the Microsoft To Do lists changed: refetch the config (they come in todo.items) */
   todo?: () => void;
+  /** the household cards changed (a note, the bins, the guest wifi): ask for them again (houseFeed.ts) */
+  cards?: () => void;
   /** the video library changed: the video players ask for their lists again */
   videos?: () => void;
   /** Home Assistant states of a Personalizado screen changed (aliases only; haFeed.ts) */
@@ -148,6 +150,7 @@ export function dispatch(name: string, d: any, h: StreamHandlers): boolean {
     case 'doorbell': if (d && typeof d.id === 'string' && typeof d.expiresAt === 'string') h.doorbell?.(d); return true;
     case 'family': h.family?.({ ...(typeof d?.rev === 'number' ? { rev: d.rev } : {}) }); return true;
     case 'todo': h.todo?.(); return true;
+    case 'cards': h.cards?.(); return true;
     case 'videos': h.videos?.(); return true;
     case 'ha':
       if (d && typeof d.rev === 'number' && d.states && typeof d.states === 'object' && !Array.isArray(d.states)) h.ha?.(d);

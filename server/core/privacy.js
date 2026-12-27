@@ -12,7 +12,7 @@
 import { localInstant, windowState, nextWindowBoundary, enabledWindows } from './schedules.js';
 import { zonedParts, addDays } from './lib/tz.js';
 import { t } from './lib/i18n.js';
-import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID } from './defaults.js';
+import { LOCAL_SOURCE_ID, BIRTHDAYS_SOURCE_ID, SHIFTS_SOURCE_ID } from './defaults.js';
 
 export const PRIVACY_MODES = Object.freeze(['busy', 'hide', 'keep']);
 export const MAX_PRIVACY_RULES = 10;
@@ -31,6 +31,8 @@ export const defaultSourcePrivacy = (kind) => (kind === 'holidays' || kind === '
 export function sourcePrivacyMode(cfg, sourceId) {
   if (sourceId === LOCAL_SOURCE_ID) return PRIVACY_MODES.includes(cfg.localEvents?.privacy) ? cfg.localEvents.privacy : 'busy';
   if (sourceId === BIRTHDAYS_SOURCE_ID) return PRIVACY_MODES.includes(cfg.birthdays?.privacy) ? cfg.birthdays.privacy : 'keep';
+  // who works when says when nobody is home: never on a private screen
+  if (sourceId === SHIFTS_SOURCE_ID) return 'hide';
   const s = cfg.calendar.sources.find((x) => x.id === sourceId);
   if (!s) return 'busy';
   return PRIVACY_MODES.includes(s.privacy) ? s.privacy : defaultSourcePrivacy(s.kind);

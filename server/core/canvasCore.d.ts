@@ -213,7 +213,7 @@ export function itemAliases(item: Pick<CanvasItem, 'id' | 'kind' | 'props'>): { 
 export function deriveCanvasPortrait(items: (Pick<CanvasItem, 'id' | 'kind' | 'pos'> & { props?: Record<string, unknown> })[], sidebar?: CanvasConfig['sidebar'], grid?: GridArg): { placed: { id: string; pos: CanvasPos }[]; omitted: string[] };
 export function projectCanvas(
   screen: { layout?: { preset?: string }; screen?: { orientation?: string }; canvas?: CanvasConfig } | null | undefined,
-  opts?: { isPrivate?: boolean; canvasKinds?: readonly string[]; haControls?: boolean; members?: { id: string; calendarId: string | null }[]; screens?: { id: string; name: string }[]; trusted?: boolean; now?: Date; tz?: string },
+  opts?: { isPrivate?: boolean; canvasKinds?: readonly string[]; haControls?: boolean; members?: { id: string; calendarId: string | null }[]; screens?: { id: string; name: string }[]; trusted?: boolean; now?: Date; tz?: string; south?: boolean },
 ): DisplayCanvas | null;
 export function canvasWidgetIds(screen: { layout?: { preset?: string }; canvas?: CanvasConfig } | null | undefined, opts?: { now?: Date; tz?: string }): string[];
 export function canvasEventsNeed(canvas: { items?: { kind: string; props?: Record<string, unknown> }[] } | null | undefined): number;
@@ -238,7 +238,7 @@ export function canvasFromDesign(
   opts?: CanvasOpts,
 ): { canvas: CanvasConfig; theme: 'light' | 'dark' | null; template: string };
 
-export type CanvasPick = 'calendars' | 'people' | 'entities' | 'widget' | 'screen' | 'routes';
+export type CanvasPick = 'calendars' | 'people' | 'entities' | 'widget' | 'screen' | 'routes' | 'wifi' | 'note';
 export const CANVAS_FILE_FORMAT: 'marco-screen';
 export const CANVAS_FILE_VERSION: number;
 export const CANVAS_FILE_MAX: number;
@@ -276,3 +276,6 @@ export const CITIES_LAYOUTS: ('list' | 'grid')[];
 export const WIND_HOUR_CHOICES: number[];
 export const WIND_UNITS: ('auto' | 'kmh' | 'ms' | 'kn' | 'mph' | 'bft')[];
 export const WIND_ALERTS: number[];
+export const NOTE_PAPERS: ('none' | 'yellow' | 'white')[];
+export const SHIFT_VIEWS: ('week' | 'next' | 'home')[];
+export const TIMETABLE_VIEWS: ('today' | 'week')[];

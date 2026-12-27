@@ -100,7 +100,8 @@ export function calTouchReset(why: SheetClosed = 'gone'): void {
  * its next draw (MonthCalendar.syncTouch), which lets the carousel go on.
  */
 export function calTouchSync(cfg: DisplayConfig): void {
-  if (sheetOpen() && (!calTouchOn(cfg) || cfg.privacy?.active)) closeSheet(true, 'gone');
+  const own = shown?.kind === 'panel' ? shown.panel.allowed : undefined;
+  if (sheetOpen() && ((own ? !own(cfg) : !calTouchOn(cfg)) || cfg.privacy?.active)) closeSheet(true, 'gone');
 }
 
 /**
@@ -174,6 +175,8 @@ export interface SheetPanel {
   cls?: string;
   mounted?(body: HTMLElement): void;
   closed?(why: SheetClosed): void;
+  /** whether a new config still allows it (absent: while the screen's touch, screen.touch, is on) */
+  allowed?(cfg: DisplayConfig): boolean;
 }
 /** Somebody closed it, nobody touched it for a while, or its screen went (another one, private mode, touch off). */
 export type SheetClosed = 'user' | 'idle' | 'gone';

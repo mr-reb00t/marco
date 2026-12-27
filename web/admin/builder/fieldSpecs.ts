@@ -80,6 +80,9 @@ export type Spec =
   | { type: 'commuteRoutes' }
   /** a Vídeo card's videos, order, fit and sound ("Sonido" with the volume; sections/Videos.tsx VideoSettingsFields) */
   | { type: 'video' }
+  /** the Wifi de invitados card's password and the Nota card's note (HouseFields.tsx) */
+  | { type: 'wifiPassword' }
+  | { type: 'houseNote' }
   /** the Cámara card's camera: Home Assistant or one of Marco's own (#57, fields.tsx CameraSourceField) */
   | { type: 'cameraSource' };
 
@@ -315,6 +318,40 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
   ],
   'family.members': [{ k: 'memberIds', type: 'members', label: 'Personas' }, { k: 'showPoints', type: 'bool', label: 'Estrellas' }],
   'family.routines': [{ k: 'memberId', type: 'member', label: 'De quién' }, { k: 'showDone', type: 'bool', label: 'Mostrar las hechas' }],
+  moon: [
+    { k: 'lit', type: 'bool', label: 'Mostrar cuánto está iluminada' },
+    { k: 'next', type: 'bool', label: 'Mostrar la próxima llena y la próxima nueva' },
+  ],
+  wifi: [
+    { k: 'ssid', type: 'text', label: 'Nombre de la red (SSID)', max: 64, hint: 'Tal como sale en el móvil, con sus mayúsculas.' },
+    { k: 'security', type: 'select', label: 'Seguridad', opts: [{ v: 'wpa', l: 'WPA / WPA2 (lo normal)' }, { v: 'wpa3', l: 'Solo WPA3' }, { v: 'open', l: 'Abierta, sin contraseña' }] },
+    { type: 'wifiPassword' },
+    { k: 'hidden', type: 'bool', label: 'Red oculta', hint: 'Actívalo si la red no sale en la lista del móvil.' },
+    { k: 'showPassword', type: 'bool', label: 'Mostrar también la contraseña escrita', hint: 'Para quien no pueda leer el código. La verá cualquiera que mire la pantalla.' },
+    { k: 'guestsOnly', type: 'bool', label: 'Solo cuando hay visita', hint: 'La tarjeta solo se ve con el modo privado encendido.' },
+  ],
+  note: [
+    { type: 'houseNote' },
+    { k: 'paper', type: 'seg', label: 'Papel', opts: [{ v: 'none', l: 'La tarjeta' }, { v: 'yellow', l: 'Amarillo' }, { v: 'white', l: 'Blanco' }] },
+    { k: 'align', type: 'seg', label: 'Alineación', opts: [{ v: 'left', l: 'Izquierda' }, { v: 'center', l: 'Centro' }] },
+    { type: 'note', text: 'Para escribir con el dedo, activa el toque de la pantalla. Al tocar la nota se abre en grande.' },
+  ],
+  'family.shifts': [
+    { k: 'view', type: 'select', label: 'Mostrar', opts: [{ v: 'week', l: 'Esta semana' }, { v: 'next', l: 'Los próximos días' }, { v: 'home', l: 'Quién está en casa esta noche' }] },
+    { k: 'memberIds', type: 'members', label: 'Personas' },
+    { k: 'hours', type: 'bool', label: 'Mostrar las horas' },
+    { type: 'note', text: 'Los turnos se rellenan en Familia, en la pestaña Turnos.', go: { label: 'Ir a Turnos', route: 'family/fam-shifts' } },
+  ],
+  'family.timetable': [
+    { k: 'view', type: 'seg', label: 'Mostrar', opts: [{ v: 'today', l: 'Hoy' }, { v: 'week', l: 'La semana' }] },
+    { k: 'memberId', type: 'member', label: 'De quién' },
+    { k: 'bring', type: 'bool', label: 'Mostrar qué hay que llevar' },
+    { type: 'note', text: 'El horario se rellena en Familia, en la pestaña Horario.', go: { label: 'Ir a Horario', route: 'family/fam-timetable' } },
+  ],
+  bins: [
+    { k: 'max', type: 'num', label: 'Siguientes recogidas como mucho', min: 1, max: 8, unit: 'n' },
+    { type: 'note', text: 'Los contenedores y sus días se ponen en Familia, en la pestaña Basura.', go: { label: 'Ir a Basura', route: 'family/fam-bins' } },
+  ],
   'family.points': [{ k: 'memberIds', type: 'members', label: 'Personas' }],
   'family.rewards': [
     { k: 'show', type: 'seg', label: 'Mostrar', opts: [{ v: 'next', l: 'El próximo de cada uno' }, { v: 'all', l: 'Todos los premios' }] },

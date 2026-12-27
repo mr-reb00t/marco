@@ -69,6 +69,12 @@ const STRINGS = {
   blocked: { es: 'No disponible', en: 'Not available', pt: 'Indisponível', nl: 'Niet beschikbaar', da: 'Ikke ledig', pl: 'Niedostępne', de: 'Nicht verfügbar', ca: 'No disponible' },
   // the name of the household's original list where every list has one (server/lists.js)
   todoList: { es: 'Tareas', en: 'To-do', pt: 'Tarefas', nl: 'Taken', da: 'Opgaver', pl: 'Zadania', de: 'Aufgaben', ca: 'Tasques' },
+  // the calendar of the family's shifts (family.shifts.calendar 'events')
+  shifts: { es: 'Turnos', en: 'Shifts', pt: 'Turnos', nl: 'Diensten', da: 'Vagter', pl: 'Zmiany', de: 'Schichten', ca: 'Torns' },
+  // the reminder of the bins (server/house.js); {bins} is a list of names
+  binsTonight: { es: 'Esta noche: {bins}', en: 'Tonight: {bins}', pt: 'Esta noite: {bins}', nl: 'Vanavond: {bins}', da: 'I aften: {bins}', pl: 'Dziś wieczorem: {bins}', de: 'Heute Abend: {bins}', ca: 'Aquesta nit: {bins}' },
+  binsOut: { es: 'Hay que sacar la basura.', en: 'Time to put the bins out.', pt: 'É preciso pôr o lixo na rua.', nl: 'De bakken moeten naar buiten.', da: 'Spandene skal stilles ud.', pl: 'Trzeba wystawić śmieci.', de: 'Die Tonnen müssen raus.', ca: 'Cal treure les escombraries.' },
+  and: { es: 'y', en: 'and', pt: 'e', nl: 'en', da: 'og', pl: 'i', de: 'und', ca: 'i' },
   untitled: { es: '(Sin título)', en: '(No title)', pt: '(Sem título)', nl: '(Geen titel)', da: '(Uden titel)', pl: '(Bez tytułu)', de: '(Ohne Titel)', ca: '(Sense títol)' },
   // the private iCal link of Marco's own calendar (core/icsFeed.js)
   meal_breakfast: { es: 'Desayuno', en: 'Breakfast', pt: 'Pequeno-almoço', nl: 'Ontbijt', da: 'Morgenmad', pl: 'Śniadanie', de: 'Frühstück', ca: 'Esmorzar' },

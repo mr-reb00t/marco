@@ -29,6 +29,7 @@ import { screensOrigin } from '../haApp.js';
 import { hostAllowed, hostnameOf, publicOrigin, untrustedProxy } from '../lib/net.js';
 import { screenPrivacy, screenPrivacyNext } from '../privacy.js';
 import { privatizeEvents } from '../core/privacy.js';
+import { shiftStrips } from '../core/shiftsCore.js';
 import { hash } from '../lib/text.js';
 import { allowDisplayToggle, familyQrUrl, trustedDisplay } from '../family.js';
 import { haStreamHello, haStreamClose } from './ha.js';
@@ -91,7 +92,11 @@ export function displayBootstrap(req, key, { version }) {
  */
 export async function displayEvents(cfg, screen, { from, to }) {
   const r = await getEvents({ from, to, screen });
-  if (!screenPrivacy(cfg, screen).active) return screen?.screen?.touch === true ? r : { ...r, events: withoutNotes(r.events) };
+  if (!screenPrivacy(cfg, screen).active) {
+    // the marks of the family's shifts on the month and week grids (family.shifts.calendar 'strip'), beside the events
+    const strips = shiftStrips(cfg, screen, from, to);
+    return { ...r, ...(screen?.screen?.touch === true ? {} : { events: withoutNotes(r.events) }), ...(strips ? { strips, hash: `${r.hash}s${hash(strips).slice(0, 8)}` } : {}) };
+  }
   const events = withoutNotes(privatizeEvents(r.events, cfg, screen.screen.language));
   return { ...r, events, hash: `p${hash(events)}` };
 }

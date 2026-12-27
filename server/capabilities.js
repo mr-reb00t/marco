@@ -16,7 +16,8 @@ export const FEATURE_KEYS = Object.freeze([
   'family', 'widgets', 'webWidgets', 'priceWidgets', 'familyPhotos', 'twoFactor', 'accountSettings', 'screenBuilder',
   'valueHooks', 'tokenScopes', 'stockQuotes', 'familyAccess', 'spotify', 'sourceRefresh', 'photoSources', 'commute',
   'kioskPower', 'mealie', 'videos', 'eventNotes', 'cameras', 'camerasLan', 'caldav', 'calendarWrite', 'calendarFeed', 'configHistory', 'ownLists',
-  'designGallery', 'haIntegration', 'haApp',
+  'designGallery', 'haIntegration', 'haApp', 'guestWifi', 'bins', 'notes', 'shifts',
+  'timetable',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -49,7 +50,10 @@ export const FEATURE_KEYS = Object.freeze([
  *  (calendar.sources[].notes, core/eventNotes.js).
  *  `cameras`: Marco's own cameras (#57, config.cameras, /api/admin/cameras/*, server/cameras.js) for the Cámara card
  *  and the doorbell. `camerasLan`: every camera type and address (MJPEG, go2rtc, the home network); without it only
- *  snapshot cameras on public https addresses (Marco Cloud). `caldav`: CalDAV calendars (server/caldav.js).
+ *  snapshot cameras on public https addresses (Marco Cloud).
+ *  `guestWifi`, `bins`, `notes`, `shifts`, `timetable`: the household cards (GET /api/display/house, server/house.js,
+ *  core/houseCore.js) and their pages: the guest wifi's QR, the bins and their reminder, the notes a finger draws on,
+ *  the work shifts and the school timetable. Nothing in them needs the home network. `caldav`: CalDAV calendars (server/caldav.js).
  *  `calendarWrite`: adding and changing events from touch screens and phones, also in the connected calendars the owner
  *  allows (server/calendarWrite.js). `calendarFeed`: the private iCal link of Marco's own calendar (server/calendarFeed.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and

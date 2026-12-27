@@ -3356,6 +3356,7 @@ export const PL_SINGULAR: Record<string, string> = {
 export const PL_FEW: Record<string, string> = {
   ...PL_FEW_VCARD,
   ...PL_FEW_PAGES,
+  'Cada {n} semanas': 'Co {n} tygodnie',
   'cumple {n}': 'kończy {n} lata',
   'Una Rotativa tiene al menos {n} tarjetas.': 'Karta rotująca ma co najmniej {n} karty.',
   'Hacen falta al menos {n} lugares.': 'Potrzebne są co najmniej {n} miejsca.',

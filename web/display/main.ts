@@ -14,6 +14,7 @@ import './styles-canvas.css';
 import './styles-ha.css';
 import './styles-data.css';
 import './styles-canvas-room.css';
+import './styles-house.css';
 import './styles-canvas-mini.css';
 import './styles-edit.css';
 import type {
@@ -94,6 +95,9 @@ import { setValueSource, valueWidgetsChanged } from './widgets/values';
 import { DataFeed } from './dataFeed';
 import { DEMO_NOW_PLAYING_ACCOUNT, demoNowPlaying, NowPlayingFeed } from './nowPlayingFeed';
 import { CommuteFeed, demoCommuteFor } from './commuteFeed';
+import { HouseFeed } from './houseFeed';
+import { addStrips, setStrips } from './shiftStrips';
+import { demoHouse } from './mockHouse';
 import { NowPlayingLine } from './widgets/nowPlayingLine';
 import { demoData } from './mockData';
 import { demoValues } from './mockCanvas';
@@ -229,6 +233,8 @@ const nowPlayingLine = new NowPlayingLine($('#nowplaying'), nowPlayingFeed);
 // travel times of the Trayectos cards (commuteFeed.ts): asked of this server for each card on screen, as often as
 // the card says (10 minutes at the least)
 const commuteFeed = new CommuteFeed(() => canvasView.onData('commute'));
+// the household cards (guest wifi, bins, notes, shifts, timetable; houseFeed.ts): one answer for the whole screen
+const houseFeed = new HouseFeed(() => canvasView.onData('house'));
 function renderNowPlayingLine(): void {
   const cfg = state.config ? ctx.cfg : null;
   if (nowPlayingLine.render(cfg, !!cfg && effectivePreset(cfg) === 'canvas')) refreshMarquee();
@@ -284,6 +290,7 @@ const canvasView = new Canvas($('#canvas'), $('#canvas-side'), {
   data: dataFeed,
   nowPlaying: nowPlayingFeed,
   commute: commuteFeed,
+  house: houseFeed,
   nav: {
     shows: () => isPreview || !!ctx.cfg?.canvas?.taps,
     live: () => navLive(),
@@ -1874,6 +1881,7 @@ on('config', (s) => {
   nowPlayingFeed.config(ctx.cfg);
   renderNowPlayingLine();
   commuteFeed.config(s.config);
+  houseFeed.config(s.config);
   const priv = s.config.privacy;
   const privSig = priv?.active ? 'on' : 'off';
   const privChanged = privateSig !== '' && privSig !== privateSig;
@@ -2624,7 +2632,9 @@ setCalTouchHost({
   load: async (from, to) => {
     if (state.demo) return mockEvents(new Date(`${addDays(from, 14)}T12:00:00Z`)).events;
     try {
-      return (await api.events(from, to)).events;
+      const r = await api.events(from, to);
+      addStrips(r.strips);
+      return r.events;
     } catch (e) {
       console.warn('[events]', (e as Error).message);
       return null;
@@ -2694,7 +2704,8 @@ function armCanvasSchedule(next: string | undefined): void {
 function refreshForPrivacy(): void {
   void fetchConfig().then((ok) => (ok ? Promise.all([fetchEvents(), fetchCountdowns(), fetchFamily()]) : undefined));
 }
-on('events', () => {
+on('events', (s) => {
+  setStrips(s.events?.strips);
   canvasView.onData('events');
   checkBgRule();
   renderCalendar(current());
@@ -2858,6 +2869,7 @@ function enterDemo(): void {
   dataFeed.demo = (cfg) => demoData(cfg);
   nowPlayingFeed.demo = (accounts) => demoNowPlaying(accounts, params.get('np') === 'idle');
   commuteFeed.demo = (props) => demoCommuteFor(props);
+  houseFeed.demo = (cfg) => demoHouse(cfg);
   statusDot.classList.remove('show');
   // &carousel=1: the demo screens in a loop (web/display/mock.ts mockCarouselConfigs)
   set('config', params.get('carousel') === '1' ? mockCarouselConfigs()[0] : mockConfig());
@@ -3082,6 +3094,7 @@ function onHello(d: Partial<StreamHello>): void {
   dataFeed.refresh();
   nowPlayingFeed.refresh();
   commuteFeed.refresh();
+  houseFeed.refresh();
   heartbeat.soon();
   if (d.serverVersion) void maybeReloadForVersion(d.serverVersion);
 }
@@ -3105,7 +3118,10 @@ const liveHandlers: StreamHandlers = {
     carousel?.invalidate(null, ['events', 'countdowns']);
     if (!state.events || d.hash !== state.events.hash) void fetchEvents();
     void fetchCountdowns();
+    houseFeed.calendars();
   },
+  // the household cards: a note written on another screen, the guest wifi, the bins
+  cards: () => houseFeed.refresh(),
   // a routine ticked (here, on a phone or in the admin), stars, a new family link
   family: () => void fetchFamily(),
   // a video added, replaced or removed in the admin: the players ask for their lists again (videoPlayer.ts)

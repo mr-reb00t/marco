@@ -530,6 +530,8 @@ A few things worth knowing:
   ones, with the alert under the wind now. In km/h, m/s, knots, mph or Beaufort. *Gust alert* outlines the
   hours whose gusts reach that value and says on top when the first one comes. For official warnings and phone
   notifications use Home Assistant, and set a card's *Show* to only while its sensor is on.
+- **Household cards:** *Guest wifi*, *Rubbish and recycling*, *Moon*, *Note*, *Shifts* and *School timetable*, see
+  [Household cards](#household-cards).
 - **Touch screens:** the *Navigation* cards are buttons to another screen of the house (*Go to screen*, or *Home*),
   *Pause carousel* and *Carousel progress*. With touch on, a swipe left or right moves the carousel to the next or
   the previous screen. After a few minutes without a touch the screen goes back to what it usually shows. On an
@@ -559,6 +561,38 @@ A few things worth knowing:
 | ![Weather in several places: the screen's own weather, a card for the beach house, the next days at the lake cabin and the ski lodge, and the Weather in several cities card as a list and as a grid](screenshots/display-custom-places.webp) | ![A touch screen with navigation cards: buttons to the Today, Photos, Agenda and Kitchen screens, Pause, Home and the carousel's progress bar next to the clock, the weather and the agenda](screenshots/display-custom-nav.webp) |
 
 <img src="screenshots/display-custom-portrait.webp" width="280" align="right" alt="Custom screen in portrait: a kitchen tablet with the clock, the weather, today's meals, the shopping list, today, an oven timer and two lights">
+
+### Household cards
+
+| Card | What it shows | Where it is filled in |
+|---|---|---|
+| **Guest wifi** | The network's name and a QR code a phone joins it with (WPA, WPA2, WPA3, open and hidden networks) | The card's settings in the editor |
+| **Rubbish and recycling** | The bins that go out next, large (*Tonight: Paper*), then the following days | *Family → Bins* |
+| **Moon** | Today's phase as it looks from your side of the equator, how much is lit, the next full and new moon | Nothing to fill in; the side comes from *Weather → Location* |
+| **Note** | A text, and what somebody drew on it with a finger | The card's settings in the editor |
+| **Shifts** | Who works each day of the week, the next days, or who is home tonight | *Family → Shifts* |
+| **School timetable** | Today's lessons or the week, and what to bring tomorrow | *Family → Timetable* |
+
+- **Guest wifi:** the password is saved on the server with the name of its network and never shown again. A screen gets
+  the drawn code, and only while the card is on it. The code itself holds the password, so anyone who can see the
+  screen can join. *Only when there are guests* shows the card while private mode is on and hides it the rest of the
+  time. *Show the password in text too* is for people whose phone cannot read the code.
+- **Bins:** each bin has a name, a colour and an emoji, and goes out on fixed days of the week, every few weeks counted
+  from a date, or on the days a calendar has an event with one of its words (many towns publish such a calendar). Say
+  whether the days are the collection's (the bins go out the evening before) or the evenings they go out. The
+  *Reminder* sends an alert to the screens you pick that evening.
+- **Note:** the text is written in the editor and changes on the screens as you type. On a screen with touch on, a tap
+  opens the note large: pick a colour and a thickness and draw, with undo and clear. Several screens can show the same
+  note and all of them follow. A note keeps up to 400 lines; there can be 20 notes.
+- **Shifts:** make the kinds of shift (name, colour, letters, hours), then paint: pick one and tap or drag over the days
+  of the cycle that repeats, or over single days of the month that differ from it. *In the calendars* can also show
+  them as small marks by each day's number, or as events of a calendar named *Shifts*.
+- **School timetable:** write the subjects once with their colour and what to bring, then tap them to fill a day and
+  copy that day to others. Days off are date ranges, or the days with events in a calendar. In the morning the card says
+  what to bring today, and from the hour you choose (17:00 to begin with) what to bring tomorrow.
+
+*Shifts* and *School timetable* need *Family* turned on. On a screen in private mode the note, the shifts and the
+timetable are not shown.
 
 ### Data cards
 
@@ -698,7 +732,7 @@ list of paired devices. Outdated displays are flagged; *Reload* fixes them.
 
 *Alerts → Send an alert now*: title, text, emoji, style (*info*, *success*, *warning*, *urgent*), duration, sound and
 target screens. Active alerts survive a server restart. *Scheduled messages* appear at fixed times on chosen weekdays
-(windows can cross midnight).
+(windows can cross midnight). For the bins, *Family → Bins* works out the days and has its own reminder.
 
 Alerts, night mode, reloads and values can also come from Home Assistant or a script: see
 [API tokens and webhooks](INTEGRATIONS.md#api-tokens-and-webhooks).

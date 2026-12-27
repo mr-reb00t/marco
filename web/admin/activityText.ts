@@ -32,7 +32,7 @@ export function sectionLabel(key: string): string {
     birthdays: 'Cumpleaños', eventRules: 'Filtros', countdowns: 'Cuentas atrás', schedules: 'Mensajes programados', homeassistant: 'Home Assistant', immich: 'Immich',
     auth: 'Seguridad', screens: 'Pantallas', defaultScreen: 'Pantalla predeterminada', screen: 'Ajustes', layout: 'Diseño', background: 'Fondo',
     message: 'Mensaje', alerts: 'Avisos', security: 'Acceso a las pantallas', privacy: 'Modo privado', carousels: 'Carruseles',
-    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', canvas: 'Personalizado', video: 'Vídeos',
+    family: 'Familia', widgets: 'Widgets', admin: 'Inicio', cameras: 'Cámaras', canvas: 'Personalizado', video: 'Vídeos', bins: 'Basura',
   };
   if (m) return `${m[1]}${m[2] ? ` › ${t(names[m[2]] ?? m[2])}` : ''}`;
   return t(names[key] ?? key);
@@ -139,6 +139,10 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       return { icon: 'alert', text: t('Error en el calendario {name}: {error}', { name: q(d.name ?? d.sourceId), error: fetchErrorText(str(d.error)) }) };
     case 'source.recovered':
       return { icon: 'check', text: t('Calendario {name} recuperado', { name: q(d.name ?? d.sourceId) }) };
+    case 'note.changed':
+      return { icon: d.action === 'deleted' ? 'trash' : 'edit', text: t(d.action === 'created' ? 'Nota creada: {name}' : d.action === 'deleted' ? 'Nota borrada: {name}' : d.action === 'cleared' ? 'Dibujo borrado en la nota {name}' : 'Nota cambiada: {name}', { name: q(d.name) || '–' }) };
+    case 'wifi.password':
+      return { icon: 'wifi', text: t(d.action === 'saved' ? 'Contraseña del wifi {name} guardada' : 'Contraseña del wifi {name} quitada', { name: q(d.ssid) }) };
     case 'announce.sent':
       return { icon: 'megaphone', text: t('Aviso enviado: {title}', { title: q(d.title) || '–' }) + (d.via === 'hook' ? ` · ${t('vía webhook')}` : '') };
     case 'announce.cleared':

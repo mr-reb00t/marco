@@ -3,6 +3,7 @@
 // household, look, values, fixed, fixedLine, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
 // commuteLines, commutePortrait, commuteSide, commuteStates, commuteSurfaces, empty. Each goes through the same validation and projection as a saved screen (server/core/canvasCore.js),
 // so the demo shows what a server sends. Positions are in cells of the grid (24×16, 16×24).
+import { DEMO_NOTE, DEMO_SSID } from './mockHouse';
 import type { CanvasConfig, CanvasItem, DisplayCanvas, DisplayConfig, DisplayValue } from '../shared/types';
 import { CANVAS_KINDS, gridDims, boxAllowed, kindFor, canvasDefaults, defaultCanvas, defaultItemStyle, itemAliases, lookSize, projectCanvas, sanitizeCanvas, sizeCells, canvasCards } from '../../server/core/canvasCore.js';
 import { cardSnippets } from '../shared/cardSnippets';
@@ -1106,6 +1107,12 @@ function sizeProps(kind: string, n: number): Record<string, unknown> {
     // (one decimal every other one, so a narrow box shows a wider number, with or without its unit)
     case 'ha.gauge': return { entity: one('sensor'), decimals: n % 2, thresholds: [60, 75], name };
     case 'ha.statistic': return { entity: one('sensor'), stat: n % 2 ? 'mean' : 'change', period: n % 3 ? 'today' : 'month', name: n % 3 === 2 ? '[AA] Aire Dormitorio Principal - Split interior' : n % 2 ? '' : 'Consumo de hoy' };
+    // the household cards (mockHouse.ts): their options one after another
+    case 'wifi': return { ssid: DEMO_SSID, showPassword: n % 2 === 1 };
+    case 'note': return { note: DEMO_NOTE, paper: (['none', 'yellow', 'white'] as const)[n % 3], align: n % 2 ? 'center' : 'left' };
+    case 'family.shifts': return { view: (['week', 'next', 'home'] as const)[n % 3] };
+    case 'family.timetable': return { view: n % 2 ? 'week' : 'today', memberId: n % 4 < 2 ? 'm_lucia' : null };
+    case 'moon': return n % 3 === 2 ? { next: false } : {};
     case 'heading': return { title: n % 3 === 2 ? 'Planta baja y jardín de atrás' : 'Salón', icon: n % 2 ? '' : '🛋️' };
     case 'ha.room': return { title: 'Salón', rows: ['light', 'sensor', 'binary_sensor', 'switch', 'cover'].slice(0, 3 + (n % 3)).map((d, i) => ({ entity: `${d}.room_${n}_${i}`, name: '', interactive: true })) };
     // lines, areas and bars, under the heading with axes and filling the card behind it (Estilo de la gráfica)
