@@ -376,6 +376,13 @@ function endsSoon(a: Animation, effect: KeyframeEffect): boolean {
 
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+/**
+ * The text of a stylesheet, with the addresses that are relative to it (its fonts) as whole ones: in the copy they would
+ * start from the page, and the screen that leaves would be drawn in another font.
+ */
+export const cssFrom = (text: string, base: string): string =>
+  text.replace(/url\((["']?)(?![a-z][a-z0-9+.-]*:|\/|#)([^"')]+)\1\)/gi, (_, _q, u) => `url("${new URL(u, base).href}")`);
+
 /** The text of every stylesheet of the page (same origin), for the copy's own document. */
 function pageCss(): string {
   const out: string[] = [];
@@ -388,7 +395,7 @@ function pageCss(): string {
     }
     if (!rules) continue;
     const media = sheet.media?.mediaText;
-    const text = Array.from(rules, (r) => r.cssText).join('\n');
+    const text = cssFrom(Array.from(rules, (r) => r.cssText).join('\n'), sheet.href ?? document.baseURI);
     out.push(media && media !== 'all' ? `@media ${media}{${text}}` : text);
   }
   return out.join('\n').replace(/<\/style/gi, '<\\/style');

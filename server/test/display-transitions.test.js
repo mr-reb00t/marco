@@ -145,3 +145,12 @@ describe('transitions of the Rotativa and the busy days (#21), in a browser', { 
     }
   });
 });
+
+test('the still copy finds the fonts of the page: addresses relative to the stylesheet become whole ones', async () => {
+  const { loadWebModules } = await import('./webModules.js');
+  const [{ cssFrom }] = await loadWebModules('/web/display/screenSwitch.ts');
+  const at = 'http://marco.lan/hassio/assets/style-1a2b.css';
+  assert.equal(cssFrom('@font-face { src: url("./inter.woff2") format("woff2"), url(outfit.woff2); }', at),
+    '@font-face { src: url("http://marco.lan/hassio/assets/inter.woff2") format("woff2"), url("http://marco.lan/hassio/assets/outfit.woff2"); }');
+  for (const same of ['url("/assets/inter.woff2")', 'url("https://fonts.example.com/a.woff2")', 'url("data:font/woff2;base64,AA==")', 'url("#glow")']) assert.equal(cssFrom(`a { b: ${same}; }`, at), `a { b: ${same}; }`);
+});
