@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-28
+
+### Fixed
+- Installer: the server did not start (`status=203/EXEC`) when the first Node.js of the system was one only root can use, as
+  nvm and other tools leave it under `/root` with a link in `/usr/local/bin`. The installer now takes the first one that Marco's
+  own user can run, together with its npm, and otherwise installs the official one in `/usr/local/lib/nodejs`. A `node`, `npm`
+  or `npx` that is already in `/usr/local/bin` is never replaced.
+- **If 1.0.0 did not start for that reason,** run the one-line installer again, as you did the first time:
+  `curl -fsSL https://marcohome.app/install | bash`. Your settings and data stay as they are.
+- Carousels: during a switch, the screen that leaves could show in another font for a moment.
+
+Questions, or a screen you would like to show? There are [discussions](https://github.com/mr-reb00t/marco/discussions) now. If you
+come from 0.70, read the notes of [1.0.0](https://github.com/mr-reb00t/marco/releases/tag/v1.0.0) first.
+
 ## [1.0.0] - 2026-12-28
 
 This is a very large version. Marco started as one idea, a family calendar on the kitchen wall, and it kept growing with
