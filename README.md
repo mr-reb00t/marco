@@ -110,7 +110,8 @@ calendars, e-ink panels and photos from a NAS. They have automatic tests, but
 ## Contributing and support
 
 Bug reports, ideas, translations and pull requests are welcome: [open an issue](https://github.com/mr-reb00t/marco/issues) or
-read [CONTRIBUTING.md](CONTRIBUTING.md) to run it from source.
+read [CONTRIBUTING.md](CONTRIBUTING.md) to run it from source. For questions, or to show your screen, there are the
+[discussions](https://github.com/mr-reb00t/marco/discussions).
 
 Marco has no paid features. If you want to chip in, you can [sponsor it on GitHub](https://github.com/sponsors/mr-reb00t): it
 goes towards the AI tokens used to develop Marco and the Cloudflare Worker that runs Marco Cloud.

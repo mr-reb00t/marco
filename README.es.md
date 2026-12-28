@@ -111,7 +111,8 @@ En inglés: [Guía](docs/GUIDE.md) · [Integraciones](docs/INTEGRATIONS.md) · [
 ## Contribuir y apoyar
 
 Se agradecen avisos de errores, ideas, traducciones y pull requests: [abre una issue](https://github.com/mr-reb00t/marco/issues)
-o lee [CONTRIBUTING.md](CONTRIBUTING.md) para ejecutarlo desde el código.
+o lee [CONTRIBUTING.md](CONTRIBUTING.md) para ejecutarlo desde el código. Para preguntas, o para enseñar tu pantalla, están las
+[conversaciones](https://github.com/mr-reb00t/marco/discussions).
 
 Marco no tiene funciones de pago. Si quieres aportar algo, puedes
 [patrocinarlo en GitHub](https://github.com/sponsors/mr-reb00t): va para los tokens de IA con los que se desarrolla Marco y para
