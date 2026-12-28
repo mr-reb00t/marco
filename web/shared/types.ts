@@ -123,7 +123,7 @@ export interface ScreenConfig {
   /** "Cuidado de la pantalla" (pixel shift, refresh sweep, black at night, dimmer fixed parts). Absent = all off. */
   care?: ScreenCare;
   /** what the e-ink image shows, only where it is not the default (server/core/einkCore.js EINK_DEFAULTS) */
-  eink?: { weather?: boolean; birthday?: boolean; todo?: boolean; refreshMin?: number };
+  eink?: { design?: import('../../server/core/einkCore.js').EinkDesign; weather?: boolean; birthday?: boolean; todo?: boolean; refreshMin?: number };
   /** The pills under the date of the usual designs: next event, happening now, birthdays, check-in/out (default true).
    *  Not the Personalizado "highlights" card. Older servers: absent (= shown). */
   highlights?: boolean;

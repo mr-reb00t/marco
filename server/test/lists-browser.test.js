@@ -15,12 +15,12 @@ import { closeAll } from '../sse.js';
 import { _resetDisplays } from '../displays.js';
 import { _resetFamilyAccess } from '../familyAccess.js';
 import { _resetLists, addItems, listItems } from '../lists.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const SHOP = 'tb_shop';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(p, expr, ms = 10_000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await p.eval(expr);
     if (v) return v;

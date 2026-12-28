@@ -19,7 +19,7 @@ import { _resetPoll, publish } from '../pollHub.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
 import { syncPhotoRules, _resetPhotoRules } from '../photoRules.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 import { makePng } from './photoBytes.js';
 
 const realFetch = globalThis.fetch;
@@ -79,7 +79,7 @@ describe('special backgrounds on a running display', { skip: !chrome && 'no Chro
     shown: [...document.querySelectorAll('.photo-area .ph-stack .ph')].map((n) => n.style.backgroundImage).join(' '),
   }))`;
   const until = async (p, ok, ms = 15000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     let s;
     while (Date.now() < end) {
       s = await p.eval(STATE);

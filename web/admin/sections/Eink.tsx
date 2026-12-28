@@ -2,7 +2,7 @@
 // panel, as it will be, what goes in it, and the address the panel asks for it.
 import { useEffect, useState } from 'preact/hooks';
 import type { EinkStatus } from '../../shared/types';
-import { EINK_DEFAULTS, EINK_PANELS, EINK_REFRESH, EINK_SIZE, EINK_ZOOM, einkQuery, type EinkParams } from '../../../server/core/einkCore.js';
+import { EINK_DEFAULTS, EINK_DESIGNS, EINK_PANELS, EINK_REFRESH, EINK_SIZE, EINK_ZOOM, einkQuery, type EinkDesign, type EinkParams } from '../../../server/core/einkCore.js';
 import { api, ApiError } from '../api';
 import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
@@ -16,6 +16,17 @@ import type { SectionProps } from './common';
 import { CodeBlock } from './Api';
 
 const PANEL_NAMES: Record<string, string> = { trmnl: 'TRMNL, Waveshare (800×480)', inkplate10: 'Inkplate 10 (1200×825)', kindle6: 'Kindle (600×800)', kindle: 'Kindle Paperwhite (1072×1448)', spectra: 'Spectra 6 (800×480)', acep: 'ACeP (800×480)' };
+/** Named as the layouts of a screen they take after (Layout.tsx PRESETS). */
+const DESIGNS: Record<EinkDesign, [string, string]> = {
+  today: ['Hoy', 'El día en grande, lo de hoy y los próximos días.'],
+  bigCalendar: ['Calendario grande', 'El mes, con las semanas que tenga el calendario de esta pantalla.'],
+  twoWeeks: ['Dos semanas', 'Esta semana y la siguiente, con más sitio para cada día.'],
+  agenda: ['Agenda', 'Los próximos días que tienen algo, uno tras otro.'],
+  people: ['Por persona', 'Una columna por persona (por calendario): hoy, mañana y lo siguiente.'],
+  board: ['Tablero', 'Tareas, cumpleaños, cuentas atrás y el mensaje del día, con una agenda corta. Las tareas no salen en modo privado.'],
+  simpleDay: ['Día sencillo', 'El día y lo siguiente en letra muy grande, para personas mayores o para leerlo desde lejos.'],
+  photoFrame: ['Marco de fotos', 'Una foto del fondo de esta pantalla, con la fecha y lo siguiente en una esquina. Hay otra cada vez que toca pedir la imagen.'],
+};
 const COLORS: [string, string][] = [['2', 'Blanco y negro'], ['4', '4 grises'], ['16', '16 grises'], ['bwr', 'Negro, blanco y rojo'], ['bwry', 'Negro, blanco, rojo y amarillo'], ['6', '6 colores (Spectra 6)'], ['7', '7 colores (ACeP)']];
 const inRange = (v: number) => Number.isInteger(v) && v >= EINK_SIZE.min && v <= EINK_SIZE.max;
 
@@ -41,7 +52,7 @@ export function EinkSection({ cfg, set, screenId, saved }: SectionProps) {
   const okSize = inRange(p.width) && inRange(p.height) && p.width * p.height <= EINK_SIZE.pixels;
   const query = einkQuery(p);
   // the picture with the switches as they are here, saved or not; the rest of the screen, as saved
-  const src = okSize && isSaved ? `/api/admin/eink/${encodeURIComponent(screenId)}/image?${query.replace(/&format=\w+/, '')}&weather=${+e.weather}&birthday=${+e.birthday}&todo=${+e.todo}&r=${saved.revision}` : '';
+  const src = okSize && isSaved ? `/api/admin/eink/${encodeURIComponent(screenId)}/image?${query.replace(/&format=\w+/, '')}&design=${e.design}&weather=${+e.weather}&birthday=${+e.birthday}&todo=${+e.todo}&r=${saved.revision}` : '';
   useEffect(() => {
     if (!src) return;
     const timer = setTimeout(() => setShot({ src, loading: true, failed: false }), shot.src ? 350 : 0);
@@ -49,12 +60,13 @@ export function EinkSection({ cfg, set, screenId, saved }: SectionProps) {
   }, [src]);
 
   const upd = (x: Partial<EinkParams>) => setP((o) => ({ ...o, ...x }));
-  const option = (k: 'weather' | 'birthday' | 'todo' | 'refreshMin', v: boolean | number) => set((d) => {
+  const option = (k: 'design' | 'weather' | 'birthday' | 'todo' | 'refreshMin', v: boolean | number | string) => set((d) => {
     const x = { ...d.screen.eink, [k]: v };
     if (v === EINK_DEFAULTS[k]) delete x[k];
     if (Object.keys(x).length) d.screen.eink = x;
     else delete d.screen.eink;
   });
+  const uses = (part: 'weather' | 'birthday' | 'todo') => EINK_DESIGNS.find((d) => d.id === e.design)?.parts.includes(part);
   const panel = EINK_PANELS.find((x) => x.width === p.width && x.height === p.height && x.colors === p.colors)?.id ?? 'other';
   const act = async (fn: () => Promise<EinkStatus>, done: string) => {
     setBusy(true);
@@ -104,7 +116,7 @@ display:
 
   return (
     <>
-      <PageHeader scope="screen" title={t('Tinta electrónica')} desc={t('Una imagen de esta pantalla para un panel de tinta electrónica: el día, los eventos, el tiempo y el próximo cumpleaños, en grande.')} />
+      <PageHeader scope="screen" title={t('Tinta electrónica')} desc={t('Una imagen de esta pantalla para un panel de tinta electrónica, en el diseño que elijas.')} />
       {status && !status.available ? (
         <Callout kind="warn">{t('En este servidor falta la biblioteca de imágenes (sharp), que no existe para su procesador. Sin ella no hay imagen.')}</Callout>
       ) : !isSaved ? (
@@ -123,6 +135,9 @@ display:
                 </p>
               </div>
               <div class="stack eink__opts">
+                <Field label={t('Diseño')} hint={t(DESIGNS[e.design][1])}>
+                  <Select value={e.design} options={EINK_DESIGNS.map((d) => ({ value: d.id, label: t(DESIGNS[d.id][0]) }))} onChange={(v) => option('design', v)} />
+                </Field>
                 <Field label={t('Panel')}>
                   <Select
                     value={panel}
@@ -145,9 +160,9 @@ display:
             </div>
           </Card>
           <Card id="eink-shows" scope="screen" title={t('Qué mostrar')} icon="checklist">
-            <ToggleRow label={t('Tiempo')} hint={cfg.weather.enabled ? undefined : t('El tiempo está apagado en esta pantalla.')} checked={e.weather} onChange={(v) => option('weather', v)} />
-            <ToggleRow label={t('Próximo cumpleaños')} checked={e.birthday} onChange={(v) => option('birthday', v)} />
-            <ToggleRow label={t('Tareas')} hint={t('Las listas elegidas para las tareas de esta pantalla. No salen en modo privado.')} checked={e.todo} onChange={(v) => option('todo', v)} />
+            {uses('weather') && <ToggleRow label={t('Tiempo')} hint={cfg.weather.enabled ? undefined : t('El tiempo está apagado en esta pantalla.')} checked={e.weather} onChange={(v) => option('weather', v)} />}
+            {uses('birthday') && <ToggleRow label={e.design === 'board' ? t('Cumpleaños') : t('Próximo cumpleaños')} checked={e.birthday} onChange={(v) => option('birthday', v)} />}
+            {uses('todo') && <ToggleRow label={t('Tareas')} hint={t('Las listas elegidas para las tareas de esta pantalla. No salen en modo privado.')} checked={e.todo} onChange={(v) => option('todo', v)} />}
             <Field label={t('Pedir la imagen como mucho cada')} hint={t('Marco le dice al panel cuánto puede dormir: menos si un evento acaba antes, y toda la noche si el modo noche está activado.')}>
               <Select value={e.refreshMin} options={EINK_REFRESH.map((m) => ({ value: m, label: m < 60 ? t('{n} min', { n: m }) : t('{n} h', { n: m / 60 }) }))} onChange={(v) => option('refreshMin', v)} />
             </Field>

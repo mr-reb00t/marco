@@ -19,7 +19,7 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll, markFast } from '../pollHub.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const realLive = process.env.MARCO_LIVE;
@@ -95,7 +95,7 @@ describe('a visit to another screen on a display that polls', { skip: !chrome &&
     };
   })()`;
   const until = async (p, ok, ms = 20000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     let s;
     while (Date.now() < end) {
       try {

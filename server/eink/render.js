@@ -40,16 +40,26 @@ export function inkFor(hex, palette) {
   return `#${best.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** The page as an SVG. Outlines only: no fonts, no links. `ink(color)`: what an event's colour is drawn with. */
-export function toSvg({ w, h, items }, ink = (c) => c) {
+/** On yellow and orange, black letters; on every other colour of a panel, white. */
+const letters = (hex) => (parseInt(hex.slice(1, 3), 16) > 200 && parseInt(hex.slice(3, 5), 16) > 110 ? '#000' : '#fff');
+
+/**
+ * The page as an SVG. Outlines only: no fonts, no links. `ink(color)`: what an event's colour is drawn with; `solid`: the
+ * same for a colour with letters on it, always one the panel has. `paper` false: nothing where nothing is drawn.
+ */
+export function toSvg({ w, h, items }, ink = (c) => c, { solid = ink, paper = true } = {}) {
   const body = items.map((i) => {
-    if (i.t === 'text') return textSvg(i.face, i.size, i.text, i.x, i.y);
-    if (i.t === 'rect') return `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="${isHex(i.color) ? ink(i.color) : '#000'}"/>`;
+    if (i.t === 'photo') return '';
+    if (i.t === 'text') {
+      const s = textSvg(i.face, i.size, i.text, i.x, i.y);
+      return i.on ? `<g fill="${letters(isHex(i.on) ? solid(i.on) : '#000000')}">${s}</g>` : s;
+    }
+    if (i.t === 'rect') return `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="${i.white ? '#fff' : isHex(i.color) ? (i.solid ? solid : ink)(i.color) : '#000'}"/>`;
     if (i.t === 'icon') return iconSvg(i.name, i.x, i.y, i.size);
     const sw = Math.max(2, Math.round(i.size / 8));
     return `<rect x="${i.x + sw / 2}" y="${i.y + sw / 2}" width="${i.size - sw}" height="${i.size - sw}" rx="${sw}" fill="none" stroke="#000" stroke-width="${sw}"/>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${paper ? `<rect width="${w}" height="${h}" fill="#fff"/>` : ''}${body}</svg>`;
 }
 
 /**
@@ -190,19 +200,46 @@ export function encodeBmp(idx, w, h, palette, { full = false } = {}) {
   return out;
 }
 
+/** A photo as the panel can show it: its light spread over the whole range, then dots of the colours there are. */
+async function photoPixels(sharp, file, w, h, rotate, palette) {
+  let img = sharp(file).resize(w, h, { fit: 'fill' });
+  img = isGrey(palette) ? img.greyscale().normalise({ lower: 1, upper: 99 }) : img.normalise({ lower: 1, upper: 99 }).modulate({ saturation: 1.35 });
+  if (rotate) img = sharp(await img.png({ compressionLevel: 1 }).toBuffer()).rotate(rotate);
+  const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // (a photo with no colour has one number per pixel)
+  const n = info.width * info.height;
+  let rgb = data;
+  if (info.channels === 1) {
+    rgb = Buffer.alloc(n * 3);
+    for (let i = 0; i < n; i++) rgb.fill(data[i], i * 3, i * 3 + 3);
+  }
+  return quantize(rgb, info.width, info.height, palette, true);
+}
+const isGrey = (palette) => palette.every(([r, g, b]) => r === g && g === b);
+
 /**
  * The picture of a page. `rotate`: degrees clockwise the page is turned, so its size here is already the turned one's.
- * Null when sharp is not installed on this server.
+ * `photo`: the file of the page's photo, cut to its size. Null when sharp is not installed on this server.
  */
-export async function renderEink(page, { colors = '2', format = 'png', dither = false, rotate = 0 } = {}) {
+export async function renderEink(page, { colors = '2', format = 'png', dither = false, rotate = 0 } = {}, { photo = '' } = {}) {
   const sharp = await loadSharp();
   if (!sharp) return null;
   const palette = PALETTES[colors];
+  const solid = (c) => inkFor(c, palette);
   // the drawing is this server's own and its size is checked: nothing for librsvg to refuse
-  let img = sharp(Buffer.from(toSvg(page, dither ? undefined : (c) => inkFor(c, palette))), { density: 72 }).flatten({ background: '#fff' });
+  let img = sharp(Buffer.from(toSvg(page, dither ? undefined : solid, { solid, paper: !photo })), { density: 72 });
+  if (!photo) img = img.flatten({ background: '#fff' });
   if (rotate) img = img.rotate(rotate);
-  const { data, info } = await img.removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-  const idx = quantize(data, info.width, info.height, palette, dither);
+  const { data, info } = await (photo ? img.ensureAlpha() : img.removeAlpha()).toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
+  let idx;
+  if (photo) {
+    idx = await photoPixels(sharp, photo, page.w, page.h, rotate, palette);
+    // the card on the photo keeps its clean letters: a pixel is of one or of the other
+    const rgb = Buffer.alloc(info.width * info.height * 3);
+    for (let i = 0, o = 0; i < data.length; i += 4, o += 3) { rgb[o] = data[i]; rgb[o + 1] = data[i + 1]; rgb[o + 2] = data[i + 2]; }
+    const over = quantize(rgb, info.width, info.height, palette, false);
+    for (let i = 0; i < idx.length; i++) if (data[i * 4 + 3] >= 128) idx[i] = over[i];
+  } else idx = quantize(data, info.width, info.height, palette, dither);
   const body = format === 'png' ? encodePng(idx, info.width, info.height, palette) : encodeBmp(idx, info.width, info.height, palette, { full: format === 'bmp24' });
   return { body, type: FORMATS[format], width: info.width, height: info.height };
 }

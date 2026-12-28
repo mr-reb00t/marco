@@ -10,7 +10,7 @@
 //   light; browsers without SVG backdrop filters (WebKit, Gecko) get the light version from the start.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const URL_OF = (web, extra = '') => `${web.url}/?demo=1&lang=en&preset=canvas&shot=look&glass=liquid${extra}`;
 const STATE = `(() => {
@@ -29,7 +29,7 @@ const STATE = `(() => {
 })()`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(p, cond, ms = 30_000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   let s;
   while (Date.now() < end) {
     s = await p.eval(STATE);

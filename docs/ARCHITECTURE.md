@@ -1023,10 +1023,14 @@ base topic or turning it off deletes the old retained messages.
 
 1. `eink/data.js` collects what the displays of that screen get (events after filters and privacy mode, weather, next birthday, to-dos) and
    how long the panel may sleep.
-2. `eink/layout.js` turns it into a list of texts, lines and icons with their positions. It is pure, and its result is what the ETag is of and
+2. `eink/layout.js` turns it into a list of texts, lines and icons with their positions, in the design of `screen.eink.design`: the first
+   one is there, the others in `eink/designs.js`, and `eink/parts.js` has what they share. It is pure, and its result is what the ETag is of and
    what the tests keep (`server/test/fixtures/eink-layout.json`).
 3. `eink/render.js` makes an SVG of outlines, sharp turns it into pixels, and each pixel becomes one of the panel's colours. The PNG and BMP
    writers are its own, so bits per pixel and colours are exact.
+
+The photo of *Photo frame* (`eink/photo.js`) comes from the screen's own background, is cut like the ones of the displays, turned into dots
+of the panel's colours and put under the drawing. The same one stays for `refreshMin`, so a panel that asks twice gets a `304`.
 
 Letters are outlines from `eink/font.json` (Inter and Noto Emoji in one colour, built by `scripts/build-eink-font.py`), so the
 picture is the same on any server, with or without fonts. A character it has no outline for loses its accent or is left out.

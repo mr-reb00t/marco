@@ -18,7 +18,7 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -121,7 +121,7 @@ describe('HTML overlay and seasonal decorations on a running display', { skip: !
     };
   })()`;
   const until = async (p, ok, ms = 20000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     let s;
     while (Date.now() < end) {
       s = await p.eval(STATE);

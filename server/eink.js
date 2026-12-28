@@ -8,11 +8,12 @@
 import crypto from 'node:crypto';
 import { events, getConfig, getSecrets, updateSecrets } from './store.js';
 import { logActivity } from './activity.js';
-import { loadSharp } from './imageOps.js';
+import { loadSharp, sizedImage } from './imageOps.js';
 import { clientBucket } from './lib/net.js';
 import { hash } from './lib/text.js';
-import { EINK_SIZE, parseEinkQuery } from './core/einkCore.js';
+import { EINK_SIZE, isEinkDesign, parseEinkQuery } from './core/einkCore.js';
 import { einkData } from './eink/data.js';
+import { forgetEinkPhoto } from './eink/photo.js';
 import { layoutEink } from './eink/layout.js';
 import { isColorPalette, renderEink } from './eink/render.js';
 
@@ -22,7 +23,7 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 /** Images one key may ask for in a minute, and wrong keys from one address in ten. */
 export const EINK_LIMITS = Object.freeze({ perKey: 30, wrong: 20 });
 /** Changes when the drawing itself does, so a panel does not keep the old look on a 304. */
-const DRAWING = 1;
+const DRAWING = 2;
 
 const keys = () => {
   const s = getSecrets().eink;
@@ -85,10 +86,10 @@ const drawn = new Map();
 const DRAWN_MAX = 8;
 let last = Promise.resolve();
 /** One picture at a time: a large one takes a small computer a second. */
-function draw(etag, page, params) {
+function draw(etag, page, params, photo) {
   const hit = drawn.get(etag);
   if (hit) return hit;
-  const p = last.then(() => renderEink(page, params));
+  const p = last.then(() => renderEink(page, params, { photo }));
   last = p.catch(() => {});
   drawn.set(etag, p);
   p.then((r) => { if (!r) drawn.delete(etag); }, () => drawn.delete(etag));
@@ -98,23 +99,29 @@ function draw(etag, page, params) {
 
 /** The page of a screen for `params` (parseEinkQuery), with its ETag and how long the panel may sleep. */
 async function pageFor(screen, params, opts) {
-  const { data, sleepSec } = await einkData(getConfig(), screen, { opts, colors: isColorPalette(params.colors) });
+  const { data, sleepSec, photo } = await einkData(getConfig(), screen, { opts, colors: isColorPalette(params.colors) });
   const turned = params.rotate === 90 || params.rotate === 270;
-  const page = layoutEink(data, { w: turned ? params.height : params.width, h: turned ? params.width : params.height, zoom: params.zoom / 100 });
-  return { page, sleepSec, etag: `"${hash([DRAWING, page, params], 24)}"` };
+  const size = { w: turned ? params.height : params.width, h: turned ? params.width : params.height, zoom: params.zoom / 100 };
+  let file = '';
+  if (photo) {
+    file = await sizedImage(photo.src, `eink|${photo.id}`, size.w, size.h, photo.fx, photo.fy, `eink|${screen.id}`).catch((err) => { console.warn('[eink] photo failed:', err.message); return ''; });
+    if (!file) delete data.photo;
+  }
+  const page = layoutEink(data, size);
+  return { page, photo: file, sleepSec, etag: `"${hash([DRAWING, page, params], 24)}"` };
 }
 
 const plain = (res, status, text) => res.status(status).set('cache-control', 'no-store').type('text/plain').send(text);
 
 /** Answer the picture of `screen`, or 304. */
 async function sendImage(req, res, screen, params, opts) {
-  const { page, sleepSec, etag } = await pageFor(screen, params, opts);
+  const { page, photo, sleepSec, etag } = await pageFor(screen, params, opts);
   res.set('cache-control', 'private, no-cache');
   res.set('etag', etag);
   // for the panel's own deep sleep: seconds until this picture may be another one
   res.set('refresh-after', String(sleepSec));
   if (String(req.get('if-none-match') || '').split(',').some((x) => x.trim().replace(/^W\//, '') === etag)) return res.status(304).end();
-  const out = await draw(etag, page, params);
+  const out = await draw(etag, page, params, photo);
   if (!out) return plain(res, 501, 'this server has no image library (sharp): the e-ink image needs it');
   res.set('content-type', out.type);
   res.set('content-length', String(out.body.length));
@@ -140,7 +147,7 @@ export async function einkImage(req, res) {
   await sendImage(req, res, screen, q.value, undefined);
 }
 
-/** The admin's preview: the same picture with switches not saved yet (weather, birthday, todo as 0 or 1). */
+/** The admin's preview: the same picture with switches not saved yet (weather, birthday, todo as 0 or 1) and design. */
 export async function einkPreview(req, res) {
   const screen = getConfig().screens.find((s) => s.id === req.params.screenId);
   if (!screen) return plain(res, 404, 'not found');
@@ -148,6 +155,7 @@ export async function einkPreview(req, res) {
   if (q.error) return plain(res, 400, q.error);
   const opts = { ...screen.screen.eink };
   for (const k of ['weather', 'birthday', 'todo']) if (req.query[k] === '0' || req.query[k] === '1') opts[k] = req.query[k] === '1';
+  if (isEinkDesign(req.query.design)) opts.design = req.query.design;
   await sendImage(req, res, screen, q.value, opts);
 }
 
@@ -165,4 +173,5 @@ export function _resetEink() {
   hits.clear();
   drawn.clear();
   seen.clear();
+  forgetEinkPhoto();
 }

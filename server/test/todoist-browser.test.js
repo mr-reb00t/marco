@@ -20,7 +20,7 @@ import { _resetPrivacy } from '../privacy.js';
 import { _resetTodo, refreshTodo } from '../microsoftTodo.js';
 import { localDate, addDays } from '../core/lib/tz.js';
 import { TODOIST_API } from '../core/todoist.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +28,7 @@ const TOKEN = '0123456789abcdef0123456789abcdef01234567';
 const SHOTS = process.env.MARCO_SHOTS || '';
 
 async function until(p, expr, ms = 15000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await p.eval(expr).catch((e) => {
       if (/navigated|closed|context|destroyed/i.test(String(e?.message))) return null;

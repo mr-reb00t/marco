@@ -5,9 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import sharp from 'sharp';
 import * as store from '../store.js';
-import { EINK_PANELS, parseEinkQuery, sanitizeEink } from '../core/einkCore.js';
+import { EINK_DESIGNS, EINK_PANELS, parseEinkQuery, sanitizeEink } from '../core/einkCore.js';
 import { exportSecrets, sanitizeImportedSecrets } from '../core/backupsCore.js';
 import { LANGS } from '../core/lib/i18n.js';
 import { addDays, localDate } from '../core/lib/tz.js';
@@ -15,6 +17,7 @@ import { sleepSeconds } from '../eink/data.js';
 import { layoutEink } from '../eink/layout.js';
 import { PALETTES, inkFor, quantize, renderEink, toSvg } from '../eink/render.js';
 import { drawable, fitText, textWidth, wrapText } from '../eink/text.js';
+import { _setStock } from '../eink/photo.js';
 import { redactSecrets } from '../core/activityCore.js';
 import { withApp } from './sourcesServer.js';
 
@@ -43,6 +46,18 @@ function sample(lang, over = {}) {
     ...over,
   };
 }
+/** The same with what the other designs draw. */
+const designed = (design, lang, over = {}) => {
+  const d = sample(lang, over);
+  const colors = ['#4ea8de', '#e76f51', '#2a9d8f', '#e9c46a'];
+  return {
+    ...d, design, events: d.events.map((e, i) => ({ ...e, sourceId: `c_${i % 4}` })), grid: { first: DAY, cols: [0, 1, 2, 3, 4, 5, 6], weeks: 5 },
+    people: colors.map((color, i) => ({ id: `c_${i}`, name: ['Familia', 'Lucía', 'Mateo', 'Ana María del Carmen'][i], color })),
+    soon: d.birthday ? [d.birthday, { name: 'Viaje a Oporto', date: addDays(DAY, 12), days: 12, icon: 'flag' }] : [], message: 'Mañana viene el técnico de la caldera a las 9, que alguien esté en casa',
+    photo: { id: 'abc', fx: 0.5, fy: 0.5 }, corner: 'br', ...over,
+  };
+};
+const OTHERS = EINK_DESIGNS.map((d) => d.id).filter((id) => id !== 'today');
 const line = (i) => (i.t === 'text' ? `${i.x},${i.y} ${i.face} ${i.size} ${i.text}` : i.t === 'rect' ? `${i.x},${i.y} rect ${i.w}x${i.h}${i.color ? ` ${i.color}` : ''}` : `${i.x},${i.y} ${i.t} ${i.name ?? ''} ${i.size}`);
 const texts = (page) => page.items.filter((i) => i.t === 'text').map((i) => i.text);
 
@@ -51,6 +66,7 @@ test('goldens: the page in the five sizes in Spanish, and in German and Polish',
   const now = {};
   for (const [w, h] of SIZES) now[`es ${w}x${h}`] = layoutEink(sample('es'), { w, h }).items.map(line);
   for (const lang of ['de', 'pl']) for (const [w, h] of [[800, 480], [480, 800]]) now[`${lang} ${w}x${h}`] = layoutEink(sample(lang), { w, h }).items.map(line);
+  for (const design of OTHERS) for (const [w, h] of [[800, 480], [480, 800]]) now[`${design} ${w}x${h}`] = layoutEink(designed(design, 'es'), { w, h }).items.map(line);
   if (process.env.MARCO_UPDATE_GOLDEN) fs.writeFileSync(file, `${JSON.stringify(now, null, 1)}\n`);
   const was = JSON.parse(fs.readFileSync(file, 'utf8'));
   for (const k of Object.keys(was)) assert.deepEqual(now[k], was[k], k);
@@ -79,6 +95,70 @@ test('every language and size, sparse and packed: nothing leaves the page or run
         }
       }
     }
+  }
+});
+
+test('the other designs: every language, size and size of letters, sparse and packed, on one colour and on several', () => {
+  const many = Array.from({ length: 16 }, (_, i) => ({ title: `${'Donaudampfschifffahrt '.repeat(1 + (i % 4))}${i}`, start: `${addDays(DAY, i % 3)}T${String(8 + i).padStart(2, '0')}:00:00+01:00`, end: `${addDays(DAY, i % 3)}T${String(8 + i).padStart(2, '0')}:30:00+01:00`, allDay: false, emoji: '🎂', color: '#123456', kind: 'generic' }));
+  const spans = Array.from({ length: 7 }, (_, i) => ({ title: `Vacaciones ${i}`, start: addDays(DAY, i - 2), end: addDays(DAY, i + 9), allDay: true, emoji: '🏖️', color: '#e9c46a', kind: 'generic' }));
+  const cases = [{}, { events: [], weather: null, birthday: null, todo: null, message: '' }, { events: [...spans, ...many], format24: false, showAmPm: true, showEndTime: true, lock: true }, { events: many, colors: true, showLocation: true, grid: { first: addDays(DAY, -6), cols: [1, 2, 3, 4, 5], weeks: 6 } }];
+  for (const design of OTHERS) for (const [k, lang] of LANGS.entries()) for (const [w, h] of [...SIZES, [1072, 1448], [300, 400], [1600, 480]]) for (const zoom of k % 3 ? [1] : [0.7, 1, 1.6]) for (const [n, c] of cases.entries()) {
+    const { items } = layoutEink(designed(design, lang, c), { w, h, zoom });
+    const name = `${design} ${lang} ${w}x${h} ${zoom} ${n}`;
+    const boxes = items.filter((i) => i.t === 'text').map((i) => ({ i, x1: i.x, x2: i.x + textWidth(i.face, i.size, i.text), y1: i.y - i.size * 0.72, y2: i.y }));
+    for (const b of boxes) {
+      assert.ok(b.x1 >= -6 * zoom && b.x2 <= w + 1 && b.y1 >= -1 && b.y2 <= h, `${name}: outside: ${line(b.i)}`);
+      assert.equal(drawable(b.i.text, b.i.face), b.i.text, `${name}: cannot draw ${b.i.text}`);
+    }
+    for (let a = 0; a < boxes.length; a++) for (let z = a + 1; z < boxes.length; z++) {
+      const p = boxes[a], q = boxes[z];
+      const over = Math.min(p.x2, q.x2) - Math.max(p.x1, q.x1) > 1 && Math.min(p.y2, q.y2) - Math.max(p.y1, q.y1) > 1;
+      assert.ok(!over, `${name}: ${line(p.i)} over ${line(q.i)}`);
+    }
+    if (c.weather !== null) assert.ok(boxes.some((b) => b.i.text.includes('Open-Meteo')) || w === 300 || zoom > 1, `${name}: whose weather it is`);
+    // letters on a colour are drawn in the one that is read on it
+    for (const b of boxes.filter((x) => x.i.on)) assert.match(b.i.on, /^#[0-9a-f]{6}$/i, name);
+  }
+});
+
+test('the other designs: what they say, and the first one when there is nothing of theirs', () => {
+  const at = (design, over = {}, size = { w: 800, h: 480 }) => layoutEink(designed(design, 'es', over), size);
+  const has = (page, ...list) => { const t = texts(page); for (const x of list) assert.ok(t.some((y) => y.includes(x)), `${x}: ${t.join(' | ')}`); };
+  has(at('bigCalendar'), 'Lunes, 28 de diciembre', '1 ene', '31', 'Vacaciones en el Algarve');
+  assert.equal(texts(at('bigCalendar')).some((x) => x.includes('Ya pasó')), false);
+  // a stay is one bar over its days, in each week it touches
+  assert.equal(at('bigCalendar').items.filter((i) => i.solid && i.w > 500).length, 1);
+  // the days nobody wants to see take no column
+  assert.equal(texts(at('twoWeeks', { grid: { first: DAY, cols: [0, 1, 2, 3, 4], weeks: 5 } })).some((x) => x === 'Sáb'), false);
+  has(at('people'), 'Familia', 'Lucía', 'Mañana');
+  has(at('board'), 'Comprar pan', 'Abuelo Luis (72)', 'Viaje a Oporto', 'Mañana viene el técnico');
+  has(at('simpleDay'), 'Lunes', '28 de diciembre', 'Hoy · 09:00', 'Reunión de padres');
+  has(at('simpleDay', { events: [] }), 'Sin eventos');
+  has(at('photoFrame'), 'Lunes', 'Hoy · 09:00');
+  for (const [design, over] of [['people', { people: [] }], ['photoFrame', { photo: undefined }], ['nope', {}]]) {
+    assert.deepEqual(at(design, over).items, layoutEink(designed('today', 'es'), { w: 800, h: 480 }).items, design);
+  }
+  // no time of the day anywhere: paper says it for hours
+  for (const design of OTHERS) assert.equal(texts(at(design)).some((x) => x.includes('08:10')), false, design);
+});
+
+test('a photo: dots of the panel\'s colours, and a card on it with clean letters, turned too', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'marco-eink-')), 'p.jpg');
+  await sharp({ create: { width: 480, height: 800, channels: 3, background: '#777' } }).composite([{ input: { create: { width: 480, height: 300, channels: 3, background: '#e0a030' } }, left: 0, top: 0 }]).jpeg().toFile(file);
+  const page = layoutEink(designed('photoFrame', 'es'), { w: 480, h: 800 });
+  for (const [colors, rotate] of [['2', 0], ['6', 90], ['16', 270]]) {
+    const r = await renderEink(page, { colors, rotate }, { photo: file });
+    assert.deepEqual([r.width, r.height], rotate ? [800, 480] : [480, 800]);
+    const { data, info } = await sharp(r.body).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
+    const seen = new Set();
+    for (let i = 0; i < data.length; i += info.channels) seen.add([data[i], data[i + 1], data[i + 2]].join());
+    const own = new Set(PALETTES[colors].map(String));
+    for (const c of seen) assert.ok(own.has(c), `${colors}: ${c}`);
+    assert.ok(seen.size >= 2);
+    // the white of the card is plain white
+    const card = page.items.find((i) => i.white);
+    const [x, y] = rotate === 90 ? [800 - card.y - 5, card.x + 5] : rotate === 270 ? [card.y + 5, 480 - card.x - 5] : [card.x + 5, card.y + 5];
+    for (let d = 0; d < 4; d++) { const i = ((y + (rotate ? 0 : d)) * info.width + x + (rotate ? 0 : d)) * info.channels; assert.deepEqual([...data.subarray(i, i + 3)], [255, 255, 255], `${colors} ${rotate}`); }
   }
 });
 
@@ -178,6 +258,11 @@ test('parameters and settings', () => {
   for (const q of [{ width: '99' }, { width: '2001' }, { width: '2000', height: '2000' }, { width: ['800', '900'] }, { height: '4e2' }, { rotate: '45' }, { colors: '3' }, { format: 'svg' }, { zoom: '10' }, { dither: 'yes' }]) assert.ok(parseEinkQuery(q).error, JSON.stringify(q));
   for (const p of EINK_PANELS) assert.ok(parseEinkQuery({ width: String(p.width), height: String(p.height), colors: p.colors }).value, p.id);
   assert.equal(sanitizeEink({ weather: true, todo: false, refreshMin: 60 }), undefined, 'the defaults are not stored');
+  assert.equal(sanitizeEink({ design: 'today' }), undefined);
+  assert.deepEqual(sanitizeEink({ design: 'photoFrame' }), { design: 'photoFrame' });
+  const wrong = [];
+  assert.equal(sanitizeEink({ design: 'canvas' }, (at) => wrong.push(at)), undefined);
+  assert.deepEqual(wrong, ['screen.eink.design']);
   assert.deepEqual(sanitizeEink({ weather: false, todo: true, refreshMin: 30 }), { weather: false, todo: true, refreshMin: 30 });
 });
 
@@ -270,4 +355,43 @@ test('a key may ask thirty times a minute; a deleted screen loses its address', 
     await save((c) => { c.screens = c.screens.filter((s) => s.id !== 's_two'); });
     assert.deepEqual(store.getSecrets().eink, {});
   });
+});
+
+test('designs on a server: tried in the preview, kept when saved; the photo stays until the next one is due, and private mode keeps it off', async () => {
+  _setStock(async () => { throw new Error('offline'); });
+  await withApp(async ({ call, admin, save }) => {
+    const photos = store.paths.photos;
+    fs.mkdirSync(photos, { recursive: true });
+    await sharp({ create: { width: 900, height: 600, channels: 3, background: '#204060' } }).jpeg().toFile(path.join(photos, 'a.jpg'));
+    await sharp({ create: { width: 900, height: 600, channels: 3, background: '#d0c040' } }).jpeg().toFile(path.join(photos, 'b.jpg'));
+    const s = store.getConfig().screens[0];
+    const { path: url } = (await admin('POST', `/api/admin/eink/${s.id}/key`)).json.screens[0];
+    const get = async (u = `${url}?width=800&height=480&colors=16`) => { const r = await call('GET', u); assert.equal(r.status, 200); return r; };
+    await save((c) => { c.screens[0].background = { ...c.screens[0].background, source: 'gallery', order: 'name' }; });
+    const first = (await get()).headers.get('etag');
+    const tags = new Set([first]);
+    for (const { id } of EINK_DESIGNS.filter((d) => d.id !== 'today')) {
+      const shot = await admin('GET', `/api/admin/eink/${s.id}/image?width=800&height=480&colors=16&design=${id}`);
+      assert.equal(shot.status, 200, id);
+      // (nobody's calendar on this one: "per person" is the first design)
+      if (id !== 'people') assert.equal(tags.has(shot.headers.get('etag')), false, id);
+      tags.add(shot.headers.get('etag'));
+    }
+    assert.equal((await get()).headers.get('etag'), first, 'trying one saves nothing');
+    await save((c) => { c.screens[0].screen.eink = { design: 'photoFrame', refreshMin: 720 }; });
+    const one = await get(), two = await get();
+    assert.equal(two.headers.get('etag'), one.headers.get('etag'), 'the same photo until the next one is due');
+    const dark = (b) => sharp(b).extract({ left: 20, top: 20, width: 200, height: 100 }).stats().then((x) => x.channels[0].mean);
+    assert.notEqual(await dark(one.buffer), 255);
+    // private with "hide photos": not one of the family's, a stock one; without any, the first design
+    await save((c) => { c.screens[0].privacy = { ...c.screens[0].privacy, hidePhotos: true }; });
+    await admin('POST', '/api/admin/privacy', { mode: 'on' });
+    const tag = async () => (await get()).headers.get('etag');
+    const none = await tag();
+    assert.equal(none, (await admin('GET', `/api/admin/eink/${s.id}/image?width=800&height=480&colors=16&design=today`)).headers.get('etag'));
+    let asked = '';
+    _setStock(async (u) => { asked = u; return sharp({ create: { width: 900, height: 600, channels: 3, background: '#808080' } }).jpeg().toBuffer(); });
+    assert.notEqual(await tag(), none);
+    assert.match(asked, /^https:\/\/picsum\.photos\//);
+  }).finally(() => _setStock());
 });

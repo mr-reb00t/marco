@@ -848,10 +848,25 @@ Screens only get a code for each photo: no path, file name, address or password.
 ## E-ink image
 
 For a panel that only shows a picture (ESPHome, TRMNL, Inkplate, Waveshare, a Kindle), each screen can have an image made for
-electronic ink: the day, today's and the next events, the weather, the next birthday and, if you want, the to-dos, in black on
-white and in large type. In *This screen → E-ink*: choose the panel, look at the preview and press *Create
-address*. *New address* makes the old one stop at once. Whoever has the address sees the picture and nothing else, so treat
+electronic ink, in black on white and in large type. In *This screen → E-ink*: choose the panel and the layout, look at the
+preview and press *Create address*. *New address* makes the old one stop at once. Whoever has the address sees the picture and nothing else, so treat
 it as a private link.
+
+![The eight layouts of the e-ink picture on an 800x480 panel, in black and white](screenshots/display-eink-layouts.webp)
+
+| Layout | |
+|---|---|
+| Today | the day, today's and the next events, the weather, the next birthday and, if you want, the to-dos |
+| Big calendar | the month, with the weeks, the first day and the days of the week of this screen's calendar |
+| Two weeks | this week and the next; on an upright panel, side by side |
+| Agenda | the next days that have something, in two columns on a wide panel |
+| Per person | a column per calendar, the ones chosen for the *Per person* layout or the first five |
+| Board | the to-dos of this screen, birthdays, countdowns, the message of the day and a short agenda |
+| Simple day | the day and what is next, in very large type |
+| Photo frame | a photo of this screen's background as dots of the panel's colours, with the date and what is next on a card. Another one each time the picture is due |
+
+A change of layout is on the panel the next time it asks: the address stays the same. None of them says the time, because the
+paper keeps it until the panel wakes up.
 
 ```
 http://marco.lan:3000/eink/ek_XXXXXXXXXXXXXXXXXXXXXXXX?width=800&height=480

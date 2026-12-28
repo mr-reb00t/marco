@@ -521,6 +521,13 @@ export async function readAhead(items, wait = 0) {
   if (wait) await Promise.all(jobs.slice(0, wait));
 }
 
+/** The stored copy of a photo this server chose itself (the e-ink image). */
+export async function folderFile(id) {
+  const hit = find(id, null);
+  if (!hit) throw new FolderError('not_found');
+  return prepare(hit.f, hit.it);
+}
+
 /** GET /media/folders/:id (after mediaAuth): only photos of the folders a screen of the credential plays. */
 export async function folderMedia(req, res) {
   res.set('x-content-type-options', 'nosniff');

@@ -26,7 +26,7 @@ import { _resetTimers, timersNow } from '../timers.js';
 import { _resetPin, setPin } from '../touchPin.js';
 import { flushUndo } from '../undo.js';
 import { _resetTouchRates } from '../routes/touch.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = findChrome();
@@ -122,7 +122,7 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
   });
 
   const until = async (p, expr, ms = 15000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     for (;;) {
       const v = await p.eval(expr);
       if (v || Date.now() > end) return v;

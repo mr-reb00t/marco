@@ -19,7 +19,7 @@ import { _resetPoll, publish } from '../pollHub.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
 import { _resetPhotoRules } from '../photoRules.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 import { makePng } from './photoBytes.js';
 
 const realFetch = globalThis.fetch;
@@ -86,7 +86,7 @@ describe('a special background with its own pace on a running display', { skip: 
     return { every: state.photos?.intervalSec ?? null, shown: m ? m[1] : '' };
   })`;
   const until = async (p, sel, ok, ms = 15000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     let s;
     while (Date.now() < end) {
       s = await p.eval(STATE(sel));

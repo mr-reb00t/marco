@@ -244,7 +244,8 @@ opens nothing else. `HEAD` works too.
   `200` and `304`), `Cache-Control: private, no-cache`.
 - `404` unknown key, `429` with `Retry-After` after 30 pictures a minute for a key or 20 wrong keys in ten minutes from an
   address, `501` when the server has no image library.
-- Settings, stored only when changed: `screen.eink` = `{ weather, birthday, todo, refreshMin }` (`true`, `true`, `false`, `60`).
+- Settings, stored only when changed: `screen.eink` = `{ design, weather, birthday, todo, refreshMin }` (`"today"`, `true`, `true`, `false`,
+  `60`). `design`: `today`, `bigCalendar`, `twoWeeks`, `agenda`, `people`, `board`, `simpleDay`, `photoFrame`.
 
 ### Capabilities in `/api/health`
 
@@ -733,7 +734,7 @@ Rules for the mutating setup endpoints:
 | `PUT /api/admin/mqtt/password` | `{ password, host, port, tls, user }`: stored for that broker and user only; `""` removes it |
 | `GET /api/admin/eink` | `EinkStatus`: `{ available, maxPixels, screens: [{ screenId, path, createdAt, last }] }` (`last`: the last picture a panel asked for, `null` after a restart) (`features.eink`) |
 | `POST /api/admin/eink/:screenId/key` · `DELETE /api/admin/eink/:screenId/key` | A new address for the image (the one before stops) / none → `EinkStatus` |
-| `GET /api/admin/eink/:screenId/image` | The preview, with the parameters of [the image](#e-ink-image) and `weather`, `birthday`, `todo` (`0`, `1`) for switches not saved yet |
+| `GET /api/admin/eink/:screenId/image` | The preview, with the parameters of [the image](#e-ink-image) and `design`, `weather`, `birthday`, `todo` (`0`, `1`) for choices not saved yet |
 | `GET /api/admin/weather/key` | `{ set, hint }`: whether an API key for a weather source that needs one (Pirate Weather) is stored, and its last 4 characters. The key itself is never sent back |
 | `POST /api/admin/weather/preview` | `{ places: [{ name, lat, lon }], lang }` (at most 8): the weather of places not saved yet, for the admin preview (a screen's place, a weather card's place) → `{ places: { <placeKey>: <the /api/weather answer> } }`. Through the same cache as the screens; a place that fails is left out. `400 { error: "invalid_places" }` for anything else |
 | `PUT /api/admin/weather/key` | `{ key }` (letters, digits, `-` and `_`, 8 to 128; `""` removes it). A new key is tried once at the configured place: `400 { error: "key_invalid" }` when the source refuses it (nothing is stored); `{ set, hint, checked }` otherwise (`checked: false` when the source could not be reached). Saving the config with `weather.provider: "pirate-weather"` while no key is stored answers `400` with `weather.apiKey` |

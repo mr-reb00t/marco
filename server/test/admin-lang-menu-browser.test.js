@@ -17,14 +17,14 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NAMES = ['Español', 'English', 'Português', 'Nederlands', 'Dansk', 'Polski', 'Deutsch', 'Català', 'Français', 'Italiano'];
 
 async function until(p, expr, ms = 15000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     // (right after a reload the page may still be navigating: that is asked again)
     const v = await p.eval(expr).catch((e) => {

@@ -23,7 +23,7 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { loadWebModules } from './webModules.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const [core] = await loadWebModules('/web/display/calTouchCore.ts');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -258,7 +258,7 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
   });
 
   const until = async (p, expr, ms = 15000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     let v;
     while (Date.now() < end) {
       v = await p.eval(expr);

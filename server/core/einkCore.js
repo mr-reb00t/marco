@@ -3,7 +3,23 @@
 
 /** Minutes the panel is told to sleep at most, between two images. */
 export const EINK_REFRESH = [15, 30, 60, 120, 240, 720];
-export const EINK_DEFAULTS = Object.freeze({ weather: true, birthday: true, todo: false, refreshMin: 60 });
+export const EINK_DEFAULTS = Object.freeze({ design: 'today', weather: true, birthday: true, todo: false, refreshMin: 60 });
+
+/**
+ * The designs, named as the layouts of a screen they take after (layout.preset). `parts`: the switches each one uses; the
+ * rest does not depend on them.
+ */
+export const EINK_DESIGNS = Object.freeze([
+  { id: 'today', parts: ['weather', 'birthday', 'todo'] },
+  { id: 'bigCalendar', parts: ['weather'] },
+  { id: 'twoWeeks', parts: ['weather'] },
+  { id: 'agenda', parts: ['weather'] },
+  { id: 'people', parts: ['weather'] },
+  { id: 'board', parts: ['weather', 'birthday'] },
+  { id: 'simpleDay', parts: ['weather'] },
+  { id: 'photoFrame', parts: ['weather'] },
+]);
+export const isEinkDesign = (id) => EINK_DESIGNS.some((d) => d.id === id);
 
 export const EINK_COLORS = ['2', '4', '16', 'bwr', 'bwry', '6', '7'];
 export const EINK_FORMATS = ['png', 'bmp', 'bmp24'];
@@ -28,6 +44,10 @@ export function sanitizeEink(raw, err = () => {}, path = 'screen.eink') {
   if (raw === undefined || raw === null) return undefined;
   if (!isObj(raw)) { err(path, 'expected object'); return undefined; }
   const out = {};
+  if (raw.design !== undefined) {
+    if (!isEinkDesign(raw.design)) err(`${path}.design`, `must be one of ${EINK_DESIGNS.map((d) => d.id).join(', ')}`);
+    else if (raw.design !== EINK_DEFAULTS.design) out.design = raw.design;
+  }
   for (const k of ['weather', 'birthday', 'todo']) {
     if (raw[k] === undefined) continue;
     if (typeof raw[k] !== 'boolean') err(`${path}.${k}`, 'expected boolean');

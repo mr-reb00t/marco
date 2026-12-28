@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import * as nodeModule from 'node:module';
 import { LANGS, NOTICE_KEYS, noticeText, wmoDescription, windDirLabel, t as serverT, countChanged, countNoun, summaryWord, langFromHeader } from '../core/lib/i18n.js';
 import { normalizeAirbnbTitle, guestBreakdown, tidyTitle, translateHoliday } from '../rules.js';
-import { dayLine } from '../eink/layout.js';
+import { dayLine } from '../eink/parts.js';
 import { findKeyword } from '../lib/keywords.js';
 import { defaultConfig, DEFAULT_ICON_RULES } from '../core/defaults.js';
 import { validateConfig } from '../core/validate.js';

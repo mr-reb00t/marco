@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- E-ink: seven more layouts to choose from, named after those of a screen: *Big calendar*, *Two weeks*, *Agenda*, *Per
+  person*, *Board*, *Simple day* and *Photo frame*. The one there was is *Today* and stays as it is. The address of the panel
+  does not change.
+
 ### Changed
 - To-do lists: the order is changed by dragging a task by its handle, in the list itself, in the admin and on the phone pages.
   With a keyboard, the arrow keys on the handle. The *Up* and *Down* buttons of the task's window are gone.

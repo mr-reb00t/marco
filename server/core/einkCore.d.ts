@@ -1,7 +1,10 @@
-export interface EinkOptions { weather: boolean; birthday: boolean; todo: boolean; refreshMin: number }
+export type EinkDesign = 'today' | 'bigCalendar' | 'twoWeeks' | 'agenda' | 'people' | 'board' | 'simpleDay' | 'photoFrame';
+export interface EinkOptions { design: EinkDesign; weather: boolean; birthday: boolean; todo: boolean; refreshMin: number }
 export interface EinkParams { width: number; height: number; rotate: number; colors: string; format: string; dither: boolean; zoom: number }
 export const EINK_REFRESH: number[];
 export const EINK_DEFAULTS: Readonly<EinkOptions>;
+export const EINK_DESIGNS: readonly { id: EinkDesign; parts: ('weather' | 'birthday' | 'todo')[] }[];
+export function isEinkDesign(id: unknown): id is EinkDesign;
 export const EINK_COLORS: string[];
 export const EINK_FORMATS: string[];
 export const EINK_ROTATIONS: number[];

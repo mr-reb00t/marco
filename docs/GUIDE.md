@@ -166,8 +166,9 @@ names it "Android TV · Marco" with its version.
 
 ### A screen on electronic ink
 
-Each screen can also be a picture for an e-ink panel, with its day, events and weather, in large type:
-*This screen → E-ink*. See [E-ink image](INTEGRATIONS.md#e-ink-image).
+Each screen can also be a picture for an e-ink panel, in large type and in one of eight layouts: today, the month, two weeks,
+the agenda, a column per person, the family board, the simple day or a photo. *This screen → E-ink*. See
+[E-ink image](INTEGRATIONS.md#e-ink-image).
 
 | | |
 |---|---|

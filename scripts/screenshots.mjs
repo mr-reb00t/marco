@@ -11,6 +11,7 @@
 //
 // A new picture is one more row of SHOTS: its name, the view (its size) and what to do before taking it. It needs Chrome
 // or Chromium (CHROME_PATH) and the internet, for the sample photos of picsum.photos and one public holidays calendar.
+import { EINK_DESIGNS } from '../server/core/einkCore.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -103,6 +104,7 @@ const SHOTS = {
   'display-add-event': tv('living-room', { do: addEventOnScreen, after: 1200 }),
   // the picture itself, as a panel asks for it, on a grey mount
   'display-eink': { view: 'panel', panel: 'living-room' },
+  'display-eink-layouts': { view: 'panel', panel: 'living-room', layouts: true },
   'display-welcome': { view: 'tv', fresh: true, url: '/', settle: 2500 },
 
   // ---- the admin: the whole menu, page by page
@@ -716,8 +718,19 @@ async function main() {
     for (const choreId of ['h_bed', 'h_bag', 'h_dress']) await call('POST', '/api/admin/family/toggle', { choreId, done: true });
     const dad = await call('POST', '/api/admin/family-access', { name: 'Dad', memberId: 'm_dad', perms: { message: true, privacy: true, night: true, todo: true, lists: true, events: true } });
     const { links } = await call('GET', '/api/admin/display-links');
-    const ink = async (slug) => {
+    const ink = async (slug, layouts = false) => {
       const { screenId } = links.find((x) => x.slug === slug);
+      if (layouts) {
+        // every layout of the e-ink image, two by two, on the same grey
+        const cookie = cookies().map((c) => `${c.name}=${c.value}`).join('; ');
+        const tiles = [];
+        for (const [i, { id }] of EINK_DESIGNS.entries()) {
+          const r = await fetch(`http://127.0.0.1:${PORT + 1}/api/admin/eink/${screenId}/image?width=800&height=480&design=${id}`, { headers: { cookie } });
+          if (!r.ok) throw new Error(`e-ink ${id}: ${r.status}`);
+          tiles.push({ input: await sharp(Buffer.from(await r.arrayBuffer())).png().toBuffer(), left: 24 + (i % 2) * 824, top: 24 + Math.floor(i / 2) * 504 });
+        }
+        return sharp({ create: { width: 1672, height: 24 + Math.ceil(tiles.length / 2) * 504, channels: 3, background: '#8a8d92' } }).composite(tiles).png().toBuffer();
+      }
       const { screens } = await call('POST', `/api/admin/eink/${screenId}/key`, {});
       const r = await fetch(`http://127.0.0.1:${PORT + 1}${screens.find((x) => x.screenId === screenId).path}?width=800&height=480`);
       if (!r.ok) throw new Error(`e-ink: ${r.status}`);
@@ -755,7 +768,7 @@ async function main() {
           fresh = await serve('server/index.js', [], PORT + 2, { DATA_DIR: empty, PORT: String(PORT + 2), NODE_ENV: 'production' });
         }
         const png = [];
-        for (const one of shot.side ?? [shot]) png.push(one.panel ? await house.ink(one.panel) : await picture(browser, name, one, house));
+        for (const one of shot.side ?? [shot]) png.push(one.panel ? await house.ink(one.panel, one.layouts) : await picture(browser, name, one, house));
         const { quality } = VIEWS[(shot.side?.[0] ?? shot).view];
         const file = path.join(OUT, `${name}.webp`);
         await (shot.side ? await sideBySide(sharp, png, shot.crop) : sharp(png[0])).webp({ quality, effort: 6 }).toFile(file);
