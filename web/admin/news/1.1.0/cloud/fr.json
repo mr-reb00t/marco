@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "Encre électronique",
+      "items": [
+        "Un écran sous forme d’image pour un panneau à encre électronique, avec huit dispositions et une adresse à lui que vous pouvez changer ou retirer."
+      ]
+    },
+    {
       "title": "Listes",
       "items": [
         "« Accès de la famille » indique qui peut ajouter des tâches mais pas utiliser la liste de courses, et un geste suffit pour l’autoriser.",

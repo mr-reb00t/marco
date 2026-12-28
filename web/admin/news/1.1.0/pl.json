@@ -20,6 +20,16 @@
       ],
       "button": "Przejdź do e-papieru"
     },
+    "einkCloud": {
+      "title": "Marco na e-papierze",
+      "text": "Ekran może też być obrazem dla panelu z e-papierem: Kindle, TRMNL, Inkplate, Waveshare lub panelu z ESPHome.",
+      "points": [
+        "Osiem układów: dziś, miesiąc, dwa tygodnie, agenda, według osób, tablica, bardzo duże litery albo zdjęcie.",
+        "Utwórz adres obrazu w „Ten ekran > E-papier” i podaj go panelowi. Każdy, kto go ma, widzi ten obraz; możesz go zmienić w każdej chwili.",
+        "Obraz sprawdziliśmy, ale nie na prawdziwym panelu. Jeśli masz taki, napisz nam, jak to wygląda."
+      ],
+      "button": "Przejdź do e-papieru"
+    },
     "assistants": {
       "title": "Asystenci mają własną stronę",
       "text": "Claude, ChatGPT i inni asystenci, którzy obsługują MCP, mają kartę w „Połączeniach”, gdzie wszystko jest opisane.",

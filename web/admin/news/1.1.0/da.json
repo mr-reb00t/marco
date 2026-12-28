@@ -20,6 +20,16 @@
       ],
       "button": "Gå til E-ink"
     },
+    "einkCloud": {
+      "title": "Marco på e-ink",
+      "text": "En skærm kan også være et billede til et e-ink-panel: en Kindle, TRMNL, Inkplate, Waveshare eller et med ESPHome.",
+      "points": [
+        "Otte layouts: i dag, måneden, to uger, programmet, pr. person, en tavle, meget store bogstaver eller et foto.",
+        "Opret billedets adresse i “Denne skærm > E-ink”, og giv den til dit panel. Alle, der har den, ser billedet; du kan altid ændre den.",
+        "Vi har prøvet billedet, men ikke på et rigtigt panel. Har du et, så fortæl os, hvordan det ser ud."
+      ],
+      "button": "Gå til E-ink"
+    },
     "assistants": {
       "title": "Assistenterne har deres egen side",
       "text": "Claude, ChatGPT og andre assistenter, der taler MCP, har en fane i “Forbindelser”, hvor det hele er forklaret.",

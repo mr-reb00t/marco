@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "E-ink",
+      "items": [
+        "En skærm som billede til et e-ink-panel, med otte layouts og sin egen adresse, som du kan ændre eller fjerne."
+      ]
+    },
+    {
       "title": "Lister",
       "items": [
         "“Adgang for familien” viser, hvem der kan tilføje opgaver, men ikke bruge indkøbslisten, og du giver lov med et tryk.",

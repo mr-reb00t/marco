@@ -20,6 +20,16 @@
       ],
       "button": "Go to E-ink"
     },
+    "einkCloud": {
+      "title": "Marco on e-ink",
+      "text": "A screen can also be a picture for an e-ink panel: a Kindle, TRMNL, Inkplate, Waveshare or one with ESPHome.",
+      "points": [
+        "Eight layouts: today, the month, two weeks, the agenda, per person, a board, very large letters or a photo.",
+        "Create the address of the image in “This screen > E-ink” and give it to your panel. Anyone who has it sees that image; you can change it at any time.",
+        "We have tried the image, but not on a real panel. If you have one, tell us how it looks."
+      ],
+      "button": "Go to E-ink"
+    },
     "assistants": {
       "title": "Assistants have their own page",
       "text": "Claude, ChatGPT and other assistants that speak MCP have a tab in “Connections”, with everything explained.",

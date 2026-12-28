@@ -20,6 +20,16 @@
       ],
       "button": "Ir a Tinta electrónica"
     },
+    "einkCloud": {
+      "title": "Marco, en tinta electrónica",
+      "text": "Una pantalla también puede ser una imagen para un panel de tinta electrónica: un Kindle, TRMNL, Inkplate, Waveshare o uno con ESPHome.",
+      "points": [
+        "Ocho diseños: hoy, el mes, dos semanas, la agenda, por persona, un tablero, letras muy grandes o una foto.",
+        "Crea la dirección de la imagen en «Esta pantalla > Tinta electrónica» y pónsela a tu panel. Quien la tenga ve esa imagen; puedes cambiarla cuando quieras.",
+        "Hemos probado la imagen, pero no en un panel de verdad. Si tienes uno, cuéntanos qué tal."
+      ],
+      "button": "Ir a Tinta electrónica"
+    },
     "assistants": {
       "title": "Los asistentes, en su propia página",
       "text": "Claude, ChatGPT y otros asistentes que hablan MCP tienen una pestaña en «Conexiones», con todo explicado.",

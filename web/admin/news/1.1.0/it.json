@@ -20,6 +20,16 @@
       ],
       "button": "Vai a Inchiostro elettronico"
     },
+    "einkCloud": {
+      "title": "Marco su inchiostro elettronico",
+      "text": "Uno schermo può essere anche un’immagine per un pannello a inchiostro elettronico: un Kindle, TRMNL, Inkplate, Waveshare o uno con ESPHome.",
+      "points": [
+        "Otto layout: oggi, il mese, due settimane, l’agenda, per persona, una bacheca, lettere molto grandi o una foto.",
+        "Crea l’indirizzo dell’immagine in «Questo schermo > Inchiostro elettronico» e dallo al tuo pannello. Chi lo ha vede quell’immagine; puoi cambiarlo quando vuoi.",
+        "Abbiamo provato l’immagine, ma non su un pannello vero. Se ne hai uno, raccontaci come si vede."
+      ],
+      "button": "Vai a Inchiostro elettronico"
+    },
     "assistants": {
       "title": "Gli assistenti hanno la loro pagina",
       "text": "Claude, ChatGPT e gli altri assistenti che parlano MCP hanno una scheda in «Collegamenti», con tutto spiegato.",

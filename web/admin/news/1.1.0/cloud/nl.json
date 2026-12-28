@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "E-ink",
+      "items": [
+        "Een scherm als afbeelding voor een e-inkpaneel, met acht indelingen en een eigen adres dat je kunt wijzigen of verwijderen."
+      ]
+    },
+    {
       "title": "Lijsten",
       "items": [
         "‘Toegang voor het gezin’ laat zien wie taken kan toevoegen maar de boodschappenlijst niet kan gebruiken, en met één tik mag het.",

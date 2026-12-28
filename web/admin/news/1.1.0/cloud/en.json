@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "E-ink",
+      "items": [
+        "A screen as a picture for an e-ink panel, with eight layouts and an address of its own that you can change or remove."
+      ]
+    },
+    {
       "title": "Lists",
       "items": [
         "“Family access” tells you who can add to-dos but not use the shopping list, and one tap allows it.",

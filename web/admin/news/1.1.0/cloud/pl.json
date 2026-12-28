@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "E-papier",
+      "items": [
+        "Ekran jako obraz dla panelu z e-papierem, z ośmioma układami i własnym adresem, który możesz zmienić lub usunąć."
+      ]
+    },
+    {
       "title": "Listy",
       "items": [
         "„Dostęp dla rodziny” pokazuje, kto może dodawać zadania, ale nie może korzystać z listy zakupów, i wystarczy jedno dotknięcie, żeby na to pozwolić.",

@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "E-Ink",
+      "items": [
+        "Ein Bildschirm als Bild für ein E-Ink-Display, mit acht Layouts und einer eigenen Adresse, die du ändern oder entfernen kannst."
+      ]
+    },
+    {
       "title": "Listen",
       "items": [
         "„Familienzugang“ zeigt dir, wer Aufgaben hinzufügen, aber die Einkaufsliste nicht nutzen kann, und ein Tippen erlaubt es.",

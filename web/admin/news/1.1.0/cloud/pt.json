@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "Tinta eletrónica",
+      "items": [
+        "Um ecrã como imagem para um painel de tinta eletrónica, com oito designs e um endereço próprio que podes mudar ou retirar."
+      ]
+    },
+    {
       "title": "Listas",
       "items": [
         "«Acessos da família» diz-te quem pode adicionar tarefas mas não usar a lista de compras, e dás-lhe permissão com um toque.",

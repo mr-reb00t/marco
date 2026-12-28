@@ -20,6 +20,16 @@
       ],
       "button": "Aller à Encre électronique"
     },
+    "einkCloud": {
+      "title": "Marco sur encre électronique",
+      "text": "Un écran peut aussi être une image pour un panneau à encre électronique : Kindle, TRMNL, Inkplate, Waveshare ou un modèle avec ESPHome.",
+      "points": [
+        "Huit dispositions : aujourd’hui, le mois, deux semaines, l’agenda, par personne, un tableau, de très grandes lettres ou une photo.",
+        "Créez l’adresse de l’image dans « Cet écran > Encre électronique » et donnez-la à votre panneau. Qui la possède voit cette image ; vous pouvez la changer à tout moment.",
+        "Nous avons essayé l’image, mais pas sur un vrai panneau. Si vous en avez un, dites-nous ce que ça donne."
+      ],
+      "button": "Aller à Encre électronique"
+    },
     "assistants": {
       "title": "Les assistants ont leur propre page",
       "text": "Claude, ChatGPT et les autres assistants qui parlent MCP ont un onglet dans « Connexions », avec tout expliqué.",

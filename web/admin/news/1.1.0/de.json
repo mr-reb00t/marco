@@ -20,6 +20,16 @@
       ],
       "button": "Zu E-Ink"
     },
+    "einkCloud": {
+      "title": "Marco auf E-Ink",
+      "text": "Ein Bildschirm kann auch ein Bild für ein E-Ink-Display sein: Kindle, TRMNL, Inkplate, Waveshare oder eins mit ESPHome.",
+      "points": [
+        "Acht Layouts: heute, der Monat, zwei Wochen, die Agenda, pro Person, eine Pinnwand, sehr große Schrift oder ein Foto.",
+        "Erstelle die Adresse des Bildes unter „Dieser Bildschirm > E-Ink“ und gib sie deinem Display. Wer sie hat, sieht dieses Bild; du kannst sie jederzeit ändern.",
+        "Das Bild haben wir geprüft, aber nicht auf einem echten Display. Wenn du eins hast, sag uns, wie es aussieht."
+      ],
+      "button": "Zu E-Ink"
+    },
     "assistants": {
       "title": "Assistenten haben eine eigene Seite",
       "text": "Claude, ChatGPT und andere Assistenten, die MCP sprechen, haben einen Tab in „Verbindungen“, in dem alles erklärt ist.",

@@ -20,6 +20,16 @@
       ],
       "button": "Ir para Tinta eletrónica"
     },
+    "einkCloud": {
+      "title": "O Marco em tinta eletrónica",
+      "text": "Um ecrã também pode ser uma imagem para um painel de tinta eletrónica: um Kindle, TRMNL, Inkplate, Waveshare ou um com ESPHome.",
+      "points": [
+        "Oito designs: hoje, o mês, duas semanas, a agenda, por pessoa, um quadro, letras muito grandes ou uma foto.",
+        "Cria o endereço da imagem em «Este ecrã > Tinta eletrónica» e dá-o ao teu painel. Quem o tiver vê essa imagem; podes mudá-lo quando quiseres.",
+        "Testámos a imagem, mas não num painel verdadeiro. Se tiveres um, conta-nos como ficou."
+      ],
+      "button": "Ir para Tinta eletrónica"
+    },
     "assistants": {
       "title": "Os assistentes, na sua própria página",
       "text": "O Claude, o ChatGPT e outros assistentes que falam MCP têm um separador em «Ligações», com tudo explicado.",

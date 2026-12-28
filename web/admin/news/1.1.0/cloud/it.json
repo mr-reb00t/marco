@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "Inchiostro elettronico",
+      "items": [
+        "Uno schermo come immagine per un pannello a inchiostro elettronico, con otto layout e un indirizzo suo che puoi cambiare o togliere."
+      ]
+    },
+    {
       "title": "Liste",
       "items": [
         "«Accessi della famiglia» ti dice chi può aggiungere attività ma non usare la lista della spesa, e dai il permesso con un tocco.",

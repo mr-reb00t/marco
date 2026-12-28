@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "Tinta electrònica",
+      "items": [
+        "Una pantalla com a imatge per a un panell de tinta electrònica, amb vuit dissenys i una adreça pròpia que pots canviar o treure."
+      ]
+    },
+    {
       "title": "Llistes",
       "items": [
         "«Accessos de la família» et diu qui pot afegir tasques però no fer servir la llista de la compra, i li dones permís amb un toc.",

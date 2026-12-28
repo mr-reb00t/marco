@@ -202,16 +202,16 @@ test('1.0.0 in Marco Cloud: nothing of the home network, in any language, and it
 test('1.1.0: the e-ink pictures in every language, and nothing of the home network in Marco Cloud', async () => {
   const [{ slides }] = await loadWebModules('/web/admin/news/1.1.0/slides.tsx');
   const h = healthBody({ version: '1.1.0', env: {} });
-  const cloud = capsMod.capsFrom({ ...h, edition: 'cloud', runtime: 'workers', features: { ...h.features, eink: false } });
+  const cloud = capsMod.capsFrom({ ...h, edition: 'cloud', runtime: 'workers' });
   for (const lang of LANGS) {
     for (const design of ['bigCalendar', 'agenda', 'simpleDay']) {
       const png = fs.readFileSync(path.join(DIR, '1.1.0', 'eink', `${lang}-${design}.png`));
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png.length < 12_000], [800, 480, true], lang);
     }
     const { slides: shown, text } = news.slidesFor(cloud, slides, JSON.parse(fs.readFileSync(path.join(DIR, '1.1.0', `${lang}.json`), 'utf8')));
-    assert.deepEqual(shown.map((s) => s.id), ['lists', 'assistants', 'ready']);
+    assert.deepEqual(shown.map((s) => s.id), ['lists', 'einkCloud', 'assistants', 'ready']);
     const list = fs.readFileSync(path.join(DIR, '1.1.0', 'cloud', `${lang}.json`), 'utf8');
-    assert.doesNotMatch(JSON.stringify(text) + list, /Home Assistant|Kindle|servidor|serveur|[Ss]erver|serwer|GitHub|—/, lang);
+    assert.doesNotMatch(JSON.stringify(text) + list, /Home Assistant|servidor|serveur|[Ss]erver|serwer|GitHub|—/, lang);
     if (lang === 'fr') assert.doesNotMatch(JSON.stringify(JSON.parse(list).groups.flatMap((g) => [g.title, ...g.items])).replace(/"/g, ''), /[^\u00a0\d][:;!?»%]|«[^\u00a0]/);
   }
 });

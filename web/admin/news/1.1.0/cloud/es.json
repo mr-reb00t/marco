@@ -1,6 +1,12 @@
 {
   "groups": [
     {
+      "title": "Tinta electrónica",
+      "items": [
+        "Una pantalla como imagen para un panel de tinta electrónica, con ocho diseños y una dirección propia que puedes cambiar o quitar."
+      ]
+    },
+    {
       "title": "Listas",
       "items": [
         "«Accesos de la familia» te avisa de quién puede añadir tareas pero no usar la lista de la compra, y le das permiso con un toque.",

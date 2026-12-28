@@ -20,6 +20,16 @@
       ],
       "button": "Naar E-ink"
     },
+    "einkCloud": {
+      "title": "Marco op e-ink",
+      "text": "Een scherm kan ook een afbeelding voor een e-inkpaneel zijn: een Kindle, TRMNL, Inkplate, Waveshare of een paneel met ESPHome.",
+      "points": [
+        "Acht indelingen: vandaag, de maand, twee weken, de agenda, per persoon, een prikbord, heel grote letters of een foto.",
+        "Maak het adres van de afbeelding in ‘Dit scherm > E-ink’ en geef het aan je paneel. Wie het heeft, ziet die afbeelding; je kunt het altijd wijzigen.",
+        "We hebben de afbeelding getest, maar niet op een echt paneel. Heb je er een? Laat ons weten hoe het eruitziet."
+      ],
+      "button": "Naar E-ink"
+    },
     "assistants": {
       "title": "Assistenten hebben een eigen pagina",
       "text": "Claude, ChatGPT en andere assistenten die MCP spreken, hebben een tabblad in ‘Koppelingen’, met uitleg over alles.",
