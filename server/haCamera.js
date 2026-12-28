@@ -252,7 +252,7 @@ export function livePart({ type, body }) {
   return Buffer.concat([Buffer.from(`--${LIVE_BOUNDARY}\r\nContent-Type: ${type}\r\nContent-Length: ${body.length}\r\n\r\n`, 'latin1'), body, Buffer.from('\r\n', 'latin1')]);
 }
 
-/** camera entity → { camera, ctl, sinks: Set, last: { type, body, at } | null, stall, held (timer), sentAt } */
+/** camera entity → { camera, ctl, body (its reader), sinks: Set, last: { type, body, at } | null, stall, held (timer), sentAt } */
 const streams = new Map();
 let viewers = 0;
 
@@ -267,6 +267,9 @@ function closeStream(s, reason) {
   clearTimeout(s.stall);
   clearTimeout(s.held);
   s.ctl.abort();
+  // the signal alone is not enough: Node 20 and 22 lose it once the answer has been garbage collected, and the
+  // connection to a camera that has gone silent then stayed open for minutes
+  s.body?.cancel().catch(() => {});
   const sinks = [...s.sinks];
   s.sinks.clear();
   viewers -= sinks.length;
@@ -356,9 +359,11 @@ async function runUpstream(s) {
       onError: () => closeStream(s, 'camera_unavailable'),
     });
     armStall(s);
-    for await (const chunk of r.body) {
-      if (streams.get(s.camera) !== s) break;
-      reader.push(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+    s.body = r.body.getReader();
+    for (;;) {
+      const { done, value } = await s.body.read();
+      if (done || streams.get(s.camera) !== s) break;
+      reader.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
     }
     closeStream(s, 'ended');
   } catch {
@@ -383,7 +388,7 @@ export function watchLive(camera, sink) {
   let s = streams.get(camera);
   if (viewers >= LIVE_LIMITS.clients || (!s && streams.size >= LIVE_LIMITS.upstreams)) return { ok: false, error: 'busy' };
   if (!s) {
-    s = { camera, ctl: new AbortController(), sinks: new Set(), last: null, stall: null, held: null, sentAt: 0 };
+    s = { camera, ctl: new AbortController(), body: null, sinks: new Set(), last: null, stall: null, held: null, sentAt: 0 };
     streams.set(camera, s);
     void runUpstream(s);
   }

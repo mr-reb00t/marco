@@ -29,6 +29,7 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetPrivacy } from '../privacy.js';
 import { _resetDoorbell, ringPayloadFor } from '../doorbell.js';
 import { _resetCameraRoutes } from '../routes/cameras.js';
+import { collectGarbage } from './garbage.js';
 import { _resetCameras, _setCameraLimits, cameraLiveStats, digestAuth, parseChallenge } from '../cameras.js';
 import { MultipartReader, LIVE_BOUNDARY } from '../haCamera.js';
 import { createToken } from '../tokens.js';
@@ -555,6 +556,25 @@ test('MJPEG live: one upstream for every viewer, Marco\'s own boundary, closed w
     b.close();
     await until(() => cameraLiveStats().upstreams === 0 && cam.state.mjpegClients === 0, 3000, 'upstream closed');
     void display;
+  });
+});
+
+test('MJPEG live: a camera that goes silent is let go, and so is one whose last viewer leaves', async () => {
+  await withApp(async ({ live, cam }) => {
+    cam.state.frameMs = 600_000; // one picture, then nothing
+    const a = await live('cv_garden00');
+    await until(() => a.parts.length === 1, 2000, 'the one picture');
+    await collectGarbage();
+    a.close();
+    await until(() => cam.state.mjpegClients === 0, 2000, 'closed after the last viewer');
+
+    _setCameraLimits({ stallMs: 500 });
+    const b = await live('cv_garden00');
+    await until(() => b.parts.length === 1, 2000, 'the one picture');
+    await collectGarbage();
+    await until(() => b.ended, 3000, 'the viewer is told');
+    await until(() => cam.state.mjpegClients === 0, 2000, 'closed after the silence');
+    assert.equal(cameraLiveStats().upstreams, 0);
   });
 });
 

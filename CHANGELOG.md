@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- Live pictures from Home Assistant: when a camera stopped sending, Marco told the screens but could stay connected to it for a
+  few minutes. Seen with Node 20 and 22, which is what the Docker image has.
+
 ## [1.1.0] - 2026-12-28
 
 A short version with what you asked for after 1.0. **If you come from 0.70**, the admin now shows what is new in 1.1 and then

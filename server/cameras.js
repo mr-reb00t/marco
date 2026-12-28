@@ -351,7 +351,7 @@ function forgetLater(id, entry) {
 
 // ---------------------------------------------------------------------------------------------------- live MJPEG
 
-/** camera id → { id, sig, ctl, sinks: Set, last, stall, held, sentAt } */
+/** camera id → { id, sig, ctl, body (its reader), sinks: Set, last, stall, held, sentAt } */
 const hubs = new Map();
 let viewers = 0;
 
@@ -366,6 +366,7 @@ function closeHub(h, reason) {
   clearTimeout(h.stall);
   clearTimeout(h.held);
   h.ctl.abort();
+  h.body?.cancel().catch(() => {}); // (the signal alone is not enough: see closeStream in haCamera.js)
   const sinks = [...h.sinks];
   h.sinks.clear();
   viewers -= sinks.length;
@@ -424,9 +425,11 @@ async function runHub(h, cam) {
       maxHead: CAMERA_LIVE_LIMITS.headMaxBytes,
     });
     armStall(h);
-    for await (const chunk of r.body) {
-      if (hubs.get(h.id) !== h) break;
-      reader.push(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+    h.body = r.body.getReader();
+    for (;;) {
+      const { done, value } = await h.body.read();
+      if (done || hubs.get(h.id) !== h) break;
+      reader.push(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
     }
     closeHub(h, 'ended');
   } catch {
@@ -453,7 +456,7 @@ export function watchCamera(id, sink) {
   }
   if (viewers >= CAMERA_LIVE_LIMITS.clients || (!h && hubs.size >= CAMERA_LIVE_LIMITS.upstreams)) return { ok: false, error: 'busy' };
   if (!h) {
-    h = { id, sig, ctl: new AbortController(), sinks: new Set(), last: null, stall: null, held: null, sentAt: 0 };
+    h = { id, sig, ctl: new AbortController(), body: null, sinks: new Set(), last: null, stall: null, held: null, sentAt: 0 };
     hubs.set(id, h);
     void runHub(h, cam);
   }
