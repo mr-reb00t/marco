@@ -7,6 +7,7 @@ import { confirmDialog, toast } from '../components/feedback';
 import { Icon } from '../components/icons';
 import { RowIcon, SideNav } from '../components/NavMenu';
 import { Button, Card, Field, Grid, PageHeader, ReorderButtons, Select } from '../components/ui';
+import { useDragRows } from '../../shared/dragRows';
 import { t } from '../i18n';
 import { barRows, currentSlug, dropItem, hideRow, markedRow, moveRow, ownEntries, ownHeadings, putItem, setBar, type MenuRow } from '../menu';
 import { MenuContext, type MenuState } from '../useMenu';
@@ -127,18 +128,9 @@ export function MenuSection({ cfg }: SectionProps) {
   );
 }
 
-interface Drag {
-  from: number;
-  to: number;
-  dy: number;
-  /** what the others move to make room */
-  step: number;
-}
-
-/** The rows. While one is dragged nothing is saved: the others slide out of its way and the order changes on the drop. */
+/** The rows, dragged by their handle or moved with the arrows. */
 function RowList({ state: { menu, rows, edit }, fresh, onEdit }: { state: MenuState; fresh: string; onEdit: (r: MenuRow) => void }) {
   const list = useRef<HTMLUListElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
   const [said, say] = useState('');
   const ids = rows.map((r) => r.id);
   /** the button that had the focus before its row moved */
@@ -174,66 +166,7 @@ function RowList({ state: { menu, rows, edit }, fresh, onEdit }: { state: MenuSt
     return () => clearTimeout(id);
   }, [fresh]);
 
-  const live = useRef(move);
-  live.current = move;
-  const onDown = (e: PointerEvent, from: number) => {
-    if (e.button !== 0 || !list.current) return;
-    e.preventDefault();
-    const els = [...list.current.querySelectorAll<HTMLElement>('[data-row]')];
-    const mids = els.map((el) => el.offsetTop + el.offsetHeight / 2);
-    const gap = els.length > 1 ? els[1].offsetTop - els[0].offsetTop - els[0].offsetHeight : 0;
-    const step = els[from].offsetHeight + gap;
-    const start = e.clientY + window.scrollY;
-    let y = e.clientY;
-    let to = from;
-    let raf = 0;
-    const place = () => {
-      const dy = y + window.scrollY - start;
-      to = mids.filter((m, k) => k !== from && m < mids[from] + dy + (k > from ? step / 2 : -step / 2)).length;
-      setDrag({ from, to, dy, step });
-    };
-    const roll = () => {
-      const by = y < 110 ? -9 : y > window.innerHeight - 90 ? 9 : 0;
-      if (by) {
-        window.scrollBy(0, by);
-        place();
-      }
-      raf = requestAnimationFrame(roll);
-    };
-    const onMove = (ev: PointerEvent) => {
-      if (ev.pointerId !== e.pointerId) return;
-      y = ev.clientY;
-      place();
-    };
-    const end = (drop: boolean) => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-      window.removeEventListener('keydown', onKey, true);
-      setDrag(null);
-      if (drop) live.current(from, to);
-    };
-    const onUp = (ev: PointerEvent) => ev.pointerId === e.pointerId && end(true);
-    const onCancel = (ev: PointerEvent) => ev.pointerId === e.pointerId && end(false);
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return;
-      ev.preventDefault();
-      end(false);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
-    window.addEventListener('keydown', onKey, true);
-    raf = requestAnimationFrame(roll);
-    place();
-  };
-  const shift = (i: number): string | undefined => {
-    if (!drag) return undefined;
-    const { from, to, dy, step } = drag;
-    const by = i === from ? dy : i > from && i <= to ? -step : i < from && i >= to ? step : 0;
-    return by ? `translateY(${by}px)` : undefined;
-  };
+  const { held, onDown, shift } = useDragRows(list, move);
   const remove = async (r: MenuRow) => {
     const i = menu.items.findIndex((it) => it.id === r.id);
     const item = menu.items[i];
@@ -243,7 +176,7 @@ function RowList({ state: { menu, rows, edit }, fresh, onEdit }: { state: MenuSt
 
   return (
     <>
-      <ul class={`menu-ed ${drag ? 'is-dragging' : ''}`} ref={list}>
+      <ul class={`menu-ed ${held ? 'is-dragging' : ''}`} ref={list}>
         {rows.map((r, i) => {
           const own = r.kind === 'entry' || (r.kind === 'heading' && r.own);
           const hidden = r.kind !== 'entry' && r.hidden;
@@ -251,14 +184,14 @@ function RowList({ state: { menu, rows, edit }, fresh, onEdit }: { state: MenuSt
           const about = gone === 'screen' ? t('Esa pantalla ya no existe') : gone ? t('No disponible en este servidor') : hidden ? t('Oculto en el menú') : r.kind === 'group' ? (r.fixed ? t('Siempre en el menú') : r.group.pages.length > 1 ? r.group.pages.map((p) => t(p.tab ?? p.label)).join(', ') : '') : r.kind === 'entry' ? r.about : '';
           const icon = r.kind === 'group' ? r.icon : r.kind === 'entry' ? r.icon : null;
           return (
-            <li key={r.id} data-row={r.id} class={`menu-ed__row menu-ed__row--${r.kind} ${hidden || gone ? 'is-dim' : ''} ${drag?.from === i ? 'is-held' : ''}`} style={{ transform: shift(i) }}>
+            <li key={r.id} data-row={r.id} class={`menu-ed__row menu-ed__row--${r.kind} ${hidden || gone ? 'is-dim' : ''} ${held === r.id ? 'is-held' : ''}`} style={{ transform: shift(r.id) }}>
               <button
                 type="button"
                 class="home-tile__grip"
                 data-what="grip"
                 aria-label={t('Mover {card}', { card: r.label })}
                 title={t('Arrastra para mover, o usa las flechas')}
-                onPointerDown={(e) => onDown(e, i)}
+                onPointerDown={(e) => onDown(e, r.id)}
                 onKeyDown={(e) => {
                   const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
                   if (!d) return;

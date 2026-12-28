@@ -3,9 +3,10 @@
 // ingredients of the week's meals. Made for one hand in a shop: whole rows tick, the add box stays at the bottom of the
 // phone. The page around it gives the colours (lists.css).
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AisleId, Lang, ListItem, ListOp, ListsState, ListWithItems, MealChoice, MealIngredients, MealSlot } from '../shared/types';
 import { AISLE_EMOJI, aisleName } from '../shared/aisles';
+import { useDragRows } from '../shared/dragRows';
 import { AISLES, byAisle, itemKey, parseItem, qtyLabel, splitItems } from '../../server/core/listsCore.js';
 import type { ListsCall, ListsClient, ListsView } from './client';
 import type { Tr } from './i18n';
@@ -25,6 +26,11 @@ export function useLists(client: ListsClient | null): ListsView | null {
 const CHECK = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M5.5 12.5l4.2 4.2L18.5 7.8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+);
+const GRIP = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" />))}
   </svg>
 );
 const DOTS = (
@@ -153,7 +159,7 @@ export function ListBody({ client, view, list, call, base, tr, lang, at }: BodyP
   const open = list.items.filter((i) => !i.done);
   const done = list.items.filter((i) => i.done);
   const editing = edit ? list.items.find((i) => i.id === edit) : undefined;
-  const row = (it: ListItem) => <Row key={it.id} it={it} lang={lang} tr={tr} onTick={() => tick(it)} onEdit={() => setEdit(it.id)} />;
+  const row = (it: ListItem, move?: RowMove) => <Row key={it.id} it={it} lang={lang} tr={tr} onTick={() => tick(it)} onEdit={() => setEdit(it.id)} move={move} />;
   const refused = view.refused && tr(view.refused === 'todo_full' ? 'La lista está llena. Quita las marcadas.' : 'No se pudo guardar un cambio.');
   const box = <AddBox key={list.id} list={list} tr={tr} onAdd={add} onMeals={shopping && view.state?.meals ? () => setMeals(true) : undefined} note={refused || note} view={view} />;
   return (
@@ -165,17 +171,17 @@ export function ListBody({ client, view, list, call, base, tr, lang, at }: BodyP
           ? byAisle(list.items).map((g) => (
               <section key={g.aisle}>
                 <h2 class="l-aisle"><span aria-hidden="true">{AISLE_EMOJI[g.aisle]}</span> {aisleName(g.aisle, lang)}</h2>
-                <ul class="l-rows">{g.items.map(row)}</ul>
+                <ul class="l-rows">{g.items.map((it) => row(it))}</ul>
               </section>
             ))
-          : open.length > 0 && <ul class="l-rows">{open.map(row)}</ul>}
+          : open.length > 0 && <OpenRows items={open} tr={tr} push={push} row={row} />}
         {done.length > 0 && (
           <section class="l-done">
             <h2 class="l-aisle">
               {tr(shopping ? 'En el carro: {n}' : 'Hechas: {n}', { n: done.length })}
               <button type="button" class="l-text" onClick={() => push({ op: 'clear', list: list.id, ids: done.map((i) => i.id) })}>{tr('Quitar las marcadas')}</button>
             </h2>
-            <ul class="l-rows">{done.map(row)}</ul>
+            <ul class="l-rows">{done.map((it) => row(it))}</ul>
           </section>
         )}
       </div>
@@ -186,15 +192,72 @@ export function ListBody({ client, view, list, call, base, tr, lang, at }: BodyP
   );
 }
 
-function Row({ it, lang, tr, onTick, onEdit }: { it: ListItem; lang: Lang; tr: Tr; onTick: () => void; onEdit: () => void }) {
+interface RowMove {
+  held: boolean;
+  shift: string | undefined;
+  onDown: (e: PointerEvent) => void;
+  onKey: (e: KeyboardEvent) => void;
+}
+
+/** What is still to be done, in the household's order: a row moves by its handle, or with the arrow keys on it. */
+function OpenRows({ items, tr, push, row }: { items: ListItem[]; tr: Tr; push: (op: ListOp) => unknown; row: (it: ListItem, move?: RowMove) => ComponentChildren }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [said, say] = useState('');
+  /** the row whose handle had the focus before it moved */
+  const back = useRef('');
+  const move = (from: number, to: number, ids: string[]) => {
+    const it = items.find((i) => i.id === ids[from]);
+    if (!it || to < 0 || to >= ids.length) return;
+    // somebody else may have ticked or taken away the one that goes after it
+    const next = ids.filter((id) => id !== it.id).slice(to).find((id) => items.some((i) => i.id === id));
+    push({ op: 'move', item: it.id, before: next ?? null });
+    say(tr('{item}: posición {n} de {total}', { item: it.text, n: to + 1, total: ids.length }));
+  };
+  const { held, onDown, shift } = useDragRows(ref, move);
+  const ids = items.map((i) => i.id);
+  useLayoutEffect(() => {
+    if (!back.current) return;
+    const li = ref.current?.querySelector<HTMLElement>(`[data-row="${back.current}"]`);
+    back.current = '';
+    li?.querySelector<HTMLElement>('.l-grip')?.focus({ preventScroll: true });
+    li?.scrollIntoView({ block: 'nearest' });
+  }, [ids.join()]);
+  return (
+    <>
+      <ul class={`l-rows${held ? ' is-dragging' : ''}`} ref={ref}>
+        {items.map((it, i) =>
+          row(it, items.length < 2 ? undefined : {
+            held: held === it.id,
+            shift: shift(it.id),
+            onDown: (e) => onDown(e, it.id),
+            onKey: (e) => {
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+              const to = e.key === 'ArrowUp' ? i - 1 : i + 1;
+              e.preventDefault();
+              if (to < 0 || to >= items.length) return;
+              back.current = it.id;
+              move(i, to, ids);
+            },
+          })
+        )}
+      </ul>
+      <div class="l-said" aria-live="polite">{said}</div>
+    </>
+  );
+}
+
+function Row({ it, lang, tr, onTick, onEdit, move }: { it: ListItem; lang: Lang; tr: Tr; onTick: () => void; onEdit: () => void; move?: RowMove }) {
   const qty = qtyLabel(it, lang);
   return (
-    <li class={`l-row${it.done ? ' is-done' : ''}`}>
+    <li class={`l-row${it.done ? ' is-done' : ''}${move?.held ? ' is-held' : ''}`} data-row={it.id} style={{ transform: move?.shift }}>
       <button type="button" class="l-tick" role="checkbox" aria-checked={it.done} onClick={onTick}>
         <span class="l-check" aria-hidden="true">{it.done && CHECK}</span>
         <span class="l-name">{it.text}</span>
         {qty && <span class="l-qty">{qty}</span>}
       </button>
+      {move && (
+        <button type="button" class="l-icon l-grip" aria-label={tr('Mover {item}', { item: it.text })} title={tr('Arrastra para mover, o usa las flechas')} onPointerDown={move.onDown} onKeyDown={move.onKey}>{GRIP}</button>
+      )}
       <button type="button" class="l-icon" aria-label={tr('Editar {item}', { item: it.text })} onClick={onEdit}>{DOTS}</button>
     </li>
   );
@@ -306,8 +369,6 @@ function ItemSheet({ it, list, tr, lang, push, onClose }: { it: ListItem; list: 
   const [aisle, setAisle] = useState<AisleId | undefined>(it.aisle);
   const step = STEP[unit] ?? 1;
   const num = lang === 'en' ? String(qty) : String(qty).replace('.', ',');
-  const same = list.items.filter((i) => i.done === it.done);
-  const at = same.findIndex((i) => i.id === it.id);
   const save = (e: Event) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -318,7 +379,6 @@ function ItemSheet({ it, list, tr, lang, push, onClose }: { it: ListItem; list: 
     if (Object.keys(op).length > 2) push(op);
     onClose();
   };
-  const move = (to: number) => push({ op: 'move', item: it.id, before: same[to]?.id ?? null });
   return (
     <Sheet
       title={it.text} tr={tr} onClose={onClose}
@@ -367,12 +427,6 @@ function ItemSheet({ it, list, tr, lang, push, onClose }: { it: ListItem; list: 
                 </button>
               ))}
             </div>
-          </div>
-        )}
-        {!shopping && same.length > 1 && (
-          <div class="l-pair">
-            <button type="button" class="l-btn" disabled={at <= 0} onClick={() => move(at - 1)}>↑ {tr('Subir')}</button>
-            <button type="button" class="l-btn" disabled={at >= same.length - 1} onClick={() => move(at + 2)}>↓ {tr('Bajar')}</button>
           </div>
         )}
       </form>

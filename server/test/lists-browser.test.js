@@ -124,6 +124,59 @@ describe('own lists in a browser', { skip: !chrome && 'no Chrome' }, () => {
     }
   });
 
+  test('a to-do list is put in order by the handle, with a finger and with the arrow keys, also while it changes', async () => {
+    const names = () => listItems('local').filter((i) => !i.done).map((i) => i.text);
+    addItems('local', ['uno', 'dos', 'tres', 'cuatro']);
+    const { link } = await call('POST', '/api/admin/family-access', { name: 'Leo', perms: { lists: true } });
+    const { token } = await call('POST', '/api/member/redeem', { link: link.path.slice('/my/'.length).replace(/\?.*$/, '') });
+    const p = await browser.page(`${web.url}/member/index.html?lang=es`, { width: 390, height: 844 });
+    const until1 = async (want) => { for (let i = 0; i < 100 && String(names()) !== String(want); i++) await wait(50); assert.deepEqual(names(), want); };
+    const SHOWN = `[...document.querySelectorAll('.l-row:not(.is-done) .l-name')].map((x) => x.textContent).join()`;
+    try {
+      await p.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await p.eval(`localStorage.setItem('marco.member.token', ${JSON.stringify(token)}); location.href = '/member/index.html?lang=es'`);
+      await wait(300);
+      await until(p, `[...document.querySelectorAll('.l-link')].some((b) => b.textContent.includes('Tareas'))`);
+      await p.eval(`[...document.querySelectorAll('.l-link')].find((b) => b.textContent.includes('Tareas')).click()`);
+      await until(p, `${SHOWN} === 'uno,dos,tres,cuatro'`);
+      const at = (name) => p.eval(`(() => { const r = [...document.querySelectorAll('.l-row')].find((x) => x.textContent.includes(${JSON.stringify(name)})); const g = r.querySelector('.l-grip').getBoundingClientRect(); return { x: g.x + g.width / 2, y: g.y + g.height / 2, h: r.offsetHeight }; })()`);
+      const touch = (type, x, y) => p.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      // the first to the third place; meanwhile somebody ticks the one that would follow it
+      const a = await at('uno');
+      await touch('touchStart', a.x, a.y);
+      for (const d of [0.5, 1, 1.5, 2]) await touch('touchMove', a.x, a.y + a.h * d);
+      await until(p, `document.querySelector('.l-rows.is-dragging .l-row.is-held')?.textContent.includes('uno')`);
+      const last = listItems('local').find((i) => i.text === 'cuatro').id;
+      await call('POST', '/api/admin/lists/ops', { ops: [{ op: 'done', item: last, done: true }] });
+      await until(p, `!!document.querySelector('.l-row.is-done')`);
+      await touch('touchEnd');
+      await until1(['dos', 'tres', 'uno']);
+      assert.equal(await until(p, `!document.querySelector('.is-dragging') && ${SHOWN}`), 'dos,tres,uno');
+      // Escape and a tap on the handle change nothing
+      const b = await at('dos');
+      await touch('touchStart', b.x, b.y);
+      await touch('touchMove', b.x, b.y + b.h * 2);
+      await until(p, `!!document.querySelector('.l-row.is-held')`);
+      await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
+      await until(p, `!document.querySelector('.l-row.is-held')`);
+      await touch('touchEnd');
+      await touch('touchStart', b.x, b.y);
+      await touch('touchEnd');
+      await wait(150);
+      assert.deepEqual(names(), ['dos', 'tres', 'uno']);
+      // with the keyboard, and the handle keeps the focus
+      await p.eval(`[...document.querySelectorAll('.l-row')].find((r) => r.textContent.includes('uno')).querySelector('.l-grip').focus()`);
+      for (const want of [['dos', 'uno', 'tres'], ['uno', 'dos', 'tres'], ['uno', 'dos', 'tres']]) {
+        await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp' });
+        await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp' });
+        await until1(want);
+        await until(p, `${SHOWN} === ${JSON.stringify(want.join())} && document.activeElement.classList.contains('l-grip') && document.activeElement.closest('.l-row').textContent.includes('uno')`);
+      }
+    } finally {
+      await p.close();
+    }
+  });
+
   test('a touch screen: the card by aisle, adding with a suggestion and with the keyboard, ticking', async () => {
     const { links } = await call('GET', '/api/admin/display-links');
     const tv = await browser.page(`${web.url}/d/${links[0].key}?lite=1`, { width: 1920, height: 1080 });

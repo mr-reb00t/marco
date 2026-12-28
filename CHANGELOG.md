@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- To-do lists: the order is changed by dragging a task by its handle, in the list itself, in the admin and on the phone pages.
+  With a keyboard, the arrow keys on the handle. The *Up* and *Down* buttons of the task's window are gone.
+
 ## [1.0.1] - 2026-12-28
 
 ### Fixed

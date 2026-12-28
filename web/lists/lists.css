@@ -69,6 +69,14 @@
 .l-row.is-done .l-qty { background: none; color: var(--l-ink-2); }
 .l-row.is-left .l-name { color: var(--l-ink-2); }
 .l-row > .l-icon { width: 46px; height: 56px; border-radius: 12px; color: var(--l-ink-2); }
+/* moved by its handle; a finger on it does not scroll the page */
+.l-root .l-grip { touch-action: none; cursor: grab; }
+.l-row > .l-grip { width: 40px; margin-right: -4px; }
+.l-rows.is-dragging { overflow: visible; -webkit-user-select: none; user-select: none; }
+.l-rows.is-dragging, .l-root .is-dragging button { cursor: grabbing; }
+.is-dragging .l-row:not(.is-held) { transition: transform 0.16s ease-out; }
+.l-row.is-held { position: relative; z-index: 2; border-radius: 14px; background: var(--l-card); box-shadow: 0 10px 28px rgb(0 0 0 / 0.32), 0 0 0 1px var(--l-line); }
+.l-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---- the add box: over the keyboard, under the thumb ---- */
 .l-add { display: flex; flex-direction: column; gap: 8px; }
@@ -88,7 +96,7 @@
 .l-back { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: minmax(0, 1fr); align-items: end; justify-items: center; background: rgb(0 0 0 / 0.45); }
 .l-sheet { display: flex; flex-direction: column; width: min(100%, 600px); max-height: 92vh; max-height: 92dvh; border-radius: 24px 24px 0 0; background: var(--l-card); outline: none; animation: l-up 0.2s ease-out; }
 @keyframes l-up { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .l-sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .l-sheet { animation: none; } .is-dragging .l-row:not(.is-held) { transition: none; } }
 @media (min-width: 640px) {
   .l-back { align-items: center; padding: 24px; }
   .l-sheet { border-radius: 24px; max-height: min(760px, calc(100dvh - 48px)); }
@@ -105,7 +113,6 @@
 .l-stepper .l-btn { padding: 0; font-size: 24px; }
 .l-stepper input { text-align: center; font-weight: 700; }
 .l-aisles { display: flex; flex-wrap: wrap; gap: 8px; }
-.l-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .l-btn { flex: 1; min-height: 52px; padding: 10px 16px; border: 1.5px solid var(--l-line); border-radius: 16px; background: var(--l-field); font-weight: 650; }
 .l-back .l-btn.is-main { border-color: transparent; background: var(--l-accent); color: var(--l-on); }
 .l-back .l-btn.is-bad { color: var(--l-bad); }

@@ -411,6 +411,8 @@ follows.
 
 - **A shopping list** groups by aisle, understands *2 milk* and *500 g flour*, adds up what is typed twice and offers what you
   buy often. An item in the wrong aisle is moved with the three dots next to it, and Marco remembers.
+- **The order of a to-do list:** drag a task by the handle on its right, in the admin or on a phone. With a keyboard, use the
+  arrow keys on the handle.
 - **On a screen:** choose the lists under *On this screen*, or in a *To-do list* card of a Custom screen. A card with only
   shopping is drawn by aisle in large type.
 - **On a phone:** a person with *See and change the lists* has every list on their own page
