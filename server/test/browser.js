@@ -19,6 +19,9 @@ const CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].filter(Boolean);
 
+/** What the waits of the browser tests are multiplied by: the machines that run them for GitHub are shared and slow. */
+export const PATIENCE = process.env.CI ? 3 : 1;
+
 /** Path of a Chrome or Chromium binary, or null. */
 export function findChrome() {
   if (process.env.MARCO_SKIP_BROWSER === '1' || typeof WebSocket === 'undefined') return null;

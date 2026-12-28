@@ -22,7 +22,7 @@ import { _resetDisplayAccess, displayKeyFor, regenerateKey, syncDisplayKeys } fr
 import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { resetPhotoHistory } from '../photos.js';
 import { scan } from '../photoFolders.js';
-import { findChrome, launchChrome } from './browser.js';
+import { PATIENCE, findChrome, launchChrome } from './browser.js';
 import { albumId, asset, fakeImmich } from './fakeImmich.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -149,7 +149,7 @@ describe('a display that starts while the server is down', { skip: !chrome && 'n
   };
   /** Wait until `expr` is true in the page. */
   async function until(p, expr, what, ms = 30_000) {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     for (;;) {
       if (await p.eval(`Boolean(${expr})`).catch(() => false)) return;
       if (Date.now() > end) assert.fail(`${what}: ${JSON.stringify(await p.eval(`({ url: location.pathname, note: ${NOTE}, text: document.body.innerText.slice(0, 400) })`).catch((e) => e.message))}`);

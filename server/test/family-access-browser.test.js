@@ -18,14 +18,14 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
 import { _resetFamilyAccess } from '../familyAccess.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Poll `expr` in the page until it is truthy (or fail after `ms`). */
 async function until(p, expr, ms = 8000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await p.eval(expr);
     if (v) return v;

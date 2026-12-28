@@ -24,13 +24,13 @@ import { _resetPrivacy } from '../privacy.js';
 import { _resetCameras, cameraLiveStats } from '../cameras.js';
 import { _resetDoorbell, runDoorbell } from '../doorbell.js';
 import { _resetCameraRoutes } from '../routes/cameras.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function until(p, expr, ms = 20000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await p.eval(expr).catch((e) => {
       if (/navigated|closed|context|destroyed/i.test(String(e?.message))) return null;

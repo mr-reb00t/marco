@@ -23,7 +23,7 @@ import { _resetDisplayAccess, displayKeyFor, syncDisplayKeys } from '../displayA
 import { _resetFamilyAccess } from '../familyAccess.js';
 import { _resetLists, addItems, listItems } from '../lists.js';
 import { _resetPrivacy, applyPrivacy } from '../privacy.js';
-import { findChrome, launchChrome } from './browser.js';
+import { PATIENCE, findChrome, launchChrome } from './browser.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const realFetch = globalThis.fetch;
@@ -140,7 +140,7 @@ describe('what stays in a browser and what may run there', { skip: !chrome && 'n
     return p;
   }
   async function until(p, expr, what, ms = 30_000) {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     for (;;) {
       const v = await p.eval(expr).catch(() => null);
       if (v) return v;

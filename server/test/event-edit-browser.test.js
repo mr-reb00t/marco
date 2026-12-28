@@ -23,7 +23,7 @@ import { _resetPrivacy } from '../privacy.js';
 import * as caldav from '../caldav.js';
 import { refreshSource } from '../calendars.js';
 import { settled } from '../calendarWrite.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 import { startCaldav } from './fakeCaldav.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -91,7 +91,7 @@ describe('events by touch, in a browser', { skip: !chrome && 'no Chrome' }, () =
   });
 
   const until = async (p, expr, ms = 15000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     for (;;) {
       const v = await p.eval(expr);
       if (v || Date.now() > end) return v;

@@ -20,13 +20,13 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
 import { askReward, adjustPoints, familyState } from '../family.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function until(p, expr, ms = 15000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await p.eval(expr).catch((e) => {
       if (/navigated|closed|context|destroyed/i.test(String(e?.message))) return null;

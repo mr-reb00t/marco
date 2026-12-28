@@ -17,11 +17,11 @@ import { closeAll } from '../sse.js';
 import { HttpError } from '../lib/http.js';
 import { _resetDisplays } from '../displays.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(p, expr, ms = 15000) {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await p.eval(expr).catch((e) => {
       if (/navigated|closed|context|destroyed/i.test(String(e?.message))) return null;

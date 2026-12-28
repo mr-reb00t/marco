@@ -23,7 +23,7 @@ import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess, syncDisplayKeys } from '../displayAccess.js';
 import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 import { loadWebModules } from './webModules.js';
-import { findChrome, launchChrome, startWeb } from './browser.js';
+import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const [core] = await loadWebModules('/web/display/calTouchCore.ts');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -258,7 +258,7 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
   });
 
   const until = async (p, expr, ms = 15000) => {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * PATIENCE;
     let v;
     while (Date.now() < end) {
       v = await p.eval(expr);
@@ -400,12 +400,14 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
     const p = await browser.page(`${web.url}/?demo=1&carousel=1&touch=1&stepSec=10&lite=1&fade=0&rotate=0&compact=0`);
     const PRESET = `(document.getElementById('app').className.match(/preset-(\\w+)/)?.[1] ?? '')`;
     try {
-      // (a tap as the carousel turns lands on no event: wait for the calendar again and tap once more)
+      // (the carousel may turn between seeing the calendar and the tap, or as it lands: wait for it to come round again)
       let open = false;
-      for (let i = 0; i < 4 && !open; i++) {
+      for (let i = 0; i < 6 && !open; i++) {
         assert.ok(await until(p, `${PRESET} === 'bigCalendar' && document.querySelectorAll('#calendar .wk .ev[data-eid]').length > 0`, 45000));
-        await tap(p, '#calendar .wk .ev[data-eid]');
-        open = !!(await p.eval(SHEET));
+        const pt = await at(p, '#calendar .wk .ev[data-eid]');
+        if (!pt) continue;
+        await press(p, pt);
+        open = !!(await until(p, SHEET, 1000));
       }
       assert.ok(open);
       await wait(12000);
