@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "Les courses, depuis n’importe quel téléphone",
+      "text": "Chaque personne de la famille peut écrire sur la liste de courses depuis son téléphone, si vous l’autorisez. « Accès de la famille » indique maintenant qui ne peut pas encore, et il suffit d’un geste.",
+      "points": [
+        "L’autorisation s’appelle « Voir et modifier les listes ». « Ajouter des tâches » ne comprend pas les courses.",
+        "Les tâches se rangent en les faisant glisser, ici et sur le téléphone."
+      ],
+      "button": "Aller à Famille"
+    },
+    "eink": {
+      "title": "Huit dispositions pour l’encre électronique",
+      "text": "Il y en avait une. Vous choisissez entre « Aujourd’hui », « Grand calendrier », « Deux semaines », « Agenda », « Par personne », « Tableau », « Journée simple » et « Cadre photo ».",
+      "points": [
+        "Celle d’avant est « Aujourd’hui » : votre écran la garde jusqu’à ce que vous en choisissiez une autre.",
+        "L’adresse de l’image ne change pas : rien à faire sur l’écran.",
+        "Nous avons essayé l’image, mais pas sur un vrai écran à encre. Si vous en avez un, dites-nous ce que ça donne."
+      ],
+      "button": "Aller à Encre électronique"
+    },
+    "assistants": {
+      "title": "Les assistants ont leur propre page",
+      "text": "Claude, ChatGPT et les autres assistants qui parlent MCP ont un onglet dans « Connexions », avec tout expliqué.",
+      "points": [
+        "Ce que chacun peut lire et ce qu’il peut modifier, point par point.",
+        "Comment le connecter, étape par étape.",
+        "Qui a accès, avec un bouton pour le retirer."
+      ],
+      "button": "Voir les assistants"
+    },
+    "ready": {
+      "title": "Tout est prêt",
+      "text": "N’activez que ce qui vous sert. Vous pouvez revoir ceci à tout moment dans « Nouveautés », dans le menu de votre compte."
+    }
+  }
+}

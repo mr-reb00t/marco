@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "La compra, des de qualsevol mòbil",
+      "text": "Cada persona de la família pot apuntar a la llista de la compra des del seu mòbil, si li dones permís. Ara «Accessos de la família» et diu a qui li falta i l'hi dones amb un toc.",
+      "points": [
+        "El permís es diu «Veure i canviar les llistes». «Afegir tasques» no inclou la compra.",
+        "Les tasques s'ordenen arrossegant-les, aquí i al mòbil."
+      ],
+      "button": "Anar a Família"
+    },
+    "eink": {
+      "title": "Vuit dissenys de tinta electrònica",
+      "text": "Abans n'hi havia un. Ara tries entre «Avui», «Calendari gran», «Dues setmanes», «Agenda», «Per persona», «Tauler», «Dia senzill» i «Marc de fotos».",
+      "points": [
+        "El de sempre és «Avui»: el teu panell hi continua fins que en triïs un altre.",
+        "L'adreça de la imatge no canvia, així que al panell no cal tocar res.",
+        "Hem provat la imatge, però no en un panell de veritat. Si en tens un, explica'ns com es veu."
+      ],
+      "button": "Anar a Tinta electrònica"
+    },
+    "assistants": {
+      "title": "Els assistents, a la seva pròpia pàgina",
+      "text": "Claude, ChatGPT i altres assistents que parlen MCP tenen una pestanya a «Connexions», amb tot explicat.",
+      "points": [
+        "Què pot llegir i què pot canviar cadascun, punt per punt.",
+        "Com connectar-lo, pas a pas.",
+        "Qui té accés, amb un botó per treure-l'hi."
+      ],
+      "button": "Veure Assistents"
+    },
+    "ready": {
+      "title": "Tot a punt",
+      "text": "Encén només el que et serveixi. Pots tornar a veure això quan vulguis, a «Novetats», al menú del teu compte."
+    }
+  }
+}

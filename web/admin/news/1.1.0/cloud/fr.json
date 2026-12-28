@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Listes",
+      "items": [
+        "« Accès de la famille » indique qui peut ajouter des tâches mais pas utiliser la liste de courses, et un geste suffit pour l’autoriser.",
+        "Les tâches d’une liste se rangent en les faisant glisser, dans le panneau et sur le téléphone."
+      ]
+    },
+    {
+      "title": "Assistants (MCP)",
+      "items": [
+        "Leur propre page dans « Connexions » : comment en connecter un, tout ce qu’il peut lire ou modifier et qui a accès."
+      ]
+    }
+  ]
+}

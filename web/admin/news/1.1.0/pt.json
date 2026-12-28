@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "As compras, a partir de qualquer telemóvel",
+      "text": "Cada pessoa da família pode escrever na lista de compras a partir do seu telemóvel, se lhe deres permissão. Agora «Acessos da família» diz-te a quem falta e dás-lha com um toque.",
+      "points": [
+        "A permissão chama-se «Ver e alterar as listas». «Adicionar tarefas» não inclui as compras.",
+        "As tarefas ordenam-se arrastando-as, aqui e no telemóvel."
+      ],
+      "button": "Ir para Família"
+    },
+    "eink": {
+      "title": "Oito designs de tinta eletrónica",
+      "text": "Antes havia um. Agora escolhes entre «Hoje», «Calendário grande», «Duas semanas», «Agenda», «Por pessoa», «Quadro», «Dia simples» e «Moldura de fotos».",
+      "points": [
+        "O de sempre é «Hoje»: o teu painel continua com ele até escolheres outro.",
+        "O endereço da imagem não muda, por isso não é preciso mexer no painel.",
+        "Testámos a imagem, mas não num painel verdadeiro. Se tiveres um, conta-nos como ficou."
+      ],
+      "button": "Ir para Tinta eletrónica"
+    },
+    "assistants": {
+      "title": "Os assistentes, na sua própria página",
+      "text": "O Claude, o ChatGPT e outros assistentes que falam MCP têm um separador em «Ligações», com tudo explicado.",
+      "points": [
+        "O que cada um pode ler e o que pode alterar, ponto por ponto.",
+        "Como ligá-lo, passo a passo.",
+        "Quem tem acesso, com um botão para o retirar."
+      ],
+      "button": "Ver Assistentes"
+    },
+    "ready": {
+      "title": "Tudo pronto",
+      "text": "Liga só o que te servir. Podes voltar a ver isto quando quiseres, em «Novidades», no menu da tua conta."
+    }
+  }
+}

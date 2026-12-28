@@ -13,6 +13,7 @@ import { t } from '../core/lib/i18n.js';
 
 const BLACK = '#000000';
 const DAY_MS = 86_400_000;
+const LANES_MAX = 40;
 const mid = (face, size) => (size * capHeight(face)) / 2;
 /** The middle of a line of `h` px as the baseline of its text. */
 const base = (face, size, y, h) => y + h / 2 + mid(face, size);
@@ -92,7 +93,8 @@ export function weekRows(data, weeks) {
       if (from < 0 || to < from) continue;
       let lane = lanes.findIndex((end) => end < from);
       if (lane < 0) lane = lanes.length;
-      lanes[lane] = to;
+      // (one past the last lane has no place in any panel: it only counts in "+3")
+      if (lane < LANES_MAX) lanes[lane] = to;
       bars.push({ ...e, from, to, lane, open: e.start < days[from], goes: e.last > days[to] });
     }
     return { days, bars, timed: days.map((d) => (timed.get(d) ?? []).sort((a, b) => a.at - b.at || a.title.localeCompare(b.title))) };
@@ -285,7 +287,8 @@ function people(p, data, w, h, wide) {
   const shared = agendaDays({ ...data, events: data.events.filter((e) => !mine(e) && (e.allDay || e.kind === 'holidays' || e.kind === 'birthdays')) }, 1);
   if (shared.length) {
     const s = p.px(17);
-    const text = shared.flatMap((d) => d.rows.map((r) => `${r.emoji ? `${r.emoji} ` : ''}${r.title} · ${t(d.day === today ? 'einkToday' : 'einkTomorrow', lang).toLocaleLowerCase()}`)).join('    ');
+    // (more than one line has room for)
+    const text = shared.flatMap((d) => d.rows.slice(0, 20).map((r) => `${r.emoji ? `${r.emoji} ` : ''}${r.title} · ${t(d.day === today ? 'einkToday' : 'einkTomorrow', lang).toLocaleLowerCase()}`)).join('    ');
     p.text('bold', s, fitText('bold', s, text, fw), m, y + p.px(17));
     y += p.px(27);
   }

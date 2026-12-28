@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "Einkaufen, von jedem Handy aus",
+      "text": "Jede Person der Familie kann vom eigenen Handy auf die Einkaufsliste schreiben, wenn du es erlaubst. „Familienzugang“ zeigt dir jetzt, wer das noch nicht kann, und ein Tippen genügt.",
+      "points": [
+        "Die Erlaubnis heißt „Listen sehen und ändern“. „Aufgaben hinzufügen“ gilt nicht für den Einkauf.",
+        "Aufgaben ordnest du durch Ziehen, hier und auf dem Handy."
+      ],
+      "button": "Zur Familie"
+    },
+    "eink": {
+      "title": "Acht Layouts für E-Ink",
+      "text": "Bisher gab es eins. Jetzt wählst du zwischen „Heute“, „Großer Kalender“, „Zwei Wochen“, „Agenda“, „Pro Person“, „Pinnwand“, „Einfacher Tag“ und „Bilderrahmen“.",
+      "points": [
+        "Das bisherige heißt „Heute“: Dein Display behält es, bis du ein anderes wählst.",
+        "Die Adresse des Bildes bleibt gleich, am Display ist nichts zu tun.",
+        "Das Bild haben wir geprüft, aber nicht auf einem echten Display. Wenn du eins hast, sag uns, wie es aussieht."
+      ],
+      "button": "Zu E-Ink"
+    },
+    "assistants": {
+      "title": "Assistenten haben eine eigene Seite",
+      "text": "Claude, ChatGPT und andere Assistenten, die MCP sprechen, haben einen Tab in „Verbindungen“, in dem alles erklärt ist.",
+      "points": [
+        "Was jeder lesen und was er ändern kann, Punkt für Punkt.",
+        "Wie du ihn verbindest, Schritt für Schritt.",
+        "Wer Zugang hat, mit einer Taste, um ihn zu entziehen."
+      ],
+      "button": "Assistenten ansehen"
+    },
+    "ready": {
+      "title": "Alles bereit",
+      "text": "Schalte nur ein, was dir nützt. Du kannst dir das jederzeit wieder ansehen: „Neuigkeiten“ im Menü deines Kontos."
+    }
+  }
+}

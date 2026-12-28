@@ -207,4 +207,27 @@ describe('own lists in a browser', { skip: !chrome && 'no Chrome' }, () => {
       await tv.close();
     }
   });
+
+  test('Family access says who adds to-dos and not to the shopping, and one tap gives it (#79)', async () => {
+    const { person } = await call('POST', '/api/admin/family-access', { name: 'Marie', perms: { todo: true } });
+    const p = await browser.page(`${web.url}/admin/`, { width: 1100, height: 900 });
+    const HINT = `[...document.querySelectorAll('.fa-person')].find((x) => x.textContent.includes('Marie'))?.querySelector('.fa-person__hint')`;
+    try {
+      await p.eval(`(async () => {
+        localStorage.setItem('calendar-admin.lang', 'es');
+        await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+        history.replaceState(null, '', '/admin/#/family/fam-people');
+        location.reload();
+      })()`).catch(() => {});
+      await wait(300);
+      await until(p, `!!(${HINT})`, 20_000);
+      assert.equal(await p.eval(`[...document.querySelectorAll('.fa-person__hint')].length`), 1, 'not for those who have the lists');
+      await p.eval(`${HINT}.querySelector('button').click()`);
+      await until(p, `document.querySelector('.fa-person') && !(${HINT})`);
+      const now = (await call('GET', '/api/admin/family-access')).people.find((x) => x.id === person.id);
+      assert.deepEqual([now.perms.todo, now.perms.lists, now.perms.events, now.name], [true, true, false, 'Marie']);
+    } finally {
+      await p.close();
+    }
+  });
 });

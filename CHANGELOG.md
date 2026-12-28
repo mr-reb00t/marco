@@ -5,7 +5,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+A short version with what you asked for after 1.0. **If you come from 0.70**, the admin now shows what is new in 1.1 and then
+everything of 1.0, one after the other. Read the notes of [1.0.0](https://github.com/mr-reb00t/marco/releases/tag/v1.0.0) too:
+going back to 0.70 needs a copy made before the update.
+
 ### Added
+- **The shopping list from the phone** ([#79](https://github.com/mr-reb00t/marco/issues/79)): it was there since 1.0, but hard to
+  find, because it needs its own permission, *See and change the lists*. *Family access* now says who can add to-dos but not use
+  the shopping list, and one tap gives it to them.
 - E-ink: seven more layouts to choose from, named after those of a screen: *Big calendar*, *Two weeks*, *Agenda*, *Per
   person*, *Board*, *Simple day* and *Photo frame*. The one there was is *Today* and stays as it is. The address of the panel
   does not change.
@@ -15,6 +24,12 @@ All notable changes to this project are documented here. The format is based on
   With a keyboard, the arrow keys on the handle. The *Up* and *Down* buttons of the task's window are gone.
 - **Assistants (MCP)** have a page of their own in *Connections*: what they are for, how to connect one, the ones that have
   access, with a button to take it away, and everything an assistant can read or change in Marco.
+- **What's new** no longer leaves out the versions you skipped: they follow in the same presentation, with a button for each.
+  Before, they were only a link on its last page.
+
+### Security
+- E-ink: a calendar with thousands of events or endless titles could hold the server for a long time while the image was drawn.
+  The drawing now looks at the next 1,500 events, and only a few images wait at the same time.
 
 ## [1.0.1] - 2026-12-28
 

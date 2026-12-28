@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Listas",
+      "items": [
+        "«Accesos de la familia» te avisa de quién puede añadir tareas pero no usar la lista de la compra, y le das permiso con un toque.",
+        "Las tareas de una lista se ordenan arrastrándolas, en el panel y en el móvil."
+      ]
+    },
+    {
+      "title": "Asistentes (MCP)",
+      "items": [
+        "Una página propia en «Conexiones»: cómo conectar uno, todo lo que puede leer o cambiar y quién tiene acceso."
+      ]
+    }
+  ]
+}

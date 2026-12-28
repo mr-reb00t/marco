@@ -20,8 +20,8 @@ import { isColorPalette, renderEink } from './eink/render.js';
 export const EINK_KEY_RE = /^ek_[A-Za-z0-9_-]{24}$/;
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 
-/** Images one key may ask for in a minute, and wrong keys from one address in ten. */
-export const EINK_LIMITS = Object.freeze({ perKey: 30, wrong: 20 });
+/** Images one key may ask for in a minute, wrong keys from one address in ten, and pictures that wait to be drawn. */
+export const EINK_LIMITS = Object.freeze({ perKey: 30, wrong: 20, waiting: 6 });
 /** Changes when the drawing itself does, so a panel does not keep the old look on a 304. */
 const DRAWING = 2;
 
@@ -85,12 +85,15 @@ function allow(key, max, ms, now = Date.now()) {
 const drawn = new Map();
 const DRAWN_MAX = 8;
 let last = Promise.resolve();
-/** One picture at a time: a large one takes a small computer a second. */
+let waiting = 0;
+/** One picture at a time: a large one takes a small computer a second. Null when too many wait already. */
 function draw(etag, page, params, photo) {
   const hit = drawn.get(etag);
   if (hit) return hit;
+  if (waiting >= EINK_LIMITS.waiting) return null;
+  waiting++;
   const p = last.then(() => renderEink(page, params, { photo }));
-  last = p.catch(() => {});
+  last = p.catch(() => {}).then(() => { waiting--; });
   drawn.set(etag, p);
   p.then((r) => { if (!r) drawn.delete(etag); }, () => drawn.delete(etag));
   while (drawn.size > DRAWN_MAX) drawn.delete(drawn.keys().next().value);
@@ -121,7 +124,9 @@ async function sendImage(req, res, screen, params, opts) {
   // for the panel's own deep sleep: seconds until this picture may be another one
   res.set('refresh-after', String(sleepSec));
   if (String(req.get('if-none-match') || '').split(',').some((x) => x.trim().replace(/^W\//, '') === etag)) return res.status(304).end();
-  const out = await draw(etag, page, params, photo);
+  const picture = draw(etag, page, params, photo);
+  if (!picture) return plain(res.set('retry-after', '15'), 503, 'too many images at once');
+  const out = await picture;
   if (!out) return plain(res, 501, 'this server has no image library (sharp): the e-ink image needs it');
   res.set('content-type', out.type);
   res.set('content-length', String(out.body.length));

@@ -462,7 +462,7 @@ what they may do:
 | *Turn private mode on and off* | on every screen at once |
 | *Switch between night, day and auto* | on every screen or just one |
 | *Add to-dos* | to the household's list, without seeing what is on it |
-| *See and change the lists* | every list, the shopping too |
+| *See and change the lists* | every list, the shopping too: this is the one to add to the shopping from a phone |
 | *Add events to the local calendar* | also in the calendars Marco can write to |
 
 They get in with a link, shown once, or with *Show a code*: the code is on a screen for two minutes. Each phone is listed under its

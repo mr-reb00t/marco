@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Listy",
+      "items": [
+        "„Dostęp dla rodziny” pokazuje, kto może dodawać zadania, ale nie może korzystać z listy zakupów, i wystarczy jedno dotknięcie, żeby na to pozwolić.",
+        "Kolejność zadań na liście zmienia się przez przeciąganie, w panelu i na telefonie."
+      ]
+    },
+    {
+      "title": "Asystenci (MCP)",
+      "items": [
+        "Własna strona w „Połączeniach”: jak połączyć asystenta, wszystko, co może odczytać lub zmienić, i kto ma dostęp."
+      ]
+    }
+  ]
+}

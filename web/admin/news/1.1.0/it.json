@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "La spesa, da qualsiasi telefono",
+      "text": "Ogni persona della famiglia può scrivere nella lista della spesa dal proprio telefono, se glielo permetti. Ora «Accessi della famiglia» ti dice a chi manca il permesso e lo dai con un tocco.",
+      "points": [
+        "Il permesso si chiama «Vedere e modificare le liste». «Aggiungere attività» non comprende la spesa.",
+        "Le attività si ordinano trascinandole, qui e sul telefono."
+      ],
+      "button": "Vai a Famiglia"
+    },
+    "eink": {
+      "title": "Otto layout per l’inchiostro elettronico",
+      "text": "Prima ce n’era uno. Ora scegli tra «Oggi», «Calendario grande», «Due settimane», «Agenda», «Per persona», «Bacheca», «Giorno semplice» e «Cornice digitale».",
+      "points": [
+        "Quello di prima è «Oggi»: il tuo pannello lo tiene finché non ne scegli un altro.",
+        "L’indirizzo dell’immagine non cambia, quindi sul pannello non devi toccare nulla.",
+        "Abbiamo provato l’immagine, ma non su un pannello vero. Se ne hai uno, raccontaci come si vede."
+      ],
+      "button": "Vai a Inchiostro elettronico"
+    },
+    "assistants": {
+      "title": "Gli assistenti hanno la loro pagina",
+      "text": "Claude, ChatGPT e gli altri assistenti che parlano MCP hanno una scheda in «Collegamenti», con tutto spiegato.",
+      "points": [
+        "Che cosa può leggere e che cosa può modificare ognuno, punto per punto.",
+        "Come collegarlo, passo dopo passo.",
+        "Chi ha accesso, con un pulsante per toglierlo."
+      ],
+      "button": "Vedi Assistenti"
+    },
+    "ready": {
+      "title": "Tutto pronto",
+      "text": "Accendi solo quello che ti serve. Puoi rivedere tutto quando vuoi, in «Novità», nel menu del tuo account."
+    }
+  }
+}

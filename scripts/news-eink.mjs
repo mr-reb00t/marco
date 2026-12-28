@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// The picture of an e-ink panel for "What's new" (web/admin/news/<version>/eink/<language>.png): the server's own e-ink
-// image (server/eink/) with the demo's family, on a day that does not change. Black and white, a few KB each. Run it
-// again if the design of the image changes:  node scripts/news-eink.mjs 1.0.0
+// The pictures of an e-ink panel for "What's new" (web/admin/news/<version>/eink/<language>.png, or
+// <language>-<design>.png): the server's own e-ink image (server/eink/) with the demo's family, on a day that does not
+// change. Black and white, a few KB each. Run it again if the design of the image changes:
+//   node scripts/news-eink.mjs 1.0.0
+//   node scripts/news-eink.mjs 1.1.0 bigCalendar agenda simpleDay
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LANGS, t } from '../server/core/lib/i18n.js';
-import { daysBetween } from '../server/core/lib/tz.js';
+import { addDays, daysBetween } from '../server/core/lib/tz.js';
 import { layoutEink } from '../server/eink/layout.js';
 import { renderEink } from '../server/eink/render.js';
 import { drawable } from '../server/eink/text.js';
 import { loadWebModules } from '../server/test/webModules.js';
 
-const version = process.argv[2];
+const [version, ...designs] = process.argv.slice(2);
 const dir = fileURLToPath(new URL(`../web/admin/news/${version}/`, import.meta.url));
 if (!version || !fs.existsSync(dir)) {
-  console.error('usage: node scripts/news-eink.mjs <version of web/admin/news>');
+  console.error('usage: node scripts/news-eink.mjs <version of web/admin/news> [design...]');
   process.exit(1);
 }
 process.env.TZ = 'Europe/Lisbon';
@@ -37,7 +39,12 @@ for (const lang of LANGS) {
     birthday: { name: `${drawable(next.title, 'bold')} (${next.age})`, date: next.start, days: daysBetween(today, next.start) },
     todo: { title: t('todoList', lang), items: todo.items.filter((i) => !i.done).map((i) => drawable(i.text)) },
   };
-  const png = await renderEink(layoutEink(data, { w: 800, h: 480 }), { colors: '2' });
-  fs.writeFileSync(`${dir}eink/${lang}.png`, png.body);
-  console.log(`${lang}: ${fs.statSync(`${dir}eink/${lang}.png`).size} bytes`);
+  // Monday of this week, five of them
+  const grid = { first: addDays(today, -3), cols: [0, 1, 2, 3, 4, 5, 6], weeks: 5 };
+  for (const design of designs.length ? designs : ['']) {
+    const png = await renderEink(layoutEink({ ...data, ...(design && { design, grid }) }, { w: 800, h: 480 }), { colors: '2' });
+    const file = `${dir}eink/${lang}${design && `-${design}`}.png`;
+    fs.writeFileSync(file, png.body);
+    console.log(`${file.slice(dir.length)}: ${fs.statSync(file).size} bytes`);
+  }
 }

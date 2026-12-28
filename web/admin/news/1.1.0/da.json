@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "Indkøb fra enhver telefon",
+      "text": "Alle i familien kan skrive på indkøbslisten fra deres egen telefon, hvis du tillader det. “Adgang for familien” viser nu, hvem der ikke kan endnu, og du giver lov med et tryk.",
+      "points": [
+        "Tilladelsen hedder “Se og ændre listerne”. “Tilføj opgaver” gælder ikke indkøbene.",
+        "Opgaver sættes i rækkefølge ved at trække dem, her og på telefonen."
+      ],
+      "button": "Gå til Familie"
+    },
+    "eink": {
+      "title": "Otte layouts til e-ink",
+      "text": "Før var der ét. Nu kan du vælge mellem “I dag”, “Stor kalender”, “To uger”, “Program”, “Pr. person”, “Tavle”, “Enkel dag” og “Fotoramme”.",
+      "points": [
+        "Det gamle hedder “I dag”: din skærm beholder det, til du vælger et andet.",
+        "Billedets adresse ændrer sig ikke, så du skal ikke gøre noget ved skærmen.",
+        "Vi har prøvet billedet, men ikke på en rigtig e-ink-skærm. Har du en, så fortæl os, hvordan det ser ud."
+      ],
+      "button": "Gå til E-ink"
+    },
+    "assistants": {
+      "title": "Assistenterne har deres egen side",
+      "text": "Claude, ChatGPT og andre assistenter, der taler MCP, har en fane i “Forbindelser”, hvor det hele er forklaret.",
+      "points": [
+        "Hvad hver af dem kan læse og ændre, punkt for punkt.",
+        "Hvordan du forbinder den, trin for trin.",
+        "Hvem der har adgang, med en knap til at tage den igen."
+      ],
+      "button": "Se Assistenter"
+    },
+    "ready": {
+      "title": "Klar",
+      "text": "Slå kun det til, du har brug for. Du kan altid se det her igen under “Nyheder” i din kontomenu."
+    }
+  }
+}

@@ -606,6 +606,7 @@
 .fa-person__avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 22px; background: var(--surface-2, var(--surface)); }
 .fa-person__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fa-person__name { font-weight: 650; overflow-wrap: anywhere; }
+.fa-person__hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .fa-person__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fa-code { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fa-code .select { min-width: 140px; }

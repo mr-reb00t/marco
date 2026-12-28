@@ -35,6 +35,8 @@ export function NewsHost({ saved, busy, returning, groups, slug, commit, go, onF
   const load = () => import('./NewsDialog').then((m) => setDialog(() => m.NewsDialog));
   const seen = saved.admin?.newsSeen;
   const due = later || returning || open ? null : newsDue(caps(), seen);
+  const seenNow = useRef(seen);
+  seenNow.current = seen;
   const now = useRef({ busy, due });
   now.current = { busy, due };
 
@@ -62,7 +64,8 @@ export function NewsHost({ saved, busy, returning, groups, slug, commit, go, onF
       history.replaceState(null, '', `${location.pathname}${location.search}#/home`);
       show(n);
     };
-    const ask = () => show(newsNow(caps()));
+    // (before it was seen, with the versions this house skipped)
+    const ask = () => show(newsDue(caps(), seenNow.current) ?? newsNow(caps()));
     byHash();
     window.addEventListener('hashchange', byHash);
     window.addEventListener(NEWS_EVENT, ask);
@@ -97,7 +100,7 @@ export function NewsHost({ saved, busy, returning, groups, slug, commit, go, onF
       }}
       onDone={done}
       onFeedback={onFeedback}
-      onOpen={(version) => setOpen({ version, earlier: open.earlier.filter((v) => compareVersions(v, version) < 0) })}
+      onOpen={(version) => setOpen({ version, missed: [], earlier: open.earlier.filter((v) => compareVersions(v, version) < 0) })}
     />
   );
 }

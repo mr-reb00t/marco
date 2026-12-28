@@ -142,6 +142,23 @@ test('the other designs: what they say, and the first one when there is nothing 
   for (const design of OTHERS) assert.equal(texts(at(design)).some((x) => x.includes('08:10')), false, design);
 });
 
+test('a calendar with thousands of events and endless titles does not stop the server, and the next ones are drawn', () => {
+  const long = 'Reunión muy larga con todo el mundo '.repeat(14);
+  const events = [
+    ...Array.from({ length: 9000 }, (_, i) => ({ title: `${i} ${long}`, start: DAY, end: addDays(DAY, 1 + (i % 9)), allDay: true, kind: 'birthdays', color: '#2a9d8f', emoji: '', location: long })),
+    ...Array.from({ length: 9000 }, (_, i) => ({ title: `${i} ${long}`, start: `${DAY}T12:00:00+01:00`, end: `${DAY}T13:00:00+01:00`, allDay: false, kind: 'generic', color: '#2a9d8f', emoji: '', location: long })),
+    { title: 'Ya pasó', start: `${DAY}T07:00:00+01:00`, end: `${DAY}T08:00:00+01:00`, allDay: false, kind: 'generic', color: '#2a9d8f', emoji: '', location: '' },
+  ];
+  for (const { id } of EINK_DESIGNS) {
+    const t0 = performance.now();
+    const page = layoutEink(designed(id, 'es', { events: events.map((e, i) => ({ ...e, sourceId: i % 2 ? 'c_0' : 'other' })) }), { w: 1448, h: 1072 });
+    const ms = performance.now() - t0;
+    assert.ok(ms < 6000, `${id}: ${Math.round(ms)} ms`);
+    assert.ok(page.items.length > 5, id);
+    assert.ok(!page.items.some((x) => x.text?.includes('Ya pasó')), id);
+  }
+});
+
 test('a photo: dots of the panel\'s colours, and a card on it with clean letters, turned too', async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'marco-eink-')), 'p.jpg');
   await sharp({ create: { width: 480, height: 800, channels: 3, background: '#777' } }).composite([{ input: { create: { width: 480, height: 300, channels: 3, background: '#e0a030' } }, left: 0, top: 0 }]).jpeg().toFile(file);
@@ -354,6 +371,15 @@ test('a key may ask thirty times a minute; a deleted screen loses its address', 
     assert.deepEqual([codes[0], codes[1], codes[29], codes[30]], [200, 400, 400, 429]);
     await save((c) => { c.screens = c.screens.filter((s) => s.id !== 's_two'); });
     assert.deepEqual(store.getSecrets().eink, {});
+  });
+});
+
+test('many sizes at once: the ones that would wait too long are told to come back', async () => {
+  await withApp(async ({ call, admin }) => {
+    const { path } = (await admin('POST', `/api/admin/eink/${store.getConfig().screens[0].id}/key`)).json.screens[0];
+    const codes = (await Promise.all(Array.from({ length: 12 }, (_, i) => call('GET', `${path}?width=${800 + i * 8}`)))).map((r) => r.status);
+    assert.ok(codes.includes(503) && codes.includes(200), codes.join());
+    assert.equal((await call('GET', `${path}?width=700`)).status, 200, 'and there is room again');
   });
 });
 

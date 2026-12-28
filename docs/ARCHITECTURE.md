@@ -1213,8 +1213,9 @@ starts normally once the screen exists. A credential's own screen always wins ov
   own that load when it opens. `NewsHost.tsx` opens it by itself once after an update (`config.admin.newsSeen` older than
   the newest presentation of the installed version, or absent), never over a dialog, a menu, unsaved changes or on the way
   back from a sign-in. The picture of a screen is the display itself, `/?demo=1&preview=1` in a frame of this origin: made-up
-  data, drawn photos (`photo=drawn`), no storage, no sound; `play=` moves a finger over it (`web/display/demoPlay.ts`). Marco
-  Cloud shows its CHANGELOG section instead.
+  data, drawn photos (`photo=drawn`), no storage, no sound; `play=` moves a finger over it (`web/display/demoPlay.ts`). The
+  versions a house skipped follow in the same presentation (`newsDue`, `joinChapters`), with one goodbye at the end. In Marco
+  Cloud *All the changes* opens the version's own list (`cloud/<language>.json`).
 - Command palette (Ctrl/Cmd+K or `/`): pages, individual settings, screens and actions.
 - Photo pipeline in the browser (`web/admin/photoTools.ts`): EXIF rotation, resize to ≤ 2560 px JPEG, 480 px
   thumbnail, HEIC decoding through a lazily loaded chunk, automatic focal point (spectral saliency + skin tones,

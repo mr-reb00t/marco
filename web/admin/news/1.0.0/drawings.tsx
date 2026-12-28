@@ -117,14 +117,3 @@ export function Paper() {
     </div>
   );
 }
-
-export function Ready() {
-  return (
-    <div class="nd-ready">
-      <BrandMark size={132} />
-      <span>
-        <Icon name="check" size={22} />
-      </span>
-    </div>
-  );
-}

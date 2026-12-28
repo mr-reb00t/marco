@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Listen",
+      "items": [
+        "„Familienzugang“ zeigt dir, wer Aufgaben hinzufügen, aber die Einkaufsliste nicht nutzen kann, und ein Tippen erlaubt es.",
+        "Die Aufgaben einer Liste ordnest du durch Ziehen, in der Verwaltung und auf dem Handy."
+      ]
+    },
+    {
+      "title": "Assistenten (MCP)",
+      "items": [
+        "Eine eigene Seite in „Verbindungen“: wie du einen verbindest, alles, was er lesen oder ändern kann, und wer Zugang hat."
+      ]
+    }
+  ]
+}

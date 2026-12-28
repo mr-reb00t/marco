@@ -104,7 +104,8 @@ sentence needs it (children are *tu*). Italian says *tu*. Both use the apostroph
 
 ## What's new, in every release
 
-After an update the admin shows a short presentation of the version, once. Every `x.y.0` has one:
+The whole list of steps of a release is in [docs/RELEASING.md](docs/RELEASING.md). After an update the admin shows a short
+presentation of the version, once. Every `x.y.0` has one:
 
 1. Add the folder `web/admin/news/<version>/`: `slides.tsx` has the slides in order (`web/admin/news/index.ts` explains each
    field) and `es.json`, `en.json`... their texts, one file per language. Start from a copy of the last version's.
@@ -121,7 +122,9 @@ After an update the admin shows a short presentation of the version, once. Every
 
 A patch (`x.y.1`...) may go without: write its number in `web/admin/news/none.json`. With only
 the `cloud` folder, Marco Cloud shows that list once after the update; without it, the section of CHANGELOG.md. Presentations of older versions stay,
-because people skip versions: they see the newest one, with the ones they missed listed on its last slide.
+because people skip versions: a house that goes from 0.70 to 1.1 sees the slides of 1.1 and then those of 1.0, in one go, with
+the goodbye slide (`closing: true`, the last one of every version) only at the end. If something in an old one is no longer
+true, correct it there.
 
 ## Reporting bugs
 

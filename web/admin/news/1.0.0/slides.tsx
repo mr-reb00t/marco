@@ -1,7 +1,8 @@
 import { hasFeature } from '../../caps';
 import type { NewsSlide } from '../index';
 import { NewsScreen } from '../NewsScreen';
-import { Around, OwnMenu, Paper, Ready, Tidy } from './drawings';
+import { Ready } from '../Ready';
+import { Around, OwnMenu, Paper, Tidy } from './drawings';
 
 export const slides: NewsSlide[] = [
   { id: 'story', picture: (p) => <Tidy {...p} /> },
@@ -24,5 +25,5 @@ export const slides: NewsSlide[] = [
     to: { page: 'eink', feature: 'eink' },
   },
   { id: 'outage', edition: 'cloud', screen: 'photo=drawn' },
-  { id: 'ready', picture: () => <Ready /> },
+  { id: 'ready', closing: true, picture: () => <Ready /> },
 ];

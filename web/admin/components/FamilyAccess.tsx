@@ -197,6 +197,13 @@ function PersonRow({ p, saved, origin, fresh, onFresh, onEdit, onChange, onGone 
       onChange({ ...p, devices: p.devices.filter((d) => d.id !== deviceId) });
     });
   };
+  /** "Add to-dos" is taken for the shopping too (#79): it is a permission of its own. */
+  const noShopping = has('ownLists') && p.perms.todo && !p.perms.lists && !!saved.todo.boards?.some((b) => b.kind === 'shopping');
+  const allowLists = () =>
+    run('lists', async () => {
+      onChange((await api.familyAccessUpdate(p.id, { name: p.name, memberId: p.memberId, perms: { ...p.perms, lists: true } })).person);
+      toast(t('{name} ya puede ver y cambiar las listas', { name: p.name }));
+    });
   const remove = async () => {
     const ok = await confirmDialog({
       title: t('¿Quitar a {name}?', { name: p.name }),
@@ -227,6 +234,15 @@ function PersonRow({ p, saved, origin, fresh, onFresh, onEdit, onChange, onGone 
           {t('Editar')}
         </Button>
       </div>
+
+      {noShopping && (
+        <p class="fa-person__hint">
+          <span aria-hidden="true">🛒</span> {t('Puede añadir tareas, pero no usar la lista de la compra.')}{' '}
+          <button type="button" class="link-btn" disabled={busy === 'lists'} onClick={() => void allowLists()}>
+            {t('Darle acceso a las listas')}
+          </button>
+        </p>
+      )}
 
       {fresh && (
         <div class="plink fa-fresh">

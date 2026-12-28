@@ -12,6 +12,8 @@ import { compareVersions } from '../updates';
 /** What a slide shows. Its texts are in the language files, under `id`. */
 export type NewsSlide = {
   id: string;
+  /** the goodbye ("All set"): only once, at the very end, when several versions are shown in one go */
+  closing?: true;
   /** only there: Marco Cloud reaches the internet and not the house, so some things are told in another way */
   edition?: Caps['edition'];
   /** the button that takes there (a page of the admin and, if it helps, one of its cards) */
@@ -52,6 +54,8 @@ export function slidesFor(caps: Caps, slides: readonly NewsSlide[], text: NewsTe
 
 export interface News {
   version: string;
+  /** the ones this house skipped (0.70 to 1.1): their slides follow in the same presentation, the newest first */
+  missed: string[];
   /** others to open from the last slide, the newest first */
   earlier: string[];
 }
@@ -59,19 +63,38 @@ export interface News {
 /** The presentation of the installed version, or of the last one before it that had one; null when there is none. */
 export function newsNow(caps: Caps, versions = NEWS_VERSIONS): News | null {
   const [version, ...earlier] = versions.filter((v) => compareVersions(v, caps.version) <= 0);
-  return version ? { version, earlier } : null;
+  return version ? { version, missed: [], earlier } : null;
 }
 
-/** What to show by itself: the newest one the household has not seen, with the others it missed. `seen`: config.admin.newsSeen. */
+/** What to show by itself: everything the household has not seen, the newest version first. `seen`: config.admin.newsSeen. */
 export function newsDue(caps: Caps, seen: string | undefined, versions = NEWS_VERSIONS): News | null {
-  return newsNow(caps, seen ? versions.filter((v) => compareVersions(v, seen) > 0) : versions);
+  const due = newsNow(caps, seen ? versions.filter((v) => compareVersions(v, seen) > 0) : versions);
+  return due && { version: due.version, missed: due.earlier, earlier: [] };
+}
+
+/** One version of what is shown. */
+export interface NewsChapter {
+  version: string;
+  slides: NewsSlide[];
+  text: NewsText;
+}
+
+/** Several versions in one go: a single goodbye, the newest one's, after the last slide of all. */
+export function joinChapters(chapters: readonly NewsChapter[]): NewsChapter[] {
+  if (chapters.length < 2) return [...chapters];
+  const from = chapters.find((c) => c.slides.some((s) => s.closing));
+  const bye = from?.slides.find((s) => s.closing);
+  const out = chapters.map((c) => ({ ...c, slides: c.slides.filter((s) => !s.closing) })).filter((c) => c.slides.length);
+  const end = out[out.length - 1];
+  if (bye && end) out[out.length - 1] = { ...end, slides: [...end.slides, bye], text: { ...end.text, slides: { ...end.text.slides, [bye.id]: from!.text.slides[bye.id] } } };
+  return out;
 }
 
 /** `#/whats-new` (the newest one there is, of this version or of the next) and `#/whats-new/1.0.0`. (`#/news` is the RSS page.) */
 export function newsAt(hash: string, versions = NEWS_VERSIONS): News | null {
   const m = /^#\/?whats-new(?:\/([\w.-]+))?$/.exec(hash);
   const at = m ? versions.indexOf(m[1] ?? versions[0]) : -1;
-  return at < 0 ? null : { version: versions[at], earlier: versions.slice(at + 1) };
+  return at < 0 ? null : { version: versions[at], missed: [], earlier: versions.slice(at + 1) };
 }
 
 /** What changed in a version, for Marco Cloud: the changelog is about a server at home, and in English. */

@@ -10,7 +10,7 @@ import { useFocusTrap } from '../focusTrap';
 import { getLang, t } from '../i18n';
 import { pageHref, type NavGroupView } from '../navFilter';
 import { REPO_URL } from '../../shared/project';
-import { hasChanges, openChanges, SLIDES, slidesFor, type News, type NewsSlide, type NewsText } from './index';
+import { hasChanges, joinChapters, openChanges, SLIDES, slidesFor, type News, type NewsChapter, type NewsText } from './index';
 import { NewsScreen } from './NewsScreen';
 import './news.css';
 
@@ -33,11 +33,14 @@ export interface NewsDialogProps {
 }
 
 interface Loaded {
-  version: string;
-  slides: NewsSlide[];
-  text: NewsText;
+  chapters: NewsChapter[];
   earlier: { version: string; title: string }[];
 }
+
+const load = async (version: string, lang: string): Promise<NewsChapter> => {
+  const [{ slides }, text] = await Promise.all([SLIDES[`./${version}/slides.tsx`](), textOf(version, lang)]);
+  return { version, ...slidesFor(caps(), slides, text) };
+};
 
 export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, onFeedback, onOpen }: NewsDialogProps) {
   const lang = getLang();
@@ -46,13 +49,14 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useFocusTrap(box);
+  const versions = [news.version, ...news.missed];
   useEffect(() => {
     let alive = true;
-    Promise.all([SLIDES[`./${news.version}/slides.tsx`](), textOf(news.version, lang), Promise.all(news.earlier.map(async (version) => ({ version, title: (await textOf(version, lang)).title })))]).then(
-      ([{ slides }, text, earlier]) => {
+    Promise.all([Promise.all(versions.map((v) => load(v, lang))), Promise.all(news.earlier.map(async (version) => ({ version, title: (await textOf(version, lang)).title })))]).then(
+      ([chapters, earlier]) => {
         if (!alive) return;
         setAt(0);
-        setGot({ version: news.version, ...slidesFor(caps(), slides, text), earlier });
+        setGot({ chapters: joinChapters(chapters), earlier });
       },
       (e) => {
         // the server changed version under this page: the next time it opens
@@ -63,9 +67,11 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
     return () => {
       alive = false;
     };
-  }, [news.version, lang]);
+  }, [versions.join(), lang]);
 
-  const last = (got?.slides.length ?? 1) - 1;
+  // the slides of every chapter in a row; `first`: where the one on view starts
+  const all = got?.chapters.flatMap((c) => c.slides.map((slide) => ({ slide, chapter: c }))) ?? [];
+  const last = Math.max(0, all.length - 1);
   const to = (n: number) => setAt(Math.max(0, Math.min(last, n)));
   const live = useRef({ at, to, onDone });
   live.current = { at, to, onDone };
@@ -102,8 +108,12 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
     },
   };
 
-  const slide = got?.slides[at];
-  const words = slide && got.text.slides[slide.id];
+  const slide = all[at]?.slide;
+  const chapter = all[at]?.chapter;
+  const words = chapter?.text.slides[slide.id];
+  const startOf = (c: NewsChapter) => all.findIndex((x) => x.chapter === c);
+  const first = chapter ? startOf(chapter) : 0;
+  const several = (got?.chapters.length ?? 0) > 1;
   const page = slide?.to && groups.flatMap((g) => g.pages).find((p) => p.id === slide.to!.page);
   const end = at === last;
   return (
@@ -112,14 +122,24 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
         <button type="button" class="icon-btn news__x" onClick={onDone} aria-label={t('Cerrar')} title={t('Cerrar')}>
           <Icon name="x" size={17} />
         </button>
-        {slide && words ? (
+        {got && chapter && words ? (
           <>
-            <div class="news__pic" key={`p${got.version}${slide.id}`}>
+            <div class="news__pic" key={`p${chapter.version}${slide.id}`}>
               {'screen' in slide ? <NewsScreen query={slide.screen} live={slide.now} /> : slide.picture({ groups, caps: caps() })}
             </div>
             <div class="news__side">
+              {several && (
+                <div class="news__versions" role="group" aria-label={t('Versiones')}>
+                  {got.chapters.map((c) => (
+                    <button type="button" key={c.version} class={c === chapter ? 'is-on' : ''} aria-current={c === chapter ? 'true' : undefined} onClick={() => to(startOf(c))}>
+                      {c.text.title}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div class="news__scroll" aria-live="polite">
-                <div class="news__text" key={`t${got.version}${slide.id}`}>
+                <div class="news__text" key={`t${chapter.version}${slide.id}`}>
+                  {!several && !slide.closing && chapter.text.title !== words.title && <div class="news__version">{chapter.text.title}</div>}
                   <h2 id={titleId}>{words.title}</h2>
                   <p>{words.text}</p>
                   {!!words.points?.length && (
@@ -147,7 +167,7 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
                       <div class="news__links">
                         {isSelfHosted() ? (
                           <>
-                            <a href={`${REPO_URL}/releases/tag/v${got.version}`} target="_blank" rel="noopener noreferrer">
+                            <a href={several ? `${REPO_URL}/releases` : `${REPO_URL}/releases/tag/v${chapter.version}`} target="_blank" rel="noopener noreferrer">
                               <Icon name="list" size={17} /> <span>{t('Todos los cambios')}</span> <Icon name="external" size={14} />
                             </a>
                             <a href={`${REPO_URL}/blob/main/docs/GUIDE.md`} target="_blank" rel="noopener noreferrer">
@@ -155,11 +175,11 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
                             </a>
                           </>
                         ) : (
-                          hasChanges(got.version) && (
-                            <button type="button" onClick={() => (onDone(), openChanges(got.version))}>
-                              <Icon name="list" size={17} /> <span>{t('Todos los cambios')}</span>
+                          got.chapters.filter((c) => hasChanges(c.version)).map((c) => (
+                            <button type="button" key={c.version} onClick={() => (onDone(), openChanges(c.version))}>
+                              <Icon name="list" size={17} /> <span>{several ? `${t('Todos los cambios')}: ${c.text.title}` : t('Todos los cambios')}</span>
                             </button>
-                          )
+                          ))
                         )}
                         {onFeedback ? (
                           <button type="button" onClick={() => (onDone(), onFeedback())}>
@@ -187,8 +207,8 @@ export function NewsDialog({ news, unseen, groups, slug, go, onLater, onDone, on
               </div>
               <div class="news__foot">
                 <div class="news__dots">
-                  {got.slides.map((s, n) => (
-                    <button type="button" key={s.id} class={n === at ? 'is-on' : ''} aria-current={n === at ? 'step' : undefined} aria-label={`${n + 1}/${last + 1}: ${got.text.slides[s.id].title}`} onClick={() => to(n)} />
+                  {chapter.slides.map((s, n) => (
+                    <button type="button" key={s.id} class={s === slide ? 'is-on' : ''} aria-current={s === slide ? 'step' : undefined} aria-label={`${n + 1}/${chapter.slides.length}: ${chapter.text.slides[s.id].title}`} onClick={() => to(first + n)} />
                   ))}
                 </div>
                 <div class="news__nav">

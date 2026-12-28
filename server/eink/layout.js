@@ -113,11 +113,26 @@ function today(p, data, w, h, wide) {
   drawAgenda(p, data, m, y, fw, foot);
 }
 
+/** Events and letters of a title that are looked at: far more than fit, few enough for a calendar with thousands. */
+const EVENTS_MAX = 1500, TITLE_MAX = 200;
+const cut = (s) => (typeof s === 'string' && s.length > TITLE_MAX ? [...s.slice(0, TITLE_MAX + 1)].slice(0, TITLE_MAX).join('') : s);
+
+/** What is measured and drawn: with too many events, the ones to come that start first. */
+function drawnEvents({ events, today, now }) {
+  let list = events;
+  if (list.length > EVENTS_MAX) {
+    list = list.filter((e) => (e.allDay ? e.end > today || e.start >= today : (Date.parse(e.end) || Date.parse(e.start)) > now))
+      .map((e) => ({ e, at: Date.parse(e.start) })).sort((a, b) => a.at - b.at).slice(0, EVENTS_MAX).map((x) => x.e);
+  }
+  return list.map((e) => (e.title?.length > TITLE_MAX || e.location?.length > TITLE_MAX ? { ...e, title: cut(e.title), location: cut(e.location) } : e));
+}
+
 /**
  * The page for `data` on a `w`×`h` picture. `zoom`: 1 = the size made for the panel, larger = larger letters and fewer
  * things.
  */
-export function layoutEink(data, { w, h, zoom = 1 }) {
+export function layoutEink(given, { w, h, zoom = 1 }) {
+  const data = { ...given, events: drawnEvents(given) };
   // a panel larger than 800×480 (or 480×800) gets larger letters and some more room: in between its two proportions
   const [low, high] = [Math.max(w, h) / 800, Math.min(w, h) / 480].sort((a, b) => a - b);
   const wide = w / h >= 1.15;

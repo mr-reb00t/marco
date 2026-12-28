@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "Shopping, from any phone",
+      "text": "Each person in the family can add to the shopping list from their own phone, if you allow it. “Family access” now tells you who cannot yet, and one tap allows it.",
+      "points": [
+        "The permission is “See and change the lists”. “Add to-dos” does not include the shopping.",
+        "To-dos are put in order by dragging them, here and on the phone."
+      ],
+      "button": "Go to Family"
+    },
+    "eink": {
+      "title": "Eight e-ink layouts",
+      "text": "There was one. Now you choose between “Today”, “Big calendar”, “Two weeks”, “Agenda”, “Per person”, “Board”, “Simple day” and “Photo frame”.",
+      "points": [
+        "The one from before is “Today”: your panel keeps it until you choose another.",
+        "The address of the image does not change, so there is nothing to do on the panel.",
+        "We have tried the image, but not on a real panel. If you have one, tell us how it looks."
+      ],
+      "button": "Go to E-ink"
+    },
+    "assistants": {
+      "title": "Assistants have their own page",
+      "text": "Claude, ChatGPT and other assistants that speak MCP have a tab in “Connections”, with everything explained.",
+      "points": [
+        "What each one can read and what it can change, one by one.",
+        "How to connect it, step by step.",
+        "Who has access, with a button to take it away."
+      ],
+      "button": "See Assistants"
+    },
+    "ready": {
+      "title": "All set",
+      "text": "Turn on only what is useful to you. You can see this again at any time under “What’s new”, in your account menu."
+    }
+  }
+}

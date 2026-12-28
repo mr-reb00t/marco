@@ -241,7 +241,11 @@ export function drawAgenda(p, data, x, y, w, bottom, { rest = null, ahead } = {}
   /** The rows of a day in the room down to `limit`; the ones left over as "+3 more". Returns the y under them. */
   const drawRows = (rows, top, limit, lines) => {
     // long titles take a second line only when every event of the day still fits
-    if (lines > 1 && rows.reduce((n, r) => n + measure(r, lines).h, top) > limit) lines = 1;
+    if (lines > 1) {
+      let need = top;
+      for (const r of rows) if ((need += measure(r, lines).h) > limit) break;
+      if (need > limit) lines = 1;
+    }
     let at = top;
     for (let i = 0; i < rows.length; i++) {
       const m = measure(rows[i], lines);

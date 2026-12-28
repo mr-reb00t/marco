@@ -24,31 +24,44 @@ const on = (version) => capsMod.capsFrom(healthBody({ version, env: {} }));
 const config = (admin) => validateConfig({ ...defaultConfig(), ...(admin ? { admin } : {}) }).value;
 const HOME = { cards: [{ id: 'todo', width: 'half' }] };
 
-test('due: once per presentation, the newest one, with the missed ones after it', () => {
+test('due: once per presentation, the newest one and, in the same go, the ones that were skipped', () => {
   const versions = ['1.2.0', '1.1.0', '1.0.0'];
   const due = (version, seen) => news.newsDue(on(version), seen, versions);
-  assert.deepEqual(due('1.0.0', undefined), { version: '1.0.0', earlier: [] }, 'from before this existed');
+  assert.deepEqual(due('1.0.0', undefined), { version: '1.0.0', missed: [], earlier: [] }, 'from before this existed');
   assert.equal(due('1.0.0', '1.0.0'), null, 'seen');
   assert.equal(due('1.0.3', '1.0.0'), null, 'a patch with nothing to tell');
   assert.equal(due('0.70.0', undefined), null, 'not installed yet');
-  assert.deepEqual(due('1.2.1', undefined), { version: '1.2.0', earlier: ['1.1.0', '1.0.0'] }, '0.70 to 1.2');
-  assert.deepEqual(due('1.2.0', '1.0.4'), { version: '1.2.0', earlier: ['1.1.0'] });
+  assert.deepEqual(due('1.2.1', undefined), { version: '1.2.0', missed: ['1.1.0', '1.0.0'], earlier: [] }, '0.70 to 1.2');
+  assert.deepEqual(due('1.2.0', '1.0.4'), { version: '1.2.0', missed: ['1.1.0'], earlier: [] });
   assert.equal(due('1.0.0', '1.2.0'), null, 'back on an older version');
   assert.equal(due('1.1.0-beta.1', '1.0.0'), null, 'its own comes with the final version');
   assert.equal(due('test', undefined), null);
   // opened by hand: seen or not
-  assert.deepEqual(news.newsNow(on('1.1.4'), versions), { version: '1.1.0', earlier: ['1.0.0'] });
+  assert.deepEqual(news.newsNow(on('1.1.4'), versions), { version: '1.1.0', missed: [], earlier: ['1.0.0'] });
   assert.equal(news.newsNow(on('0.70.0'), versions), null);
   // in Marco Cloud too
   const cloud = capsMod.capsFrom({ ...healthBody({ version: '1.2.0', env: {} }), edition: 'cloud', runtime: 'workers' });
-  assert.deepEqual(news.newsDue(cloud, '1.1.0', versions), { version: '1.2.0', earlier: [] });
+  assert.deepEqual(news.newsDue(cloud, '1.1.0', versions), { version: '1.2.0', missed: [], earlier: [] });
   assert.equal(news.newsDue(cloud, '1.2.0', versions), null, 'a household made with this version starts with it seen');
+});
+
+test('several versions in one go: all their slides, and one goodbye at the end', async () => {
+  const [now, before] = await loadWebModules('/web/admin/news/1.1.0/slides.tsx', '/web/admin/news/1.0.0/slides.tsx');
+  const caps = on('1.1.0');
+  const chapter = (version, { slides }) => ({ version, ...news.slidesFor(caps, slides, JSON.parse(fs.readFileSync(path.join(DIR, version, 'es.json'), 'utf8'))) });
+  const [a, b] = [chapter('1.1.0', now), chapter('1.0.0', before)];
+  assert.deepEqual(news.joinChapters([a]), [a], 'a single one is as it is');
+  const [first, last] = news.joinChapters([a, b]);
+  assert.deepEqual(first.slides.map((s) => s.id), a.slides.map((s) => s.id).slice(0, -1));
+  assert.deepEqual(last.slides.map((s) => s.id), b.slides.map((s) => s.id), 'nothing of 1.0 is lost');
+  assert.equal(last.slides.at(-1), a.slides.at(-1), 'the goodbye is the newest one');
+  assert.equal(last.text.slides.ready, a.text.slides.ready);
 });
 
 test('the address to look at one, whatever the version', () => {
   const versions = ['1.1.0', '1.0.0'];
-  assert.deepEqual(news.newsAt('#/whats-new', versions), { version: '1.1.0', earlier: ['1.0.0'] });
-  assert.deepEqual(news.newsAt('#/whats-new/1.0.0', versions), { version: '1.0.0', earlier: [] });
+  assert.deepEqual(news.newsAt('#/whats-new', versions), { version: '1.1.0', missed: [], earlier: ['1.0.0'] });
+  assert.deepEqual(news.newsAt('#/whats-new/1.0.0', versions), { version: '1.0.0', missed: [], earlier: [] });
   for (const h of ['#/whats-new/9.9.9', '#/news', '#/news/news-feeds', '', '#/whats-new/../x']) assert.equal(news.newsAt(h, versions), null, h);
 });
 
@@ -127,6 +140,7 @@ test('every presentation is whole: languages, slides, buttons that go somewhere,
         if (lang === 'fr' || lang === 'it') assert.doesNotMatch(all, /'/, `${v} ${lang} ${s.id}: ’`);
       }
     }
+    assert.deepEqual(slides.map((s) => !!s.closing), slides.map((_, k) => k === slides.length - 1), `${v}: the goodbye, and only it, is last`);
     for (const s of slides) {
       for (const f of [s.feature, s.to?.feature, ...(s.points ?? [])].flat()) assert.ok(f === undefined || FEATURE_KEYS.includes(f), `${s.id}: ${f}`);
       if (s.to) {
@@ -183,6 +197,23 @@ test('1.0.0 in Marco Cloud: nothing of the home network, in any language, and it
   }
   assert.ok(news.hasChanges('1.0.0'));
   assert.equal(news.hasChanges('0.70.0'), false);
+});
+
+test('1.1.0: the e-ink pictures in every language, and nothing of the home network in Marco Cloud', async () => {
+  const [{ slides }] = await loadWebModules('/web/admin/news/1.1.0/slides.tsx');
+  const h = healthBody({ version: '1.1.0', env: {} });
+  const cloud = capsMod.capsFrom({ ...h, edition: 'cloud', runtime: 'workers', features: { ...h.features, eink: false } });
+  for (const lang of LANGS) {
+    for (const design of ['bigCalendar', 'agenda', 'simpleDay']) {
+      const png = fs.readFileSync(path.join(DIR, '1.1.0', 'eink', `${lang}-${design}.png`));
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png.length < 12_000], [800, 480, true], lang);
+    }
+    const { slides: shown, text } = news.slidesFor(cloud, slides, JSON.parse(fs.readFileSync(path.join(DIR, '1.1.0', `${lang}.json`), 'utf8')));
+    assert.deepEqual(shown.map((s) => s.id), ['lists', 'assistants', 'ready']);
+    const list = fs.readFileSync(path.join(DIR, '1.1.0', 'cloud', `${lang}.json`), 'utf8');
+    assert.doesNotMatch(JSON.stringify(text) + list, /Home Assistant|Kindle|servidor|serveur|[Ss]erver|serwer|GitHub|—/, lang);
+    if (lang === 'fr') assert.doesNotMatch(JSON.stringify(JSON.parse(list).groups.flatMap((g) => [g.title, ...g.items])).replace(/"/g, ''), /[^\u00a0\d][:;!?»%]|«[^\u00a0]/);
+  }
 });
 
 test('the check before a release: x.y.0 needs one in every language, a patch may say it has none', () => {

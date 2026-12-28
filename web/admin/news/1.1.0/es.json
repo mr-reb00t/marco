@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "La compra, desde cualquier móvil",
+      "text": "Cada persona de la familia puede apuntar en la lista de la compra desde su propio móvil, si le das permiso. Ahora «Accesos de la familia» te avisa de a quién le falta y se lo das con un toque.",
+      "points": [
+        "El permiso se llama «Ver y cambiar las listas». «Añadir tareas» no incluye la compra.",
+        "Las tareas se ordenan arrastrándolas, aquí y en el móvil."
+      ],
+      "button": "Ir a Familia"
+    },
+    "eink": {
+      "title": "Ocho diseños de tinta electrónica",
+      "text": "Antes había uno. Ahora eliges entre «Hoy», «Calendario grande», «Dos semanas», «Agenda», «Por persona», «Tablero», «Día sencillo» y «Marco de fotos».",
+      "points": [
+        "El de siempre es «Hoy»: tu panel sigue con él hasta que elijas otro.",
+        "La dirección de la imagen no cambia, así que en el panel no hay que tocar nada.",
+        "Hemos probado la imagen, pero no en un panel de verdad. Si tienes uno, cuéntanos qué tal."
+      ],
+      "button": "Ir a Tinta electrónica"
+    },
+    "assistants": {
+      "title": "Los asistentes, en su propia página",
+      "text": "Claude, ChatGPT y otros asistentes que hablan MCP tienen una pestaña en «Conexiones», con todo explicado.",
+      "points": [
+        "Qué puede leer y qué puede cambiar cada uno, punto por punto.",
+        "Cómo conectarlo, paso a paso.",
+        "Quién tiene acceso, con un botón para quitárselo."
+      ],
+      "button": "Ver Asistentes"
+    },
+    "ready": {
+      "title": "Todo listo",
+      "text": "Enciende solo lo que te sirva. Puedes volver a ver esto cuando quieras, en «Novedades», en el menú de tu cuenta."
+    }
+  }
+}

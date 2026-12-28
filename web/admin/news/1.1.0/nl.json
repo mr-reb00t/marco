@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "Boodschappen, vanaf elke telefoon",
+      "text": "Iedereen in het gezin kan vanaf de eigen telefoon iets op de boodschappenlijst zetten, als jij dat toestaat. ‘Toegang voor het gezin’ laat nu zien wie dat nog niet kan, en met één tik mag het.",
+      "points": [
+        "Het recht heet ‘Lijsten bekijken en wijzigen’. ‘Taken toevoegen’ geldt niet voor de boodschappen.",
+        "Taken zet je op volgorde door ze te slepen, hier en op de telefoon."
+      ],
+      "button": "Naar Gezin"
+    },
+    "eink": {
+      "title": "Acht indelingen voor e-ink",
+      "text": "Er was er één. Nu kies je uit ‘Vandaag’, ‘Grote agenda’, ‘Twee weken’, ‘Agenda’, ‘Per persoon’, ‘Prikbord’, ‘Eenvoudige dag’ en ‘Fotolijst’.",
+      "points": [
+        "Die van eerst heet ‘Vandaag’: je paneel houdt die tot je een andere kiest.",
+        "Het adres van de afbeelding verandert niet, dus aan het paneel hoef je niets te doen.",
+        "We hebben de afbeelding getest, maar niet op een echt paneel. Heb je er een? Laat ons weten hoe het eruitziet."
+      ],
+      "button": "Naar E-ink"
+    },
+    "assistants": {
+      "title": "Assistenten hebben een eigen pagina",
+      "text": "Claude, ChatGPT en andere assistenten die MCP spreken, hebben een tabblad in ‘Koppelingen’, met uitleg over alles.",
+      "points": [
+        "Wat elke assistent kan lezen en wat hij kan wijzigen, punt voor punt.",
+        "Hoe je hem koppelt, stap voor stap.",
+        "Wie toegang heeft, met een knop om die in te trekken."
+      ],
+      "button": "Assistenten bekijken"
+    },
+    "ready": {
+      "title": "Klaar",
+      "text": "Zet alleen aan wat je nuttig vindt. Je kunt dit altijd terugzien onder ‘Nieuw’, in het menu van je account."
+    }
+  }
+}

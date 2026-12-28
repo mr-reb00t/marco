@@ -242,6 +242,7 @@ opens nothing else. `HEAD` works too.
 - PNG with a palette of 1, 2 or 4 bits per pixel, BMP of 1 or 4, or 24 bits. Only the exact colours of the panel are used.
 - `ETag` (of what is drawn and the parameters; `If-None-Match` → `304`), `Refresh-After` (seconds until it may change, on
   `200` and `304`), `Cache-Control: private, no-cache`.
+- `503` with `Retry-After` when six pictures already wait to be drawn.
 - `404` unknown key, `429` with `Retry-After` after 30 pictures a minute for a key or 20 wrong keys in ten minutes from an
   address, `501` when the server has no image library.
 - Settings, stored only when changed: `screen.eink` = `{ design, weather, birthday, todo, refreshMin }` (`"today"`, `true`, `true`, `false`,

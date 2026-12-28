@@ -1,0 +1,38 @@
+{
+  "title": "Marco 1.1",
+  "slides": {
+    "lists": {
+      "title": "Zakupy z każdego telefonu",
+      "text": "Każda osoba w rodzinie może dopisywać do listy zakupów z własnego telefonu, jeśli jej na to pozwolisz. „Dostęp dla rodziny” pokazuje teraz, kto jeszcze nie może, i wystarczy jedno dotknięcie.",
+      "points": [
+        "To uprawnienie „Podgląd i zmiana list”. „Dodawanie zadań” nie obejmuje zakupów.",
+        "Kolejność zadań zmienia się przez przeciąganie, tutaj i na telefonie."
+      ],
+      "button": "Przejdź do Rodziny"
+    },
+    "eink": {
+      "title": "Osiem układów e-papieru",
+      "text": "Był jeden. Teraz wybierasz spośród: „Dziś”, „Duży kalendarz”, „Dwa tygodnie”, „Agenda”, „Według osób”, „Tablica”, „Prosty dzień” i „Ramka na zdjęcia”.",
+      "points": [
+        "Dotychczasowy to „Dziś”: twój panel zostaje przy nim, dopóki nie wybierzesz innego.",
+        "Adres obrazu się nie zmienia, więc na panelu nie trzeba nic robić.",
+        "Obraz sprawdziliśmy, ale nie na prawdziwym panelu. Jeśli masz taki, napisz nam, jak to wygląda."
+      ],
+      "button": "Przejdź do e-papieru"
+    },
+    "assistants": {
+      "title": "Asystenci mają własną stronę",
+      "text": "Claude, ChatGPT i inni asystenci, którzy obsługują MCP, mają kartę w „Połączeniach”, gdzie wszystko jest opisane.",
+      "points": [
+        "Co każdy może odczytać, a co zmienić, punkt po punkcie.",
+        "Jak go połączyć, krok po kroku.",
+        "Kto ma dostęp, z przyciskiem, który go odbiera."
+      ],
+      "button": "Zobacz asystentów"
+    },
+    "ready": {
+      "title": "Gotowe",
+      "text": "Włącz tylko to, co ci się przyda. Możesz tu wrócić w każdej chwili: „Nowości” w menu twojego konta."
+    }
+  }
+}

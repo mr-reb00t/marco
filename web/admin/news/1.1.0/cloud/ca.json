@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Llistes",
+      "items": [
+        "«Accessos de la família» et diu qui pot afegir tasques però no fer servir la llista de la compra, i li dones permís amb un toc.",
+        "Les tasques d'una llista s'ordenen arrossegant-les, al panell i al mòbil."
+      ]
+    },
+    {
+      "title": "Assistents (MCP)",
+      "items": [
+        "Una pàgina pròpia a «Connexions»: com connectar-ne un, tot el que pot llegir o canviar i qui té accés."
+      ]
+    }
+  ]
+}

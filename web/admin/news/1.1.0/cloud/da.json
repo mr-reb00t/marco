@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Lister",
+      "items": [
+        "“Adgang for familien” viser, hvem der kan tilføje opgaver, men ikke bruge indkøbslisten, og du giver lov med et tryk.",
+        "Opgaverne på en liste sættes i rækkefølge ved at trække dem, i panelet og på telefonen."
+      ]
+    },
+    {
+      "title": "Assistenter (MCP)",
+      "items": [
+        "Deres egen side i “Forbindelser”: hvordan du forbinder en, alt hvad den kan læse eller ændre, og hvem der har adgang."
+      ]
+    }
+  ]
+}
