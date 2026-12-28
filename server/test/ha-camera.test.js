@@ -32,6 +32,7 @@ import { createToken } from '../tokens.js';
 import { PATIENCE } from './browser.js';
 import { fakeHa, FAKE_HA_TOKEN, FAKE_JPEG } from './fakeHa.js';
 import { hasWebSocket } from '../haWs.js';
+import { collectGarbage } from './garbage.js';
 
 // the live mirror needs Node's global WebSocket (Node 22 and later); on Node 20 the server polls over REST instead
 // ("no global WebSocket" in ha-live.test.js), and these tests are skipped
@@ -594,9 +595,10 @@ test('live: parts that are not pictures are dropped, a part too large or a silen
     ha.state.camera = 'stall';
     a = await live('cv_cama0002');
     await until(() => a.parts.length === 1, 2000, 'the one frame');
+    await collectGarbage();
     await until(() => a.ended, 3000, 'a camera that stops sending ends the stream');
     assert.equal(liveStats().upstreams, 0);
-    // (seen twice on GitHub and never at home: what is still open says which of the three cameras it was)
+    // (with the answer already collected, Node 20 and 22 did not pass the cut on and the camera stayed connected)
     await until(() => ha.liveStreams().length === 0, 2000, () => `upstream closed: ${JSON.stringify(ha.liveStreams())}`);
   });
 });
