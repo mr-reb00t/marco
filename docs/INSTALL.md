@@ -48,9 +48,10 @@ What should this device do?
 Then it shows what it found (system, Raspberry Pi model, desktop, read-only overlay, existing install) and asks before
 changing anything. It:
 
-- installs Node.js 22 when Node is missing or older than 20 (the official build, checked against `SHASUMS256.txt`);
+- installs Node.js 22 when Node is missing, older than 20 or not for the user that runs the server, as one under `/root` (the
+  official build, checked against `SHASUMS256.txt`, in `/usr/local/lib/nodejs`; a `node` you already have is never replaced);
 - downloads the latest release (`marco-<version>.tar.gz`) and checks its SHA-256 before unpacking it;
-- creates `.env` (mode 600) with a random `SESSION_SECRET`, installs the `marco` systemd service and starts it;
+- creates `.env` (mode 600, or `root:<group>` 640 in `/opt/marco`) with a random `SESSION_SECRET`, installs the `marco` systemd service and starts it;
 - for the screen: installs Chromium, adds the kiosk to the desktop autostart, turns off screen blanking and hides the
   cursor;
 - installs the [`marco` command](#the-marco-command);

@@ -311,6 +311,66 @@ it('root: two updates at once', async () => {
   b.ok('flock -n /run/marco-update.lock true');
 });
 
+// Node.js as nvm and other tools leave it on a machine used as root: in root's home, linked in /usr/local/bin
+const ROOT_NODE = `set -e; case "$(uname -m)" in x86_64) a=x64 ;; *) a=arm64 ;; esac; cd /root
+f="$(curl -fsS https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -oE "node-v[0-9.]+-linux-$a.tar.xz")"
+curl -fsS "https://nodejs.org/dist/latest-v22.x/$f" | tar -xJ; mv node-v* node; chmod 700 /root
+for n in node npm npx; do ln -s /root/node/bin/$n /usr/local/bin/$n; done`;
+const LINKS = 'readlink /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx';
+const rootLinks = '/root/node/bin/node\n/root/node/bin/npm\n/root/node/bin/npx';
+const nodeOf = (b) => {
+  const node = b.ok("sed -n 's/^MARCO_NODE=//p' /etc/marco.conf");
+  assert.equal(b.ok("sed -n 's/^ExecStart=//p' /etc/systemd/system/marco.service"), `${node} server/index.js`);
+  return node;
+};
+
+it('node: the first one of PATH is only for root, a later one is for everybody', async () => {
+  release('1.0.0');
+  const b = await Box.start();
+  b.ok(ROOT_NODE);
+  b.ok('cp /root/node/bin/node /usr/bin/node && mkdir -p /usr/lib/node_modules && cp -r /root/node/lib/node_modules/npm /usr/lib/node_modules/ && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/bin/npm');
+  const dry = b.install(newInstaller, '--mode server --yes --dry-run');
+  assert.match(dry.out, /MARCO_NODE=\/usr\/bin\/node/, dry.out);
+  assert.match(dry.out, /write \/opt\/marco\/\.env .*\(owner root:marco, mode 640\)/);
+  const r = b.install(newInstaller, '--mode server --yes');
+  assert.equal(r.code, 0, r.out);
+  await running(b, '/opt/marco', '1.0.0');
+  assert.equal(nodeOf(b), '/usr/bin/node');
+  assert.equal(b.ok(LINKS), rootLinks);
+  assert.equal(b.run('ls /usr/local/lib/nodejs').code, 2, 'nothing to download');
+
+  // what 1.0.0 left: the one of root in the service, which does not start
+  b.ok('sed -i "s|/usr/bin/node|/usr/local/bin/node|" /etc/marco.conf /etc/systemd/system/marco.service && systemctl daemon-reload && systemctl restart marco; sleep 1');
+  assert.notEqual(b.run(HEALTH).code, 0);
+  assert.doesNotMatch(b.ok('marco url'), /finish the setup wizard/, 'the command finds one by itself');
+  assert.match(b.ok('marco update'), /cannot run its Node\.js/);
+  await running(b, '/opt/marco', '1.0.0');
+  assert.equal(nodeOf(b), '/usr/bin/node');
+  rootOwns(b, '/opt/marco', 'marco');
+  assert.match(b.ok('marco update'), /installed and up to date/);
+});
+
+it('node: the only one is for root', async () => {
+  release('1.0.0');
+  const b = await Box.start();
+  b.ok(ROOT_NODE);
+  const r = b.install(newInstaller, '--mode server --yes');
+  assert.equal(r.code, 0, r.out);
+  await running(b, '/opt/marco', '1.0.0');
+  const node = nodeOf(b);
+  assert.match(node, /^\/usr\/local\/lib\/nodejs\/node-v22[^/]*\/bin\/node$/);
+  assert.equal(b.ok(LINKS), rootLinks, 'the links of somebody else stay');
+  assert.equal(b.ok('find /usr/local/lib/nodejs ! -user root | head -n 3'), '', 'and what is installed is root\'s');
+  assert.doesNotMatch(b.ok('marco url'), /finish the setup wizard/);
+  // the next update finds it there
+  release('1.0.1');
+  const s = await press(b, '/opt/marco', 'marco');
+  assert.equal(s.state, 'done');
+  assert.doesNotMatch(b.ok('cat /opt/marco/data/update/update.log'), /Installing Node/);
+  await running(b, '/opt/marco', '1.0.1');
+  assert.equal(nodeOf(b), node);
+});
+
 it('sudo: the server runs as the user who ran sudo, the program is root\'s', async () => {
   release('1.0.0');
   const b = await Box.start();
