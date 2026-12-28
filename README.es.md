@@ -106,7 +106,7 @@ Google, Outlook y CalDAV, los paneles de tinta electrónica y las fotos de un NA
 
 En inglés: [Guía](docs/GUIDE.md) · [Integraciones](docs/INTEGRATIONS.md) · [Instalación](docs/INSTALL.md) ·
 [Configuración](docs/CONFIGURATION.md) · [API y webhooks](docs/API.md) · [Arquitectura](docs/ARCHITECTURE.md) ·
-[Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md)
+[Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Accesibilidad](ACCESSIBILITY.md)
 
 ## Contribuir y apoyar
 

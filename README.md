@@ -105,7 +105,7 @@ calendars, e-ink panels and photos from a NAS. They have automatic tests, but
 
 [Guide](docs/GUIDE.md) · [Integrations](docs/INTEGRATIONS.md) · [Install](docs/INSTALL.md) ·
 [Configuration](docs/CONFIGURATION.md) · [API and webhooks](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) ·
-[Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+[Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
 
 ## Contributing and support
 

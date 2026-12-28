@@ -1,6 +1,7 @@
 # Contributing to Marco
 
-Thanks for your interest! Bug reports, ideas, translations and pull requests are all welcome.
+Thanks for your interest! Bug reports, ideas, translations and pull requests are all welcome. Everybody who takes part follows
+the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Getting started
 
