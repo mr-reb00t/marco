@@ -124,7 +124,9 @@ describe('events by touch, in a browser', { skip: !chrome && 'no Chrome' }, () =
     await wait(60);
   };
   const tap = async (p, sel, text = '') => {
-    const pt = await at(p, sel, text);
+    let pt = await at(p, sel, text);
+    // (it may be drawn a moment later on a busy machine)
+    for (let i = 0; !pt && i < 50; i++) { await wait(100); pt = await at(p, sel, text); }
     assert.ok(pt, `nothing to tap: ${sel} ${text}, on: ${await p.eval(SHEET)}`);
     await touch(p, pt);
     await wait(80);

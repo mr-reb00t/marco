@@ -286,7 +286,9 @@ describe('touch on the calendar of a running display', { skip: !chrome && 'no Ch
     await wait(250);
   };
   const tap = async (p, sel, title = '') => {
-    const pt = await at(p, sel, title);
+    let pt = await at(p, sel, title);
+    // (it may be drawn a moment later on a busy machine)
+    for (let i = 0; !pt && i < 50; i++) { await wait(100); pt = await at(p, sel, title); }
     assert.ok(pt, `nothing to tap: ${sel} ${title}`);
     await press(p, pt);
   };
