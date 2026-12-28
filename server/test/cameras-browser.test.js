@@ -301,9 +301,26 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
   });
 
   /** A real mouse click in the middle of `sel` (the builder picks a card on pointer down and up). */
+  // (the stage still grows for a moment after the editor opens: the click waits until the card is still and on top)
   const click = async (p, sel) => {
-    const r = await p.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
-    for (const type of ['mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
+    const at = () => p.eval(`(() => {
+      const el = document.querySelector(${JSON.stringify(sel)});
+      if (!el) return { gone: true };
+      const b = el.getBoundingClientRect();
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return { x, y, w: b.width, on: el.contains(hit), hit: String(hit?.className) };
+    })()`);
+    const end = Date.now() + 20000 * PATIENCE;
+    let last = await at();
+    for (let still = 0; still < 3; ) {
+      if (Date.now() > end) throw new Error(`${sel} never stayed still and on top: ${JSON.stringify(last)}`);
+      await wait(100);
+      const now = await at();
+      still = now.on && now.x === last.x && now.y === last.y && now.w === last.w ? still + 1 : 0;
+      last = now;
+    }
+    for (const type of ['mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x: last.x, y: last.y, button: 'left', clickCount: 1 });
   };
   /** The camera <select> of the inspector (the one that offers "Elige una cámara"), chosen as a person would. */
   const pickCamera = (p, value) => p.eval(`(() => {
@@ -330,6 +347,7 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
 
       // the card on its own
       await click(p, '.bld-it[data-id="cv_cam00003"]');
+      await until(p, `!!document.querySelector('.bld-it.is-sel[data-id="cv_cam00003"]')`);
       await until(p, `!!(${cameraSelect})`);
       await pickCamera(p, 'cam_front');
       await wait(300);
