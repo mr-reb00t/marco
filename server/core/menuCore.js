@@ -14,7 +14,7 @@ export const MENU_GROUPS = Object.freeze(['home', 'screen', 'screens', 'calendar
 /** The pages an entry may open (web/admin/navFilter.ts NAV_ITEMS). */
 export const MENU_PAGES = Object.freeze([
   'home', 'layout', 'background', 'screen', 'datetime', 'message', 'eink', 'screens', 'carousels', 'displays', 'calendars', 'local', 'birthdays', 'countdowns', 'filters', 'icons',
-  'family', 'meals', 'todo', 'photos', 'videos', 'immich', 'alerts', 'doorbell', 'weather', 'news', 'widgets', 'connections', 'homeassistant', 'cameras', 'spotify', 'api',
+  'family', 'meals', 'todo', 'photos', 'videos', 'immich', 'alerts', 'doorbell', 'weather', 'news', 'widgets', 'connections', 'homeassistant', 'cameras', 'spotify', 'api', 'assistants',
   'backups', 'activity', 'security', 'status', 'menu',
 ]);
 /** The actions an entry may run: those of the command palette, without their "a-". `view` opens a screen. */

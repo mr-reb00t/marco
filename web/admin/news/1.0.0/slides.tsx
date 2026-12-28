@@ -15,7 +15,7 @@ export const slides: NewsSlide[] = [
   { id: 'tells', points: ['weatherWarnings', 'reminders', 'watch'], screen: 'preset=canvas&shot=warned&warn=orange&air=1&announce=reminder&photo=hills', now: true, to: { page: 'alerts', anchor: 'al-reminders' } },
   { id: 'everybody', screen: 'preset=simpleDay&contrast=1&dayLater=1&photo=drawn', to: { page: 'layout', anchor: 'layout-presets' } },
   { id: 'ha', feature: 'homeassistant', points: [undefined, 'haIntegration', 'mqtt'], picture: () => <Around />, to: { page: 'connections' } },
-  { id: 'assistants', edition: 'cloud', feature: 'mcp', picture: () => <Around cloud />, to: { page: 'api', anchor: 'api-mcp' } },
+  { id: 'assistants', edition: 'cloud', feature: 'mcp', picture: () => <Around cloud />, to: { page: 'assistants' } },
   {
     id: 'places',
     edition: 'self-hosted',

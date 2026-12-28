@@ -123,7 +123,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Timbre y cámara', route: 'doorbell', anchor: 'ha-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door', feature: 'doorbellLive' },
   // servers without a live camera (Marco Cloud) show the picture sent with the ring
   { label: 'Timbre', route: 'doorbell', anchor: 'api-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door foto snapshot', feature: 'doorbell', unless: 'doorbellLive' },
-  { label: 'Asistentes (MCP)', route: 'api', anchor: 'api-mcp', keywords: 'mcp model context protocol claude chatgpt openai assistant asistente ia ai voice voz', feature: 'mcp' },
+  { label: 'Asistentes (MCP)', route: 'assistants', keywords: 'mcp model context protocol claude chatgpt openai assistant asistente ia ai voice voz', feature: 'mcp' },
+  { label: 'Conectar un asistente', route: 'assistants', anchor: 'mcp-connect', keywords: 'mcp claude chatgpt openai address dirección url server servidor connect', feature: 'mcp' },
+  { label: 'Asistentes con acceso', route: 'assistants', anchor: 'mcp-access', keywords: 'mcp claude chatgpt revoke revocar quitar remove last used último uso', feature: 'mcp' },
+  { label: 'Lo que puede hacer un asistente', route: 'assistants', anchor: 'mcp-tools', keywords: 'mcp tools herramientas permisos permissions scopes read write', feature: 'mcp' },
   { label: 'Tokens de API', route: 'api', anchor: 'api-tokens', keywords: 'token api bearer webhook', feature: 'apiTokens' },
   { label: 'Ejemplo de Home Assistant (rest_command)', route: 'api', anchor: 'api-examples', keywords: 'yaml rest_command automation curl', feature: 'webhooks' },
   // Sistema

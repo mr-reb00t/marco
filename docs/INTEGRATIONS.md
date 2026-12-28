@@ -539,7 +539,7 @@ Create a token in *Connections → API & webhooks → New token* (shown once; on
 ([Token scopes](API.md#token-scopes)). *All* leaves out the lists, the state of the screens, changing what they show and the
 assistants: tick those on their own.
 
-![API & webhooks: the tokens with what each may do, the assistants and the examples](screenshots/admin-api.webp)
+![API & webhooks: the tokens with what each may do and the examples](screenshots/admin-api.webp)
 
 In Home Assistant the [integration](#marco-inside-home-assistant) does this for you. Without it (the page has these examples with
 your own address filled in):
@@ -676,8 +676,11 @@ The password is only sent to the broker and user it was saved for: change either
 ## Assistants (Claude, ChatGPT, Home Assistant)
 
 Marco is an MCP server: an assistant can read the week, the lists and the meals and, if you let it, add events, write on
-the shopping list or show a message on the screens. *Connections → API & webhooks → Assistants (MCP) → Connect* makes a token for one
-assistant, *Read only* or *Read and change*, and shows what to paste. To take the access away, revoke that token.
+the shopping list or show a message on the screens. *Connections → Assistants (MCP) → Connect an assistant* makes a token for one
+assistant, *Read only* or *Read and change*, and shows what to paste. The same page lists the assistants with access, with when
+each was last used and *Remove access*, and everything an assistant can do.
+
+![Assistants (MCP): what it is for, with things to ask, how to connect one and the server address](screenshots/admin-assistants.webp)
 
 **Claude Code**
 

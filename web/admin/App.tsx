@@ -56,6 +56,7 @@ import { HomeAssistantSection } from './sections/HomeAssistant';
 import { ImmichSection } from './sections/Immich';
 import { spotifyErrorText, SpotifySection } from './sections/Spotify';
 import { IconRulesSection } from './sections/IconRules';
+import { AssistantsSection } from './sections/Assistants';
 import { LayoutSection } from './sections/Layout';
 import { LocalEventsSection } from './sections/LocalEvents';
 import { MealsSection } from './sections/Meals';
@@ -99,6 +100,7 @@ const SECTIONS: Record<string, (p: SectionProps) => any> = {
   meals: MealsSection,
   message: MessageSection,
   eink: EinkSection,
+  assistants: AssistantsSection,
   alerts: AlertsSection,
   doorbell: DoorbellSection,
   photos: PhotosSection,

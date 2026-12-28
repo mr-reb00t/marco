@@ -134,6 +134,7 @@ const SHOTS = {
   'admin-homeassistant': admin('homeassistant'),
   'admin-connections': admin('connections'),
   'admin-api': admin('api'),
+  'admin-assistants': admin('assistants'),
   'admin-menu': admin('menu', { config: (c) => { c.admin = { ...c.admin, menu: OWN_MENU }; } }),
   'admin-history': admin('backups', { top: '#bk-history' }),
   'admin-backups': admin('backups', { top: '#bk-export' }),

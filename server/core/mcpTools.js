@@ -1,6 +1,7 @@
 // The tools Marco offers to an assistant over the Model Context Protocol: what the assistant reads about each one. What they
 // do is server/mcp.js. A token sees the tools of its scopes only (`mcp:read`, `mcp:write`), and those of the parts of
-// Marco that are on (`needs`).
+// Marco that are on (`needs`). The admin's page of the assistants shows this same list (web/admin/sections/Assistants.tsx,
+// its words in web/admin/mcpToolWords.ts).
 import { LOCATION_MAX, NOTES_MAX, TITLE_MAX } from './eventDraft.js';
 import { MEAL_SLOTS, MAX_MEAL_TEXT } from './familyCore.js';
 
@@ -123,6 +124,9 @@ export const MCP_TOOLS = Object.freeze([
 ]);
 
 export const MCP_SCOPES = Object.freeze(['mcp:read', 'mcp:write']);
+
+/** Whether a part of Marco a tool `needs` is on, from the household's config.family. */
+export const partOn = (family, part) => Boolean(family?.enabled && (part !== 'meals' || family.meals?.enabled));
 
 /** The tools of a token: `may(scope)`, and `on(part)` for the parts of Marco that can be off. */
 export const mcpTools = ({ may, on }) => MCP_TOOLS.filter((t) => may(t.scope) && (!t.needs || on(t.needs)));

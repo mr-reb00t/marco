@@ -17,10 +17,10 @@ import { api } from './api';
 import { fetchErrorText } from './apiErrors';
 import { StocksKeyField } from './builder/DataPickers';
 import { has, hasFeature, isSelfHosted, offersGoogleTasks, type Caps } from './caps';
-import { isAssistant } from './components/Assistants';
 import type { IconName } from './components/icons';
 import { t } from './i18n';
 import { allowed, type Gate } from './navFilter';
+import { isAssistant } from './sections/Assistants';
 import { CommuteApiKey } from './sections/CommuteWidget';
 import { HA_REASONS } from './sections/HomeAssistant';
 import { immichErrorText } from './sections/Immich';
@@ -240,7 +240,7 @@ export const CONNECTIONS: readonly Connection[] = [
   }),
   defineConnection({
     id: 'mcp', name: 'Asistentes (MCP)', desc: 'Claude, ChatGPT o el asistente de Home Assistant leen la agenda y las listas, y apuntan lo que les pidas.', icon: 'sparkles', group: 'home',
-    feature: 'mcp', route: 'api/api-mcp',
+    feature: 'mcp', when: (caps) => hasFeature(caps, 'apiTokens'), route: 'assistants',
     load: () => api.tokens(),
     state: (_, tokens) => {
       const list = tokens.filter(isAssistant);

@@ -63,7 +63,7 @@ done and can be skipped.
 | **Weather and news** | *Weather* (with the warnings), *News* |
 | **Widgets** | Pictures, web pages, electricity prices, commute times, currencies, values |
 | **Home Assistant** | The connection, *Cameras* |
-| **Connections** | Every service Marco can connect and how it is now, *Spotify*, *API & webhooks* (with MQTT and the assistants) |
+| **Connections** | Every service Marco can connect and how it is now, *Spotify*, *API & webhooks* (with MQTT), *Assistants (MCP)* |
 | **System** | *Backups*, *Activity*, *Security*, *Status* (with the updates and the monitoring), *Menu* |
 
 - **One screen or all of them:** the picker at the top says which screen you are editing. Each card says if it is for that
