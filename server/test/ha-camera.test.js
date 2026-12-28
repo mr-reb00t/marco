@@ -29,6 +29,7 @@ import { _resetHaRoutes } from '../routes/ha.js';
 import { _resetDoorbell, ringPayloadFor, runDoorbell, FRAME_CACHE_MS as DOORBELL_CACHE_MS } from '../doorbell.js';
 import { MultipartReader, livePart, liveStats, watchLive, LIVE_BOUNDARY, LIVE_LIMITS, FRAME_CACHE_MS, _setLiveLimits } from '../haCamera.js';
 import { createToken } from '../tokens.js';
+import { PATIENCE } from './browser.js';
 import { fakeHa, FAKE_HA_TOKEN, FAKE_JPEG } from './fakeHa.js';
 import { hasWebSocket } from '../haWs.js';
 
@@ -38,11 +39,11 @@ const NEEDS_WS = { skip: hasWebSocket() ? false : 'needs a global WebSocket (Nod
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 4000, what = 'condition') {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * PATIENCE;
   for (;;) {
     const v = await fn();
     if (v) return v;
-    if (Date.now() > end) throw new Error(`timeout waiting for ${what}`);
+    if (Date.now() > end) throw new Error(`timeout waiting for ${typeof what === 'function' ? what() : what}`);
     await wait(15);
   }
 }
@@ -595,7 +596,8 @@ test('live: parts that are not pictures are dropped, a part too large or a silen
     await until(() => a.parts.length === 1, 2000, 'the one frame');
     await until(() => a.ended, 3000, 'a camera that stops sending ends the stream');
     assert.equal(liveStats().upstreams, 0);
-    await until(() => ha.liveStreams().length === 0, 2000, 'upstream closed');
+    // (seen twice on GitHub and never at home: what is still open says which of the three cameras it was)
+    await until(() => ha.liveStreams().length === 0, 2000, () => `upstream closed: ${JSON.stringify(ha.liveStreams())}`);
   });
 });
 

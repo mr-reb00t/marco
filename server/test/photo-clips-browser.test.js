@@ -113,20 +113,23 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       await show({ assets: [live(1)], videos: { 101: o.upright ? 'short-p' : 'short' }, clips: { live: 'once' }, ...o }, async ({ p, asked }) => {
         await until(async () => (await marks(p)).red, 'the still', 20_000);
         const lights = [];
-        let before = null, last = null, during = null;
+        let during = null;
         await until(async () => {
           const m = await marks(p);
           lights.push(m.light);
-          // where the still rests: the same place twice (it may be coming in the first time)
-          if (m.red && !m.blue && !(await playing(p))) { if (last && last.join() === m.red.join()) before = m.red; last = m.red; }
           if (m.blue && !m.red) during = m.blue;
           return during;
         }, 'the clip', 20_000);
-        const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3);
-        assert.ok(before && near(before, during), `still ${before}, clip ${during}`);
         await until(() => none(p), 'the clip is gone', 10_000);
-        const after = await marks(p);
-        assert.ok(after.red && !after.blue && near(after.red, before), 'the still again, where it was');
+        // where the still rests, measured when nothing moves any more: two pictures alike
+        let still = null;
+        await until(async () => {
+          const m = await marks(p);
+          const same = m.red && !m.blue && still?.join() === m.red.join();
+          still = m.blue ? null : m.red;
+          return same;
+        }, 'the still again', 10_000);
+        assert.ok(still.every((v, i) => Math.abs(v - during[i]) <= 3), `still ${still}, clip ${during}`);
         assert.ok(Math.min(...lights.slice(-6)) > 60, `never black: ${lights}`);
         await wait(2500);
         assert.equal(await none(p), true, 'once');
