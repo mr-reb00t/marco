@@ -1062,7 +1062,8 @@ automation:
 
 `features.mcp`. `POST /mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, answers in
 JSON, no sessions) for Claude, ChatGPT, Home Assistant and any other client. It speaks revision 2026-07-28 and, with
-`initialize`, 2025-11-25, 2025-06-18 and 2025-03-26. How to connect each one is in
+`initialize`, 2025-11-25, 2025-06-18 and 2025-03-26. Connect one in *Connections → Assistants (MCP)*, which also lists the
+tools below in plain words; what to paste in each is in
 [INTEGRATIONS.md](INTEGRATIONS.md#assistants-claude-chatgpt-home-assistant).
 
 The token goes in `Authorization: Bearer cs_…`. For clients that only take an address it can be in the path,

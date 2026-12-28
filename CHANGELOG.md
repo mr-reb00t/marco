@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format is based on
 ### Changed
 - To-do lists: the order is changed by dragging a task by its handle, in the list itself, in the admin and on the phone pages.
   With a keyboard, the arrow keys on the handle. The *Up* and *Down* buttons of the task's window are gone.
+- **Assistants (MCP)** have a page of their own in *Connections*: what they are for, how to connect one, the ones that have
+  access, with a button to take it away, and everything an assistant can read or change in Marco.
 
 ## [1.0.1] - 2026-12-28
 

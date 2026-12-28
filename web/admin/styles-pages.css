@@ -515,7 +515,97 @@
 /* "Marco can write to this calendar": the button under the reason (CalendarWrite.tsx) */
 .write-grant { margin-top: 10px; }
 
-/* ---------------------------------------------------------------- API: assistants (MCP) */
+/* ---------------------------------------------------------------- Asistentes (MCP) */
+#mcp-about .card__body,
+#mcp-connect .card__body {
+  display: grid;
+  gap: 14px;
+}
+#mcp-about .card__body > p {
+  margin: 0;
+}
+.mcp-asks,
+.mcp-tools ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mcp-asks li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.mcp-asks svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.mcp-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+.mcp-tools + .mcp-tools {
+  margin-top: 26px;
+}
+.mcp-tools > p {
+  margin: 2px 0 12px;
+}
+.mcp-tools > p > code {
+  white-space: nowrap;
+}
+/* the whole address, on a phone too */
+#mcp-connect .copy-field code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mcp-tools li {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.mcp-tools li > code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.mcp-tools li > p {
+  margin: 6px 0 0;
+}
+.mcp-tool__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+.mcp-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.mcp-tag--write {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text);
+}
 .mcp-list {
   list-style: none;
   margin: 0;
@@ -524,13 +614,26 @@
 .mcp-list li {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--border);
 }
-.mcp-list svg {
+.mcp-list li:last-child {
+  border-bottom: 0;
+}
+.mcp-list li > svg {
+  flex: none;
   color: var(--muted);
+}
+.mcp-list li > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mcp-list .btn {
+  flex: none;
 }
 
 /* "turn touch on?" (components/TouchCard.tsx), on Home and on the screen's touch card */

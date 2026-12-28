@@ -23,7 +23,7 @@ import { itemKey, cleanText } from './core/listsCore.js';
 import { fold } from './core/lib/text.js';
 import { addDays, daysBetween, isDateStr } from './core/lib/tz.js';
 import { ToolError } from './core/mcpCore.js';
-import { AGENDA_MAX_DAYS, AGENDA_MAX_EVENTS } from './core/mcpTools.js';
+import { AGENDA_MAX_DAYS, AGENDA_MAX_EVENTS, partOn } from './core/mcpTools.js';
 import { writeMeal } from './core/mealEdit.js';
 import { privatizeEvents, sourcePrivacyMode } from './core/privacy.js';
 import { BIRTHDAYS_SOURCE_ID, LOCAL_SOURCE_ID } from './core/defaults.js';
@@ -35,10 +35,7 @@ const dayName = (d) => `${DAYS[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${d}`;
 const realDay = (d, what) => need(isDateStr(d) && addDays(d, 0) === d && d, `${what} ${d} does not exist.`);
 
 /** Which parts of Marco are on, for the tools that need one. */
-export const mcpPartOn = (part) => {
-  const f = getConfig().family;
-  return Boolean(f?.enabled && (part !== 'meals' || f.meals?.enabled));
-};
+export const mcpPartOn = (part) => partOn(getConfig().family, part);
 
 // ---------------------------------------------------------------- names
 

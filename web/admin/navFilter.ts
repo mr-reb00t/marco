@@ -85,6 +85,7 @@ export const NAV_ITEMS: NavMeta[] = [
   { id: 'cameras', label: 'Cámaras', icon: 'camera', group: 'ha', feature: 'cameras', keywords: 'cámaras cameras câmaras camera cámara rtsp mjpeg go2rtc unifi protect timbre doorbell snapshot' },
   { id: 'spotify', label: 'Spotify', icon: 'music', group: 'connect', feature: 'spotify', keywords: 'spotify música music música muziek musik sonando ahora now playing a tocar canción song canção nummer sang podcast' },
   { id: 'api', label: 'API y webhooks', icon: 'code', group: 'connect', feature: ['apiTokens', 'webhooks'], keywords: 'tokens webhook' },
+  { id: 'assistants', label: 'Asistentes (MCP)', icon: 'sparkles', group: 'connect', feature: 'mcp', when: (c) => hasFeature(c, 'apiTokens'), keywords: 'mcp model context protocol claude chatgpt openai assistant asistente ia ai' },
   { id: 'backups', label: 'Copias de seguridad', icon: 'archive', group: 'system', feature: ['backups', 'importExport'], keywords: 'backup export import' },
   { id: 'activity', label: 'Actividad', icon: 'history', group: 'system', feature: 'activity', keywords: 'log registro' },
   { id: 'security', label: 'Seguridad', icon: 'shield', group: 'system' },
@@ -142,6 +143,7 @@ const MOVED: Record<string, string> = {
   'homeassistant/ha-doorbell': 'doorbell/ha-doorbell',
   'cameras/ha-doorbell': 'doorbell/ha-doorbell',
   'api/api-doorbell': 'doorbell/api-doorbell',
+  'api/api-mcp': 'assistants',
 };
 
 /**

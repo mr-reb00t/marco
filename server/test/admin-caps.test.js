@@ -149,7 +149,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   const all = nav.NAV_ITEMS.map((n) => n.id);
   assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, selfHosted()).map((n) => n.id), all);
   // old servers have no carousels page (opt-in: it would drop the section on save), no Immich proxy and no Familia
-  assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, oldServer()).map((n) => n.id), all.filter((id) => !['carousels', 'immich', 'family', 'meals', 'widgets', 'spotify', 'videos', 'cameras', 'doorbell', 'eink'].includes(id)));
+  assert.deepEqual(nav.filterNav(nav.NAV_ITEMS, oldServer()).map((n) => n.id), all.filter((id) => !['carousels', 'immich', 'family', 'meals', 'widgets', 'spotify', 'videos', 'cameras', 'doorbell', 'eink', 'assistants'].includes(id)));
   const routes = all;
   // every entry except the account ones (features.accountMenu, multi-tenant servers only), Microsoft calendars
   // (features.microsoftCalendar), updates (features.updates) and the doorbell (features.doorbell): an old server lists
@@ -204,7 +204,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   assert.equal(noticeEntries, 4);
   // events from a document and assistants: servers without those routes
   const aiEntries = search.SETTINGS_INDEX.filter((e) => ['eventImport', 'mcp'].includes(e.feature)).length;
-  assert.equal(aiEntries, 2);
+  assert.equal(aiEntries, 5);
   // photos from a folder, MQTT and the e-ink image: servers without their admin routes
   const sourceEntries = search.SETTINGS_INDEX.filter((e) => ['photoFolders', 'mqtt', 'eink'].includes(e.feature)).length;
   assert.equal(sourceEntries, 3);

@@ -14,7 +14,6 @@ import { relTime, t } from '../i18n';
 import { takeIntent } from '../intent';
 import type { SectionProps } from './common';
 import { ValuesHelper } from './ApiValues';
-import { AssistantsCard } from '../components/Assistants';
 import { MqttCard } from './Mqtt';
 
 /** True for hosts that are only reachable on the local network (private IPs, localhost, .local/.lan). */
@@ -248,16 +247,10 @@ function NewTokenDialog({ integration, onClose, onCreated }: { integration: bool
   );
 }
 
-export function ApiSection(props: SectionProps) {
-  const { full } = props;
+/** The household's API tokens (null until the server answers) and how to read them again. */
+export function useTokens(on = true) {
   const [tokens, setTokens] = useState<ApiTokenInfo[] | null>(null);
   const [err, setErr] = useState('');
-  const [creating, setCreating] = useState<'' | 'new' | 'integration'>(() => (takeIntent('api', 'integration') ? 'integration' : takeIntent('api', 'new') ? 'new' : ''));
-  const [fresh, setFresh] = useState<string>('');
-  const [ex, setEx] = useState<'ha' | 'curl'>('ha');
-  const [editing, setEditing] = useState<ApiTokenInfo | null>(null);
-  const scoped = has('tokenScopes');
-
   const load = async () => {
     try {
       setTokens(await api.tokens());
@@ -267,29 +260,47 @@ export function ApiSection(props: SectionProps) {
       setTokens([]);
     }
   };
+  useEffect(() => {
+    if (on) load();
+  }, []);
+  return { tokens, err, load };
+}
+
+/** Asks and revokes a token; true when it is gone. */
+export async function revokeToken(tk: ApiTokenInfo, words: { title: string; body: string; confirm: string; done: string }): Promise<boolean> {
+  if (!(await confirmDialog({ title: words.title, body: words.body, confirm: words.confirm, danger: true }))) return false;
+  try {
+    await api.revokeToken(tk.id);
+    toast(words.done);
+    return true;
+  } catch (e) {
+    toast((e as ApiError).message, 'error');
+    return false;
+  }
+}
+
+export function ApiSection(props: SectionProps) {
+  const { full } = props;
   const tokensOn = has('apiTokens');
+  const { tokens, err, load } = useTokens(tokensOn);
+  const [creating, setCreating] = useState<'' | 'new' | 'integration'>(() => (takeIntent('api', 'integration') ? 'integration' : takeIntent('api', 'new') ? 'new' : ''));
+  const [fresh, setFresh] = useState<string>('');
+  const [ex, setEx] = useState<'ha' | 'curl'>('ha');
+  const [editing, setEditing] = useState<ApiTokenInfo | null>(null);
+  const scoped = has('tokenScopes');
+
   const hooksOn = has('webhooks');
   const valuesOn = hooksOn && has('valueHooks');
-  useEffect(() => {
-    if (tokensOn) load();
-  }, []);
   const tokensFull = atLimit('apiTokens', tokens?.length ?? 0);
 
   const revoke = async (tk: ApiTokenInfo) => {
-    const ok = await confirmDialog({
+    const gone = await revokeToken(tk, {
       title: t('Revocar “{name}”', { name: tk.name }),
       body: t('Las automatizaciones que lo usen dejarán de funcionar inmediatamente.'),
       confirm: t('Revocar'),
-      danger: true,
+      done: t('Token revocado'),
     });
-    if (!ok) return;
-    try {
-      await api.revokeToken(tk.id);
-      toast(t('Token revocado'));
-      load();
-    } catch (e) {
-      toast((e as ApiError).message, 'error');
-    }
+    if (gone) load();
   };
 
   // Caddy (deploy/Caddyfile.example) blocks /api/hooks/* from outside the LAN, and Home Assistant should
@@ -473,10 +484,13 @@ curl -X POST ${base}/api/hooks/doorbell \\
               </table>
             </div>
           )}
+          {has('mcp') && (
+            <p class="muted small">
+              {t('Claude, ChatGPT y otros asistentes se conectan en su propia página:')} <a href="#/assistants">{t('Asistentes (MCP)')}</a>
+            </p>
+          )}
         </Card>
       )}
-
-      {tokensOn && has('mcp') && <AssistantsCard tokens={tokens ?? []} full={tokensFull} reload={load} />}
 
       {hooksOn && (
         <Card title={t('Ejemplos')} icon="code" id="api-examples" actions={<Segmented size="sm" value={ex} options={[{ value: 'ha', label: 'Home Assistant' }, { value: 'curl', label: 'curl' }]} onChange={setEx} />}>
