@@ -190,17 +190,19 @@ data_dir() {
   case "$data" in /*) ;; *) data="$APP_DIR/$data" ;; esac
   printf '%s' "$data"
 }
+# Node.js: the first in PATH this user can run, else the one of the server (install.sh links it only where there is none)
+NODE="$(command -v node || sed -n 's/^MARCO_NODE=//p' /etc/marco.conf 2>/dev/null | tail -n1 || true)"
 local_link() {
   case "$KIOSK_URL" in
     http://localhost:*|http://localhost/*|http://127.0.0.1:*|http://127.0.0.1/*) ;;
     *) return 1 ;;
   esac
   case "$KIOSK_URL" in *"/d/"*) return 1 ;; esac
-  command -v node >/dev/null 2>&1 || return 1
+  [ -n "$NODE" ] || return 1
   local data
   data="$(data_dir)"
   [ -r "$data/secrets.json" ] && [ -r "$data/config.json" ] || return 1
-  node -e '
+  "$NODE" -e '
     const fs = require("fs"), path = require("path");
     const [dir, url] = process.argv.slice(1);
     const cfg = JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8"));
@@ -226,11 +228,11 @@ kiosk_key() {
     http://localhost:*|http://localhost/*|http://127.0.0.1:*|http://127.0.0.1/*) ;;
     *) return 1 ;;
   esac
-  command -v node >/dev/null 2>&1 || return 1
+  [ -n "$NODE" ] || return 1
   local data
   data="$(data_dir)"
   [ -r "$data/secrets.json" ] || return 1
-  node -e '
+  "$NODE" -e '
     const sec = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     if (typeof sec.kioskToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(sec.kioskToken)) process.exit(1);
     process.stdout.write(sec.kioskToken);

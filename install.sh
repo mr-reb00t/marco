@@ -183,7 +183,6 @@ check_link() {
 }
 have() { command -v "$1" >/dev/null 2>&1; }
 fetch() { curl -fsSL --retry 3 --connect-timeout 15 "$@"; }
-node_major() { node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/' || echo 0; }
 lan_ip() {
   local ip=""
   if have hostname; then ip="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | grep -vE '^(127\.|172\.(1[7-9]|2[0-9]|3[01])\.)' | head -n1 || true)"; fi
@@ -434,17 +433,19 @@ EXISTING_VERSION=""
 LAYOUT=release
 CUR_REL=""           # what $DIR/current points to (releases/<id>)
 CUR_GIT=0            # 1 when the running release was built from git (<version>-git.<commit>)
+CONF_NODE=""         # MARCO_NODE of /etc/marco.conf: the Node.js the server runs with
 CONF_OWNER=""        # MARCO_OWNER of /etc/marco.conf: who the program belongs to (none before 1.0)
 
 load_existing() {
   if [ -r "$CONF" ]; then
-    local c_dir c_mode c_user c_layout c_power
+    local c_dir c_mode c_user c_layout c_power c_node
     c_dir="$(sed -n 's/^MARCO_DIR=//p' "$CONF" | tail -n1)"; c_dir="$(eval "printf '%s' $c_dir")"
     c_mode="$(sed -n 's/^MARCO_MODE=//p' "$CONF" | tail -n1)"
     c_user="$(sed -n 's/^MARCO_USER=//p' "$CONF" | tail -n1)"; c_user="$(eval "printf '%s' $c_user")"
     c_layout="$(sed -n 's/^MARCO_LAYOUT=//p' "$CONF" | tail -n1)"
     c_power="$(sed -n 's/^MARCO_POWER=//p' "$CONF" | tail -n1)"
     case "$c_power" in 0|1) POWER="${POWER:-$c_power}" ;; esac
+    c_node="$(sed -n 's/^MARCO_NODE=//p' "$CONF" | tail -n1)"; CONF_NODE="$(eval "printf '%s' $c_node")"
     CONF_OWNER="$(sed -n 's/^MARCO_OWNER=//p' "$CONF" | tail -n1)"
     DIR="${DIR:-$c_dir}"
     RUN_USER="${RUN_USER:-$c_user}"
@@ -531,19 +532,43 @@ ensure_curl() {
 
 # ---- Node.js ---------------------------------------------------------------------------------------------
 NODE_BIN=""
+NODE_DIR=/usr/local/lib/nodejs                # the official builds installed here
+# user_node <node> [npm]: the version of that Node.js, run as the service user (as nobody while that user does not exist
+# yet), who may not reach a folder that root does. Fails when it does not run or is too old and, with "npm", when there is
+# no npm that goes with it.
+user_node() {
+  local v DRY="$DRY" RUN_USER="$RUN_USER" RUN_HOME="$RUN_HOME"
+  if [ "${NEW_USER:-0}" = 1 ]; then RUN_USER=nobody; RUN_HOME=/; fi
+  # (it only looks, so a dry run does it too; without asking for sudo)
+  if [ "$DRY" = 1 ] && [ "$(id -u)" -ne 0 ]; then RUN_USER="$(id -un)"; fi
+  DRY=0
+  # shellcheck disable=SC2016
+  v="$(cd / && as_user sh -c '"$1" -v && { [ -z "$2" ] || PATH="$(dirname "$1"):$PATH" npm -v >/dev/null; }' sh "$1" "${2:-}" </dev/null 2>/dev/null)" || return 1
+  v="${v#v}"
+  [ "${v%%.*}" -ge "$NODE_MIN" ] 2>/dev/null || return 1
+  printf '%s' "$v"
+}
 ensure_node() {
-  if have node && [ "$(node_major)" -ge "$NODE_MIN" ]; then
-    NODE_BIN="$(command -v node)"
-    ok "Node.js $(node -v) found at $NODE_BIN"
-    return 0
-  fi
+  local n v found=""
+  # every one in PATH, in order; then the ones installed here before
+  while IFS= read -r n; do
+    case "$n" in /*) ;; *) continue ;; esac
+    [ -e "$n" ] || continue
+    if v="$(user_node "$n" npm)"; then
+      NODE_BIN="$n"
+      ok "Node.js v$v found at $n"
+      return 0
+    fi
+    found="$n"
+  done < <(type -aP node; printf '%s\n' "$NODE_DIR"/node-v*/bin/node | sort -rV)
+  if [ -n "$found" ]; then info "The Node.js of this system is too old, or $RUN_USER cannot run it: it is left as it is."; fi
   local narch
   case "$ARCH" in x86_64) narch=x64 ;; aarch64) narch=arm64 ;; armv7l) narch=armv7l ;; *) die "No Node.js build for $ARCH" ;; esac
-  info "Installing Node.js $NODE_MAJOR LTS (official build for linux-$narch) to /usr/local/lib/nodejs..."
+  info "Installing Node.js $NODE_MAJOR LTS (official build for linux-$narch) to $NODE_DIR..."
   if [ "$DRY" = 1 ]; then
     plan "download https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/node-v${NODE_MAJOR}.*-linux-${narch}.tar.xz, verify SHASUMS256.txt"
-    plan "extract to /usr/local/lib/nodejs and link node, npm, npx into /usr/local/bin"
-    NODE_BIN=/usr/local/bin/node
+    plan "extract to $NODE_DIR; link node, npm and npx into /usr/local/bin where there is nothing with that name"
+    NODE_BIN="$NODE_DIR/node-v${NODE_MAJOR}.x-linux-${narch}/bin/node"
     return 0
   fi
   local tmp sums file
@@ -553,16 +578,23 @@ ensure_node() {
   [ -n "$file" ] || die "No Node.js $NODE_MAJOR build found for linux-$narch"
   fetch -o "$tmp/$file" "https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/$file" || die "Node.js download failed"
   (cd "$tmp" && printf '%s\n' "$sums" | grep "  $file\$" | sha256sum -c --quiet -) || die "Node.js checksum mismatch"
-  run mkdir -p /usr/local/lib/nodejs
-  run tar -xJf "$tmp/$file" -C /usr/local/lib/nodejs
-  local d="/usr/local/lib/nodejs/${file%.tar.xz}"
-  run ln -sfn "$d/bin/node" /usr/local/bin/node
-  run ln -sfn "$d/lib/node_modules/npm/bin/npm-cli.js" /usr/local/bin/npm
-  run ln -sfn "$d/lib/node_modules/npm/bin/npx-cli.js" /usr/local/bin/npx
+  run mkdir -p "$NODE_DIR"
+  # (root's: the archive names the user 1000 of whoever packed it)
+  run tar -xJf "$tmp/$file" -C "$NODE_DIR" --no-same-owner
   rm -rf "$tmp"
+  local d="$NODE_DIR/${file%.tar.xz}" name
+  for name in node npm npx; do
+    # only its own links are changed: another one, also a broken one, belongs to somebody else
+    case "$(readlink "/usr/local/bin/$name" 2>/dev/null || true)" in
+      "$NODE_DIR"/*) ;;
+      *) if [ -e "/usr/local/bin/$name" ] || [ -L "/usr/local/bin/$name" ]; then continue; fi ;;
+    esac
+    run ln -sfn "$d/bin/$name" "/usr/local/bin/$name"
+  done
   hash -r
-  NODE_BIN=/usr/local/bin/node
-  ok "Node.js $("$NODE_BIN" -v) installed"
+  NODE_BIN="$d/bin/node"
+  v="$(user_node "$NODE_BIN" npm)" || die "$RUN_USER cannot run $NODE_BIN."
+  ok "Node.js v$v installed"
 }
 
 # ---- Getting Marco ---------------------------------------------------------------------------------------
@@ -640,12 +672,13 @@ trusted() {
 }
 
 # npm_in <folder> <npm arguments...>: npm as the service user. In an install of root it has no home folder it could use:
-# its cache and its settings stay in <folder>.
+# its cache and its settings stay in <folder>. It runs with the Node.js chosen for the server.
 npm_in() {
   local dir="$1" home=(); shift
   if [ "$ROOT_OWNS" = 1 ]; then home=(HOME="$dir" npm_config_cache="$dir/.npm"); fi
   # shellcheck disable=SC2016
-  as_user env "${home[@]}" sh -c 'cd "$1" && shift && exec npm "$@"' sh "$dir" "$@" --no-update-notifier
+  as_user env "${home[@]}" sh -c 'cd "$1" && PATH="$2:$PATH" && export PATH && shift 2 && exec npm "$@"' \
+    sh "$dir" "$(dirname "$NODE_BIN")" "$@" --no-update-notifier
 }
 
 # adopt <folder> <name>: <folder>/<name>, which the service user made, into the new version, as root's. That user can
@@ -1319,8 +1352,8 @@ do_install_checkout() {
     run chown -R "$RUN_USER:$(run_group)" "$app"
   fi
   info "Installing dependencies and building (npm ci, npm run build)..."
-  (cd "$app" && as_user npm ci --no-audit --no-fund --no-update-notifier --loglevel=error) || die "npm ci failed"
-  (cd "$app" && as_user npm run build --silent --no-update-notifier) || die "npm run build failed"
+  npm_in "$app" ci --no-audit --no-fund --loglevel=error || die "npm ci failed"
+  npm_in "$app" run build --silent || die "npm run build failed"
   as_user mkdir -p "$app/data"
   setup_env "$app/.env.example"
   install_service "$app" "$app/deploy/marco.service"
@@ -1551,14 +1584,18 @@ main() {
   fi
   if [ "$EXISTING" = release ] && [ "$REL_SOURCE" = tarball ] && [ -z "$TARBALL_URL" ] \
      && [ "$EXISTING_VERSION" = "$REL_VERSION" ] && [ "$CUR_GIT" = 0 ] && [ "$FORCE" = 0 ]; then
-    local again=0
+    local again=0 why=""
     if [ "$MODE" != kiosk ] && ! owners_right && { [ "$DRY" = 1 ] || [ "$(id -u)" -eq 0 ] || sudo -n true 2>/dev/null; }; then
       # Installed by 0.70 or older. In a home folder only the record is missing; in one of root's, the program is
       # installed again: what the service user could change until now is not kept.
-      if [ "$ROOT_OWNS" = 1 ]; then again=1; else set_conf MARCO_OWNER "$(program_owner)"; fi
+      if [ "$ROOT_OWNS" = 1 ]; then again=1; why="its files still belong to $RUN_USER: installing it again, as root's"
+      else set_conf MARCO_OWNER "$(program_owner)"; fi
+    fi
+    if [ "$MODE" != kiosk ] && [ "$again" = 0 ] && [ -n "$CONF_NODE" ] && ! user_node "$CONF_NODE" >/dev/null; then
+      again=1; why="$RUN_USER cannot run its Node.js ($CONF_NODE): installing it again with another one"
     fi
     if [ "$again" = 1 ]; then
-      info "Marco $EXISTING_VERSION is up to date, but its files still belong to $RUN_USER: installing it again, as root's."
+      info "Marco $EXISTING_VERSION is up to date, but $why."
     else
       ok "Marco $EXISTING_VERSION is installed and up to date."
     fi

@@ -34,13 +34,20 @@ MARCO_RELEASES_URL=""
 
 if [ "$MARCO_LAYOUT" = checkout ]; then APP="$MARCO_DIR"; else APP="$MARCO_DIR/current"; fi
 ENV_FILE="$MARCO_DIR/.env"
-NODE="${MARCO_NODE:-$(command -v node || echo node)}"
 
 root() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
 as_owner() { # runs a command as the service user (it owns the data folder); from root, away from root's terminal
   if [ "$(id -un)" = "$MARCO_USER" ]; then "$@"
   elif [ "$(id -u)" -eq 0 ]; then setsid -w runuser -u "$MARCO_USER" -- "$@"
   else sudo -u "$MARCO_USER" "$@"; fi
+}
+# The Node.js of the server, or another one the service user can run when that one is gone or was only for root.
+owner_node() {
+  local n
+  while IFS= read -r n; do
+    if [ -n "$n" ] && (cd / && as_owner "$n" -v </dev/null >/dev/null 2>&1); then printf '%s' "$n"; return 0; fi
+  done < <(printf '%s\n' "$MARCO_NODE"; type -aP node; printf '%s\n' /usr/local/lib/nodejs/node-v*/bin/node | sort -rV)
+  die "$MARCO_USER has no Node.js it can run. Run the installer again: curl -fsSL https://marcohome.app/install | bash"
 }
 # peek <file>: a file of the install folder; root reads it as the service user, who can change that folder in some installs
 peek() { if [ "$(id -u)" -eq 0 ]; then as_owner cat "$1" 2>/dev/null || true; elif [ -r "$1" ]; then cat "$1"; fi; }
@@ -102,9 +109,10 @@ cmd_url() {
   echo "${C_B}Admin${C_0}  $admin"
   qr "$admin"
   # The data folder belongs to the service user (secrets.json is private): read it as that user.
-  local lines
+  local lines node
+  node="$(owner_node)"
   # shellcheck disable=SC2016
-  lines="$(cd / && as_owner "$NODE" -e '
+  lines="$(cd / && as_owner "$node" -e '
     const fs = require("fs"), path = require("path");
     const [dir, base] = process.argv.slice(1);
     let cfg, sec = {};
@@ -148,11 +156,12 @@ cmd_power() {
 # service user, never as root: that user has to read the file later, and could have a hand in what the script loads.
 cmd_disable_2fa() {
   need_server
-  local rc=0
+  local rc=0 node
+  node="$(owner_node)"
   [ -f "$APP/server/disable-2fa.js" ] || die "$APP/server/disable-2fa.js is missing. Run the installer again: marco update --force"
   root systemctl stop "$SERVICE"
   # shellcheck disable=SC2016
-  as_owner sh -c 'cd "$1" && exec "$2" server/disable-2fa.js' sh "$APP" "$NODE" || rc=$?
+  as_owner sh -c 'cd "$1" && exec "$2" server/disable-2fa.js' sh "$APP" "$node" || rc=$?
   root systemctl start "$SERVICE"
   return "$rc"
 }
