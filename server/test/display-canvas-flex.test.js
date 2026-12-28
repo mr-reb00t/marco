@@ -65,7 +65,7 @@ describe('every card at boxes of its own size, in a browser', { skip: !chrome &&
       await Promise.all(Array.from({ length: 4 }, async () => {
         while (next < jobs.length) {
           const j = jobs[next++];
-          const p = await drawnPage(browser, `${web.url}/?demo=1&lite=1&preset=canvas&shot=${j.shot}`, j.size, 900);
+          const p = await drawnPage(browser, `${web.url}/?demo=1&lite=1&preset=canvas&shot=${j.shot}&now=2026-10-14T10:43`, j.size, 900);
           try {
             const cards = await p.eval(CHECK);
             if (!cards.length) bad.push(`${j.shot}: no cards`);

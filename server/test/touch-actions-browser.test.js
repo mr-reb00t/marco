@@ -264,10 +264,16 @@ describe('what people do by touch, in a browser', { skip: !chrome && 'no Chrome'
     try {
       const r = await q.eval(`(() => { const b = document.querySelector('.td-evs').getBoundingClientRect(); return { x: b.left + b.width * 0.8, top: b.top, h: b.height }; })()`);
       const y = r.top + r.h * 0.2;
-      await drag(q, { x: r.x, y }, { x: r.x, y: y + 2 }, { hold: 600, mid: () => shot(q, 'hold-new-today') });
+      // (which hour is there depends on what time it is: the day starts near now)
+      let held = '';
+      await drag(q, { x: r.x, y }, { x: r.x, y: y + 2 }, { hold: 600, mid: async () => {
+        held = /\d\d:(?:00|30)/.exec(await q.eval(`document.querySelector('.dg-ghost').textContent`))?.[0];
+        await shot(q, 'hold-new-today');
+      } });
+      assert.ok(held, 'the hour under the finger');
       assert.ok(await until(q, `!!document.querySelector('.ee .kb b')`));
       const h = await q.eval(`document.querySelector('[data-ee="pad:start"]').textContent`);
-      assert.match(h, /(09|10|11):(00|30)/, h);
+      assert.ok(h.includes(held), `${h}, held at ${held}`);
       await tap(q, '.ee-foot [data-ee="cancel"]');
       clean(q);
     } finally { await q.close(); }
