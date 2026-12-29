@@ -74,6 +74,18 @@ test('allowance: turned off and on again, or off for the kid, owes nothing for t
   assert.equal(moneyOf(on, r.state).m_ana, 250, 'what there was stays');
 });
 
+test('allowance: off and on again on its own day is not paid twice', () => {
+  const on = family({ allowances: weekly(1) }).f;
+  let s = settleAllowances(on, emptyState(), { today: DAY, at: AT }).state;
+  for (const off of [family({ enabled: false, allowances: weekly(1) }).f, family({ allowances: {} }).f]) {
+    s = settleAllowances(off, s, { today: DAY, at: AT }).state;
+    const again = settleAllowances(on, s, { today: DAY, at: AT });
+    assert.equal(again.entries.length, 0);
+    s = again.state;
+  }
+  assert.equal(moneyOf(on, s).m_ana, 250);
+});
+
 test('monthly on the 31st: the last day of a shorter month', () => {
   const a = { amount: 1, every: 'month', day: 31 };
   assert.deepEqual(['2027-02-27', '2027-02-28', '2027-03-28', '2027-03-31', '2028-02-28', '2028-02-29'].map((d) => allowanceOn(a, d)), [false, true, false, true, false, true]);

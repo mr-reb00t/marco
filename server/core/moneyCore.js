@@ -188,7 +188,8 @@ export function nextAllowance(a, today, paid = null) {
 /**
  * Add the allowances that fell due since the last time, once each: `paid` moves to today for every kid with one, so
  * neither a restart nor undoing an entry adds it again. A new allowance starts today, never in the past; one that is
- * taken away, or money turned off, forgets its day. The same state when nothing changed.
+ * taken away, or money turned off, forgets its day once that day is over (off and on again on the same day is not
+ * paid twice). The same state when nothing changed.
  * @returns {{ state, entries }}
  */
 export function settleAllowances(family, state, { today, at }) {
@@ -198,7 +199,10 @@ export function settleAllowances(family, state, { today, at }) {
   const entries = [];
   for (const m of family.members) {
     const a = m.kid ? wanted[m.id] : null;
-    if (!a) continue;
+    if (!a) {
+      if (before[m.id] >= today) paid[m.id] = before[m.id];
+      continue;
+    }
     // a clock that went back changes nothing
     const from = before[m.id] ?? addDays(today, -1);
     paid[m.id] = from > today ? from : today;
