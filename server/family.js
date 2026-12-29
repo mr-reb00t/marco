@@ -20,6 +20,7 @@ import {
   FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyChore, applyRedeem, applyAdjust, undoEntry, applyAsk, applyAnswer, checkGoal,
   adminFamily, phoneFamily, displayFamily, memberStars, memberMoney, pointsOf, hhmmOf, isoWeekKey, mealIsExternal, mealsForDate, MAX_MEAL_TEXT, pastMeals, putMeal,
 } from './core/familyCore.js';
+import { moneyCards } from './core/houseCore.js';
 import { applyExchange, applyMoney, applyMoneyAnswer, applyMoneyAsk, moneyOn, settleAllowances, undoMoney } from './core/moneyCore.js';
 
 export const KEY_HEADER = 'x-family-key';
@@ -583,7 +584,8 @@ export function askMoney({ memberId, stars, person = '', req = null }) {
   settleMoney();
   const cfg = getConfig();
   const r = applyMoneyAsk(cfg.family, state, { memberId, stars, points: pointsOf(cfg.family, state)[memberId], via: 'member', name: person, at: familyClock(cfg).at });
-  return r.error ? r : moneyDone(r, { req, by: 'member', person, data: { asked: true, stars } });
+  if (r.error || !r.changed) return r;
+  return moneyDone(r, { req, by: 'member', person, data: { asked: true, stars } });
 }
 
 /** Approve or decline a request; `memberId`: the kid takes back their own (`by` 'member', never an approval). */
@@ -637,12 +639,15 @@ export function memberStarsState(memberId) {
   return memberStars(cfg, state, memberId, { today: familyClock(cfg).today });
 }
 
-/** FamilyDisplayState of `screen` (`priv` = its privacy mode is on, `qrUrl` = familyQrUrl()). */
-export function displayFamilyState(cfg, screen, { priv = false, qrUrl = null } = {}) {
+/**
+ * FamilyDisplayState of `screen` (`priv` = its privacy mode is on, `qrUrl` = familyQrUrl()). `admin`: an admin session
+ * looks at it (the preview of a card that is not saved yet), so the money of every kid it shows is there.
+ */
+export function displayFamilyState(cfg, screen, { priv = false, qrUrl = null, admin = false } = {}) {
   settleMoney();
   const c = familyClock(cfg);
   // meals from Mealie (server/mealie.js) replace Marco's own per meal; null when Mealie is not in use
-  return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, at: c.at, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals() });
+  return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, at: c.at, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals(), money: admin ? { memberIds: null, last: true } : moneyCards(screen) });
 }
 
 /** Tests only: forget the in-memory state (next call reloads from disk) and the rate limits. */

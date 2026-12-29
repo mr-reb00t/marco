@@ -17,6 +17,18 @@ export const HOUSE_DAYS = 35;
 const mondayOf = (d) => addDays(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 /**
+ * What the "Paga" cards of a screen show (#82), so it gets those amounts and no others: { memberIds: null (every kid)
+ * | string[], last }, or null without such a card. A card that waits for its schedule counts: it may show any minute.
+ */
+export function moneyCards(screen) {
+  if (screen?.layout?.preset !== 'canvas') return null;
+  const cards = canvasCards(screen.canvas?.items).filter((it) => it.kind === 'family.money' && !it.hidden);
+  if (!cards.length) return null;
+  const ids = cards.map((it) => it.props?.memberIds ?? null);
+  return { memberIds: ids.includes(null) ? null : [...new Set(ids.flat())], last: cards.some((it) => it.props?.showLast === true) };
+}
+
+/**
  * The household cards a screen shows now: not hidden by hand, by their schedule or by their condition (`hidden`: a Set
  * of ids the server worked out; without it only a private screen's conditions count). Shifts, the timetable and notes
  * stay away from a private screen.

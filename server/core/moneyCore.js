@@ -19,6 +19,8 @@ const MAX_ENTRIES = 500;
 /** An allowance missed while Marco was off is added when it is back, up to this many days later. */
 export const CATCH_UP_DAYS = 62;
 export const REQUEST_DAYS = 7;
+/** One per kid, and a family has at most six people. */
+const MAX_REQUESTS = 6;
 const BY = ['admin', 'phone', 'auto'];
 const VIA = ['member', 'phone'];
 
@@ -120,11 +122,13 @@ export function sanitizeMoneyState(raw, starBase) {
       || asking.has(q.memberId) || !within(q.stars, 1, MAX_EXCHANGE) || !isoAt(q.at)) continue;
     asking.add(q.memberId);
     out.requests.push({ id: q.id, memberId: q.memberId, stars: q.stars, via: VIA.includes(q.via) ? q.via : 'phone', name: clean(q.name, 40), at: q.at });
+    if (out.requests.length >= MAX_REQUESTS) break;
   }
   return out;
 }
 
-const expired = (q, today) => q.at.slice(0, 10) < addDays(today, -REQUEST_DAYS);
+/** Asked too long ago, or dated in the future by a file that was edited. */
+const expired = (q, today) => q.at.slice(0, 10) < addDays(today, -REQUEST_DAYS) || q.at.slice(0, 10) > addDays(today, 1);
 
 /** `money` without entries made before `cutoff` (folded) and requests that expired; the same object if none. */
 export function pruneMoney(money, starBase, cutoff, today) {
@@ -195,18 +199,21 @@ export function nextAllowance(a, today, paid = null) {
 export function settleAllowances(family, state, { today, at }) {
   const wanted = moneyOn(family) ? family.money.allowances : {};
   const before = state.money?.paid || {};
-  // today stays looked at for everyone, also for a kid taken out of the family and put back
-  const paid = Object.fromEntries(Object.entries(before).filter(([, d]) => d >= today));
+  // today stays looked at for everyone, also for a kid taken out of the family and put back. A day far ahead comes from a
+  // clock that was wrong: it counts as today, or nothing would be added until then
+  const tomorrow = addDays(today, 1);
+  const paid = Object.fromEntries(Object.entries(before).filter(([, d]) => d >= today).map(([k, d]) => [k, d > tomorrow ? today : d]));
+  const has = new Set((state.money?.entries || []).filter((e) => e.kind === 'allowance').map((e) => `${e.memberId}|${e.date}`));
   const entries = [];
   for (const m of family.members) {
     const a = m.kid ? wanted[m.id] : null;
     if (!a) continue;
-    // a clock that went back changes nothing
+    if (m.id in paid) continue;
     const from = before[m.id] ?? addDays(today, -1);
-    paid[m.id] = from > today ? from : today;
+    paid[m.id] = today;
     const oldest = addDays(today, -CATCH_UP_DAYS);
     for (let d = addDays(from < oldest ? oldest : from, 1); d <= today; d = addDays(d, 1)) {
-      if (allowanceOn(a, d)) entries.push({ id: newId(), memberId: m.id, kind: 'allowance', amount: a.amount, note: '', by: 'auto', at, date: d });
+      if (allowanceOn(a, d) && !has.has(`${m.id}|${d}`)) entries.push({ id: newId(), memberId: m.id, kind: 'allowance', amount: a.amount, note: '', by: 'auto', at, date: d });
     }
   }
   const keys = Object.keys(paid);
@@ -263,9 +270,12 @@ export function applyMoneyAsk(family, state, { memberId, stars, points, via = 'p
   // same checks as the exchange itself
   const r = applyExchange(family, state, { memberId, stars, points, at });
   if (r.error) return r;
+  // the same again is the same request
+  const same = (state.money?.requests || []).find((q) => q.memberId === memberId && q.stars === stars && !expired(q, at.slice(0, 10)));
+  if (same) return { state, request: same, changed: false, member: r.member, amount: r.entry.amount };
   const request = { id, memberId, stars, via: VIA.includes(via) ? via : 'phone', name: clean(name, 40), at };
   const requests = [...(state.money?.requests || []).filter((q) => q.memberId !== memberId), request];
-  return { state: withEntries(state, [], { requests }), request, member: r.member, amount: r.entry.amount };
+  return { state: withEntries(state, [], { requests }), request, changed: true, member: r.member, amount: r.entry.amount };
 }
 
 /** Approve (the exchange happens, at today's rate) or decline a request. `memberId`: only one of this kid. */
@@ -295,7 +305,7 @@ export function moneyView(family, state, memberId, today, max = 5) {
   return {
     balance: moneyOf(family, state)[memberId] ?? 0,
     ...(next ? { next: { date: next, amount: a.amount } } : {}),
-    last: (state.money?.entries || []).filter((e) => e.memberId === memberId).slice(-max).reverse()
+    last: (max ? (state.money?.entries || []).filter((e) => e.memberId === memberId).slice(-max) : []).reverse()
       .map(({ id, kind, amount, stars, note, at, date }) => ({ id, kind, amount, ...(stars ? { stars } : {}), ...(note ? { note } : {}), at, ...(date ? { date } : {}) })),
   };
 }

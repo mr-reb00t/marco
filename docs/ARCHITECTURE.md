@@ -65,7 +65,7 @@ failing source never breaks the others.
 | `privacy.json` | Privacy mode state per screen: `{ screens: { [screenId]: { on, until, by, at } } }` (server/privacy.js) |
 | `showing.json` | What a screen or carousel shows instead of its own content: `{ screens: { [id]: { screenId, at, by } } }` (server/showing.js, see *What a screen shows*) |
 | `cards.json` | The notes of the Nota card and the day of the last bin reminder (server/house.js): `{ notes: [{ id, name, text, w, h, strokes: [{ id, c, w, d }], rev, at }], reminded }`. Apart from the config, so a finger on a screen never changes it |
-| `family.json` | Familia state (server/family.js): `{ version, rev, completions: { [date]: { [choreId]: { memberId, points, title, emoji, by, at } } }, redemptions, adjustments, base }`. Entries older than 90 days are folded into `base` so balances never change. A broken file is kept as `family.json.corrupt-<ms>` |
+| `family.json` | Familia state (server/family.js): `{ version, rev, completions: { [date]: { [choreId]: { memberId, points, title, emoji, by, at } } }, redemptions, adjustments, base, money? }`. Entries older than 90 days are folded into `base` so balances never change. `money` (server/core/moneyCore.js): `{ base, entries, paid, requests }`, amounts in whole hundredths; `paid` is the last day whose allowance was looked at, per kid, so a restart never adds one twice. A broken file is kept as `family.json.corrupt-<ms>` |
 | `update/` | `check.json` (last answer from GitHub, ETag), `settings.json`, `request` (while an update is asked for), `status.json` and `update.log` (last update) |
 
 ## Configuration schema (v2)

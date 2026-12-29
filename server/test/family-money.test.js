@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateConfig } from '../core/validate.js';
+import { moneyCards } from '../core/houseCore.js';
 import { defaultConfig } from '../core/defaults.js';
 import {
   adminFamily, displayFamily, emptyState, memberMoney, phoneFamily, pointsOf, pruneState, sanitizeFamily, sanitizeState, applyAdjust,
@@ -33,6 +34,9 @@ test('config: absent stays absent, bad values are named, an allowance of a grown
   });
   assert.deepEqual(errors.sort(), ['family.money.allowances.m_ana.amount', 'family.money.currency', 'family.money.rate']);
   assert.deepEqual(f.money, { enabled: true, currency: 'EUR', allowances: { m_leo: { amount: 500, every: 'month', day: 31 } } });
+  const odd = sanitizeFamily({ members: [{ id: 'constructor', name: 'X', kid: true }], money: money() });
+  assert.match(odd.members[0].id, /^m_/);
+  assert.doesNotThrow(() => settleAllowances({ ...odd, showPoints: true }, emptyState(), { today: DAY, at: AT }));
   const cfg = defaultConfig();
   cfg.family = { ...cfg.family, members: [{ id: 'm_ana', name: 'Ana', kid: true }], money: money({ allowances: weekly(5) }) };
   const r = validateConfig(cfg);
@@ -61,7 +65,13 @@ test('allowance: days missed while Marco was off are added once each; a clock th
   const back = settleAllowances(f, first, { today: '2027-01-20', at: '2027-01-20T08:00:00.000Z' });
   assert.deepEqual(back.entries.map((e) => e.date), ['2027-01-04', '2027-01-11', '2027-01-18']);
   assert.equal(moneyOf(f, back.state).m_ana, 1000);
-  assert.equal(settleAllowances(f, back.state, { today: DAY, at: AT }).state, back.state);
+  // a clock three weeks ahead that is put right: nothing twice, and the next ones are not lost
+  const right = settleAllowances(f, back.state, { today: DAY, at: AT });
+  assert.equal(right.entries.length, 0);
+  const later = settleAllowances(f, right.state, { today: '2027-01-25', at: '2027-01-25T08:00:00.000Z' });
+  assert.deepEqual(later.entries.map((e) => e.date), ['2027-01-25']);
+  const far = sanitizeState({ money: { paid: { m_ana: '9999-12-31' }, base: { m_ana: 5 } } });
+  assert.equal(settleAllowances(f, far, { today: DAY, at: AT }).state.money.paid.m_ana, DAY);
 });
 
 test('allowance: turned off and on again, or off for the kid, owes nothing for the time between', () => {
@@ -126,6 +136,7 @@ test('a request moves nothing, one per kid, and is answered once', () => {
   s = applyMoneyAsk(f, s, { memberId: 'm_ana', stars: 20, points: 50, via: 'member', name: 'Ana', at: AT }).state;
   s = applyMoneyAsk(f, s, { memberId: 'm_ana', stars: 40, points: 50, via: 'member', name: 'Ana', at: AT }).state;
   const [q, ...more] = liveMoneyRequests(f, s, DAY);
+  assert.equal(applyMoneyAsk(f, s, { memberId: 'm_ana', stars: 40, points: 50, via: 'member', at: AT }).state, s, 'the same again changes nothing');
   assert.deepEqual([q.stars, more.length, pointsOf(f, s).m_ana, moneyOf(f, s).m_ana], [40, 0, 50, 0]);
   assert.equal(applyMoneyAnswer(f, s, { id: q.id, approve: false, points: {}, at: AT, today: DAY, memberId: 'm_leo' }).error, 'not_found', 'not somebody else\'s');
   // the stars went on a reward meanwhile: it stays asked
@@ -166,9 +177,19 @@ test('who sees it: not a private screen, the family page only when asked, a kid 
   let s = applyMoney(cfg.family, emptyState(), { memberId: 'm_ana', kind: 'add', amount: 500, note: 'Tooth', at: AT }).state;
   s = applyMoney(cfg.family, s, { memberId: 'm_leo', kind: 'add', amount: 900, at: AT }).state;
   const [screen] = cfg.screens;
-  assert.deepEqual(Object.keys(displayFamily(cfg, screen, s, { today: DAY }).money.kids), ['m_ana', 'm_leo']);
-  assert.equal('money' in displayFamily(cfg, screen, s, { today: DAY, private: true }), false);
-  assert.deepEqual(Object.keys(displayFamily(cfg, { ...screen, family: { ...screen.family, memberIds: ['m_leo'] } }, s, { today: DAY }).money.kids), ['m_leo']);
+  const on = (scr, o = {}) => displayFamily(cfg, scr, s, { today: DAY, money: moneyCards(scr), ...o });
+  const card = (props, more = {}) => ({ id: 'c1', kind: 'family.money', props, ...more });
+  const canvas = (...items) => ({ ...screen, layout: { ...screen.layout, preset: 'canvas' }, canvas: { items } });
+  assert.equal('money' in on(screen), false, 'a screen without the card');
+  assert.equal('money' in on({ ...canvas(card({ memberIds: null })), layout: screen.layout }), false, 'the card of a design that is not shown');
+  assert.equal('money' in on(canvas(card({ memberIds: null }, { hidden: true }))), false);
+  const all = on(canvas(card({ memberIds: null })));
+  assert.deepEqual([Object.keys(all.money.kids), all.money.kids.m_ana.last], [['m_ana', 'm_leo'], []]);
+  assert.ok(!JSON.stringify(all).includes('Tooth'), 'no movements unless the card shows them');
+  const one = on(canvas(card({ memberIds: ['m_ana'], showLast: true })));
+  assert.deepEqual([Object.keys(one.money.kids), one.money.kids.m_ana.last[0].note], [['m_ana'], 'Tooth']);
+  assert.equal('money' in on(canvas(card({ memberIds: null })), { private: true }), false);
+  assert.deepEqual(Object.keys(on({ ...canvas(card({ memberIds: null })), family: { ...screen.family, memberIds: ['m_leo'] } }).money.kids), ['m_leo']);
   assert.equal('money' in phoneFamily(cfg, s, { today: DAY }), false);
   const mine = memberMoney(cfg, s, 'm_ana', { today: DAY });
   assert.equal(mine.balance, 500);

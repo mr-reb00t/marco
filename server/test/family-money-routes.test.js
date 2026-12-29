@@ -148,7 +148,18 @@ test('the screens and the family page: no amount on a private screen, nor on the
     await admin('POST', '/family/money', { memberId: 'm_ana', kind: 'add', amount: 4321 });
     const screen = store.getConfig().screens[0];
     const display = async () => (await call('GET', `/api/display/family?screen=${screen.slug}`)).json;
-    assert.equal((await display()).money.kids.m_ana.balance, 4321);
+    // only a screen with the card gets the amounts, and only of the card's kids
+    assert.ok(!JSON.stringify(await display()).includes('4321'), 'a screen without the card');
+    const put = (props) => store.updateConfig((c) => {
+      const [scr] = c.screens;
+      scr.layout.preset = 'canvas';
+      scr.canvas = { ...scr.canvas, items: [{ kind: 'family.money', pos: { zone: 'main', x: 0, y: 0, w: 6, h: 4, size: 'm' }, props }] };
+    });
+    assert.equal(put({ memberIds: ['m_leo'] }).ok, true);
+    assert.deepEqual(Object.keys((await display()).money.kids), ['m_leo']);
+    assert.equal(put({ memberIds: null }).ok, true);
+    const shown = (await display()).money.kids.m_ana;
+    assert.deepEqual([shown.balance, shown.last], [4321, []]);
     assert.equal((await admin('POST', '/privacy', { screens: [screen.id], mode: 'on' })).status, 200);
     const hidden = await display();
     assert.equal(hidden.private, true);

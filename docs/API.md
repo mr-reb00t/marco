@@ -1636,6 +1636,10 @@ only that person or the admin unticks it. Only the admin moves a done turn to so
 | POST | `/api/admin/family/redeem` | `{ rewardId, memberId, force? }` | `force: true` lets the balance go below zero → `{ ok, state }` |
 | DELETE | `/api/admin/family/redemptions/:id`, `/api/admin/family/adjustments/:id` | | undo → `{ ok, state }` |
 | POST | `/api/admin/family/requests/:id/approve`, `/api/admin/family/requests/:id/decline` | | a reward asked for from a phone (#53): approving redeems it (the stars come off now, `409 not_enough` when the kid no longer has them; the redemption gets `asked: { via, at, name? }`), declining drops it; `404 not_found` once it was answered, so a second approve never redeems twice → `{ ok, state }` |
+| POST | `/api/admin/family/money` | `{ memberId, kind: "add" \| "payout", amount, note?, force? }` | pocket money (#82). `amount`: whole hundredths of `family.money.currency` (250 = 2.50), also for currencies without decimals; `add` takes either sign, `payout` only above zero. `409 not_enough` when a payout is more than the balance, unless `force: true` → `{ ok, state }` |
+| POST | `/api/admin/family/money/exchange` | `{ memberId, stars }` | stars into money at `family.money.rate`; `stars` a multiple of `rate.stars`. `403 exchange_off` without a rate, `409 not_enough` → `{ ok, state }` |
+| POST | `/api/admin/family/money/requests/:id/approve`, `/api/admin/family/money/requests/:id/decline` | | an exchange a kid asked for, at today's rate → `{ ok, state }`. `404 not_found` once it was answered |
+| DELETE | `/api/admin/family/money/:id` | | undo a movement; an exchange gives the stars back → `{ ok, state }` |
 | POST | `/api/admin/family/link` | | create or replace the family link (the old one stops working at once) → `{ link }` |
 | DELETE | `/api/admin/family/link` | | remove it → `{ ok }` |
 | POST | `/api/admin/family/photos` | `{ data: base64 }` (a data: URL prefix is accepted) | a profile photo, cropped in the browser → `{ photo: id }`; needs `features.familyPhotos` |
@@ -1800,6 +1804,8 @@ With `X-Member-Token: fd_…`:
 | POST | `/api/member/goal` | `{ rewardId \| null }` | a person linked to a kid (`stars` in the state, #53): the reward they save for → `{ ok, state }` |
 | POST | `/api/member/ask` | `{ rewardId }` | ask a grown-up for a reward (as `/api/family/ask`, `via: "member"`, the person's name kept) → `{ ok, state }` |
 | POST | `/api/member/unask` | `{ id }` | take back one of their own requests (never an approval) → `{ ok, state }`. `404 not_found` |
+| POST | `/api/member/money/ask` | `{ stars }` | ask to turn stars into pocket money (#82), for this person's own kid; one request at a time, a new one replaces it → `{ ok, state }`. `403 money_off` or `exchange_off` |
+| POST | `/api/member/money/unask` | `{ id }` | take that request back (never an approval) → `{ ok, state }` |
 | POST | `/api/member/forget` | | this phone signs out (its token stops working) → `{ ok }` |
 
 A permission the person does not have now answers `403 not_allowed`, whatever the request. No token:

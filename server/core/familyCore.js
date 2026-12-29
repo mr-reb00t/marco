@@ -154,7 +154,8 @@ function goalOf(err, path, v) {
 }
 
 function id(v, prefix, seen) {
-  let s = typeof v === 'string' && ID.test(v) ? v : newId(prefix);
+  // (a name every object has, like constructor, would be found in any map keyed by id)
+  let s = typeof v === 'string' && ID.test(v) && !(v in Object.prototype) ? v : newId(prefix);
   while (seen.has(s)) s = newId(prefix);
   seen.add(s);
   return s;
@@ -1174,7 +1175,7 @@ function mealEdits(fam, screen, overlay, priv, start) {
  * `mealOverlay`: meals from Mealie for mealsForDate(); `mealPhotoUrl(photo)` the address of a dinner's photo (default
  * /media/mealie/<id>?v=<key>). The photo stays away while the screen is private with "hide photos".
  */
-export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = null, private: priv = false, qrUrl = null, generatedAt = null, photoUrl = photoPath, mealOverlay = null, mealPhotoUrl = mealiePhotoPath }) {
+export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = null, private: priv = false, qrUrl = null, generatedAt = null, photoUrl = photoPath, mealOverlay = null, mealPhotoUrl = mealiePhotoPath, money = null }) {
   const clock = { today, now: at ?? generatedAt ?? new Date().toISOString() };
   const fam = cfg.family;
   const sf = screen.family || defaultScreenFamily();
@@ -1238,16 +1239,17 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     ...(showPoints && !hidden && fam.rewards.length ? { rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })) } : {}),
     ...(showPoints && !hidden && fam.allowRedeemOnScreen === true && (sf.touch || screen?.screen?.touch === true) && fam.rewards.length ? { redeem: true } : {}),
     ...(asked.length ? { asked } : {}),
-    // pocket money (#82): never while the screen is private
-    ...(moneyOn(fam) && !priv && !hidden ? { money: moneyRows(fam, state, today, shown) } : {}),
+    // pocket money (#82): only what the screen's cards show (`money`: houseCore.js moneyCards), never while private
+    ...(money && moneyOn(fam) && !priv && !hidden
+      ? { money: moneyRows(fam, state, today, shown.filter((m) => !money.memberIds || money.memberIds.includes(m.id)), money.last) } : {}),
     generatedAt,
   };
 }
 
-/** { currency, kids: { [memberId]: MoneyView } } of the kids among `members`. */
-const moneyRows = (fam, state, today, members) => ({
+/** { currency, kids: { [memberId]: MoneyView } } of the kids among `members`; the movements only with `last`. */
+const moneyRows = (fam, state, today, members, last = false) => ({
   currency: fam.money.currency,
-  kids: Object.fromEntries(members.filter((m) => m.kid).map((m) => [m.id, moneyView(fam, state, m.id, today)])),
+  kids: Object.fromEntries(members.filter((m) => m.kid).map((m) => [m.id, moneyView(fam, state, m.id, today, last ? 5 : 0)])),
 });
 
 /**

@@ -248,7 +248,7 @@ export function familyPublicRouter() {
 /** FamilyDisplayState for a display request. */
 function displayState(cfg, req) {
   const { screen } = requestScreen(cfg, req);
-  return displayFamilyState(cfg, screen, { priv: screenPrivacy(cfg, screen).active, qrUrl: familyQrUrl(req) });
+  return displayFamilyState(cfg, screen, { priv: screenPrivacy(cfg, screen).active, qrUrl: familyQrUrl(req), admin: req.displayAccess?.via === 'session' });
 }
 
 const TOUCH_OFF = { error: 'touch is off on this screen', code: 'touch_off' };

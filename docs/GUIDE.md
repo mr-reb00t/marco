@@ -56,7 +56,7 @@ done and can be skipped.
 | **Screens** | *Screens*, *Carousels*, *Connected devices* |
 | **Calendar** | *Calendars*, *Local events*, *Birthdays*, *Countdowns*, *Filters & overrides*, *Icons* |
 | **To-dos and lists** | Your lists, Todoist, Google Tasks, Microsoft To Do, Home Assistant lists |
-| **Family** | *Members*, *Routines*, *Rewards*, *Timetable*, *Shifts*, *Bins*, *Access* |
+| **Family** | *Members*, *Routines*, *Rewards*, *Pocket money*, *Timetable*, *Shifts*, *Bins*, *Access* |
 | **Meals** | The week, the template, Mealie |
 | **Photos and videos** | *Gallery* (with the photo folders), *Videos*, *Immich* |
 | **Alerts** | *Alerts* (send, scheduled, event reminders), *Doorbell and motion* |
@@ -450,6 +450,26 @@ colour and, if you like, their own calendar. Only the ones marked *Is a child* e
 - **With guests:** *Family → Access → In private mode* shows only initials or hides the routines.
 
 What was done is kept for 90 days; older entries are added to each balance, so the stars never change.
+
+### Pocket money
+
+*Family → Pocket money* keeps a money balance per child, apart from the stars. It is a notebook: Marco writes down what you give,
+and never moves real money. Off until you turn it on.
+
+- **Allowance:** an amount for each child, every week or every month, on the day you choose. It adds itself that day, once. If
+  Marco was off, it is added when it is back. The 31st is the last day of a shorter month. The first one is the next time the day
+  comes.
+- **Pay:** when you hand over the money, note it here. Paying more than there is asks first and leaves the balance below zero: an
+  advance.
+- **Add or take off:** a present, or something broken. With a note if you like.
+- **Stars into money:** optional, at a rate you set, such as 20 ⭐ = 1.00 €. A child asks from their own page, and nothing moves
+  until you approve it in *Family* or on *Home*.
+- **History:** the last movements, each with *Undo*. Undoing an exchange gives the stars back. An allowance you undo is not added
+  again. After 90 days only the balance is kept.
+- **Who sees it:** you, each child on their own page (only theirs), and the screens with the *Pocket money* card. Never a screen in
+  private mode. The family page shows it only with *Show on the family page*, because whoever has that link sees every child's.
+
+Changing the currency converts nothing: the amounts stay the same in the new one.
 
 ### Family access: a dashboard on each phone
 
