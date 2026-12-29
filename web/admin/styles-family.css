@@ -334,6 +334,54 @@
   width: 84px;
 }
 
+/* ---------------------------------------------------------------- Paga (FamilyMoney.tsx) */
+.fam-money__balance {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fam-money__balance.is-neg {
+  color: var(--err);
+}
+.fam-money__balances .fam-balance__who {
+  min-width: 215px;
+}
+.fam-money__history .fam-history__text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fam-money__when,
+.fam-money__rate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fam-money__when {
+  flex: 1 0 100%;
+  padding-left: 44px;
+}
+.fam-money__when .select {
+  min-width: 150px;
+}
+.fam-money__when .fam-money__amount,
+.fam-money__rate .fam-money__amount,
+.fam-money__stars {
+  width: 128px;
+}
+.fam-money__when .field__error,
+.fam-money__rate .field__error {
+  flex-basis: 100%;
+}
+@media (max-width: 720px) {
+  .fam-money__kid .seg {
+    flex: 1 0 100%;
+  }
+  .fam-money__when {
+    padding-left: 0;
+  }
+}
+
 /* ---------------------------------------------------------------- Acceso */
 .fam-link-empty {
   display: flex;

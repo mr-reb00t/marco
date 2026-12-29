@@ -8,6 +8,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EventDraftRepeat, EventImportResult, EventImportSaved, MemberAuthResponse, MemberState } from '../shared/types';
 import { chipColors } from '../display/color';
+import { moneySteps, moneyText } from '../shared/money';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
 import { forgetLists, ListsClient } from '../lists/client';
 import { listTexts } from '../lists/i18n';
@@ -97,6 +98,9 @@ const api = {
   goal: (rewardId: string | null) => call<{ ok: true; state: MemberState }>('POST', '/api/member/goal', { rewardId }),
   ask: (rewardId: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/ask', { rewardId }),
   unask: (id: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/unask', { id }),
+  // #82: stars into pocket money, with a grown-up's approval
+  moneyAsk: (stars: number) => call<{ ok: true; state: MemberState }>('POST', '/api/member/money/ask', { stars }),
+  moneyUnask: (id: string) => call<{ ok: true; state: MemberState }>('POST', '/api/member/money/unask', { id }),
 };
 
 /** The household's own lists (web/lists), for a person with their permission. */
@@ -135,6 +139,9 @@ function errorText(e: unknown): string {
     requests_off: 'Pedir premios está apagado.',
     unknown_reward: 'Ese premio ya no está.',
     not_found: 'Ya está respondido.',
+    bad_amount: 'Esa cantidad no vale.',
+    money_off: 'La paga está apagada.',
+    exchange_off: 'Ahora no se pueden cambiar estrellas por dinero.',
   };
   return t(map[code] ?? 'No se pudo hacer. Inténtalo otra vez.');
 }
@@ -541,12 +548,8 @@ function CodeEntry({ onIn, notice }: { onIn: (r: MemberAuthResponse) => void; no
   );
 }
 
-/**
- * A kid's stars (#53): how many, the reward they save for, and every reward with a bar. A reward they have enough
- * stars for can be asked for (a grown-up approves it, the stars come off then); one asked for waits, and can be
- * taken back.
- */
-function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean }) {
+/** The buttons of a card whose calls answer the fresh state: one at a time, with a line on how it went. */
+function useStateAction(setSt: (s: MemberState) => void, onLost: (e: unknown) => boolean) {
   const [busy, setBusy] = useState('');
   const [flash, setFlash] = useFlash();
   const run = async (key: string, p: () => Promise<{ state: MemberState }>, ok: string) => {
@@ -562,6 +565,16 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
       setBusy('');
     }
   };
+  return { busy, flash, run };
+}
+
+/**
+ * A kid's stars (#53): how many, the reward they save for, and every reward with a bar. A reward they have enough
+ * stars for can be asked for (a grown-up approves it, the stars come off then); one asked for waits, and can be
+ * taken back.
+ */
+function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean }) {
+  const { busy, flash, run } = useStateAction(setSt, onLost);
   const goal = s.rewards.find((w) => w.id === s.goal);
   // the goal first, then the rest from the cheapest
   const list = [...s.rewards].sort((a, b) => Number(b.id === s.goal) - Number(a.id === s.goal) || a.cost - b.cost);
@@ -623,6 +636,88 @@ function StarsCard({ s, setSt, onLost }: { s: NonNullable<MemberState['stars']>;
   );
 }
 
+const dayText = (iso: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), opts).format(new Date(`${iso.slice(0, 10)}T12:00:00`));
+
+/** What an entry of the pocket money was. */
+function moneyEntryText(e: NonNullable<MemberState['money']>['last'][number]): string {
+  if (e.kind === 'allowance') return t('Paga');
+  if (e.kind === 'stars') return t('{stars} ⭐ cambiadas', { stars: e.stars ?? 0 });
+  if (e.kind === 'payout') return t('Dado en mano');
+  return e.amount < 0 ? t('Dinero quitado') : t('Dinero añadido');
+}
+
+/**
+ * A kid's pocket money (#82): how much, the next allowance, the last entries, and asking to turn stars into money (a
+ * grown-up approves it, the stars come off then), which can be taken back.
+ */
+function MoneyCard({ m, points, setSt, onLost }: { m: NonNullable<MemberState['money']>; points: number; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean }) {
+  const { busy, flash, run } = useStateAction(setSt, onLost);
+  const [picked, setPicked] = useState(0);
+  const say = (amount: number, signed = false) => moneyText(amount, m.currency, locale(), signed);
+  const steps = m.rate ? moneySteps(m.rate, points) : [];
+  const step = steps.find((x) => x.stars === picked) ?? steps[0];
+  const { asked } = m;
+  return (
+    <Card id="m-money" emoji="💰" title={t('Mi dinero')}>
+      <p class="m-stars-n">{m.balance < 0 ? t('Te han adelantado {amount}', { amount: say(-m.balance) }) : t('Tienes {amount}', { amount: say(m.balance) })}</p>
+      {m.next && <p class="m-muted">{t('Próxima paga: {amount} · {date}', { amount: say(m.next.amount), date: dayText(m.next.date, { weekday: 'long', day: 'numeric', month: 'long' }) })}</p>}
+      {m.rate && (
+        <div class="m-goal m-money-ask">
+          <span class="m-goal-t">{t('Cambiar estrellas por dinero')}</span>
+          {asked ? (
+            <>
+              <span class="m-muted">
+                {asked.stars} ⭐ · {t('Pedido, espera a un adulto')}
+              </span>
+              <button type="button" class="m-btn" disabled={!!busy} onClick={() => void run('unask', () => api.moneyUnask(asked.id), t('Petición retirada'))}>
+                ⏳ {t('Retirar')}
+              </button>
+            </>
+          ) : step ? (
+            <>
+              <span class="m-muted">{t('Lo pides y un adulto lo aprueba. Las estrellas se quitan entonces.')}</span>
+              <select class="m-input" value={step.stars} aria-label={t('Cambiar estrellas por dinero')} onChange={(e) => setPicked(Number(e.currentTarget.value))}>
+                {steps.map((x) => (
+                  <option key={x.stars} value={x.stars}>
+                    {`${x.stars} ⭐ = ${say(x.amount)}`}
+                  </option>
+                ))}
+              </select>
+              <button type="button" class="m-btn m-btn-primary" disabled={!!busy} onClick={() => void run('ask', () => api.moneyAsk(step.stars), t('Pedido: {reward}', { reward: say(step.amount) }))}>
+                {t('Pedirlo')}
+              </button>
+            </>
+          ) : (
+            <span class="m-muted">
+              {`${m.rate.stars} ⭐ = ${say(m.rate.amount)}`} · {t('{n} ⭐ para conseguirlo', { n: m.rate.stars - points })}
+            </span>
+          )}
+        </div>
+      )}
+      <FlashLine flash={flash} />
+      {m.last.length > 0 && (
+        <>
+          <h3 class="m-h3">{t('Últimos movimientos')}</h3>
+          <ul class="m-money-list">
+            {m.last.map((e) => (
+              <li key={e.id}>
+                <span class="m-money-what">
+                  {moneyEntryText(e)}
+                  <span class="m-muted">
+                    {dayText(e.date ?? e.at, { day: 'numeric', month: 'short' })}
+                    {e.note && ` · ${e.note}`}
+                  </span>
+                </span>
+                <b class={e.amount > 0 ? 'is-plus' : ''}>{say(e.amount, true)}</b>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function Dashboard({ st, setSt, onLost, onForget, onImport, children }: { st: MemberState; setSt: (s: MemberState) => void; onLost: (e: unknown) => boolean; onForget: () => void; onImport: () => void; children?: preact.ComponentChildren }) {
   const c = st.color ? chipColors(st.color) : null;
   const any = st.can.message || st.can.privacy || st.can.night || st.can.todo || st.can.lists || st.can.events;
@@ -635,7 +730,8 @@ function Dashboard({ st, setSt, onLost, onForget, onImport, children }: { st: Me
         <h1>{t('Hola, {name}', { name: st.name })}</h1>
       </header>
       {st.stars && <StarsCard s={st.stars} setSt={setSt} onLost={onLost} />}
-      {!any && !st.stars && <p class="m-card m-muted">{t('Todavía no tienes nada que controlar desde aquí. Pide que te den permisos en el panel.')}</p>}
+      {st.money && <MoneyCard m={st.money} points={st.stars?.points ?? 0} setSt={setSt} onLost={onLost} />}
+      {!any && !st.stars && !st.money && <p class="m-card m-muted">{t('Todavía no tienes nada que controlar desde aquí. Pide que te den permisos en el panel.')}</p>}
       {children}
       {st.can.message && st.screens.length > 0 && <MessageCard st={st} onLost={onLost} />}
       {st.can.privacy && <PrivacyCard st={st} onLost={onLost} onChange={(p) => setSt({ ...st, privacy: p })} />}

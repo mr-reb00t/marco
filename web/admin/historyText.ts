@@ -32,10 +32,12 @@ export const FIELD_LABELS: Record<string, string> = {
   'birthdays.showAge': 'Mostrar la edad', 'homeassistant.enabled': 'Conexión', 'immich.enabled': 'Conexión',
   'auth.passwordLoginEnabled': 'Permitir entrar con contraseña', 'security.displayAccess': 'Acceso a las pantallas',
   'family.enabled': 'Familia', 'family.showPoints': 'Estrellas', 'family.meals.enabled': 'Menús',
+  'family.money.enabled': 'Paga', 'family.money.currency': 'Moneda', 'family.money.onFamilyPage': 'Dinero en la página familiar',
   '*.enabled': 'Activo', '*.name': 'Nombre', '*.color': 'Color', '*.emoji': 'Emoji', '*.date': 'Fecha', '*.refreshMin': 'Actualizar cada', '*.done': 'Hecha', '*.hidden': 'Oculto',
   'screen.customCss': 'CSS personalizado', 'screen.overlays': 'HTML sobre la pantalla', 'screen.decoration': 'Decoración', 'screen.glass': 'Cristal', 'background.rules': 'Fondos especiales',
   'calendar.sourceIds': 'Calendarios en esta pantalla', 'privacy.schedule': 'Horario', 'admin.newsSeen': 'Novedades vistas', 'homeassistant.url': 'Dirección', 'homeassistant.doorbell': 'Timbre', 'immich.url': 'Dirección',
   'auth.allowedGoogleEmails': 'Emails de Google permitidos', 'family.meals': 'Menús',
+  'family.money.allowances': 'Paga de cada niño', 'family.money.rate': 'Estrellas por dinero',
   '*.url': 'Dirección', '*.match': 'Palabras', '*.privacy': 'En modo privado', '*.kind': 'Tipo', '*.schedule': 'Horario', '*.days': 'Días', '*.pos': 'Sitio y tamaño',
   '*.portrait': 'Sitio en vertical', '*.props': 'Contenido', '*.style': 'Estilo', '*.steps': 'Pantallas', '*.options': 'Opciones',
 };
@@ -65,7 +67,7 @@ const CHOICES: Record<string, Record<string, string>> = {
   'security.displayAccess': { open: 'Abierto (red local)', private: 'Privado' },
 };
 /** What a setting left out of the config means. */
-const ABSENT: Record<string, HistoryValue> = { 'canvas.density': 'normal', 'calendar.mergeDuplicates': false, 'screen.touch': false, 'screen.highContrast': false, 'screen.easyReading': false, 'screen.lessMotion': false, '*.hidden': false };
+const ABSENT: Record<string, HistoryValue> = { 'canvas.density': 'normal', 'calendar.mergeDuplicates': false, 'screen.touch': false, 'screen.highContrast': false, 'screen.easyReading': false, 'screen.lessMotion': false, '*.hidden': false, 'family.money.onFamilyPage': false };
 
 const PERCENT = new Set(['screen.fontScale', 'screen.nightMode.dim', 'background.brightness', 'datetime.clockSize', 'alerts.volume']);
 const SECONDS = new Set(['background.intervalSec', 'news.rotateSec']);

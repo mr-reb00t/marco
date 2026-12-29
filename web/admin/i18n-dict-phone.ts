@@ -1,6 +1,8 @@
 // French and Italian of the family page and of each person's own page (web/family, web/member), keyed by the Spanish string
 // t() takes. Each row is [es, fr, it]: only what those two pages show, so they do not load the admin's maps. The admin reads
 // these rows too (i18n.ts), so a text that is here is not in i18n-dict-fr.ts nor in i18n-dict-it.ts.
+import { FR_MONEY_PHONE, IT_MONEY_PHONE } from './i18n-dict-money';
+
 const ROWS: [string, string, string][] = [
   ['Familia', 'Famille', 'Famiglia'],
   ['Rutinas', 'Routines', 'Routine'],
@@ -264,8 +266,8 @@ const ROWS: [string, string, string][] = [
   ['Eventos de un documento', 'Événements d’un document', 'Eventi da un documento'],
 ];
 const col = (i: 1 | 2): Record<string, string> => Object.fromEntries(ROWS.map((r) => [r[0], r[i]]));
-export const FR_PHONE = /* @__PURE__ */ col(1);
-export const IT_PHONE = /* @__PURE__ */ col(2);
+export const FR_PHONE = { ...col(1), ...FR_MONEY_PHONE };
+export const IT_PHONE = { ...col(2), ...IT_MONEY_PHONE };
 /** Singular forms. A French one with {n} also serves 0 ("0 étoile"). */
 export const FR_SINGULAR_PHONE: Record<string, string> = {
   '{n} estrellas': '{n} étoile',

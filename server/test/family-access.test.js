@@ -5,6 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+// a namespace import: Node 20 has no registerHooks
+import * as nodeModule from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import * as store from '../store.js';
@@ -492,7 +494,10 @@ test('the phone page needs only its own tables: every text it shows has every la
   let goals;
   let events;
   let docs;
+  let money;
   let frit;
+  // (the tables import each other without an extension, as Vite resolves them)
+  nodeModule.registerHooks?.({ resolve: (s, ctx, next) => next(/^\.\.?\/[^.]*$/.test(s) && ctx.parentURL?.includes('/web/') ? `${s}.ts` : s, ctx) });
   try {
     mod = await import('../../web/admin/i18n-dict-access.ts');
     // a kid's stars (#53) come from the goals table
@@ -501,11 +506,13 @@ test('the phone page needs only its own tables: every text it shows has every la
     events = await import('../../web/admin/i18n-dict-caledit.ts');
     // events from a photo, a PDF or a text (web/import)
     docs = await import('../../web/admin/i18n-dict-ai.ts');
+    // their pocket money (#82)
+    money = await import('../../web/admin/i18n-dict-money.ts');
     frit = await import('../../web/admin/i18n-dict-phone.ts');
   } catch {
     return t.skip('TypeScript imports need Node >= 22.18');
   }
-  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL, ...events.ROWS_CALEDIT_PHONE, ...docs.ROWS_AI_PHONE];
+  const all = [...mod.ROWS_ACCESS_ALL, ...goals.ROWS_GOALS_ALL, ...events.ROWS_CALEDIT_PHONE, ...docs.ROWS_AI_PHONE, ...money.ROWS_MONEY_PHONE.map((r) => r.slice(0, 8))];
   const rows = new Map(all.map((r) => [r[0], r]));
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
   for (const r of all) {

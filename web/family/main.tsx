@@ -7,6 +7,7 @@ import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ChoreSlot, FamilyChoreView, FamilyGoalView, FamilyMemberView, FamilyPhoneState, MealSlot } from '../shared/types';
 import { chipColors } from '../display/color';
+import { moneyText } from '../shared/money';
 import { getLang, initialLang, locale, setLang, t } from './i18n';
 import { forgetLists, ListsClient } from '../lists/client';
 import { listTexts } from '../lists/i18n';
@@ -138,9 +139,10 @@ function greeting(): string {
   return h < 13 ? t('Buenos días') : h < 20 ? t('Buenas tardes') : t('Buenas noches');
 }
 
+const dayText = (date: string) => new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
+
 function dateLine(today: string): string {
-  const d = new Date(`${today}T12:00:00`);
-  const s = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const s = dayText(today);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
@@ -218,6 +220,21 @@ function Stars({ n }: { n: number | null }) {
     <span class="f-stars" aria-label={t('{n} estrellas', { n })}>
       ⭐ <b>{n}</b>
     </span>
+  );
+}
+
+/** A kid's pocket money (#82), only when the parents put it on this page. */
+function Money({ data, m, next = false }: { data: FamilyPhoneState; m: FamilyMemberView; next?: boolean }) {
+  const x = data.money?.kids[m.id];
+  if (!data.money || !x) return null;
+  const say = (amount: number) => moneyText(amount, data.money!.currency, locale());
+  return (
+    <>
+      <span class="f-money" aria-label={t('Dinero: {amount}', { amount: say(x.balance) })}>
+        💰 <b>{say(x.balance)}</b>
+      </span>
+      {next && x.next ? <span class="f-money-next">{t('Próxima paga: {amount} · {date}', { amount: say(x.next.amount), date: dayText(x.next.date) })}</span> : null}
+    </>
   );
 }
 
@@ -322,6 +339,7 @@ function Home({ data, offline, busy, onAnswer, children }: { data: FamilyPhoneSt
                 <Avatar m={m} size="md" />
                 <span class="f-person-name">{m.name}</span>
                 {m.kid && data.showPoints ? <Stars n={m.points} /> : null}
+                <Money data={data} m={m} />
                 {m.total ? (
                   m.done >= m.total ? (
                     <span class="f-person-done">{t('¡Todo hecho!')} 🎉</span>
@@ -436,6 +454,7 @@ function Member({
         <div class="f-hero-text">
           <h1>{m.name}</h1>
           {m.kid && data.showPoints ? <Stars n={m.points} /> : null}
+          <Money data={data} m={m} next />
           {chores.length ? <Progress done={done} total={chores.length} /> : null}
           {m.goal ? <GoalBar g={m.goal} /> : null}
         </div>

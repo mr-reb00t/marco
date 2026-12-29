@@ -24,6 +24,7 @@ export const VALUE_FIELDS = Object.freeze([
   'weather.provider', 'weather.locationName', 'weather.units', 'news.maxItems',
   'localEvents.enabled', 'localEvents.name', 'birthdays.enabled', 'birthdays.name', 'birthdays.showAge',
   'homeassistant.enabled', 'immich.enabled', 'auth.passwordLoginEnabled', 'security.displayAccess', 'family.enabled', 'family.showPoints', 'family.meals.enabled',
+  'family.money.enabled', 'family.money.currency', 'family.money.onFamilyPage',
   // things in a list
   '*.enabled', '*.name', '*.color', '*.emoji', '*.date', '*.refreshMin', '*.done', '*.hidden',
 ]);
@@ -31,7 +32,7 @@ export const VALUE_FIELDS = Object.freeze([
 /** Settings named without their value: addresses, code, accounts. Also labelled in web/admin/historyText.ts. */
 export const NAMED_FIELDS = Object.freeze([
   'screen.customCss', 'screen.overlays', 'screen.decoration', 'screen.glass', 'background.rules', 'calendar.sourceIds', 'privacy.schedule',
-  'layout.simpleDay', 'admin.newsSeen', 'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals',
+  'layout.simpleDay', 'admin.newsSeen', 'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals', 'family.money.allowances', 'family.money.rate',
   '*.url', '*.match', '*.privacy', '*.kind', '*.schedule', '*.days', '*.pos', '*.portrait', '*.props', '*.style', '*.steps', '*.options',
 ]);
 
@@ -70,8 +71,13 @@ function nameOf(x) {
 
 const isList = (v) => Array.isArray(v) && v.every((x) => isObj(x) && typeof x.id === 'string');
 
+/** Blocks stored only once they are set up, and what their settings are until then. */
+const UNSET = { 'family.money': { enabled: false, allowances: {} } };
+
 /** Adds to `out` ({ items, more }) what differs between two values at `path`. */
 function diffValue(path, a, b, out) {
+  a ??= UNSET[path];
+  b ??= UNSET[path];
   if (same(a, b)) return;
   if (VALUES.has(path)) return void out.items.push({ op: 'value', field: path, from: plain(a), to: plain(b) });
   if (NAMED.has(path)) return void out.items.push({ op: 'set', field: path });

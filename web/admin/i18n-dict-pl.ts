@@ -37,6 +37,7 @@ import { PL_CAMERAS } from './i18n-dict-cameras';
 import { PL_CHORES } from './i18n-dict-chores';
 import { PL_GOALS } from './i18n-dict-goals';
 import { PL_TODOIST } from './i18n-dict-todoist';
+import { PL_MONEY } from './i18n-dict-money';
 
 /** Every admin row but the Familia ones. */
 export const PL: Record<string, string> = {
@@ -59,6 +60,7 @@ export const PL: Record<string, string> = {
   ...PL_CHORES,
   ...PL_GOALS,
   ...PL_TODOIST,
+  ...PL_MONEY,
   '(ninguno)': '(brak)',
   'Estás usando la contraseña inicial. Cámbiala: hasta entonces solo se acepta desde tu red local.': 'Używasz hasła początkowego. Zmień je: do tego czasu działa tylko z sieci lokalnej.',
   'Sesiones': 'Sesje',

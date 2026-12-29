@@ -1,4 +1,4 @@
-// Familia: members, routines with stars, rewards and the family link (server/core/familyCore.js, server/family.js,
+// Familia: members, routines with stars, rewards, pocket money (FamilyMoney.tsx) and the family link (server/core/familyCore.js, server/family.js,
 // docs/ARCHITECTURE.md "Familia"). Members, routines and rewards are config (saved with the save bar). What was done, the
 // stars and the family link are live state (GET /api/admin/family) and change at once.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -21,14 +21,16 @@ import { setPreviewFamilyQr } from '../livePreview';
 import { allSourceOptions, moveItem, uid } from '../util';
 import type { SectionProps } from './common';
 import { BinsTab } from './FamilyBins';
+import { MoneyTab } from './FamilyMoney';
 import { ShiftsTab } from './FamilyShifts';
 import { TimetableTab } from './FamilyTimetable';
 
-type Tab = 'members' | 'routines' | 'rewards' | 'timetable' | 'shifts' | 'bins' | 'access';
+type Tab = 'members' | 'routines' | 'rewards' | 'money' | 'timetable' | 'shifts' | 'bins' | 'access';
 const TABS: { id: Tab; label: string; icon: IconName; feature?: FeatureName }[] = [
   { id: 'members', label: 'Miembros', icon: 'users' },
   { id: 'routines', label: 'Rutinas', icon: 'checklist' },
   { id: 'rewards', label: 'Premios', icon: 'star' },
+  { id: 'money', label: 'Paga', icon: 'coins' },
   { id: 'timetable', label: 'Horario escolar', icon: 'calendar', feature: 'timetable' },
   { id: 'shifts', label: 'Turnos', icon: 'clock', feature: 'shifts' },
   { id: 'bins', label: 'Basura', icon: 'trash', feature: 'bins' },
@@ -84,6 +86,9 @@ export function errorText(e: unknown): string {
     bad_date: 'Solo se pueden marcar hoy y los 7 días anteriores.',
     not_found: 'Ya no existe.',
     too_many_requests: 'Hay demasiados premios pedidos.',
+    bad_amount: 'Esa cantidad no vale.',
+    money_off: 'La paga está apagada.',
+    exchange_off: 'Ahora no se pueden cambiar estrellas por dinero.',
     network: 'Sin conexión con el servidor.',
   };
   return t(map[code ?? ''] ?? err?.message ?? 'Error');
@@ -123,7 +128,7 @@ function useFamilyState(revision: number) {
   };
   return { st, setSt, err, reload, run };
 }
-type FamilyStateApi = ReturnType<typeof useFamilyState>;
+export type FamilyStateApi = ReturnType<typeof useFamilyState>;
 
 /** Round avatar with the member's colour ring. */
 export function Avatar({ m, size = 34 }: { m: Pick<FamilyMember, 'avatar' | 'color' | 'photo'>; size?: number }) {
@@ -211,9 +216,18 @@ export function FamilySection(props: SectionProps) {
           </button>
         </Callout>
       )}
+      {tab !== 'money' && (fam.st?.money?.requests.length ?? 0) > 0 && (
+        <Callout>
+          {t('Piden cambiar estrellas por dinero: {n}', { n: fam.st?.money?.requests.length ?? 0 })}{' '}
+          <button type="button" class="link-btn" onClick={() => setTab('money')}>
+            {t('Revisar')}
+          </button>
+        </Callout>
+      )}
       {tab === 'members' && <MembersTab {...props} />}
       {tab === 'routines' && <RoutinesTab {...props} fam={fam} />}
       {tab === 'rewards' && <RewardsTab {...props} fam={fam} />}
+      {tab === 'money' && <MoneyTab {...props} fam={fam} />}
       {tab === 'timetable' && <TimetableTab {...props} />}
       {tab === 'shifts' && <ShiftsTab {...props} />}
       {tab === 'bins' && <BinsTab {...props} />}

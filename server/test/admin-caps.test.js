@@ -166,7 +166,7 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   const immichEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'immich').length;
   assert.equal(immichEntries, 1);
   const familyEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'family').length;
-  assert.equal(familyEntries, 8);
+  assert.equal(familyEntries, 9);
   const widgetEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'widgets').length;
   assert.equal(widgetEntries, 1);
   // two-step sign-in: older servers have no /api/admin/2fa

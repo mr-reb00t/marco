@@ -1,9 +1,10 @@
 // Localized one-line description of an activity log entry (the server stores only type + data).
 import type { ActivityEntry } from '../shared/types';
 import type { IconName } from './components/icons';
-import { getLang, nScreens, t } from './i18n';
+import { getLang, locale, nScreens, t } from './i18n';
 import { fetchErrorText } from './apiErrors';
 import { mqttErrorText } from './mqttText';
+import { moneyText } from '../shared/money';
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 // quoted value: Polish uses „ ”, German „ “, Dutch and Danish “ ”, the other languages « »
@@ -47,6 +48,17 @@ function writeErrorText(code: string): string {
     reconnect: 'hay que volver a vincular la cuenta', events_full: 'el calendario local está lleno', read_only: 'ese evento no se puede cambiar', calendar_off: 'el calendario local está apagado',
   };
   return Object.hasOwn(texts, code) ? t(texts[code]) : '';
+}
+
+/** Pocket money (#82): an amount that changed a balance, or a kid's request to turn stars into money. */
+function moneyActivity(d: Record<string, any>): string {
+  const vars = { member: str(d.member), stars: str(d.stars), amount: moneyText(Math.abs(Number(d.amount) || 0), str(d.currency) || 'EUR', locale()) };
+  if (!d.kind) return d.asked ? t('{member} pide cambiar {stars} ⭐ por dinero', vars) : d.via === 'member' ? t('{member} ya no pide cambiar {stars} ⭐ por dinero', vars) : t('Cambio de {stars} ⭐ por dinero rechazado ({member})', vars);
+  const text = d.kind === 'allowance' ? t('Paga de {member}: {amount}', vars)
+    : d.kind === 'stars' ? t('Estrellas por dinero: {stars} ⭐, {amount} ({member})', vars)
+      : d.kind === 'payout' ? t('Pagado a {member}: {amount}', vars)
+        : Number(d.amount) < 0 ? t('Dinero quitado a {member}: {amount}', vars) : t('Dinero añadido a {member}: {amount}', vars);
+  return (d.undone ? t('Deshecho: {what}', { what: text }) : text) + (d.date ? ` · ${str(d.date)}` : '') + (d.note ? ` · ${q(d.note)}` : '') + (d.asked ? ` · ${t('pedido desde un móvil')}` : '');
 }
 
 export function describeActivity(e: ActivityEntry): { icon: IconName; text: string } {
@@ -294,6 +306,8 @@ export function describeActivity(e: ActivityEntry): { icon: IconName; text: stri
       const delta = Number(d.delta) > 0 ? `+${str(d.delta)}` : str(d.delta);
       return { icon: 'star', text: t('Estrellas de {member}: {delta} ⭐', { member: str(d.member), delta }) + (d.note ? ` · ${q(d.note)}` : '') };
     }
+    case 'family.money':
+      return { icon: d.undone ? 'history' : d.declined ? 'x' : 'coins', text: moneyActivity(d) };
     case 'timer':
       return { icon: 'hourglass', text: t(d.action === 'stop' ? 'Temporizador parado: {name}' : 'Temporizador puesto: {name}', { name: d.name ? q(d.name) : t('{n} min', { n: Math.round((Number(d.seconds) / 60) * 10) / 10 }) }) };
     case 'pin.changed':
