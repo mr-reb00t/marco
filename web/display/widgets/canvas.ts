@@ -125,7 +125,7 @@ function applyScale(e: { kind: string; item: DisplayCanvasItem; body: HTMLElemen
  * lines in a band of empty space. Cards that fill their box themselves (calendars, photos, the agenda) are not here.
  */
 const FILL: Record<string, number> = {
-  countdowns: 2, birthdays: 2, todo: 2, 'meals.today': 2, 'family.points': 2, 'family.rewards': 2, 'family.members': 2, highlights: 2,
+  countdowns: 2, birthdays: 2, todo: 2, 'meals.today': 2, 'family.points': 2, 'family.money': 2, 'family.rewards': 2, 'family.members': 2, highlights: 2,
   message: 2.5, announcement: 2.5, news: 2.5,
   // a forecast is a row of small days: it may grow the most
   'weather.hourly': 3, 'weather.forecast': 3,
@@ -142,7 +142,7 @@ const FILL_AT = 0.84;
  * box holds no wider text), share out the height between their rows (.is-spread), and lay a row out over two lines in
  * a tall narrow box (.is-tall), styles-canvas-room.css.
  */
-const SPREAD = new Set(['meals.week', 'countdowns', 'birthdays', 'todo', 'meals.today', 'family.points', 'family.rewards', 'family.members', 'family.chores', 'highlights', 'weather.forecast', 'weather.hourly', 'news', 'message', 'announcement']);
+const SPREAD = new Set(['meals.week', 'countdowns', 'birthdays', 'todo', 'meals.today', 'family.points', 'family.money', 'family.rewards', 'family.members', 'family.chores', 'highlights', 'weather.forecast', 'weather.hourly', 'news', 'message', 'announcement']);
 
 /**
  * How much more a card may grow than at its named sizes: 1 inside the largest of them, else with the square root of how

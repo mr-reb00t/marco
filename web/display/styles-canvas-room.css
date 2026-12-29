@@ -139,6 +139,15 @@
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-av i { font-size: min(29cqw, 19cqh); }
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-name { flex: none; max-width: 100%; font-size: clamp(1.9rem, min(11cqw, 8cqh), 6.4rem); }
 #app.preset-canvas .cv-fam.is-tiles .cvf-rank .k-stars { font-size: clamp(1.5rem, min(10cqw, 7cqh), 5.6rem); }
+#app.preset-canvas .cv-fam.is-tiles .cvf-purse { container-type: size; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; padding: 2rem; border-radius: 2.4rem; text-align: center; }
+#app.preset-canvas .cv-fam.is-tiles .cvf-purse .k-av { width: min(50cqw, 32cqh); height: min(50cqw, 32cqh); }
+#app.preset-canvas .cv-fam.is-tiles .cvf-purse .k-av i { font-size: min(29cqw, 19cqh); }
+#app.preset-canvas .cv-fam.is-tiles .cvf-purse-t { flex: none; max-width: 100%; align-items: center; }
+#app.preset-canvas .cv-fam.is-tiles .cvf-purse .k-name { max-width: 100%; font-size: clamp(1.9rem, min(11cqw, 8cqh), 6.4rem); }
+#app.preset-canvas .cv-fam.is-tiles .cvf-next { max-width: 100%; font-size: clamp(1.5rem, min(8cqw, 5cqh), 4rem); }
+#app.preset-canvas .cv-fam.is-tiles .cvf-balance { font-size: clamp(2rem, min(11cqw, 10cqh), 8rem); }
+#app.preset-canvas .cv-fam.is-tiles .cvf-entries { width: 100%; max-width: 48rem; text-align: left; }
+#app.preset-canvas .cv-fam.is-tiles .cvf-entry { font-size: clamp(1.5rem, min(5.5cqw, 4cqh), 2.6rem); }
 #app.preset-canvas .cv-fam.is-cols > .kf-list { display: grid; grid-template-columns: repeat(var(--cvf-cols, 2), minmax(0, 1fr)); column-gap: 2rem; }
 #app.preset-canvas .cvf-birthdays.is-cols > .kf-list { grid-auto-flow: column; grid-template-rows: repeat(var(--cvf-rows, 2), auto); }
 #app.preset-canvas .cv-body.is-spread.cvf-birthdays.is-cols > .kf-list { align-content: space-evenly; }

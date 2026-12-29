@@ -367,6 +367,12 @@ export const FIELDS: Partial<Record<CanvasKind, Spec[]>> = {
     { type: 'note', text: 'Los contenedores y sus días se ponen en Familia, en la pestaña Basura.', go: { label: 'Ir a Basura', route: 'family/fam-bins' } },
   ],
   'family.points': [{ k: 'memberIds', type: 'members', label: 'Personas' }],
+  'family.money': [
+    { k: 'memberIds', type: 'members', label: 'Personas' },
+    { k: 'showNext', type: 'bool', label: 'Mostrar la próxima paga' },
+    { k: 'showLast', type: 'bool', label: 'Mostrar los últimos movimientos' },
+    { type: 'note', text: 'La paga se activa en Familia.', go: { label: 'Ir a Familia', route: 'family/fam-money' } },
+  ],
   'family.rewards': [
     { k: 'show', type: 'seg', label: 'Mostrar', opts: [{ v: 'next', l: 'El próximo de cada uno' }, { v: 'all', l: 'Todos los premios' }] },
     { k: 'max', type: 'num', label: 'Cuántos como mucho', min: 1, max: 6, unit: 'n' },

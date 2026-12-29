@@ -116,7 +116,7 @@ describe('every card at boxes of its own size, in a browser', { skip: !chrome &&
     const CASES = [
       ['family.members', '24x16', '', 0.3], ['family.members', '6x16', 'is-tall', 0.6],
       ['family.rewards', '24x16', 'is-tiles', 0.4], ['family.rewards', '6x16', 'is-tall', 0.5],
-      ['family.points', '24x16', 'is-tiles', 0.4], ['meals.today', '24x16', 'is-tiles', 0.35], ['meals.today', '24x4', 'is-row', 0.4],
+      ['family.points', '24x16', 'is-tiles', 0.4], ['family.money', '24x16', 'is-tiles', 0.3], ['family.money', '6x16', 'is-tall', 0.5], ['meals.today', '24x16', 'is-tiles', 0.35], ['meals.today', '24x4', 'is-row', 0.4],
       ['meals.week', '6x16', '', 0.5], ['birthdays', '24x16', '', 0.5], ['birthdays', '24x4', 'is-cols', 0.4], ['countdowns', '24x16', '', 0.5],
       ['family.chores', '24x16', 'is-cols', 0.5], ['news', '24x16', 'is-big', 0.5], ['message', '24x16', '', 0.4], ['todo', '16x16', '', 0.5],
       ['weather.now', '4x16', 'is-stack', 0.4], ['weather.hourly', '12x16', 'is-grid', 0.5], ['weather.forecast', '6x16', 'is-column', 0.5],

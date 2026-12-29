@@ -5,9 +5,10 @@
 import { IT_MENU } from './i18n-dict-menu';
 import { IT_NEWS } from './i18n-dict-news';
 import { IT_MONEY } from './i18n-dict-money';
+import { IT_MONEYCARD } from './i18n-dict-moneycard';
 
 export const IT: Record<string, string> = {
-  ...IT_MENU, ...IT_NEWS, ...IT_MONEY,
+  ...IT_MENU, ...IT_NEWS, ...IT_MONEY, ...IT_MONEYCARD,
   // The menu
   'Ajustes': 'Impostazioni',
   'Calendarios': 'Calendari',

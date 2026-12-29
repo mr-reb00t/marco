@@ -1,5 +1,5 @@
 // Demo layouts of the Personalizado screen (?demo=1&preset=canvas). &shot=<fixture> picks one (the screenshots and
-// the welcome flow use them): starter (default), todos, kinds, sidebar, portrait, flex, dense, home, ha, controls, features, tiles, smallest, binary, words, lights, data, confirm, cameras, clocks, calendars, media, html, family, nowplaying,
+// the welcome flow use them): starter (default), todos, kinds, sidebar, portrait, flex, dense, home, ha, controls, features, tiles, smallest, binary, words, lights, data, confirm, cameras, clocks, calendars, media, html, family, money, nowplaying,
 // household, look, values, fixed, fixedLine, ink, places, motion, motion-group, motion-nest, swipe, groups, vehicles, vehicles-small, stocks, commute, power,
 // commuteLines, commutePortrait, commuteSide, commuteStates, commuteSurfaces, empty. Each goes through the same validation and projection as a saved screen (server/core/canvasCore.js),
 // so the demo shows what a server sends. Positions are in cells of the grid (24×16, 16×24).
@@ -911,6 +911,19 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'clock.digital', pos: M(20, 8, 'xs') },
     ],
   },
+  // pocket money (#82; &moneyKids= 0 to 6, &money=0 off, &money=JPY): the balances, with the last entries, one line, one kid
+  money: {
+    canvas: { background: 'ambient', sidebar: { side: 'right', size: 'normal', fill: 'glass' } },
+    items: [
+      { kind: 'family.money', pos: M(0, 0, 'm') },
+      { kind: 'family.money', pos: B(8, 0, 10, 10), props: { showLast: true } },
+      { kind: 'family.money', pos: M(0, 6, 's'), props: { memberIds: ['m_mateo'] } },
+      { kind: 'family.money', pos: B(0, 10, 4, 1) },
+      { kind: 'family.money', pos: B(4, 10, 20, 1) },
+      { kind: 'family.money', pos: M(0, 12, 'w'), props: { showNext: false } },
+      { kind: 'family.money', pos: S(0, 'fill') },
+    ],
+  },
   // up for grabs (#53, with &chores=1): everyone's, one person's without the done ones, and today's chores without them
   grabs: {
     canvas: { background: 'ambient' },
@@ -1155,6 +1168,8 @@ function sizeProps(kind: string, n: number): Record<string, unknown> {
     // the household cards (mockHouse.ts): their options one after another
     case 'wifi': return { ssid: DEMO_SSID, showPassword: n % 2 === 1 };
     case 'note': return { note: DEMO_NOTE, paper: (['none', 'yellow', 'white'] as const)[n % 3], align: n % 2 ? 'center' : 'left' };
+    // the last entries in every other copy
+    case 'family.money': return { showLast: n % 2 === 1 };
     case 'family.shifts': return { view: (['week', 'next', 'home'] as const)[n % 3] };
     case 'family.timetable': return { view: n % 2 ? 'week' : 'today', memberId: n % 4 < 2 ? 'm_lucia' : null };
     case 'moon': return n % 3 === 2 ? { next: false } : {};

@@ -337,6 +337,7 @@ test('palette search: tags in five languages, the group name and tags, no case o
   assert.ok(find('bitcoin').includes('market') && find('futbol').includes('sports') && find('Fútbol').includes('sports') && find('stocks').includes('stocks'));
   for (const k of ['clock.digital', 'clock.analog', 'clock.flip', 'clock.world', 'date']) assert.ok(find('reloj').includes(k) && find('time').includes(k), k);
   assert.ok(find('ninos').includes('family.routines') && find('kids').includes('family.points'));
+  for (const q of ['paga', 'dinero', 'pocket money', 'Taschengeld', 'kieszonkowe']) assert.ok(find(q).includes('family.money'), q);
   assert.ok(find('persiana').includes('ha.cover') && find('blind').includes('ha.cover') && find('rolluik').includes('ha.cover'));
   // the group's name finds its cards too
   assert.ok(find('casa').includes('ha.room'));
