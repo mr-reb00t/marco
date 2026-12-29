@@ -696,7 +696,8 @@ function fold(base, memberId, n) {
 export function sanitizeState(raw) {
   const out = emptyState();
   if (!isObj(raw)) return out;
-  out.rev = smallInt(raw.rev, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  // (well below the largest exact integer: it goes on counting from here)
+  out.rev = smallInt(raw.rev, 0, 1e12) ?? 0;
   if (isObj(raw.base)) {
     for (const [mid, n] of Object.entries(raw.base)) if (ID.test(mid) && Number.isInteger(n) && Math.abs(n) < 1e9) out.base[mid] = n;
   }
@@ -1241,16 +1242,25 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     ...(asked.length ? { asked } : {}),
     // pocket money (#82): only what the screen's cards show (`money`: houseCore.js moneyCards), never while private
     ...(money && moneyOn(fam) && !priv && !hidden
-      ? { money: moneyRows(fam, state, today, shown.filter((m) => !money.memberIds || money.memberIds.includes(m.id)), money.last) } : {}),
+      ? { money: moneyRows(fam, state, today, shown, money) } : {}),
     generatedAt,
   };
 }
 
-/** { currency, kids: { [memberId]: MoneyView } } of the kids among `members`; the movements only with `last`. */
-const moneyRows = (fam, state, today, members, last = false) => ({
-  currency: fam.money.currency,
-  kids: Object.fromEntries(members.filter((m) => m.kid).map((m) => [m.id, moneyView(fam, state, m.id, today, last ? 5 : 0)])),
-});
+/**
+ * { currency, kids: { [memberId]: MoneyView } } of the kids among `members` that `cards` (houseCore.js moneyCards) show, each
+ * with the next allowance and the movements only when a card of theirs has them.
+ */
+function moneyRows(fam, state, today, members, cards = [{ memberIds: null, next: true, last: false }]) {
+  const kids = {};
+  for (const m of members) {
+    const own = m.kid ? cards.filter((c) => !c.memberIds || c.memberIds.includes(m.id)) : [];
+    if (!own.length) continue;
+    const { next, ...view } = moneyView(fam, state, m.id, today, own.some((c) => c.last) ? 5 : 0);
+    kids[m.id] = { ...view, ...(next && own.some((c) => c.next) ? { next } : {}) };
+  }
+  return { currency: fam.money.currency, kids };
+}
 
 /**
  * MemberState.money (#82): what a kid's own phone page shows of their money, or null. `rate` and `asked` only while

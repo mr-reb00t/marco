@@ -158,6 +158,10 @@ test('the screens and the family page: no amount on a private screen, nor on the
     assert.equal(put({ memberIds: ['m_leo'] }).ok, true);
     assert.deepEqual(Object.keys((await display()).money.kids), ['m_leo']);
     assert.equal(put({ memberIds: null }).ok, true);
+    // the kid of a card leaves the family: the card does not turn to the others
+    assert.equal(put({ memberIds: ['m_gone'] }).ok, true);
+    assert.deepEqual((await display()).money.kids, {});
+    assert.equal(put({ memberIds: null }).ok, true);
     const shown = (await display()).money.kids.m_ana;
     assert.deepEqual([shown.balance, shown.last], [4321, []]);
     assert.equal((await admin('POST', '/privacy', { screens: [screen.id], mode: 'on' })).status, 200);

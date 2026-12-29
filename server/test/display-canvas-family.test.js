@@ -252,6 +252,29 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     }
   });
 
+  test('pocket money: the day of the next allowance is never cut, not even by a fraction of a pixel', async () => {
+    const { value } = await open('preset=canvas&shot=size:family.money:6x4&lang=es&moneyKids=3', `(async () => {
+      const item = document.querySelector('.cv-item[data-kind="family.money"]'), body = item.querySelector('.cv-body');
+      const at = async (w) => {
+        item.style.width = w + 'px';
+        await new Promise((r) => setTimeout(r, 60));
+        return [...item.querySelectorAll('.cvf-day')].filter((d) => d.getClientRects().length).filter((d) => {
+          const r = document.createRange();
+          r.selectNodeContents(d);
+          return r.getBoundingClientRect().width > d.getBoundingClientRect().width + 0.05;
+        }).map((d) => d.textContent + ' ' + w);
+      };
+      // where the card changes its shape, then that stretch in tenths of a pixel
+      let w = item.getBoundingClientRect().width, cut = [];
+      for (; w > 300 && !/is-(low|stack)/.test(body.className); w -= 2) cut.push(...await at(w));
+      const found = w;
+      for (let x = found + 6; x > found - 2; x -= 0.1) cut.push(...await at(x));
+      return { found, cut };
+    })()`);
+    assert.ok(value.found > 300, 'the card was narrow enough to change');
+    assert.deepEqual(value.cut, []);
+  });
+
   test('pocket money off, no kids, or a private screen: a short note and no amount', async () => {
     const off = await open('preset=canvas&shot=money&money=0', MONEY);
     for (const x of off.value) assert.match(x.text, /Pocket money is turned off/);

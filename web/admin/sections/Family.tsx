@@ -3,6 +3,7 @@
 // stars and the family link are live state (GET /api/admin/family) and change at once.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { choresForDay, KIDS_PRESETS, MAX_CHORES, MAX_MEMBERS, MAX_REWARDS, PASTELS } from '../../../server/core/familyCore.js';
+import { CANVAS_KINDS, canvasCards } from '../../../server/core/canvasCore.js';
 import type { AppConfig, ChoreSlot, FamilyAdminState, FamilyChore, FamilyMember, FeatureName, StoredConfig } from '../../shared/types';
 import { api, ApiError } from '../api';
 import { serverOrigin } from '../origin';
@@ -165,7 +166,9 @@ export function FamilySection(props: SectionProps) {
     // (replaceState says nothing: the menu marks the entry of this tab)
     window.dispatchEvent(new Event('marco:place'));
   };
-  const kidsLayout = (KIDS_PRESETS as readonly string[]).includes(cfg.layout.preset);
+  // the screen shows the family already: a kids layout, or a card of the family on a Custom screen
+  const kidsLayout = (KIDS_PRESETS as readonly string[]).includes(cfg.layout.preset)
+    || (cfg.layout.preset === 'canvas' && canvasCards(cfg.canvas?.items).some((it) => !it.hidden && CANVAS_KINDS[it.kind]?.family));
 
   return (
     <>

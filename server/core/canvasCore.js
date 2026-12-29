@@ -970,7 +970,8 @@ export const CANVAS_KINDS = {
     cat: 'family', sizes: ['s', 'm', 'w', 't'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
     defaults: () => ({ memberIds: null, showNext: true, showLast: false }),
     props: (c, p, x, refs) => ({
-      memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12),
+      // a card for somebody who left the family shows nobody: never the money of the others
+      memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12) ?? (Array.isArray(x.memberIds) ? [] : null),
       showNext: P.bool(c, `${p}.showNext`, x.showNext, true),
       showLast: P.bool(c, `${p}.showLast`, x.showLast, false),
     }),

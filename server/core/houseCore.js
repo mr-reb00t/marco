@@ -17,15 +17,14 @@ export const HOUSE_DAYS = 35;
 const mondayOf = (d) => addDays(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 /**
- * What the "Paga" cards of a screen show (#82), so it gets those amounts and no others: { memberIds: null (every kid)
- * | string[], last }, or null without such a card. A card that waits for its schedule counts: it may show any minute.
+ * What the "Paga" cards of a screen show (#82), so it gets that and no more: [{ memberIds: null (every kid) | string[],
+ * next, last }], or null without such a card. A card that waits for its schedule counts: it may show any minute.
  */
 export function moneyCards(screen) {
   if (screen?.layout?.preset !== 'canvas') return null;
-  const cards = canvasCards(screen.canvas?.items).filter((it) => it.kind === 'family.money' && !it.hidden);
-  if (!cards.length) return null;
-  const ids = cards.map((it) => it.props?.memberIds ?? null);
-  return { memberIds: ids.includes(null) ? null : [...new Set(ids.flat())], last: cards.some((it) => it.props?.showLast === true) };
+  const cards = canvasCards(screen.canvas?.items).filter((it) => it.kind === 'family.money' && !it.hidden)
+    .map((it) => ({ memberIds: it.props?.memberIds ?? null, next: it.props?.showNext !== false, last: it.props?.showLast === true }));
+  return cards.length ? cards : null;
 }
 
 /**

@@ -647,7 +647,7 @@ export function displayFamilyState(cfg, screen, { priv = false, qrUrl = null, ad
   settleMoney();
   const c = familyClock(cfg);
   // meals from Mealie (server/mealie.js) replace Marco's own per meal; null when Mealie is not in use
-  return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, at: c.at, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals(), money: admin ? { memberIds: null, last: true } : moneyCards(screen) });
+  return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, at: c.at, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals(), money: admin ? [{ memberIds: null, next: true, last: true }] : moneyCards(screen) });
 }
 
 /** Tests only: forget the in-memory state (next call reloads from disk) and the rate limits. */

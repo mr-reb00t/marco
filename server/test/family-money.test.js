@@ -188,6 +188,10 @@ test('who sees it: not a private screen, the family page only when asked, a kid 
   assert.ok(!JSON.stringify(all).includes('Tooth'), 'no movements unless the card shows them');
   const one = on(canvas(card({ memberIds: ['m_ana'], showLast: true })));
   assert.deepEqual([Object.keys(one.money.kids), one.money.kids.m_ana.last[0].note], [['m_ana'], 'Tooth']);
+  const two = on(canvas(card({ memberIds: ['m_leo'], showLast: true, showNext: false }), { ...card({ memberIds: ['m_ana'] }), id: 'c2' })).money.kids;
+  assert.deepEqual([two.m_leo.last.length, two.m_ana.last.length, 'next' in two.m_ana], [1, 0, true], 'each kid only what their card shows');
+  assert.equal('next' in on(canvas(card({ memberIds: ['m_ana'], showNext: false }))).money.kids.m_ana, false);
+  assert.deepEqual(on(canvas(card({ memberIds: [] }))).money.kids, {}, 'a card of somebody who left');
   assert.equal('money' in on(canvas(card({ memberIds: null })), { private: true }), false);
   assert.deepEqual(Object.keys(on({ ...canvas(card({ memberIds: null })), family: { ...screen.family, memberIds: ['m_leo'] } }).money.kids), ['m_leo']);
   assert.equal('money' in phoneFamily(cfg, s, { today: DAY }), false);

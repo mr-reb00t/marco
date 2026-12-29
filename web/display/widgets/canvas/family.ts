@@ -436,8 +436,12 @@ const money = familyCard({
     const days = Array.from(list.querySelectorAll<HTMLElement>('.cvf-day'));
     const names = Array.from(list.querySelectorAll<HTMLElement>('.k-name'));
     const wide = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
-    // (a day may be cut by less than a pixel)
-    const short = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+    // a day may be cut by less than a pixel, which scrollWidth rounds away: its text is measured instead
+    const text = document.createRange();
+    const short = (el: HTMLElement) => {
+      text.selectNodeContents(el);
+      return text.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.02;
+    };
     const say = (k: 'l' | 's') => { for (const d of days) d.textContent = d.dataset[k]!; };
     /** The days in full, or short when one is cut; true when one still is. */
     const daysCut = () => {
@@ -449,18 +453,20 @@ const money = familyCard({
     if (isLine(root)) return fitAcross(root, list, '.cvf-purse');
     const nexts = Array.from(list.querySelectorAll<HTMLElement>('.cvf-next'));
     const letters = 4.5 * parseFloat(getComputedStyle(names[0]).fontSize);
-    if (daysCut() || nexts.some(wide)) {
+    let cut = daysCut();
+    if (cut || nexts.some(wide)) {
       root.classList.add('is-low');
-      daysCut();
+      cut = daysCut();
     }
-    if (nexts.some(wide) || names.some((n) => n.clientWidth < Math.min(n.scrollWidth, letters))) {
+    if (cut || nexts.some(wide) || names.some((n) => n.clientWidth < Math.min(n.scrollWidth, letters))) {
       root.classList.replace('is-low', 'is-stack') || root.classList.add('is-stack');
       const past = (b: HTMLElement) => b.getBoundingClientRect().right > b.parentElement!.getBoundingClientRect().right - 4;
-      if (daysCut() || nexts.some(wide) || Array.from(list.querySelectorAll<HTMLElement>('.cvf-balance')).some(past)) {
+      cut = daysCut();
+      if (cut || nexts.some(wide) || Array.from(list.querySelectorAll<HTMLElement>('.cvf-balance')).some(past)) {
         root.classList.add('is-noface');
-        daysCut();
+        cut = daysCut();
       }
-      if (nexts.some(wide)) root.classList.add('is-nonext');
+      if (cut || nexts.some(wide)) root.classList.add('is-nonext');
     }
     // an entry says what and how much before when
     if (Array.from(list.querySelectorAll<HTMLElement>('.cvf-entry-t')).some((x) => x.clientWidth < letters / 2)) root.classList.add('is-nodate');
