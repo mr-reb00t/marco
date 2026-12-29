@@ -116,7 +116,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .f-avatar.has-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .f-avatar.has-photo::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inherit; pointer-events: none; }
 
-.f-stars {
+.f-stars,
+.f-money {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -128,7 +129,11 @@ ul { list-style: none; margin: 0; padding: 0; }
   font-size: 15px;
   white-space: nowrap;
 }
-.f-stars b { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* pocket money (#82) */
+.f-money { background: var(--k-track); color: var(--k-ink); }
+.f-money-next { font-size: 14px; color: var(--k-ink-2); }
+.f-stars b,
+.f-money b { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .f-progress { display: flex; align-items: center; gap: 10px; width: 100%; }
 .f-bar { flex: 1; height: 10px; border-radius: 5px; background: var(--k-track); overflow: hidden; }
@@ -209,7 +214,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .f-hero .f-bar { background: color-mix(in srgb, var(--k-raise) 70%, transparent); }
 .f-hero .f-count { color: var(--k-ink); }
-.f-hero .f-stars { align-self: flex-start; font-size: 17px; padding: 6px 12px; }
+.f-hero .f-stars,
+.f-hero .f-money { align-self: flex-start; font-size: 17px; padding: 6px 12px; }
 
 .f-tabs {
   display: grid;

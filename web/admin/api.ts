@@ -485,6 +485,12 @@ export const api = {
     request<{ ok: true; state: FamilyAdminState }>('POST', `/api/admin/family/requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'decline'}`),
   familyUndo: (kind: 'redemption' | 'adjustment', id: string) =>
     request<{ ok: true; state: FamilyAdminState }>('DELETE', `/api/admin/family/${kind === 'redemption' ? 'redemptions' : 'adjustments'}/${encodeURIComponent(id)}`),
+  // pocket money (#82): amounts in hundredths of the currency; `force` pays more than there is
+  familyMoney: (body: { memberId: string; kind: 'add' | 'payout'; amount: number; note?: string; force?: boolean }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/money', body),
+  familyMoneyExchange: (body: { memberId: string; stars: number }) => request<{ ok: true; state: FamilyAdminState }>('POST', '/api/admin/family/money/exchange', body),
+  familyMoneyAnswer: (id: string, approve: boolean) =>
+    request<{ ok: true; state: FamilyAdminState }>('POST', `/api/admin/family/money/requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'decline'}`),
+  familyMoneyUndo: (id: string) => request<{ ok: true; state: FamilyAdminState }>('DELETE', `/api/admin/family/money/${encodeURIComponent(id)}`),
   familyLink: () => request<{ link: FamilyAdminState['link'] }>('POST', '/api/admin/family/link', {}),
   revokeFamilyLink: () => request<{ ok: true }>('DELETE', '/api/admin/family/link'),
   /** A cropped profile photo (base64 of a small square JPEG): its id, for family.members[].photo. */

@@ -1399,6 +1399,7 @@
         "adjustments",
         "requests?",
         "chores?",
+        "money?",
         "link",
         "lanAddresses?",
         "publicUrl?"
@@ -1593,6 +1594,70 @@
       "responseArray": false,
       "responseKeys": [
         "link"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/family/money",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "familyMoney"
+      ],
+      "request": "{ memberId: string; kind: 'add' | 'payout'; amount: number; note?: string; force?: boolean }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/family/money/:id",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "familyMoneyUndo"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/family/money/exchange",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "familyMoneyExchange"
+      ],
+      "request": "{ memberId: string; stars: number }",
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/family/money/requests/:id/:param",
+      "query": [],
+      "feature": null,
+      "callers": [
+        "familyMoneyAnswer"
+      ],
+      "request": null,
+      "response": "inline",
+      "responseArray": false,
+      "responseKeys": [
+        "ok",
+        "state"
       ]
     },
     {

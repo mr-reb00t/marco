@@ -4,6 +4,7 @@ import {
 } from '../admin/i18n-dict-family';
 import { CA_CHORES, DA_CHORES, DE_CHORES, NL_CHORES, PL_CHORES, ROWS_CHORES } from '../admin/i18n-dict-chores';
 import { CA_GOALS, DA_GOALS, DE_GOALS, NL_GOALS, PL_GOALS, ROWS_GOALS } from '../admin/i18n-dict-goals';
+import { ROWS_MONEY_PHONE } from '../admin/i18n-dict-money';
 import { FR_PHONE, FR_SINGULAR_PHONE, IT_PHONE, IT_SINGULAR_PHONE } from '../admin/i18n-dict-phone';
 
 /**
@@ -14,16 +15,18 @@ import { FR_PHONE, FR_SINGULAR_PHONE, IT_PHONE, IT_SINGULAR_PHONE } from '../adm
  */
 const EN: Record<string, string> = {};
 const PT: Record<string, string> = {};
-for (const [es, en, pt] of [...ROWS_FAMILY, ...ROWS_CHORES, ...ROWS_GOALS]) {
+for (const [es, en, pt] of [...ROWS_FAMILY, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_MONEY_PHONE]) {
   if (!(es in EN)) EN[es] = en;
   if (!(es in PT)) PT[es] = pt;
 }
+/** Pocket money (#82), a column of its table per language. */
+const money = (i: number): Record<string, string> => Object.fromEntries(ROWS_MONEY_PHONE.map((r) => [r[0], r[i]]));
 const MORE: Partial<Record<Lang, [Record<string, string>, Record<string, string>, Record<string, string>?]>> = {
-  nl: [{ ...NL_FAMILY, ...NL_CHORES, ...NL_GOALS }, NL_SINGULAR_FAMILY],
-  da: [{ ...DA_FAMILY, ...DA_CHORES, ...DA_GOALS }, DA_SINGULAR_FAMILY],
-  pl: [{ ...PL_FAMILY, ...PL_CHORES, ...PL_GOALS }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
-  de: [{ ...DE_FAMILY, ...DE_CHORES, ...DE_GOALS }, DE_SINGULAR_FAMILY],
-  ca: [{ ...CA_FAMILY, ...CA_CHORES, ...CA_GOALS }, CA_SINGULAR_FAMILY],
+  nl: [{ ...NL_FAMILY, ...NL_CHORES, ...NL_GOALS, ...money(3) }, NL_SINGULAR_FAMILY],
+  da: [{ ...DA_FAMILY, ...DA_CHORES, ...DA_GOALS, ...money(4) }, DA_SINGULAR_FAMILY],
+  pl: [{ ...PL_FAMILY, ...PL_CHORES, ...PL_GOALS, ...money(5) }, PL_SINGULAR_FAMILY, PL_FEW_FAMILY],
+  de: [{ ...DE_FAMILY, ...DE_CHORES, ...DE_GOALS, ...money(6) }, DE_SINGULAR_FAMILY],
+  ca: [{ ...CA_FAMILY, ...CA_CHORES, ...CA_GOALS, ...money(7) }, CA_SINGULAR_FAMILY],
   fr: [FR_PHONE, FR_SINGULAR_PHONE],
   it: [IT_PHONE, IT_SINGULAR_PHONE],
 };

@@ -67,6 +67,7 @@ import { ROWS_CAMERAS } from './i18n-dict-cameras';
 import { ROWS_CHORES } from './i18n-dict-chores';
 import { ROWS_GOALS } from './i18n-dict-goals';
 import { ROWS_TODOIST } from './i18n-dict-todoist';
+import { ROWS_MONEY } from './i18n-dict-money';
 // Translations for the admin panel. Spanish is the source language (key); [es, en, pt].
 const ROWS: [string, string, string][] = [
   ['(ninguno)', '(none)', '(nenhum)'],
@@ -472,7 +473,7 @@ for (const [es, en, pt] of ROWS) {
   PT[es] = pt;
 }
 // v2 pages; existing rows win on duplicates.
-for (const [es, en, pt] of [...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS_ICLOUD, ...ROWS_MOTION, ...ROWS_COMPACT, ...ROWS_FEEDBACK, ...ROWS_PRIVACY, ...ROWS_DOORBELL, ...ROWS_CAROUSELS, ...ROWS_IMMICH, ...ROWS_PLANNER, ...ROWS_FAMILY, ...ROWS_WIDGETS, ...ROWS_PRICES, ...ROWS_BACKGROUND, ...ROWS_TWOFA, ...ROWS_ACCOUNT, ...ROWS_BUILDER, ...ROWS_TILE, ...ROWS_NAV, ...ROWS_WXPLACES, ...ROWS_BGRULES, ...ROWS_TODO, ...ROWS_ACCESS, ...ROWS_SPOTIFY, ...ROWS_DECOR, ...ROWS_GROUP, ...ROWS_PHOTOSOURCE, ...ROWS_VCARD, ...ROWS_SHELL, ...ROWS_MENU, ...ROWS_NEWS, ...ROWS_PAGES, ...ROWS_CALEDIT, ...ROWS_LISTS, ...ROWS_GALLERY, ...ROWS_TOUCH2, ...ROWS_CARDS, ...ROWS_ALERTS, ...ROWS_HALINK, ...ROWS_DEVICES, ...ROWS_LEGIBLE, ...ROWS_AI, ...ROWS_SOURCES, ...ROWS_MEALIE, ...ROWS_TOUCH, ...ROWS_DEDUPE, ...ROWS_SWIPE, ...ROWS_VALUES, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_VIDEO, ...ROWS_CARE, ...ROWS_LIQUID, ...ROWS_TODOIST, ...ROWS_HOME, ...ROWS_CAMERAS]) {
+for (const [es, en, pt] of [...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS_ICLOUD, ...ROWS_MOTION, ...ROWS_COMPACT, ...ROWS_FEEDBACK, ...ROWS_PRIVACY, ...ROWS_DOORBELL, ...ROWS_CAROUSELS, ...ROWS_IMMICH, ...ROWS_PLANNER, ...ROWS_FAMILY, ...ROWS_WIDGETS, ...ROWS_PRICES, ...ROWS_BACKGROUND, ...ROWS_TWOFA, ...ROWS_ACCOUNT, ...ROWS_BUILDER, ...ROWS_TILE, ...ROWS_NAV, ...ROWS_WXPLACES, ...ROWS_BGRULES, ...ROWS_TODO, ...ROWS_ACCESS, ...ROWS_SPOTIFY, ...ROWS_DECOR, ...ROWS_GROUP, ...ROWS_PHOTOSOURCE, ...ROWS_VCARD, ...ROWS_SHELL, ...ROWS_MENU, ...ROWS_NEWS, ...ROWS_PAGES, ...ROWS_CALEDIT, ...ROWS_LISTS, ...ROWS_GALLERY, ...ROWS_TOUCH2, ...ROWS_CARDS, ...ROWS_ALERTS, ...ROWS_HALINK, ...ROWS_DEVICES, ...ROWS_LEGIBLE, ...ROWS_AI, ...ROWS_SOURCES, ...ROWS_MEALIE, ...ROWS_TOUCH, ...ROWS_DEDUPE, ...ROWS_SWIPE, ...ROWS_VALUES, ...ROWS_CHORES, ...ROWS_GOALS, ...ROWS_VIDEO, ...ROWS_CARE, ...ROWS_LIQUID, ...ROWS_TODOIST, ...ROWS_HOME, ...ROWS_CAMERAS, ...ROWS_MONEY]) {
   if (!(es in EN)) EN[es] = en;
   if (!(es in PT)) PT[es] = pt;
 }

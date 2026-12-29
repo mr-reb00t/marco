@@ -5172,6 +5172,7 @@ export type ActivityType =
   | 'family.asked'
   | 'family.declined'
   | 'family.goal'
+  | 'family.money'
   | 'family.points'
   | 'family.undone'
   | 'family.meal'

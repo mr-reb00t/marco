@@ -3,6 +3,7 @@ import { ROWS_ACCESS_ALL } from '../admin/i18n-dict-access';
 import { ROWS_AI_PHONE } from '../admin/i18n-dict-ai';
 import { ROWS_CALEDIT_PHONE } from '../admin/i18n-dict-caledit';
 import { ROWS_GOALS_ALL } from '../admin/i18n-dict-goals';
+import { ROWS_MONEY_PHONE } from '../admin/i18n-dict-money';
 import { FR_PHONE, IT_PHONE } from '../admin/i18n-dict-phone';
 
 /**
@@ -20,8 +21,8 @@ for (const l of LANGS) {
   if (l === 'es' || l in OWN) continue;
   const d: Record<string, string> = {};
   // a kid's stars (#53) come from the goals table, the event form's calendars (B1) from the calendar editing one,
-  // events from a document from the assistants' one
-  for (const row of [...ROWS_ACCESS_ALL, ...ROWS_GOALS_ALL, ...ROWS_CALEDIT_PHONE, ...ROWS_AI_PHONE]) if (row[COLUMN[l]]) d[row[0]] ??= row[COLUMN[l]];
+  // events from a document from the assistants' one, their pocket money (#82) from the money one
+  for (const row of [...ROWS_ACCESS_ALL, ...ROWS_GOALS_ALL, ...ROWS_CALEDIT_PHONE, ...ROWS_AI_PHONE, ...ROWS_MONEY_PHONE]) if (row[COLUMN[l]]) d[row[0]] ??= row[COLUMN[l]];
   DICTS[l] = d;
 }
 

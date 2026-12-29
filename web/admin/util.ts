@@ -9,6 +9,8 @@ import { SHIFTS_COLOR } from '../../server/core/shiftsCore.js';
 import { SHIFTS_SOURCE_ID } from '../shared/types';
 import { isBaseTopic, isMqttHost } from '../../server/core/mqttCore.js';
 import { sanitizeCameras } from '../../server/core/cameraCore.js';
+import { amountOk } from '../shared/money';
+import { MAX_RATE_STARS } from '../../server/core/moneyCore.js';
 import { caps as currentCaps, hasFeature, limitOf, type Caps, type LimitName } from './caps';
 
 export const uid = (prefix: string) =>
@@ -286,6 +288,15 @@ export function validateConfig(c: AppConfig, caps: Caps = currentCaps()): Errors
     if (!isValidDate(r.from) || !isValidDate(r.to)) e[`fam.hol.${i}`] = 'Elige el día.';
     else if (r.to < r.from) e[`fam.hol.${i}`] = 'El último día no puede ser anterior al primero';
   });
+  // pocket money (#82)
+  if (fam?.money) {
+    const { allowances, rate, currency } = fam.money;
+    fam.members.forEach((m) => {
+      if (m.kid && allowances[m.id] && !amountOk(allowances[m.id].amount, currency)) e[`fam.mo.${m.id}.amount`] = 'Esa cantidad no vale.';
+    });
+    if (rate && !(Number.isInteger(rate.stars) && rate.stars >= 1 && rate.stars <= MAX_RATE_STARS)) e['fam.mo.rate.stars'] = 'Entre 1 y 500';
+    if (rate && !amountOk(rate.amount, currency)) e['fam.mo.rate.amount'] = 'Esa cantidad no vale.';
+  }
   fam?.rewards.forEach((w) => {
     if (!w.title.trim()) e[`fam.w.${w.id}.title`] = 'Obligatorio';
     if (!(Number.isInteger(w.cost) && w.cost >= 1 && w.cost <= 500)) e[`fam.w.${w.id}.cost`] = 'Entre 1 y 500';
