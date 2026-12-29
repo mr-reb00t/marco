@@ -26,6 +26,7 @@
 //                              reward they save for)
 //     POST   /member/ask      { rewardId }                      → { ok, state }  (#53: ask a grown-up for a reward)
 //     POST   /member/unask    { id }                            → { ok, state }  (#53: take a request back)
+//     POST   /member/money/ask { stars }, /member/money/unask { id } → { ok, state }  (#82: stars into pocket money)
 //     POST   /member/forget                    → { ok }  (this phone signs out)
 // Nothing under /api/member reads or changes anything an admin session protects: the token is only checked here.
 import { Router } from 'express';
@@ -39,7 +40,7 @@ import { timersPhone } from './touch.js';
 import {
   listPeople, createPerson, updatePerson, regenerateLink, deletePerson, revokePersonDevice, showCode,
   redeemLink, redeemCode, memberAuth, stateOf, forgetDevice, memberMessage, memberPrivacy, memberNight, memberTodo, memberMayList, memberMayMessage, memberEvent, memberImportSave,
-  memberGoal, memberAsk, memberUnask,
+  memberGoal, memberAsk, memberUnask, memberMoneyAsk, memberMoneyUnask,
 } from '../familyAccess.js';
 
 const noStore = (req, res, next) => { res.set('cache-control', 'private, no-store'); next(); };
@@ -136,6 +137,8 @@ export function familyAccessMemberRouter() {
   r.post('/member/event', action(memberEvent));
   r.post('/member/import/save', action(memberImportSave));
   r.post('/member/goal', action(memberGoal));
+  r.post('/member/money/ask', action(memberMoneyAsk));
+  r.post('/member/money/unask', action(memberMoneyUnask));
   r.post('/member/ask', action(memberAsk));
   r.post('/member/unask', action(memberUnask));
   r.post('/member/forget', (req, res) => {

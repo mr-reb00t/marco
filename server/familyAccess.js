@@ -15,7 +15,7 @@ import { publish } from './pollHub.js';
 import { addListTask, listsTakingNew } from './microsoftTodo.js';
 import { logActivity, logActivityThrottled } from './activity.js';
 import { clientBucket, isLanClient } from './lib/net.js';
-import { familyOrigin, memberStarsState, setGoal, askReward, answerRequest } from './family.js';
+import { familyOrigin, memberStarsState, memberMoneyState, setGoal, askReward, answerRequest, askMoney, answerMoney } from './family.js';
 import { createAnnouncement, sanitizeAnnounce } from './announce.js';
 import { resolveScreenList, runCommand } from './displays.js';
 import { applyPrivacy, screenPrivacy } from './privacy.js';
@@ -297,7 +297,7 @@ function addDevice(person, via, req) {
 export function stateOf(person) {
   const cfg = getConfig();
   const on = cfg.screens.filter((s) => screenPrivacy(cfg, s).active).length;
-  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), calendars: writableSources(cfg), todoLists: listsTakingNew(cfg), reader: importInfo() });
+  return memberState(cfg, person, { lang: householdLang(cfg), privacy: { on, total: cfg.screens.length }, stars: memberStarsState(person.memberId), money: memberMoneyState(person.memberId), calendars: writableSources(cfg), todoLists: listsTakingNew(cfg), reader: importInfo() });
 }
 
 const tooMany = { error: 'too many tries, wait a few minutes', code: 'rate_limited', status: 429 };
@@ -547,6 +547,7 @@ export async function memberImportSave({ person }, body, { req } = {}) {
 /** HTTP status of the family errors a kid's page can get. */
 const STARS_STATUS = {
   unknown_reward: 404, unknown_member: 403, not_kid: 403, not_found: 404, not_enough: 409, too_many_requests: 409, requests_off: 403, conflict: 409, invalid: 400,
+  money_off: 403, exchange_off: 403, bad_amount: 400,
 };
 const starsFail = (code) => fail(code, STARS_STATUS[code] || 400);
 
@@ -586,6 +587,24 @@ export function memberUnask({ person }, body, { req } = {}) {
   if (!kid) return NOT_ALLOWED;
   if (!budget(person)) return fail('rate_limited', 429);
   const out = answerRequest({ id: body?.id, approve: false, by: 'member', memberId: kid, person: person.name, req });
+  if (out.error) return starsFail(out.error);
+  return { ok: true, state: stateOf(person) };
+}
+
+/** POST /api/member/money/ask { stars }: ask to turn stars into money (#82); nothing moves until a grown-up approves. */
+export function memberMoneyAsk({ person }, body, { req } = {}) {
+  if (!memberMoneyState(person.memberId)) return NOT_ALLOWED;
+  if (!budget(person)) return fail('rate_limited', 429);
+  const out = askMoney({ memberId: person.memberId, stars: body?.stars, person: person.name, req });
+  if (out.error) return starsFail(out.error);
+  return { ok: true, state: stateOf(person) };
+}
+
+/** POST /api/member/money/unask { id }: take back this kid's own request. */
+export function memberMoneyUnask({ person }, body, { req } = {}) {
+  if (!memberMoneyState(person.memberId)) return NOT_ALLOWED;
+  if (!budget(person)) return fail('rate_limited', 429);
+  const out = answerMoney({ id: body?.id, approve: false, by: 'member', memberId: person.memberId, person: person.name, req });
   if (out.error) return starsFail(out.error);
   return { ok: true, state: stateOf(person) };
 }

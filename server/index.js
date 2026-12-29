@@ -29,6 +29,7 @@ import { startIngress } from './ingress.js';
 import { INGRESS_PORT, announceToHomeAssistant, prepareHaApp, refreshScreensOrigin, runsAsHaApp } from './haApp.js';
 import { flushHouse, startHouse, stopHouse } from './house.js';
 import { startNotices, stopNotices } from './notices.js';
+import { startAllowances } from './family.js';
 import { startPhotoFolders, stopPhotoFolders } from './photoFolders.js';
 import { startMqtt, stopMqtt } from './mqtt.js';
 import { flushUndo } from './undo.js';
@@ -114,6 +115,7 @@ const server = app.listen(PORT, process.env.HOST || '0.0.0.0', (err) => {
   startHouse();
   // Weather warnings, reminders of events and the watch over screens and calendars (server/notices.js)
   startNotices();
+  startAllowances();
   // Photo folders that screens play are read again every few hours; MQTT, when one is set up
   startPhotoFolders();
   startMqtt();

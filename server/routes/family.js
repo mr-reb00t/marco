@@ -8,7 +8,11 @@
 //            'unskip' a routine on date (today or up to 7 days back) or a chore today, 'turn' to memberId, 'ready')
 //     POST   /family/adjust    { memberId, delta, note? } → { ok, state }
 //     POST   /family/redeem    { rewardId, memberId, force? } → { ok, state }
-//     DELETE /family/redemptions/:id, /family/adjustments/:id → { ok, state }
+//     DELETE /family/redemptions/:id, /family/adjustments/:id, /family/money/:id → { ok, state }
+//     POST   /family/money     { memberId, kind: 'add' | 'payout', amount, note?, force? } → { ok, state }  (#82: pocket money,
+//            amounts in whole hundredths; force: pay out more than there is)
+//     POST   /family/money/exchange { memberId, stars } → { ok, state }  (stars into money, at family.money.rate)
+//     POST   /family/money/requests/:id/approve, …/decline → { ok, state }  (asked for from the kid's own page)
 //     POST   /family/requests/:id/approve, /family/requests/:id/decline → { ok, state }  (#53: a reward asked for from a
 //            phone; approving redeems it, declining drops it; 404 once it was answered)
 //     POST   /family/link      → { link }  (create, or replace: the old link stops working)
@@ -56,6 +60,7 @@ import { revert } from '../undo.js';
 import {
   adminFamilyState, phoneFamilyState, displayFamilyState, toggleChore, choreAction, redeemReward, adjustPoints, undoFamilyEntry, setGoal, askReward, answerRequest,
   rotateFamilyLink, revokeFamilyLink, familyKeyAuth, allowFamilyAction, allowDisplayToggle, familyQrUrl, trustedDisplay,
+  moveMoney, exchangeStars, answerMoney, undoMoneyEntry,
 } from '../family.js';
 
 /** HTTP status of each familyCore / family.js error code. */
@@ -63,6 +68,7 @@ const STATUS = {
   unknown_chore: 404, unknown_reward: 404, unknown_member: 404, not_found: 404,
   not_today: 409, not_enough: 409, taken: 409, done: 409, too_many: 409, not_kid: 400, bad_delta: 400, bad_date: 400, bad_action: 400,
   too_many_requests: 409, requests_off: 403, redeem_off: 403, conflict: 409, invalid: 400,
+  money_off: 403, exchange_off: 403, bad_amount: 400,
 };
 const fail = (res, code) => res.status(STATUS[code] || 400).json({ error: code, code });
 
@@ -119,6 +125,21 @@ export function familyAdminRouter() {
       res.json({ ok: true, state: adminFamilyState() });
     });
   }
+
+  // pocket money (#82)
+  const answer = (res, out) => (out.error ? fail(res, out.error) : res.json({ ok: true, state: adminFamilyState() }));
+  r.post('/family/money', (req, res) => {
+    const b = body(req);
+    answer(res, moveMoney({ memberId: b.memberId, kind: b.kind, amount: b.amount, note: b.note, force: b.force === true, req }));
+  });
+  r.post('/family/money/exchange', (req, res) => {
+    const b = body(req);
+    answer(res, exchangeStars({ memberId: b.memberId, stars: b.stars, req }));
+  });
+  for (const action of ['approve', 'decline']) {
+    r.post(`/family/money/requests/:id/${action}`, (req, res) => answer(res, answerMoney({ id: String(req.params.id), approve: action === 'approve', req })));
+  }
+  r.delete('/family/money/:id', (req, res) => answer(res, undoMoneyEntry({ id: String(req.params.id), req })));
 
   for (const [path, kind] of [['redemptions', 'redemption'], ['adjustments', 'adjustment']]) {
     r.delete(`/family/${path}/:id`, (req, res) => {

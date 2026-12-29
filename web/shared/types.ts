@@ -2488,6 +2488,62 @@ export interface MealieConfig {
   photo?: false;
 }
 
+/** Pocket money (#82, server/core/moneyCore.js). Every amount is in whole hundredths of `currency` (250 = 2.50). */
+export interface FamilyMoneyConfig {
+  enabled: boolean;
+  /** ISO 4217, 'EUR' */
+  currency: string;
+  /** per kid; `day`: 0..6 (0 = Sunday) for a week, 1..31 for a month (a shorter month: its last day) */
+  allowances: Record<string, { amount: number; every: 'week' | 'month'; day: number }>;
+  /** `stars` are worth `amount`; absent = stars are not turned into money */
+  rate?: { stars: number; amount: number };
+  /** the family page shows the balances. Stored only when on */
+  onFamilyPage?: true;
+}
+
+export interface FamilyMoneyEntry {
+  id: string;
+  memberId: string;
+  kind: 'allowance' | 'stars' | 'add' | 'payout';
+  /** below zero: taken or paid out */
+  amount: number;
+  /** kind 'stars' */
+  stars?: number;
+  note: string;
+  by: 'admin' | 'phone' | 'auto';
+  at: string;
+  /** the day an allowance is for */
+  date?: string;
+}
+
+/** A kid asks to turn stars into money; gone after 7 days. */
+export interface FamilyMoneyRequest {
+  id: string;
+  memberId: string;
+  stars: number;
+  via: 'member' | 'phone';
+  name?: string;
+  at: string;
+}
+
+/** A kid's money on a screen or a phone. */
+export interface FamilyMoneyView {
+  /** may be below zero: an advance */
+  balance: number;
+  next?: { date: string; amount: number };
+  /** newest first */
+  last: (Pick<FamilyMoneyEntry, 'id' | 'kind' | 'amount' | 'stars' | 'at' | 'date'> & { note?: string })[];
+}
+
+/** MemberState.money */
+export interface MemberMoney extends FamilyMoneyView {
+  memberId: string;
+  currency: string;
+  /** stars can be turned into money, with a grown-up's approval */
+  rate?: { stars: number; amount: number };
+  asked?: { id: string; stars: number; at: string };
+}
+
 /** Global `family` block (StoredConfig.family). */
 export interface FamilyConfig {
   enabled: boolean;
@@ -2510,6 +2566,8 @@ export interface FamilyConfig {
   shifts?: FamilyShifts;
   /** Horario del cole (server/core/timetableCore.js); absent = none */
   timetable?: FamilyTimetable;
+  /** Pocket money (#82); absent = never set up */
+  money?: FamilyMoneyConfig;
 }
 
 // ---- Turnos, Horario del cole, Basura, Nota (server/core/houseCore.js) ----
@@ -2731,6 +2789,13 @@ export interface FamilyAdminState {
    * done, else done (or skipped) today; `turn` whose it is (who did it), `next` whose turn comes after (turns).
    */
   chores?: Record<string, FamilyChoreToday>;
+  /** pocket money (#82), only while it is on; entries newest first */
+  money?: {
+    balances: Record<string, number>;
+    entries: FamilyMoneyEntry[];
+    requests: FamilyMoneyRequest[];
+    next: Record<string, { date: string; amount: number }>;
+  };
   link: { exists: boolean; path: string | null; createdAt: string | null };
   lanAddresses?: string[];
   publicUrl?: string | null;
@@ -2847,6 +2912,8 @@ export interface MemberState {
   durations: number[];
   /** a person linked to a kid, with the family and its stars on (#53): their stars, goal and requests */
   stars?: MemberStars;
+  /** a person linked to a kid, with pocket money on (#82) */
+  money?: MemberMoney;
 }
 
 /** MemberState.stars (#53). */
@@ -2966,6 +3033,8 @@ export interface FamilyDisplayState {
   redeem?: boolean;
   /** rewards asked for from a phone and waiting for a grown-up (#53), of the kids shown; absent when none */
   asked?: { memberId: string; rewardId: string }[];
+  /** pocket money (#82) of the kids shown; absent when off or while the screen is private */
+  money?: { currency: string; kids: Record<string, FamilyMoneyView> };
   generatedAt: string | null;
 }
 
@@ -2992,6 +3061,8 @@ export interface FamilyPhoneState {
   /** rewards asked for and waiting for a grown-up (#53), oldest first */
   requests: FamilyRewardRequest[];
   meals: { slots: MealSlot[]; today: Partial<Record<MealSlot, string>> } | null;
+  /** pocket money (#82), only when family.money.onFamilyPage */
+  money?: { currency: string; kids: Record<string, FamilyMoneyView> };
 }
 
 /** CalEvent from GET /api/events */

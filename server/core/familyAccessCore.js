@@ -221,7 +221,7 @@ export function normalizeAccessCode(v) {
  *   `todoLists`: [{ id, name }] of microsoftTodo.js listsTakingNew(), only when given;
  *   `reader`: who reads a photo or a PDF for its events (server/eventImport.js importInfo), only when given
  */
-export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, calendars = null, todoLists = [], reader = null } = {}) {
+export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total: 0 }, stars = null, money = null, calendars = null, todoLists = [], reader = null } = {}) {
   const p = effectivePerms(person, cfg);
   const member = person.memberId ? (cfg.family?.members ?? []).find((m) => m.id === person.memberId) : null;
   return {
@@ -239,6 +239,8 @@ export function memberState(cfg, person, { lang = 'en', privacy = { on: 0, total
     durations: [...MESSAGE_DURATIONS],
     // a person linked to a kid sees their stars and rewards (#53, familyCore.js memberStars), only when given
     ...(stars ? { stars } : {}),
+    // and their pocket money (#82, familyCore.js memberMoney)
+    ...(money ? { money } : {}),
     ...(calendars && p.events ? {
       calendars: calendars.map(({ id, name, color, emoji }) => ({ id, name, color, emoji })),
       members: (cfg.family?.enabled ? cfg.family.members ?? [] : []).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar || '', color: m.color })),

@@ -12,6 +12,7 @@ import { PHOTO_ID_RE, photoPath } from './familyPhotoCore.js';
 import { mealiePhotoPath, mealieUrlOk, normalizeMealieUrl } from './mealieCore.js';
 import { sanitizeShifts } from './shiftsCore.js';
 import { sanitizeTimetable } from './timetableCore.js';
+import { liveMoneyRequests, moneyOf, moneyOn, moneyView, pruneMoney, sanitizeMoney, sanitizeMoneyState, starsExchanged } from './moneyCore.js';
 
 export const MAX_MEMBERS = 6;
 export const MAX_CHORES = 80;
@@ -304,6 +305,7 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
 
   const shifts = sanitizeShifts(x.shifts, err, memberIds);
   const timetable = sanitizeTimetable(x.timetable, err, memberIds, known);
+  const money = sanitizeMoney(x.money, err, members);
 
   return {
     enabled: bool(err, 'family.enabled', x.enabled, D.enabled),
@@ -319,6 +321,8 @@ export function sanitizeFamily(raw, err = () => {}, sourceIds) {
     // Turnos and Horario del cole (shiftsCore.js, timetableCore.js), stored only when somebody has one
     ...(shifts ? { shifts } : {}),
     ...(timetable ? { timetable } : {}),
+    // pocket money (#82, moneyCore.js), stored only once it was set up
+    ...(money ? { money } : {}),
   };
 }
 
@@ -659,6 +663,8 @@ export function pointsOf(family, state) {
   for (const day of Object.values(state?.completions || {})) for (const c of Object.values(day)) add(c.memberId, c.points);
   for (const a of state?.adjustments || []) add(a.memberId, a.delta);
   for (const r of state?.redemptions || []) add(r.memberId, -r.cost);
+  // stars turned into money (#82)
+  starsExchanged(state, (mid, n) => add(mid, -n));
   return out;
 }
 
@@ -742,6 +748,8 @@ export function sanitizeState(raw) {
     out.requests.push({ id: q.id, memberId: q.memberId, rewardId: q.rewardId, via: REQUEST_VIA.includes(q.via) ? q.via : 'phone', name: str(q.name, 40), at: q.at });
     if (out.requests.length >= MAX_REQUESTS) break;
   }
+  const money = sanitizeMoneyState(raw.money, out.base);
+  if (money) out.money = money;
   return out;
 }
 
@@ -767,8 +775,9 @@ export function pruneState(state, today) {
   const oldMarks = Object.keys(marks).filter((k) => (marks[k].ready ?? '') < cutoff && (marks[k].turn?.at ?? '') < cutoff);
   const requests = state.requests || [];
   const oldRequests = requests.some((q) => expired(q, today));
-  if (!oldDates.length && !oldMarks.length && !oldRequests && !state.redemptions.some(old) && !state.adjustments.some(old)) return state;
   const base = { ...state.base };
+  const money = pruneMoney(state.money, base, cutoff, today);
+  if (!oldDates.length && !oldMarks.length && !oldRequests && money === state.money && !state.redemptions.some(old) && !state.adjustments.some(old)) return state;
   const completions = { ...state.completions };
   for (const d of oldDates) {
     for (const c of Object.values(completions[d])) fold(base, c.memberId, c.points);
@@ -782,6 +791,7 @@ export function pruneState(state, today) {
     redemptions: state.redemptions.filter((r) => !old(r)),
     adjustments: state.adjustments.filter((a) => !old(a)),
     requests: requests.filter((q) => !expired(q, today)),
+    ...(money ? { money } : {}),
   };
 }
 
@@ -1228,7 +1238,31 @@ export function displayFamily(cfg, screen, state, { today, hhmm = '00:00', at = 
     ...(showPoints && !hidden && fam.rewards.length ? { rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })) } : {}),
     ...(showPoints && !hidden && fam.allowRedeemOnScreen === true && (sf.touch || screen?.screen?.touch === true) && fam.rewards.length ? { redeem: true } : {}),
     ...(asked.length ? { asked } : {}),
+    // pocket money (#82): never while the screen is private
+    ...(moneyOn(fam) && !priv && !hidden ? { money: moneyRows(fam, state, today, shown) } : {}),
     generatedAt,
+  };
+}
+
+/** { currency, kids: { [memberId]: MoneyView } } of the kids among `members`. */
+const moneyRows = (fam, state, today, members) => ({
+  currency: fam.money.currency,
+  kids: Object.fromEntries(members.filter((m) => m.kid).map((m) => [m.id, moneyView(fam, state, m.id, today)])),
+});
+
+/**
+ * MemberState.money (#82): what a kid's own phone page shows of their money, or null. `rate` and `asked` only while
+ * stars can be turned into money.
+ */
+export function memberMoney(cfg, state, memberId, { today }) {
+  const fam = cfg.family;
+  const m = fam?.enabled && moneyOn(fam) && typeof memberId === 'string' ? fam.members.find((x) => x.id === memberId && x.kid) : null;
+  if (!m) return null;
+  const q = liveMoneyRequests(fam, state, today).find((x) => x.memberId === m.id);
+  return {
+    memberId: m.id, currency: fam.money.currency, ...moneyView(fam, state, m.id, today, 10),
+    ...(fam.money.rate && fam.showPoints ? { rate: { ...fam.money.rate } } : {}),
+    ...(q ? { asked: { id: q.id, stars: q.stars, at: q.at } } : {}),
   };
 }
 
@@ -1267,6 +1301,8 @@ export function phoneFamily(cfg, state, { today, hhmm = '00:00', at = null, lang
     ...(refreshAt ? { refreshAt } : {}),
     rewards: fam.rewards.map(({ id: rid, title, emoji, cost }) => ({ id: rid, title, emoji, cost })),
     meals: fam.meals.enabled ? { slots: [...fam.meals.slots], today: mealsForDate(fam.meals, today, mealOverlay) } : null,
+    // pocket money (#82), only when the parents put it on this page
+    ...(moneyOn(fam) && fam.money.onFamilyPage ? { money: moneyRows(fam, state, today, fam.members) } : {}),
   };
 }
 
@@ -1309,6 +1345,14 @@ export function adminFamily(family, state, { today, at = null }) {
     redemptions: last(state.redemptions),
     adjustments: last(state.adjustments),
     ...(Object.keys(chores).length ? { chores } : {}),
+    ...(moneyOn(family) ? {
+      money: {
+        balances: moneyOf(family, state),
+        entries: (state.money?.entries || []).slice(-60).reverse(),
+        requests: liveMoneyRequests(family, state, today),
+        next: Object.fromEntries(Object.entries(moneyRows(family, state, today, family.members).kids).filter(([, v]) => v.next).map(([k, v]) => [k, v.next])),
+      },
+    } : {}),
   };
 }
 

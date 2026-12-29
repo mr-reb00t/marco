@@ -18,8 +18,9 @@ import { photoUrl } from './familyPhotos.js';
 import { mealieMeals } from './mealie.js';
 import {
   FAMILY_KEY_RE, sanitizeState, pruneState, applyToggle, applyChore, applyRedeem, applyAdjust, undoEntry, applyAsk, applyAnswer, checkGoal,
-  adminFamily, phoneFamily, displayFamily, memberStars, hhmmOf, isoWeekKey, mealIsExternal, mealsForDate, MAX_MEAL_TEXT, pastMeals, putMeal,
+  adminFamily, phoneFamily, displayFamily, memberStars, memberMoney, pointsOf, hhmmOf, isoWeekKey, mealIsExternal, mealsForDate, MAX_MEAL_TEXT, pastMeals, putMeal,
 } from './core/familyCore.js';
+import { applyExchange, applyMoney, applyMoneyAnswer, applyMoneyAsk, moneyOn, settleAllowances, undoMoney } from './core/moneyCore.js';
 
 export const KEY_HEADER = 'x-family-key';
 /** How many days back the admin may tick or untick a routine. */
@@ -80,6 +81,32 @@ function commit(next) {
   state = next;
   save();
   publish('family', { rev: state.rev });
+}
+
+/**
+ * Pocket money (#82): add the allowances that are due. Asked before every answer and, with the server running, once a
+ * minute (startAllowances), so a screen that is only looked at gets it too.
+ */
+export function settleMoney() {
+  load();
+  const cfg = getConfig();
+  if (!moneyOn(cfg.family) && !state.money) return;
+  const c = familyClock(cfg);
+  const r = settleAllowances(cfg.family, state, { today: c.today, at: c.at });
+  if (r.state === state) return;
+  commit(r.state);
+  for (const e of r.entries) {
+    logActivity('family.money', { actor: 'system', data: { member: memberName(cfg, e.memberId), kind: 'allowance', amount: e.amount, currency: cfg.family.money.currency, date: e.date } });
+  }
+}
+
+/** The minute tick of settleMoney(); returns a function that stops it. */
+export function startAllowances(everyMs = 60_000) {
+  const tick = () => { try { settleMoney(); } catch (err) { console.warn('[family] allowances:', err.message); } };
+  tick();
+  const t = setInterval(tick, everyMs);
+  t.unref?.();
+  return () => clearInterval(t);
 }
 
 /** Tell every display to fetch its family data again (the state or the family link changed). */
@@ -518,11 +545,76 @@ export function undoFamilyEntry({ kind, id, req = null }) {
   return { ok: true };
 }
 
+// ---------------------------------------------------------------- pocket money (#82)
+
+/** Save a money change and note it in the activity log. */
+function moneyDone(r, { req, by = 'admin', person = '', data = {} }) {
+  const cfg = getConfig();
+  commit(r.state);
+  const e = r.entry;
+  logActivity('family.money', {
+    req, ...(by === 'member' ? { actor: `family:${person}` } : actorOf(by)),
+    data: {
+      member: memberName(cfg, (e ?? r.request).memberId), ...(e ? { kind: e.kind, amount: e.amount, currency: cfg.family.money?.currency ?? 'EUR' } : {}),
+      ...(e?.stars ? { stars: e.stars } : {}), ...(e?.note ? { note: e.note } : {}), via: by, ...data,
+    },
+  });
+  return { ok: true, ...(e ? { entry: e } : {}) };
+}
+
+/** Money added, taken or paid out by a grown-up in the admin. */
+export function moveMoney({ memberId, kind, amount, note = '', force = false, req = null }) {
+  settleMoney();
+  const cfg = getConfig();
+  const r = applyMoney(cfg.family, state, { memberId, kind, amount, note, force: force === true, at: familyClock(cfg).at });
+  return r.error ? r : moneyDone(r, { req });
+}
+
+/** Stars turned into money by a grown-up in the admin. */
+export function exchangeStars({ memberId, stars, req = null }) {
+  settleMoney();
+  const cfg = getConfig();
+  const r = applyExchange(cfg.family, state, { memberId, stars, points: pointsOf(cfg.family, state)[memberId], at: familyClock(cfg).at });
+  return r.error ? r : moneyDone(r, { req });
+}
+
+/** A kid asks, from their own page, to turn stars into money: a grown-up answers in the admin. */
+export function askMoney({ memberId, stars, person = '', req = null }) {
+  settleMoney();
+  const cfg = getConfig();
+  const r = applyMoneyAsk(cfg.family, state, { memberId, stars, points: pointsOf(cfg.family, state)[memberId], via: 'member', name: person, at: familyClock(cfg).at });
+  return r.error ? r : moneyDone(r, { req, by: 'member', person, data: { asked: true, stars } });
+}
+
+/** Approve or decline a request; `memberId`: the kid takes back their own (`by` 'member', never an approval). */
+export function answerMoney({ id, approve, by = 'admin', memberId = null, person = '', req = null }) {
+  settleMoney();
+  const cfg = getConfig();
+  const c = familyClock(cfg);
+  const yes = approve === true && by === 'admin';
+  const r = applyMoneyAnswer(cfg.family, state, { id, approve: yes, points: pointsOf(cfg.family, state), at: c.at, today: c.today, memberId });
+  return r.error ? r : moneyDone(r, { req, by, person, data: yes ? { asked: true } : { declined: true, stars: r.request.stars } });
+}
+
+/** Take a money entry back (admin); an exchange gives the stars back. */
+export function undoMoneyEntry({ id, req = null }) {
+  load();
+  const r = undoMoney(state, id);
+  return r.error ? r : moneyDone(r, { req, data: { undone: true } });
+}
+
+/** MemberState.money of a family access person linked to `memberId`, or null. */
+export function memberMoneyState(memberId) {
+  settleMoney();
+  const cfg = getConfig();
+  return memberMoney(cfg, state, memberId, { today: familyClock(cfg).today });
+}
+
 // ---------------------------------------------------------------- projections
 
 /** FamilyAdminState. */
 export function adminFamilyState() {
-  load();
+  settleMoney();
   const cfg = getConfig();
   const c = familyClock(cfg);
   return { ...adminFamily(cfg.family, state, { today: c.today, at: c.at }), link: familyLinkInfo(), lanAddresses: lanAddresses(), publicUrl: publicOrigin() };
@@ -530,7 +622,7 @@ export function adminFamilyState() {
 
 /** FamilyPhoneState (the language is the default screen's). */
 export function phoneFamilyState() {
-  load();
+  settleMoney();
   const cfg = getConfig();
   const c = familyClock(cfg);
   const out = phoneFamily(cfg, state, { today: c.today, hhmm: c.hhmm, at: c.at, lang: defaultScreen(cfg)?.screen?.language || 'en', photoUrl, mealOverlay: mealieMeals() });
@@ -547,7 +639,7 @@ export function memberStarsState(memberId) {
 
 /** FamilyDisplayState of `screen` (`priv` = its privacy mode is on, `qrUrl` = familyQrUrl()). */
 export function displayFamilyState(cfg, screen, { priv = false, qrUrl = null } = {}) {
-  load();
+  settleMoney();
   const c = familyClock(cfg);
   // meals from Mealie (server/mealie.js) replace Marco's own per meal; null when Mealie is not in use
   return displayFamily(cfg, screen, state, { today: c.today, hhmm: c.hhmm, at: c.at, private: priv, qrUrl, generatedAt: c.at, photoUrl, mealOverlay: mealieMeals() });
