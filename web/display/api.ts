@@ -133,10 +133,10 @@ export const api = {
   photos: (count = 20, after = '', screen?: string, forId?: string) => getJSON<PhotosResponse>(paths.photos(count, after, screen, forId)),
   countdowns: (screen?: string) => getJSON<CountdownsResponse>(paths.countdowns(screen)),
   /** Familia of a screen (kids layouts): today's routines, stars and the meals of the week. */
-  family: (screen?: string) => getJSON<FamilyDisplayState>(withScreen('/api/display/family', screen)),
+  family: (screen?: string) => getJSON<FamilyDisplayState>(withScreen(`/api/display/family${isPreview ? '?preview=1' : ''}`, screen)),
   /** A tap on a routine (only screens with touch on): the new state of that screen. */
   familyToggle: (choreId: string, done: boolean, screen?: string, memberId?: string) =>
-    request<{ ok: boolean; state: FamilyDisplayState }>(withScreen('/api/display/family/toggle', screen), {
+    request<{ ok: boolean; state: FamilyDisplayState }>(withScreen(`/api/display/family/toggle${isPreview ? '?preview=1' : ''}`, screen), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(memberId ? { choreId, done, memberId } : { choreId, done }),
     }, 8000),
   /** A kid redeems a reward on the screen (#53, family.allowRedeemOnScreen). */
