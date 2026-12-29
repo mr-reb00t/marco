@@ -1839,7 +1839,7 @@ export type CanvasKind =
   // "Salir del kiosko" and "Apagar": the computer that runs Marco (self-hosted only, feature kioskPower)
   | 'nav.kiosk' | 'nav.poweroff'
   // Familia y hogar: the family data the display already has (GET /api/display/family)
-  | 'family.members' | 'family.routines' | 'family.points' | 'family.rewards' | 'family.chores' | 'family.grabs'
+  | 'family.members' | 'family.routines' | 'family.points' | 'family.money' | 'family.rewards' | 'family.chores' | 'family.grabs'
   | 'family.shifts' | 'family.timetable' | 'bins'
   | 'meals.today' | 'meals.week' | 'birthdays' | 'highlights' | 'announcement'
   | 'ha.tile' | 'ha.light' | 'ha.switch' | 'ha.climate' | 'ha.cover' | 'ha.sensor'

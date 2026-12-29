@@ -20,6 +20,7 @@ import { NL_MEALIE } from './i18n-dict-mealie';
 import { NL_SHELL } from './i18n-dict-shell';
 import { NL_MENU } from './i18n-dict-menu';
 import { NL_NEWS } from './i18n-dict-news';
+import { NL_MONEYCARD } from './i18n-dict-moneycard';
 import { NL_PAGES, NL_SINGULAR_PAGES } from './i18n-dict-pages';
 import { NL_CALEDIT } from './i18n-dict-caledit';
 import { NL_LISTS } from './i18n-dict-lists';
@@ -61,7 +62,7 @@ export const NL: Record<string, string> = {
   ...NL_GROUP,
   ...NL_PHOTOSOURCE,
   ...NL_VCARD,
-  ...NL_SHELL, ...NL_MENU, ...NL_NEWS, ...NL_PAGES, ...NL_CALEDIT, ...NL_LISTS, ...NL_GALLERY, ...NL_TOUCH2, ...NL_CARDS, ...NL_ALERTS, ...NL_HALINK, ...NL_DEVICES, ...NL_LEGIBLE, ...NL_AI, ...NL_SOURCES, ...NL_MEALIE,
+  ...NL_SHELL, ...NL_MENU, ...NL_NEWS, ...NL_MONEYCARD, ...NL_PAGES, ...NL_CALEDIT, ...NL_LISTS, ...NL_GALLERY, ...NL_TOUCH2, ...NL_CARDS, ...NL_ALERTS, ...NL_HALINK, ...NL_DEVICES, ...NL_LEGIBLE, ...NL_AI, ...NL_SOURCES, ...NL_MEALIE,
   ...NL_TOUCH,
   ...NL_DEDUPE,
   ...NL_SWIPE,

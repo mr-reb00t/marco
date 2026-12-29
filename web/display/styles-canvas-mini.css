@@ -195,6 +195,17 @@
 #app.preset-canvas .cv-body[data-mini].cvf-points .cvf-rank .k-stars { flex: none; }
 /* (a name keeps a few letters: the card does not grow past that, canvas.ts fillBox) */
 #app.preset-canvas .cv-body[data-mini].cvf-points .cvf-rank .k-name { min-width: 2.6em; }
+/* Paga: smaller faces; one row high, the name and the balance alone */
+#app.preset-canvas .cv-body[data-mini][data-mh='1'].cvf-money { justify-content: flex-start; }
+#app.preset-canvas .cv-body[data-mini][data-mh='1'].cvf-money .k-empty { padding: 0; font-size: 1.5rem; line-height: 1.15; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .kf-list { gap: 0.5rem; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .cvf-purse { column-gap: 0.7rem; padding: 0.3rem 1rem 0.3rem 0.3rem; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .cvf-purse .k-av { width: 3.4rem; height: 3.4rem; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .cvf-purse .k-av i { font-size: 2rem; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .cvf-purse .k-name { min-width: 2.6em; font-size: 1.7rem; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .cvf-next { font-size: 1.4rem; line-height: 1.2; }
+#app.preset-canvas .cv-body[data-mini].cvf-money .cvf-balance { font-size: 1.8rem; }
+#app.preset-canvas .cv-body[data-mini][data-mh='1'].cvf-money :is(.cvf-next, .cvf-entries) { display: none; }
 /* Premios: a small face, the reward, a thin bar with how far */
 #app.preset-canvas .cv-body[data-mini].cvf-rewards .kf-reward { gap: 0.7rem; padding: 0.3rem 0.9rem 0.3rem 0.3rem; border-radius: 99rem; min-width: 0; }
 #app.preset-canvas .cv-body[data-mini][data-mh='1'].cvf-rewards .kf-reward { max-width: 32rem; }

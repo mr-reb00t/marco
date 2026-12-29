@@ -5,7 +5,7 @@ import { STARTERS } from '../../server/core/aisleWords.js';
 import { presetBands } from '../../server/core/tariffsCore.js';
 import type {
   AlertStyle, Announcement, CalEvent, CarouselDots, CarouselTransition, ChoreSlot, CountdownItem, CountdownsResponse, DisplayConfig, EventsResponse,
-  FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, Lang, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
+  FamilyChoreView, FamilyDisplayState, FamilyGrabView, FamilyMemberView, FamilyMoneyEntry, Lang, MealSlot, NewsResponse, PhotosResponse, PublicCalendarSource, SourceKind,
   WeatherResponse, AirData, WeatherWarning
 } from '../shared/types';
 import { DEFAULT_ICON_RULES, resolveEventStyle } from '../shared/emoji';
@@ -386,6 +386,32 @@ const MOCK_REWARDS = [
   { id: 'rw_lego', title: 'Un set de construcción', emoji: '🧱', cost: 80 },
 ];
 
+/** Pocket money of the demo (#82): each kid's balance, the days to the next allowance and its amount, and the entries. */
+const MOCK_MONEY: [balance: number, days: number, allowance: number, last: [kind: FamilyMoneyEntry['kind'], amount: number, daysAgo: number, note?: string][]][] = [
+  [1250, 2, 250, [['payout', -400, 1], ['allowance', 250, 5], ['add', 200, 6, 'Regar las plantas'], ['stars', 200, 8]]],
+  [-150, 1, 200, [['payout', -500, 0], ['allowance', 200, 5]]],
+  [1234567, 23, 1000, [['add', 5000, 3, 'Abuela Carmen'], ['allowance', 1000, 9], ['add', -300, 12]]],
+];
+/** More kids for &moneyKids=4 to 6: long names. */
+const MORE_KIDS: typeof MOCK_MEMBERS = [
+  ['m_kid4', 'Maximiliano José', '🦁', '#ffc46b', true, 3, null],
+  ['m_kid5', 'Ana', '🐰', '#c3a6ff', true, 2, null],
+  ['m_kid6', 'Bartholomäus Alexander', '🐸', '#7fe0d6', true, 1, null],
+];
+
+function mockMoney(kids: string[], today: string, currency: string): NonNullable<FamilyDisplayState['money']> {
+  return {
+    currency,
+    kids: Object.fromEntries(kids.map((id, i) => {
+      const [balance, days, amount, last] = MOCK_MONEY[i % MOCK_MONEY.length];
+      return [id, {
+        balance, next: { date: addDays(today, days), amount },
+        last: last.map(([kind, n, ago, note], j) => ({ id: `mo_demo${i}${j}`, kind, amount: n, at: `${addDays(today, -ago)}T12:00:00.000Z`, ...(kind === 'stars' ? { stars: 10 } : {}), ...(note ? { note: F(note) } : {}) })),
+      }];
+    })),
+  };
+}
+
 /** What GET /api/display/family answers for the demo screen. */
 export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG): FamilyDisplayState {
   const q = new URLSearchParams(location.search);
@@ -399,7 +425,10 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
   const priv = PRIVATE || !!cfg.privacy?.active;
   const hidden = priv && fam?.privacy === 'hide';
   const showPoints = fam?.showPoints !== false && !priv;
-  const members = MOCK_MEMBERS.filter(([id]) => many || id !== 'm_abuela');
+  // ?moneyKids=0 to 6 (#82): that many kids and no grown-ups (0: grown-ups alone)
+  const kids = q.has('moneyKids') ? Number(q.get('moneyKids')) : null;
+  const members = kids === null ? MOCK_MEMBERS.filter(([id]) => many || id !== 'm_abuela')
+    : kids ? [...MOCK_MEMBERS.filter((m) => m[4]), ...MORE_KIDS].slice(0, kids) : MOCK_MEMBERS.filter((m) => !m[4]);
   const kidOf = new Map(members.map((m) => [m[0], m[4]]));
   const firstOfSlot = new Set<string>();
   const chores: FamilyChoreView[] = EMPTY ? [] : (showcaseOf(cfg)?.chores ?? MOCK_CHORES)
@@ -476,6 +505,8 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     // ?redeem=1: a kid may redeem a reward on the screen (#53)
     ...(showPoints && !hidden && !priv && fam?.touch && q.get('redeem') === '1' ? { redeem: true } : {}),
     ...(asked.length ? { asked } : {}),
+    // ?money=0: turned off; ?money=JPY: another currency
+    ...(!priv && !hidden && q.get('money') !== '0' ? { money: mockMoney(members.filter((m) => m[4]).map((m) => m[0]), today, q.get('money') || 'EUR') } : {}),
     generatedAt: now.toISOString(),
   };
 }

@@ -964,6 +964,17 @@ export const CANVAS_KINDS = {
     defaults: () => ({ memberIds: null }),
     props: (c, p, x, refs) => ({ memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12) }),
   },
+  // "Paga" (core/moneyCore.js, config.family.money): what each kid has and their next allowance; `showLast`: also what
+  // came in and went out last
+  'family.money': {
+    cat: 'family', sizes: ['s', 'm', 'w', 't'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
+    defaults: () => ({ memberIds: null, showNext: true, showLast: false }),
+    props: (c, p, x, refs) => ({
+      memberIds: P.ids(c, `${p}.memberIds`, x.memberIds, refs.memberIds ?? null, 12),
+      showNext: P.bool(c, `${p}.showNext`, x.showNext, true),
+      showLast: P.bool(c, `${p}.showLast`, x.showLast, false),
+    }),
+  },
   'family.rewards': {
     cat: 'family', sizes: ['s', 'm', 'w'], def: 'm', cells: [3, 2, 12, 8], side: true, edition: 'all', family: true,
     defaults: () => ({ max: 3 }),
@@ -1847,6 +1858,7 @@ const FINE_MIN = {
   'family.members': [4, 1],
   'family.routines': [4, 3],
   'family.points': [4, 1],
+  'family.money': [4, 1],
   'family.rewards': [4, 1],
   'family.chores': [4, 2],
   'family.grabs': [4, 2],

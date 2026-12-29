@@ -49,7 +49,7 @@ test('registry: every kind of the spec and of the owner amendments is reserved, 
     'weather.now', 'weather.hourly', 'weather.forecast', 'weather.cities', 'weather.wind', 'moon', 'weather.alerts', 'weather.air',
     'message', 'todo', 'news', 'photo', 'video', 'widget', 'value', 'spacer', 'heading', 'rotator', 'wifi', 'note', 'timers',
     'nav.button', 'nav.pause', 'nav.progress', 'nav.kiosk', 'nav.poweroff',
-    'family.members', 'family.routines', 'family.points', 'family.rewards', 'family.chores', 'family.grabs', 'family.shifts', 'family.timetable', 'bins', 'meals.today', 'meals.week', 'birthdays', 'highlights', 'announcement',
+    'family.members', 'family.routines', 'family.points', 'family.money', 'family.rewards', 'family.chores', 'family.grabs', 'family.shifts', 'family.timetable', 'bins', 'meals.today', 'meals.week', 'birthdays', 'highlights', 'announcement',
     'ha.tile', 'ha.light', 'ha.switch', 'ha.climate', 'ha.cover', 'ha.sensor', 'ha.room', 'ha.chart', 'ha.camera', 'ha.media', 'ha.scene',
     'ha.gauge', 'ha.statistic',
     'market', 'sports', 'stocks', 'currency',
@@ -490,7 +490,7 @@ test('flexible sizes: every kind has a range in cells that holds all its named s
   for (const kind of ['ha.switch', 'ha.light', 'ha.tile', 'ha.sensor']) assert.ok(boxAllowed(kind, 4, 2) && boxAllowed(kind, 2, 1), `${kind} 4×2 and 2×1`);
   // cards grow down and sideways where the room is used: faces in a big grid or a list, rewards and meals as tiles,
   // the week's meals as a list of days in a narrow card, more cities, events and hours, larger Casa tiles
-  for (const kind of ['family.members', 'family.rewards', 'family.points', 'family.chores', 'meals.today', 'birthdays', 'countdowns', 'news', 'message', 'announcement', 'clock.world', 'weather.now', 'weather.hourly', 'weather.forecast']) assert.ok(boxAllowed(kind, 24, 16), `${kind} 24×16`);
+  for (const kind of ['family.members', 'family.rewards', 'family.points', 'family.money', 'family.chores', 'meals.today', 'birthdays', 'countdowns', 'news', 'message', 'announcement', 'clock.world', 'weather.now', 'weather.hourly', 'weather.forecast']) assert.ok(boxAllowed(kind, 24, 16), `${kind} 24×16`);
   for (const kind of ['meals.week', 'family.members', 'todo', 'family.rewards', 'meals.today']) assert.ok(boxAllowed(kind, 6, 16), `${kind} 6×16`);
   assert.ok(boxAllowed('calendar.next', 24, 12) && boxAllowed('date', 24, 12) && boxAllowed('value', 16, 12) && boxAllowed('market', 16, 16));
   assert.ok(boxAllowed('ha.tile', 4, 8) && boxAllowed('ha.switch', 12, 8) && boxAllowed('ha.sensor', 16, 8) && boxAllowed('ha.gauge', 16, 12) && boxAllowed('ha.statistic', 16, 12) && boxAllowed('ha.scene', 24, 12) && boxAllowed('ha.media', 16, 16));
@@ -681,4 +681,20 @@ test('Texto si está activo / Texto si no (issue #20): the own words of Entidad,
   room.props = { ...room.props, rows: [{ entity: { a: 'x', d: 'binary_sensor' }, name: '', textOn: ' Hay agua ', textOff: 7 }] };
   const r = run({ items: [room] });
   assert.ok(r.c.errors.some((e) => e.path.endsWith('.rows[0].textOff') || e.path.endsWith('.rows.0.textOff')), JSON.stringify(r.c.errors));
+});
+
+test('family.money (#82): people, the next allowance and the last entries; wrong values fall back', () => {
+  const read = (props) => {
+    const c = collector();
+    const cv = sanitizeCanvas(c, 'canvas', { ...defaultCanvas(), items: [{ id: 'cv_money001', kind: 'family.money', pos: { zone: 'main', x: 0, y: 0, size: 'm' }, props }] }, { memberIds: new Set(['m1', 'm2']) }, {});
+    return { props: cv.items[0].props, errors: c.errors.map((e) => e.p ?? e.path ?? e) };
+  };
+  assert.deepEqual(canvasDefaults('family.money'), { memberIds: null, showNext: true, showLast: false });
+  assert.deepEqual(read({}), { props: { memberIds: null, showNext: true, showLast: false }, errors: [] });
+  assert.deepEqual(read({ memberIds: ['m2', 'gone'], showNext: false, showLast: true }).props, { memberIds: ['m2'], showNext: false, showLast: true });
+  const bad = read({ showNext: 'yes', showLast: 1, amount: 5 });
+  assert.deepEqual(bad.props, { memberIds: null, showNext: true, showLast: false });
+  assert.equal(bad.errors.length, 2);
+  assert.deepEqual([cellRange('family.money').minW, cellRange('family.money').minH], [4, 1]);
+  assert.ok(boxAllowed('family.money', 24, 16) && boxAllowed('family.money', 24, 1));
 });

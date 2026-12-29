@@ -20,14 +20,14 @@ test('every "Familia y hogar" kind has an adapter, and the registry draws them',
   const family = FAMILY_CAT.filter((k) => !house.includes(k));
   assert.equal(FAMILY_CAT.length - family.length, house.length);
   assert.deepEqual(family.sort(), [
-    'announcement', 'birthdays', 'family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'highlights', 'meals.today', 'meals.week',
+    'announcement', 'birthdays', 'family.chores', 'family.grabs', 'family.members', 'family.money', 'family.points', 'family.rewards', 'family.routines', 'highlights', 'meals.today', 'meals.week',
   ]);
   const src = read('web/display/widgets/canvas/family.ts');
   const block = src.slice(src.indexOf('export const FAMILY_ADAPTERS'));
   for (const k of family) assert.ok(block.includes(k.includes('.') ? `'${k}':` : `  ${k}`), `${k} has no adapter`);
   assert.match(read('web/display/widgets/canvas/registry.ts'), /\.\.\.FAMILY_ADAPTERS,/);
   // the family data kinds are the ones that need GET /api/display/family
-  assert.deepEqual(family.filter((k) => CANVAS_KINDS[k].family).sort(), ['family.chores', 'family.grabs', 'family.members', 'family.points', 'family.rewards', 'family.routines', 'meals.today', 'meals.week']);
+  assert.deepEqual(family.filter((k) => CANVAS_KINDS[k].family).sort(), ['family.chores', 'family.grabs', 'family.members', 'family.money', 'family.points', 'family.rewards', 'family.routines', 'meals.today', 'meals.week']);
 });
 
 test('the family cards reuse the kids renderers and data path: no request, no tap path of their own', () => {
@@ -72,7 +72,7 @@ test('countdowns and news cards read the data the other layouts have; birthdays 
 
 test('display strings of the family cards: every language, no em dashes', async () => {
   const [i18n] = await loadWebModules('/web/shared/i18n.ts');
-  for (const k of ['cvFamilyOff', 'cvPointsOff', 'cvNoRewards', 'cvNoGrabs', 'cvNoBirthdays']) {
+  for (const k of ['cvFamilyOff', 'cvPointsOff', 'cvMoney', 'cvMoneyOff', 'cvMoneyNoKids', 'cvMoneyAdd', 'cvMoneyTake', 'cvMoneyPayout', 'cvNoRewards', 'cvNoGrabs', 'cvNoBirthdays']) {
     for (const l of ['es', 'en', 'pt', 'nl', 'da', 'pl', 'de', 'ca', 'fr', 'it']) {
       const s = i18n.DICTS[l][k];
       assert.ok(s, `${k} ${l}`);
@@ -201,6 +201,74 @@ describe('family cards in a browser', { skip: !chrome && 'no Chrome' }, () => {
     for (const k of ['family.routines', 'family.members', 'family.chores']) assert.match(card(hide.value, k).text, /Private mode/, k);
     assert.equal(/Lucía|Mateo|Sofía|\bL\b/.test(hide.value.map((c) => c.text).join(' ')), false);
     assert.match(card(hide.value, 'meals.today').text, /Yoghurt and berries/, 'meals stay, as on the kids layouts');
+  });
+
+  // the money cards of &shot=money: what each shows (no-break spaces as plain ones), and what is cut
+  const MONEY = `[...document.querySelectorAll('.cv-item[data-kind="family.money"]')].map((e) => {
+    const b = e.querySelector('.cv-body');
+    const say = (el) => el.textContent.replace(/[\\u00a0\\u202f]/g, ' ');
+    const seen = (sel) => [...b.querySelectorAll(sel)].filter((x) => x.getClientRects().length);
+    return {
+      n: Number(e.dataset.canvasItem.slice(-4)),
+      kids: seen('.cvf-purse').map((r) => ({ name: say(r.querySelector('.k-name')), balance: say(r.querySelector('.cvf-balance')), neg: r.querySelector('.cvf-balance').classList.contains('is-neg') })),
+      next: seen('.cvf-next').map(say), entries: seen('.cvf-entry').map(say), more: say(b.querySelector('.kf-more') || document.createElement('i')),
+      text: say(b), cramped: e.classList.contains('is-cramped'), locked: !!b.querySelector('.k-private'),
+      cut: seen('.cvf-balance, .cvf-next > :last-child, .cvf-entry-n').filter((x) => {
+        const r = x.getBoundingClientRect(), p = b.getBoundingClientRect(), q = x.closest('.cvf-purse').getBoundingClientRect();
+        return r.left < Math.max(p.left, q.left) - 1 || r.right > Math.min(p.right, q.right) + 1 || r.bottom > p.bottom + 1 || x.scrollWidth > x.clientWidth + 1;
+      }).map(say),
+      taps: b.querySelectorAll('button, [data-chore], input').length,
+    };
+  })`;
+
+  test('pocket money (#82): the balance of each kid, the next allowance and, when asked for, the last entries', async () => {
+    const { value: drawn, errors } = await open('preset=canvas&shot=money&lang=es', MONEY);
+    assert.deepEqual(errors, []);
+    const c = Object.fromEntries(drawn.map((x) => [x.n, x]));
+    const all = [{ name: 'Lucía', balance: '12,50 €', neg: false }, { name: 'Mateo', balance: '-1,50 €', neg: true }, { name: 'Sofía', balance: '12.345,67 €', neg: false }];
+    assert.deepEqual(c[0].kids, all);
+    assert.deepEqual(c[0].next, ['Viernes,+2,50 €', 'Mañana,+2,00 €', '27 mar,+10,00 €']);
+    assert.deepEqual(c[0].entries, [], 'off by default');
+    assert.equal(c[1].entries[0], '3 marPagado-4,00 €');
+    assert.ok(c[1].entries.some((x) => /10 ⭐|Regar las plantas/.test(x)));
+    assert.deepEqual(c[2].kids.map((k) => k.name), ['Mateo'], 'memberIds');
+    assert.equal(c[3].kids.length, 1, 'one line, four cells wide');
+    assert.deepEqual(c[5].next, [], 'showNext off');
+    for (const x of drawn) assert.deepEqual([x.cramped, x.cut, x.taps], [false, [], 0]);
+    // no decimals where the currency has none
+    const jpy = await open('preset=canvas&shot=money&lang=en&money=JPY', MONEY);
+    assert.deepEqual(jpy.value.find((x) => x.n === 0).kids.map((k) => k.balance), ['JP¥13', '-JP¥2', 'JP¥12,346']);
+  });
+
+  test('pocket money: one to six kids with long names and large amounts, from the smallest cell to the whole screen, no amount cut', async () => {
+    const all = ['8x6', '6x16', '24x2', '24x4', '24x16'];
+    for (const [box, n, cur] of [...['4x1', '4x2', '6x4', '24x1', ...all].map((x) => [x, 6, 'EUR']), ['4x1', 1, 'IDR'], ['6x4', 3, 'IDR'], ['8x6', 4, 'IDR'], ['24x16', 1, 'EUR'], ['4x8:landscape:left', 6, 'EUR']]) {
+      const { value } = await open(`preset=canvas&shot=size:family.money:${box}&lang=de&moneyKids=${n}&money=${cur}`, MONEY);
+      assert.ok(value.length, box);
+      for (const x of value) {
+        assert.deepEqual([x.cramped, x.cut], [false, []], `${box} ${n}`);
+        assert.ok(x.kids.length >= 1 && (x.kids.length === n || !all.includes(box)), `${box} ${n}: ${x.kids.length} kids`);
+      }
+    }
+  });
+
+  test('pocket money off, no kids, or a private screen: a short note and no amount', async () => {
+    const off = await open('preset=canvas&shot=money&money=0', MONEY);
+    for (const x of off.value) assert.match(x.text, /Pocket money is turned off/);
+    const none = await open('preset=canvas&shot=money&moneyKids=0', MONEY);
+    for (const x of none.value) assert.match(x.text, /No children in Family/);
+    const fam = await open('preset=canvas&shot=money&family=0', MONEY);
+    for (const x of fam.value) assert.match(x.text, /Turn on Family/);
+    for (const q of ['', '&famPrivacy=hide']) {
+      const priv = await open(`preset=canvas&shot=money&private=1${q}`, MONEY);
+      assert.deepEqual(priv.errors, []);
+      for (const x of priv.value) {
+        assert.ok(x.locked, 'the lock, as the stars');
+        assert.match(x.text, /Private mode/);
+        assert.equal(/\d|€/.test(x.text), false, x.text);
+      }
+    }
+    for (const r of [off, none, fam]) assert.ok(r.value.every((x) => !x.cramped));
   });
 
   test('a tap on a routine ticks it in every card that shows it; never in the admin preview', async () => {

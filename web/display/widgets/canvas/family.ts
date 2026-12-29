@@ -10,8 +10,8 @@
 // - Birthdays come from the screen's events (the Cumpleaños calendar), highlights reuse widgets/highlights.ts, and the
 //   announcement card shows the newest announcement of widgets/alerts.ts; those three write their text as text.
 import { canvasCards } from '../../../../server/core/canvasCore.js';
-import type { FamilyDisplayState, FamilyMemberView } from '../../../shared/types';
-import { diffDays, monthName, keyToUTC, weekdayName } from '../../../shared/i18n';
+import type { FamilyDisplayState, FamilyMemberView, FamilyMoneyView } from '../../../shared/types';
+import { dateKeyInTz, diffDays, formatDatePattern, LOCALES, monthName, keyToUTC, weekdayName } from '../../../shared/i18n';
 import { calTouchOn, calTouchWakes, tapZone } from '../../calTouch';
 import { openRedeem } from '../../rewardRedeem';
 import { mealAttr } from '../../mealEdit';
@@ -105,6 +105,15 @@ function fitAcross(root: HTMLElement, list: HTMLElement | null, sel: string): vo
     list.classList.add('is-one');
     if (more) more.textContent = '';
   }
+}
+
+/** The note of an empty card (true: there is one): in a small box, the words without the emoji. */
+function fitNote(root: HTMLElement): boolean {
+  const e = root.querySelector('.k-empty');
+  if (!e) return false;
+  e.classList.remove('is-bare');
+  if (root.scrollHeight > root.clientHeight + 1) e.classList.add('is-bare');
+  return true;
 }
 
 /** fitList, or fitAcross for a card on one line. */
@@ -356,6 +365,163 @@ const points = familyCard({
   },
 });
 
+// ------------------------------------------------------------------------------------------------ pocket money
+/** How many of a kid's last entries the card lists (as many as fit). */
+const MONEY_LAST = 3;
+
+const cashFmt = new Map<string, Intl.NumberFormat>();
+/** An amount in hundredths of `currency`, as the screen's language writes it; `sign`: with its + or -. */
+function cash(amount: number, currency: string, sign = false): string {
+  const k = `${ctx.lang}|${currency}|${sign}`;
+  let f = cashFmt.get(k);
+  if (!f) cashFmt.set(k, f = new Intl.NumberFormat(LOCALES[ctx.lang], { style: 'currency', currency, ...(sign ? { signDisplay: 'exceptZero' as const } : {}) }));
+  return f.format(amount / 100);
+}
+
+/** A day near today: "Hoy", "Mañana", the weekday within the week ahead, else "12 oct". */
+function nearDay(key: string, today: string, style: 'long' | 'short'): string {
+  const d = diffDays(today, key);
+  if (d === 0) return ctx.t('today');
+  if (d === 1) return ctx.t('tomorrow');
+  if (d > 1 && d < 7) return weekdayName(ctx.lang, key, style);
+  return formatDatePattern(ctx.lang, key, '{d} {mmm}');
+}
+
+type MoneyEntry = FamilyMoneyView['last'][number];
+/** What an entry was: its note, else its kind. */
+const moneyWhat = (e: MoneyEntry) => e.note || (e.kind === 'stars' ? `${e.stars} ⭐` : ctx.t(e.kind === 'allowance' ? 'cvMoney' : e.kind === 'payout' ? 'cvMoneyPayout' : e.amount < 0 ? 'cvMoneyTake' : 'cvMoneyAdd'));
+const moneyDay = (e: MoneyEntry, today: string) => nearDay(e.date ?? dateKeyInTz(new Date(e.at), ctx.tz), today, 'short');
+
+/** The kids the card shows, each with their money (none while it is off or the screen is private). */
+const kidsMoney = (f: FamilyDisplayState, ids: unknown): { m: FamilyMemberView; v: FamilyMoneyView }[] =>
+  membersOf(f, ids).flatMap((m) => {
+    const v = f.money?.kids[m.id];
+    return v ? [{ m, v }] : [];
+  });
+
+/** What each kid has and their next allowance, and with `showLast` what came in and went out last. Nothing to tap. */
+const money = familyCard({
+  cls: 'cvf-money',
+  topics: [],
+  minute: true,
+  html(env) {
+    const g = gate(env);
+    if (g) return g.html;
+    const f = env.family().state!;
+    if (f.hidden || f.private) return privateNote();
+    if (!f.money) return note('💰', ctx.t('cvMoneyOff'));
+    const cur = f.money.currency;
+    const p = env.item().props as Props;
+    const list = kidsMoney(f, p.memberIds);
+    if (!list.length) return f.members.length ? note('💰', ctx.t('cvMoneyNoKids')) : emptyStateHtml(f, 'is-small');
+    const today = env.now().dayKey;
+    const rows = list.map(({ m, v }) => {
+      const next = p.showNext !== false && v.next
+        ? `<span class="cvf-next"><span class="cvf-day" data-l="${esc(nearDay(v.next.date, today, 'long'))}," data-s="${esc(nearDay(v.next.date, today, 'short'))},"></span><span>${esc(cash(v.next.amount, cur, true))}</span></span>` : '';
+      const last = p.showLast ? v.last.slice(0, MONEY_LAST).map((e) =>
+        `<div class="cvf-entry"><span class="cvf-entry-d">${esc(moneyDay(e, today))}</span><span class="cvf-entry-t">${esc(moneyWhat(e))}</span><span class="cvf-entry-n">${esc(cash(e.amount, cur, true))}</span></div>`).join('') : '';
+      return `<div class="cvf-purse" style="${memberStyle(m.color)}">${avatar(m)}<span class="cvf-purse-t"><span class="k-name">${esc(m.name)}</span>${next}</span><b class="cvf-balance${v.balance < 0 ? ' is-neg' : ''}">${esc(cash(v.balance, cur))}</b>${last ? `<div class="cvf-entries">${last}</div>` : ''}</div>`;
+    });
+    return `<div class="kf-list cvf-purses${p.showLast ? ' has-last' : ''}" style="--cvf-n:${rows.length}">${rows.join('')}</div><div class="kf-more"></div>`;
+  },
+  // an amount is never cut: the weekday gets short, then the next allowance takes the width under the balance too, then
+  // the balance goes under the name, then the faces go, then the next allowance;
+  // rows that do not fit in height leave entries first, then the next allowance of everyone, then kids from the end
+  fit(root) {
+    if (fitNote(root)) return;
+    const list = root.querySelector<HTMLElement>('.cvf-purses');
+    if (!list) return;
+    root.classList.remove('is-low', 'is-stack', 'is-noface', 'is-nonext', 'is-nodate');
+    for (const r of Array.from(list.querySelectorAll('.fit-hide'))) r.classList.remove('fit-hide');
+    const days = Array.from(list.querySelectorAll<HTMLElement>('.cvf-day'));
+    const names = Array.from(list.querySelectorAll<HTMLElement>('.k-name'));
+    const wide = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
+    // (a day may be cut by less than a pixel)
+    const short = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+    const say = (k: 'l' | 's') => { for (const d of days) d.textContent = d.dataset[k]!; };
+    /** The days in full, or short when one is cut; true when one still is. */
+    const daysCut = () => {
+      say('l');
+      if (days.some(short)) say('s');
+      return days.some(short);
+    };
+    say('l');
+    if (isLine(root)) return fitAcross(root, list, '.cvf-purse');
+    const nexts = Array.from(list.querySelectorAll<HTMLElement>('.cvf-next'));
+    const letters = 4.5 * parseFloat(getComputedStyle(names[0]).fontSize);
+    if (daysCut() || nexts.some(wide)) {
+      root.classList.add('is-low');
+      daysCut();
+    }
+    if (nexts.some(wide) || names.some((n) => n.clientWidth < Math.min(n.scrollWidth, letters))) {
+      root.classList.replace('is-low', 'is-stack') || root.classList.add('is-stack');
+      const past = (b: HTMLElement) => b.getBoundingClientRect().right > b.parentElement!.getBoundingClientRect().right - 4;
+      if (daysCut() || nexts.some(wide) || Array.from(list.querySelectorAll<HTMLElement>('.cvf-balance')).some(past)) {
+        root.classList.add('is-noface');
+        daysCut();
+      }
+      if (nexts.some(wide)) root.classList.add('is-nonext');
+    }
+    // an entry says what and how much before when
+    if (Array.from(list.querySelectorAll<HTMLElement>('.cvf-entry-t')).some((x) => x.clientWidth < letters / 2)) root.classList.add('is-nodate');
+    // what leaves first: an entry of the kid with the most of them, then the next allowances
+    const less = () => {
+      let row: HTMLElement | undefined;
+      let most = 0;
+      for (const p of visible(list, '.cvf-purse')) {
+        const of = visible(p, '.cvf-entry');
+        if (of.length >= Math.max(1, most)) [row, most] = [of[of.length - 1], of.length];
+      }
+      return row ?? visible(list, '.cvf-next').pop();
+    };
+    // a tile keeps its own size, so each one is looked at
+    if (root.classList.contains('is-tiles')) {
+      const tiles = Array.from(list.children) as HTMLElement[];
+      while (tiles.some((t) => t.scrollHeight > t.clientHeight + 1)) {
+        const el = less();
+        if (!el) break;
+        el.classList.add('fit-hide');
+      }
+      return;
+    }
+    fitList(root, list, '.cvf-purse', less);
+    // everyone's next allowance or nobody's, and everyone's again when leaving a kid out made room for them
+    if (nexts.some((n) => n.classList.contains('fit-hide'))) {
+      for (const n of nexts) n.classList.remove('fit-hide');
+      if (root.scrollHeight > root.clientHeight + 1) for (const n of nexts) n.classList.add('fit-hide');
+    }
+  },
+  // wide boxes: a tile per kid in a tall one, else as many columns as the kids need to all show
+  shape(root, b, env) {
+    const f = env.family().state;
+    const p = env.item().props as Props;
+    const n = f && !f.private ? kidsMoney(f, p.memberIds).length : 0;
+    const [w, h] = onScreen(root, b);
+    const tiles = n > 0 && h >= 44 && w >= n * 22;
+    root.classList.toggle('is-tiles', tiles);
+    const row = root.dataset.mini === undefined ? [5.8, 32] : [4.8, 28];
+    const most = tiles || isLine(root) ? 1 : Math.max(1, Math.min(n, Math.floor(w / row[1])));
+    let cols = Math.min(most, Math.ceil(w / 80));
+    while (cols < most && Math.ceil(n / cols) * (row[0] + (p.showLast ? MONEY_LAST * 2 : 0)) > h) cols++;
+    root.classList.toggle('is-cols', cols > 1);
+    root.style.setProperty('--cvf-cols', String(cols));
+  },
+  big(env, f) {
+    if (f.private || !f.money) return null;
+    const cur = f.money.currency;
+    const p = env.item().props as Props;
+    const today = env.now().dayKey;
+    const rows = kidsMoney(f, p.memberIds).flatMap(({ m, v }): BigRow[] => [
+      personRow(m, {
+        text: m.name, meta: cash(v.balance, cur), tone: v.balance < 0 ? 'down' : undefined,
+        sub: p.showNext !== false && v.next ? `${nearDay(v.next.date, today, 'long')}, ${cash(v.next.amount, cur, true)}` : undefined,
+      }),
+      ...(p.showLast ? v.last.map((e) => ({ depth: 1, text: moneyWhat(e), sub: moneyDay(e, today), meta: cash(e.amount, cur, true) })) : []),
+    ]);
+    return rows.length ? { title: ctx.t('cvMoney'), rows: rows.slice(0, BIG_MAX) } : null;
+  },
+});
+
 // ------------------------------------------------------------------------------------------------ rewards
 /**
  * The Rewards card's "All rewards" in its box: as large as it can be with every reward in (up to 1.8 times, a big
@@ -507,13 +673,7 @@ const choresCard = (only: boolean) => familyCard({
     return `<div class="kf-list">${[...left, ...open, ...rows.slice(left.length), ...done].join('')}</div><div class="kf-more"></div>`;
   },
   fit(root) {
-    // the note of an empty card in a small box: the words without the emoji
-    const e = root.querySelector('.k-empty');
-    if (e) {
-      e.classList.remove('is-bare');
-      if (root.scrollHeight > root.clientHeight + 1) e.classList.add('is-bare');
-      return;
-    }
+    if (fitNote(root)) return;
     const cards = root.querySelector<HTMLElement>('.cvf-cards');
     if (cards) return fitRoutineCards(cards);
     const list = root.querySelector<HTMLElement>('.kf-list');
@@ -925,6 +1085,7 @@ export const FAMILY_ADAPTERS: Record<string, () => CanvasAdapter> = {
   'family.members': members,
   'family.routines': routines,
   'family.points': points,
+  'family.money': money,
   'family.rewards': rewards,
   'family.chores': choresCard(false),
   'family.grabs': choresCard(true),

@@ -4,9 +4,10 @@
 // The person who reads is "tu". The apostrophe is ’, and no space goes before a sign.
 import { IT_MENU } from './i18n-dict-menu';
 import { IT_NEWS } from './i18n-dict-news';
+import { IT_MONEYCARD } from './i18n-dict-moneycard';
 
 export const IT: Record<string, string> = {
-  ...IT_MENU, ...IT_NEWS,
+  ...IT_MENU, ...IT_NEWS, ...IT_MONEYCARD,
   // The menu
   'Ajustes': 'Impostazioni',
   'Calendarios': 'Calendari',
