@@ -206,50 +206,65 @@ type Live = { saved: StoredConfig; fam: FamilyStateApi };
 
 /** Kids who ask to turn stars into money: approve (the stars come off, the money goes in) or decline. */
 function MoneyRequests({ saved, fam }: Live) {
-  const { st, run } = fam;
+  if (!fam.st?.money?.requests.length) return null;
+  return (
+    <Card id="fam-money-requests" scope="global" title={t('Piden cambiar estrellas')} icon="star" desc={t('Al aprobar se quitan las estrellas y se suma el dinero; al rechazar no cambia nada. Se borran solas a los 7 días.')}>
+      <MoneyRequestRows saved={saved} fam={fam} />
+    </Card>
+  );
+}
+
+/** The requests themselves, here and on the Home card. */
+export function MoneyRequestRows({ saved, fam }: { saved: StoredConfig; fam: { st: FamilyAdminState | null; setSt: (s: FamilyAdminState) => void } }) {
+  const { st, setSt } = fam;
   const [busy, setBusy] = useState('');
   const list = st?.money?.requests ?? [];
-  if (!st || !list.length) return null;
-  const { currency, rate } = saved.family.money!;
+  const cfg = saved.family.money;
+  if (!st || !list.length || !cfg) return null;
+  const { currency, rate } = cfg;
   const members = new Map(saved.family.members.map((x) => [x.id, x]));
   const answer = async (id: string, approve: boolean) => {
     setBusy(`${id}-${approve ? 'y' : 'n'}`);
-    await run(api.familyMoneyAnswer(id, approve), approve ? t('Estrellas cambiadas por dinero') : t('Petición rechazada'));
-    setBusy('');
+    try {
+      setSt((await api.familyMoneyAnswer(id, approve)).state);
+      toast(approve ? t('Estrellas cambiadas por dinero') : t('Petición rechazada'));
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setBusy('');
+    }
   };
   return (
-    <Card id="fam-money-requests" scope="global" title={t('Piden cambiar estrellas')} icon="star" desc={t('Al aprobar se quitan las estrellas y se suma el dinero; al rechazar no cambia nada. Se borran solas a los 7 días.')}>
-      <ul class="fam-balances">
-        {list.map((q) => {
-          const m = members.get(q.memberId);
-          if (!m) return null;
-          const have = Math.max(0, st.points[m.id] ?? 0);
-          const worth = worthOf(rate, q.stars);
-          return (
-            <li class="fam-balance" key={q.id}>
-              <Avatar m={m} size={36} />
-              <div class="fam-balance__who">
-                <strong>
-                  {m.name}: {q.stars} ⭐{worth !== null && ` = ${say(worth, currency)}`}
-                </strong>
-                <span class="muted small">
-                  {t('tiene {n} ⭐', { n: have })} · {relTime(q.at)}
-                </span>
-                {worth === null && <span class="muted small">{t('El cambio ya no es el mismo: recházala y que lo pida otra vez.')}</span>}
-              </div>
-              <div class="fam-balance__actions">
-                <Button size="sm" variant="ghost" loading={busy === `${q.id}-n`} disabled={!!busy} onClick={() => void answer(q.id, false)}>
-                  {t('Rechazar')}
-                </Button>
-                <Button size="sm" variant="primary" icon="check" loading={busy === `${q.id}-y`} disabled={!!busy || worth === null || have < q.stars} onClick={() => void answer(q.id, true)}>
-                  {t('Aprobar')}
-                </Button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
+    <ul class="fam-balances">
+      {list.map((q) => {
+        const m = members.get(q.memberId);
+        if (!m) return null;
+        const have = Math.max(0, st.points[m.id] ?? 0);
+        const worth = worthOf(rate, q.stars);
+        return (
+          <li class="fam-balance" key={q.id}>
+            <Avatar m={m} size={36} />
+            <div class="fam-balance__who">
+              <strong>
+                {m.name}: {q.stars} ⭐{worth !== null && ` = ${say(worth, currency)}`}
+              </strong>
+              <span class="muted small">
+                {t('tiene {n} ⭐', { n: have })} · {relTime(q.at)}
+              </span>
+              {worth === null && <span class="muted small">{t('El cambio ya no es el mismo: recházala y que lo pida otra vez.')}</span>}
+            </div>
+            <div class="fam-balance__actions">
+              <Button size="sm" variant="ghost" loading={busy === `${q.id}-n`} disabled={!!busy} onClick={() => void answer(q.id, false)}>
+                {t('Rechazar')}
+              </Button>
+              <Button size="sm" variant="primary" icon="check" loading={busy === `${q.id}-y`} disabled={!!busy || worth === null || have < q.stars} onClick={() => void answer(q.id, true)}>
+                {t('Aprobar')}
+              </Button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

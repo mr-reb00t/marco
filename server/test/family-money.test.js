@@ -77,7 +77,8 @@ test('allowance: turned off and on again, or off for the kid, owes nothing for t
 test('allowance: off and on again on its own day is not paid twice', () => {
   const on = family({ allowances: weekly(1) }).f;
   let s = settleAllowances(on, emptyState(), { today: DAY, at: AT }).state;
-  for (const off of [family({ enabled: false, allowances: weekly(1) }).f, family({ allowances: {} }).f]) {
+  const gone = { ...on, members: on.members.filter((m) => m.id !== 'm_ana') };
+  for (const off of [family({ enabled: false, allowances: weekly(1) }).f, family({ allowances: {} }).f, gone]) {
     s = settleAllowances(off, s, { today: DAY, at: AT }).state;
     const again = settleAllowances(on, s, { today: DAY, at: AT });
     assert.equal(again.entries.length, 0);
@@ -100,7 +101,7 @@ test('payouts and corrections: not more than there is unless forced; an undo put
   assert.equal(moneyOf(f, s).m_ana, 200);
   assert.equal(moneyOf(f, applyMoney(f, s, { memberId: 'm_ana', kind: 'payout', amount: 300, force: true, at: AT }).state).m_ana, -100);
   assert.equal(moneyOf(f, undoMoney(s, p.entry.id).state).m_ana, 500);
-  for (const amount of [0, 1.5, -5, '100', NaN, 1_000_001, null]) assert.equal(applyMoney(f, s, { memberId: 'm_ana', kind: 'payout', amount, at: AT }).error, 'bad_amount', String(amount));
+  for (const amount of [0, 1.5, -5, '100', NaN, 100_000_001, null]) assert.equal(applyMoney(f, s, { memberId: 'm_ana', kind: 'payout', amount, at: AT }).error, 'bad_amount', String(amount));
   assert.equal(applyMoney(f, s, { memberId: 'm_mum', kind: 'add', amount: 1, at: AT }).error, 'not_kid');
   assert.equal(applyMoney(f, s, { memberId: 'nope', kind: 'add', amount: 1, at: AT }).error, 'unknown_member');
   assert.equal(applyMoney(family({ enabled: false }).f, s, { memberId: 'm_ana', kind: 'add', amount: 1, at: AT }).error, 'money_off');

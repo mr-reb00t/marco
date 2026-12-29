@@ -93,7 +93,7 @@ test('paying more than there is needs force; an exchange and its undo move stars
     assert.deepEqual([over.status, over.json.code], [409, 'not_enough']);
     const paid = await admin('POST', '/family/money', { memberId: 'm_ana', kind: 'payout', amount: 300, force: true });
     assert.equal(paid.json.state.money.balances.m_ana, -50);
-    for (const amount of [0, 2.5, '100', 1_000_001]) assert.equal((await admin('POST', '/family/money', { memberId: 'm_ana', kind: 'add', amount })).status, 400, String(amount));
+    for (const amount of [0, 2.5, '100', 100_000_001]) assert.equal((await admin('POST', '/family/money', { memberId: 'm_ana', kind: 'add', amount })).status, 400, String(amount));
     assert.equal((await admin('POST', '/family/money', { memberId: 'm_mum', kind: 'add', amount: 100 })).json.code, 'not_kid');
 
     adjustPoints({ memberId: 'm_leo', delta: 25 });
@@ -179,7 +179,7 @@ test('amounts typed with a comma or a point, the activity log and the change his
   for (const bad of ['', ',', '1.000', '1.000,50', '-5', '5€', '1e3']) assert.ok(Number.isNaN(money.parseAmount(bad)), bad);
   assert.deepEqual([money.amountOk(250, 'EUR'), money.amountOk(250, 'JPY'), money.amountOk(300, 'JPY'), money.amountOk(0, 'EUR'), money.amountOk(NaN, 'EUR')], [true, false, true, false, false]);
   assert.deepEqual(money.moneySteps({ stars: 10, amount: 100 }, 25), [{ stars: 10, amount: 100 }, { stars: 20, amount: 200 }]);
-  assert.deepEqual([['Europe/Madrid', 'es'], ['Europe/Copenhagen', 'en'], ['UTC', 'pl'], ['Europe/Berlin', 'da'], ['Australia/Perth', 'en']].map((x) => currencies.householdCurrency(...x)), ['EUR', 'DKK', 'PLN', 'EUR', 'AUD']);
+  assert.deepEqual([['Europe/Madrid', 'es'], ['Europe/Copenhagen', 'en'], ['UTC', 'pl'], ['Europe/Berlin', 'da'], ['Australia/Perth', 'en'], ['America/Bogota', 'es']].map((x) => currencies.householdCurrency(...x)), ['EUR', 'DKK', 'PLN', 'EUR', 'AUD', 'COP']);
 
   await withServer(async ({ admin, phoneOf }) => {
     i18n.setLang('en');

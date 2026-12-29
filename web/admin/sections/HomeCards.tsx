@@ -16,6 +16,7 @@ import { uid } from '../util';
 import type { SectionProps } from './common';
 import { MAX_HOME_SHORTCUTS } from '../../../server/core/homeCore.js';
 import { Avatar, errorText } from './Family';
+import { MoneyRequestRows } from './FamilyMoney';
 
 /** Family state shared by the family cards of the page (loaded once for all of them). */
 export interface HomeFamily {
@@ -262,6 +263,8 @@ export function RequestsQuickCard({ saved, fam, go }: { saved: StoredConfig; fam
   const members = new Map((saved.family?.members ?? []).map((m) => [m.id, m]));
   const rewards = new Map((saved.family?.rewards ?? []).map((w) => [w.id, w]));
   const list = (fam.st?.requests ?? []).filter((q) => members.has(q.memberId) && rewards.has(q.rewardId));
+  // stars a kid wants to turn into money (#82) wait here too
+  const money = Boolean(fam.st?.money?.requests.length);
   const answer = async (id: string, approve: boolean, title: string) => {
     setBusy(`${id}-${approve ? 'y' : 'n'}`);
     try {
@@ -289,7 +292,7 @@ export function RequestsQuickCard({ saved, fam, go }: { saved: StoredConfig; fam
       ) : !fam.st ? (
         <div class="skeleton" />
       ) : list.length === 0 ? (
-        <p class="muted small">{t('Nadie ha pedido ningún premio.')}</p>
+        !money && <p class="muted small">{t('Nadie ha pedido ningún premio.')}</p>
       ) : (
         <ul class="fam-balances">
           {list.map((q) => {
@@ -320,6 +323,7 @@ export function RequestsQuickCard({ saved, fam, go }: { saved: StoredConfig; fam
           })}
         </ul>
       )}
+      {money && <MoneyRequestRows saved={saved} fam={fam} />}
     </Card>
   );
 }

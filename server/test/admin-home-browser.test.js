@@ -19,7 +19,7 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetDisplayAccess } from '../displayAccess.js';
 import { _resetPrivacy } from '../privacy.js';
-import { askReward, adjustPoints, familyState } from '../family.js';
+import { askReward, adjustPoints, familyState, askMoney } from '../family.js';
 import { PATIENCE, findChrome, launchChrome, startWeb } from './browser.js';
 
 const realFetch = globalThis.fetch;
@@ -254,6 +254,17 @@ describe('admin Home page: Customize and the new cards in a browser', { skip: !c
       await until(p, `!document.querySelector('[data-home-card="requests"] .btn--primary').disabled`);
       await click(p, '[data-home-card="requests"] .btn--primary', 'Approve');
       await until(p, `!document.querySelector('[data-home-card="requests"] .fam-balance')`);
+      // stars into money (#82) wait on the same card: Pablo asks from his page, one tap here moves both balances
+      store.updateConfig((c) => { c.family.money = { enabled: true, currency: 'EUR', allowances: {}, rate: { stars: 1, amount: 50 } }; });
+      adjustPoints({ memberId: 'm_pablo', delta: 4 });
+      const had = familyState();
+      assert.equal(askMoney({ memberId: 'm_pablo', stars: 4, person: 'Pablo' }).ok, true);
+      await p.eval('location.reload()').catch(() => {});
+      await until(p, `/4 ⭐ = €2\\.00/.test(document.querySelector('[data-home-card="requests"] .fam-balance')?.textContent ?? '')`);
+      await click(p, '[data-home-card="requests"] .btn--primary', 'Approve');
+      await until(p, `!document.querySelector('[data-home-card="requests"] .fam-balance')`);
+      const [entry] = familyState().money.entries;
+      assert.deepEqual([entry.memberId, entry.stars, entry.amount, had.money?.entries?.length ?? 0], ['m_pablo', 4, 200, 0]);
       assert.equal((familyState().requests ?? []).length, 0);
       // the shortcut opens its page
       await click(p, '.home-shortcut', 'To-dos');

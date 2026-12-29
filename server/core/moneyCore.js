@@ -9,8 +9,8 @@ import { addDays } from './lib/tz.js';
 
 export const MONEY_KINDS = Object.freeze(['allowance', 'stars', 'add', 'payout']);
 export const ALLOWANCE_EVERY = Object.freeze(['week', 'month']);
-/** The largest amount of one entry (10,000.00) and of a rate. */
-export const MAX_AMOUNT = 1_000_000;
+/** The largest amount of one entry (1,000,000.00: enough for pesos too) and of a rate. */
+export const MAX_AMOUNT = 100_000_000;
 export const MAX_RATE_STARS = 500;
 export const MAX_MONEY_NOTE = 80;
 /** Stars of one exchange. */
@@ -195,14 +195,12 @@ export function nextAllowance(a, today, paid = null) {
 export function settleAllowances(family, state, { today, at }) {
   const wanted = moneyOn(family) ? family.money.allowances : {};
   const before = state.money?.paid || {};
-  const paid = {};
+  // today stays looked at for everyone, also for a kid taken out of the family and put back
+  const paid = Object.fromEntries(Object.entries(before).filter(([, d]) => d >= today));
   const entries = [];
   for (const m of family.members) {
     const a = m.kid ? wanted[m.id] : null;
-    if (!a) {
-      if (before[m.id] >= today) paid[m.id] = before[m.id];
-      continue;
-    }
+    if (!a) continue;
     // a clock that went back changes nothing
     const from = before[m.id] ?? addDays(today, -1);
     paid[m.id] = from > today ? from : today;
