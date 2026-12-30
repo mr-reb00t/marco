@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
+Pocket money for the kids, asked for in [#82](https://github.com/mr-reb00t/marco/issues/82), and a fix for live cameras. Nothing
+changes until you turn pocket money on.
+
 ### Added
 - **Pocket money** ([#82](https://github.com/mr-reb00t/marco/issues/82)): a money balance per child, apart from the stars, in
   *Family → Pocket money*. A weekly or monthly allowance that adds itself on its day, money added, taken off and paid out with a

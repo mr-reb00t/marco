@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Pocket money for kids",
+      "text": "Each kid can have a money balance, apart from the stars. The allowance adds itself every week or every month, and you note down what you hand over.",
+      "points": [
+        "It is only a notebook: Marco keeps count, it does not move real money.",
+        "It is off at first. You turn it on in “Family”, in the “Pocket money” tab.",
+        "The balance can also show on a Custom screen, with the “Pocket money” card. Not in private mode."
+      ],
+      "button": "Go to Pocket money"
+    },
+    "stars": {
+      "title": "Stars that are worth money",
+      "text": "If you like, kids can turn their stars into money. You decide what they are worth.",
+      "points": [
+        "They ask from their own page, and nothing changes until you approve it.",
+        "The requests show on “Home”, with a button to approve them.",
+        "Each kid sees their money on their own page. The family page shows it only if you turn that on."
+      ]
+    },
+    "ready": {
+      "title": "All set",
+      "text": "Turn on only what is useful to you. You can see this again at any time under “What’s new”, in your account menu."
+    }
+  }
+}

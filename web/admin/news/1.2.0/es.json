@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Paga para los niños",
+      "text": "Cada niño puede tener su saldo de dinero, aparte de las estrellas. La paga se suma sola cada semana o cada mes, y tú apuntas lo que les das.",
+      "points": [
+        "Es solo un cuaderno: Marco apunta, no mueve dinero de verdad.",
+        "Viene apagada. La enciendes en «Familia», en la pestaña «Paga».",
+        "El saldo también se ve en una pantalla Personalizada, con la tarjeta «Paga». En modo privado no sale."
+      ],
+      "button": "Ir a Paga"
+    },
+    "stars": {
+      "title": "Estrellas que valen dinero",
+      "text": "Si quieres, los niños pueden cambiar sus estrellas por dinero. Cuánto valen lo decides tú.",
+      "points": [
+        "Lo piden desde su página y no cambia nada hasta que tú lo apruebas.",
+        "Las peticiones te salen en «Inicio», con un botón para aprobarlas.",
+        "Cada niño ve su dinero en su propia página. En la de la familia solo sale si lo enciendes."
+      ]
+    },
+    "ready": {
+      "title": "Todo listo",
+      "text": "Enciende solo lo que te sirva. Puedes volver a ver esto cuando quieras, en «Novedades», en el menú de tu cuenta."
+    }
+  }
+}

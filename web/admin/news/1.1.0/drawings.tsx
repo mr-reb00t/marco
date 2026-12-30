@@ -4,19 +4,7 @@ import { MCP_TOOLS } from '../../../../server/core/mcpTools.js';
 import { Icon } from '../../components/icons';
 import { getLang, t } from '../../i18n';
 import { MCP_TOOL_WORDS } from '../../mcpToolWords';
-
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** 0, 1... up to `last`, a step at a time (`last` at once with less motion). */
-function useSteps(last: number, ms: number): number {
-  const [step, setStep] = useState(() => (still() ? last : 0));
-  useEffect(() => {
-    if (step >= last) return;
-    const id = setTimeout(() => setStep(step + 1), ms);
-    return () => clearTimeout(id);
-  }, [step]);
-  return step;
-}
+import { still, useSteps } from '../steps';
 
 /** A phone: a task is dragged up, and then something is added to the shopping. */
 export function PhoneLists() {

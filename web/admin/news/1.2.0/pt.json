@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Mesada para as crianças",
+      "text": "Cada criança pode ter o seu saldo de dinheiro, à parte das estrelas. A mesada soma-se sozinha todas as semanas ou todos os meses, e tu apontas o que lhes dás.",
+      "points": [
+        "É só um caderno: o Marco aponta, não mexe em dinheiro a sério.",
+        "Vem desligada. Ativas em «Família», no separador «Mesada».",
+        "O saldo também se vê num ecrã Personalizado, com o cartão «Mesada». Em modo privado não aparece."
+      ],
+      "button": "Ir para Mesada"
+    },
+    "stars": {
+      "title": "Estrelas que valem dinheiro",
+      "text": "Se quiseres, as crianças podem trocar as suas estrelas por dinheiro. Quanto valem decides tu.",
+      "points": [
+        "Pedem na página delas e nada muda até tu aprovares.",
+        "Os pedidos aparecem em «Início», com um botão para os aprovar.",
+        "Cada criança vê o seu dinheiro na sua própria página. Na da família só aparece se o ativares."
+      ]
+    },
+    "ready": {
+      "title": "Tudo pronto",
+      "text": "Liga só o que te servir. Podes voltar a ver isto quando quiseres, em «Novidades», no menu da tua conta."
+    }
+  }
+}

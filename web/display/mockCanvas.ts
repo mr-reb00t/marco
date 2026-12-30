@@ -105,6 +105,15 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'timers', pos: B(14, 9, 10, 7), props: { presets: false } },
     ],
   },
+  // (&moneyOwed=0: nobody has had money in advance)
+  allowance: {
+    canvas: { background: 'photo', dim: 0.15 },
+    items: [
+      { kind: 'family.money', pos: B(0, 0, 15, 16), props: { memberIds: ['m_lucia', 'm_mateo'] }, style: { scale: 1.6 } },
+      { kind: 'clock.digital', pos: B(15, 0, 9, 6) },
+      { kind: 'meals.today', pos: B(15, 6, 9, 10), style: { scale: 1.2 } },
+    ],
+  },
   warned: {
     canvas: { background: 'photo', dim: 0.15 },
     items: [

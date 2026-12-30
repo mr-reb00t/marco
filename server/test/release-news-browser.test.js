@@ -242,8 +242,8 @@ describe("what's new, in a browser", { skip: !chrome && 'no Chrome' }, () => {
     }
   });
 
-  test('from 0.70 straight to 1.1: its slides and then all of 1.0, in one go; from 1.0, only its own', async () => {
-    const app = createApp({ version: '1.1.0', dist: path.join(dir, 'no-dist') });
+  test('from 0.70 straight to 1.2: its slides, all of 1.1 and all of 1.0, in one go; from 1.1, only its own', async () => {
+    const app = createApp({ version: '1.2.0', dist: path.join(dir, 'no-dist') });
     const later = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
     const site = await startWeb({ api: `http://127.0.0.1:${later.address().port}` });
     setSeen(null);
@@ -254,18 +254,19 @@ describe("what's new, in a browser", { skip: !chrome && 'no Chrome' }, () => {
       await p.send('Emulation.setFocusEmulationEnabled', { enabled: true });
       await load(p);
       await until(p, OPEN);
-      assert.equal(await p.eval(CHAPTERS), 'Marco 1.1*,Marco 1.0');
+      assert.equal(await p.eval(CHAPTERS), 'Marco 1.2*,Marco 1.1,Marco 1.0');
       const titles = [];
       for (let i = 0; i < 40 && !(await p.eval(`document.querySelector('.news__next').textContent.trim() === 'Entendido'`)); i++) {
         titles.push(await p.eval(TITLE));
         await click(p, 'Siguiente');
         await until(p, `${TITLE} !== ${JSON.stringify(titles.at(-1))}`);
       }
-      assert.equal(titles[0], 'La compra, desde cualquier móvil');
-      assert.equal(titles[3], 'Marco 1.0', 'after the three of 1.1');
-      assert.equal(titles.length, 14);
+      assert.equal(titles[0], 'Paga para los niños');
+      assert.equal(titles[2], 'La compra, desde cualquier móvil', 'after the two of 1.2');
+      assert.equal(titles[5], 'Marco 1.0', 'after the three of 1.1');
+      assert.equal(titles.length, 16);
       assert.equal(await p.eval(TITLE), 'Todo listo');
-      assert.equal(await p.eval(CHAPTERS), 'Marco 1.1,Marco 1.0*');
+      assert.equal(await p.eval(CHAPTERS), 'Marco 1.2,Marco 1.1,Marco 1.0*');
       // straight to one of them
       await click(p, 'Marco 1.1');
       await until(p, `${TITLE} === 'La compra, desde cualquier móvil'`);
@@ -273,15 +274,15 @@ describe("what's new, in a browser", { skip: !chrome && 'no Chrome' }, () => {
       await click(p, 'Ver luego');
       await until(p, `document.querySelector('.hero__version')`);
       await p.eval(`document.querySelector('.hero__version').click()`);
-      await until(p, `${OPEN} && ${CHAPTERS} === 'Marco 1.1*,Marco 1.0'`);
+      await until(p, `${OPEN} && ${CHAPTERS} === 'Marco 1.2*,Marco 1.1,Marco 1.0'`);
       await key(p, 'Escape');
-      await seen('1.1.0');
+      await seen('1.2.0');
 
-      setSeen('1.0.1');
+      setSeen('1.1.0');
       await load(p);
       await until(p, OPEN);
-      assert.equal(await p.eval(`document.querySelector('.news__version').textContent + document.querySelectorAll('.news__versions').length`), 'Marco 1.10');
-      assert.equal(await p.eval(`document.querySelectorAll('.news__dots button').length`), 4);
+      assert.equal(await p.eval(`document.querySelector('.news__version').textContent + document.querySelectorAll('.news__versions').length`), 'Marco 1.20');
+      assert.equal(await p.eval(`document.querySelectorAll('.news__dots button').length`), 3);
       assert.deepEqual(uncaught(p), []);
     } finally {
       await p.close();

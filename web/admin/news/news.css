@@ -599,6 +599,84 @@
   z-index: 1;
   box-shadow: 0 0 0 1px var(--border-strong), 0 12px 24px -10px rgb(0 0 0 / 0.55);
 }
+.nd-kid__who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.nd-kid__who > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #ff8fab;
+  border-radius: 50%;
+  background: color-mix(in srgb, #ff8fab 25%, transparent);
+  font-size: 24px;
+}
+.nd-kid__who b {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nd-kid__ask {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, #5b9dff 10%, var(--surface));
+  font-size: 14px;
+}
+.nd-kid__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: #2f6fe0;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-align: center;
+  transition: background 0.3s, color 0.3s, transform 0.2s;
+}
+.nd-kid__btn.is-pressed {
+  transform: scale(0.95);
+}
+.nd-kid__btn.is-asked {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text);
+}
+.nd-kid__btn.is-done {
+  background: #197a55;
+}
+.nd-kid__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 0 4px;
+  font-size: 13.5px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.4s, transform 0.4s var(--ease);
+}
+.nd-kid__row.is-in {
+  opacity: 1;
+  transform: none;
+}
+.nd-kid__row b {
+  color: var(--ok);
+  white-space: nowrap;
+}
 .nd-paper--several > div {
   position: relative;
 }
@@ -767,6 +845,26 @@
   }
   .nd-phone__list {
     --row: 40px;
+  }
+  .nd-kid__who {
+    margin-bottom: 8px;
+  }
+  .nd-kid__who > span {
+    width: 34px;
+    height: 34px;
+    font-size: 19px;
+  }
+  .nd-kid__ask {
+    gap: 5px;
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .nd-kid__btn {
+    min-height: 32px;
+  }
+  .nd-kid__row {
+    margin-top: 8px;
+    font-size: 12.5px;
   }
   .nd-tools {
     gap: 5px;

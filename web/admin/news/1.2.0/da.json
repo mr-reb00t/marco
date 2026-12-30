@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Lommepenge til børnene",
+      "text": "Hvert barn kan have sin egen pengesaldo, adskilt fra stjernerne. Lommepengene lægges selv til hver uge eller hver måned, og du noterer, hvad du giver dem.",
+      "points": [
+        "Det er kun en notesbog: Marco holder regnskab og flytter ingen rigtige penge.",
+        "Det er slået fra i starten. Du slår det til i “Familie”, på fanen “Lommepenge”.",
+        "Saldoen kan også ses på en skærm med Tilpasset, med kortet “Lommepenge”. Ikke i privat tilstand."
+      ],
+      "button": "Gå til Lommepenge"
+    },
+    "stars": {
+      "title": "Stjerner, der er penge værd",
+      "text": "Hvis du vil, kan børnene bytte deres stjerner til penge. Du bestemmer, hvad de er værd.",
+      "points": [
+        "De beder om det fra deres egen side, og intet ændres, før du godkender det.",
+        "Ønskerne vises på “Forside” med en knap til at godkende dem.",
+        "Hvert barn ser sine penge på sin egen side. På familiesiden vises de kun, hvis du slår det til."
+      ]
+    },
+    "ready": {
+      "title": "Klar",
+      "text": "Slå kun det til, du har brug for. Du kan altid se det her igen under “Nyheder” i din kontomenu."
+    }
+  }
+}

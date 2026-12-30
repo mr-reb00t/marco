@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Paga per als infants",
+      "text": "Cada infant pot tenir el seu saldo de diners, a part de les estrelles. La paga se suma sola cada setmana o cada mes, i tu apuntes el que els dones.",
+      "points": [
+        "És només una llibreta: el Marco apunta, no mou diners de veritat.",
+        "Ve desactivada. L'actives a «Família», a la pestanya «Paga».",
+        "El saldo també es pot veure en una pantalla Personalitzat, amb la targeta «Paga». En mode privat no surt."
+      ],
+      "button": "Anar a Paga"
+    },
+    "stars": {
+      "title": "Estrelles que valen diners",
+      "text": "Si vols, els infants poden canviar les seves estrelles per diners. Quant valen ho decideixes tu.",
+      "points": [
+        "Ho demanen des de la seva pàgina i no canvia res fins que tu ho aproves.",
+        "Les peticions et surten a «Inici», amb un botó per aprovar-les.",
+        "Cada infant veu els seus diners a la seva pròpia pàgina. A la de la família només surten si ho actives."
+      ]
+    },
+    "ready": {
+      "title": "Tot a punt",
+      "text": "Encén només el que et serveixi. Pots tornar a veure això quan vulguis, a «Novetats», al menú del teu compte."
+    }
+  }
+}

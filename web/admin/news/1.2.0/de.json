@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Taschengeld für die Kinder",
+      "text": "Jedes Kind kann seinen eigenen Geldstand haben, getrennt von den Sternen. Das Taschengeld kommt jede Woche oder jeden Monat von selbst dazu, und du trägst ein, was du auszahlst.",
+      "points": [
+        "Es ist nur ein Heft: Marco schreibt mit und bewegt kein echtes Geld.",
+        "Am Anfang ist es aus. Du schaltest es unter „Familie“ ein, im Tab „Taschengeld“.",
+        "Der Geldstand kann auch auf einem eigenen Bildschirm stehen, mit der Karte „Taschengeld“. Im Privatmodus nicht."
+      ],
+      "button": "Zum Taschengeld"
+    },
+    "stars": {
+      "title": "Sterne, die Geld wert sind",
+      "text": "Wenn du möchtest, können Kinder ihre Sterne gegen Geld tauschen. Was sie wert sind, bestimmst du.",
+      "points": [
+        "Sie fragen auf ihrer eigenen Seite, und nichts ändert sich, bis du zustimmst.",
+        "Die Wünsche stehen auf „Start“, mit einer Taste zum Zustimmen.",
+        "Jedes Kind sieht sein Geld auf seiner eigenen Seite. Auf der Familienseite steht es nur, wenn du das einschaltest."
+      ]
+    },
+    "ready": {
+      "title": "Alles bereit",
+      "text": "Schalte nur ein, was dir nützt. Du kannst dir das jederzeit wieder ansehen: „Neuigkeiten“ im Menü deines Kontos."
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "L’argent de poche des enfants",
+      "text": "Chaque enfant peut avoir son solde d’argent, à part des étoiles. L’argent de poche s’ajoute tout seul chaque semaine ou chaque mois, et vous notez ce que vous leur donnez.",
+      "points": [
+        "Ce n’est qu’un carnet : Marco note, il ne déplace pas de vrai argent.",
+        "C’est désactivé au départ. Vous l’activez dans « Famille », onglet « Argent de poche ».",
+        "Le solde peut aussi s’afficher sur un écran Personnalisé, avec la carte « Argent de poche ». Pas en mode privé."
+      ],
+      "button": "Aller à Argent de poche"
+    },
+    "stars": {
+      "title": "Des étoiles qui valent de l’argent",
+      "text": "Si vous le souhaitez, les enfants peuvent échanger leurs étoiles contre de l’argent. C’est vous qui décidez de leur valeur.",
+      "points": [
+        "Ils le demandent depuis leur page, et rien ne change tant que vous n’avez pas accepté.",
+        "Les demandes s’affichent sur « Accueil », avec un bouton pour les accepter.",
+        "Chaque enfant voit son argent sur sa propre page. La page de la famille ne l’affiche que si vous l’activez."
+      ]
+    },
+    "ready": {
+      "title": "Tout est prêt",
+      "text": "N’activez que ce qui vous sert. Vous pouvez revoir ceci à tout moment dans « Nouveautés », dans le menu de votre compte."
+    }
+  }
+}

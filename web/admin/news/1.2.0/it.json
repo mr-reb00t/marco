@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "La paghetta dei bambini",
+      "text": "Ogni bambino può avere il suo saldo in denaro, a parte dalle stelle. La paghetta si somma da sola ogni settimana o ogni mese, e tu annoti quello che gli dai.",
+      "points": [
+        "È solo un quaderno: Marco annota, non muove soldi veri.",
+        "All’inizio è disattivata. La attivi in «Famiglia», nella scheda «Paghetta».",
+        "Il saldo si può vedere anche su uno schermo Personalizzato, con la scheda «Paghetta». In modalità privata non compare."
+      ],
+      "button": "Vai a Paghetta"
+    },
+    "stars": {
+      "title": "Stelle che valgono soldi",
+      "text": "Se vuoi, i bambini possono cambiare le loro stelle in soldi. Quanto valgono lo decidi tu.",
+      "points": [
+        "Lo chiedono dalla loro pagina e non cambia nulla finché non lo approvi.",
+        "Le richieste compaiono in «Inizio», con un pulsante per approvarle.",
+        "Ogni bambino vede i suoi soldi nella propria pagina. In quella della famiglia compaiono solo se lo attivi."
+      ]
+    },
+    "ready": {
+      "title": "Tutto pronto",
+      "text": "Accendi solo quello che ti serve. Puoi rivedere tutto quando vuoi, in «Novità», nel menu del tuo account."
+    }
+  }
+}

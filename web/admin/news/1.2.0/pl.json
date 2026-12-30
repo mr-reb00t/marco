@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Kieszonkowe dla dzieci",
+      "text": "Każde dziecko może mieć własne saldo pieniędzy, osobno od gwiazdek. Kieszonkowe samo dodaje się co tydzień lub co miesiąc, a ty zapisujesz, ile im dajesz.",
+      "points": [
+        "To tylko zeszyt: Marco zapisuje, nie przelewa prawdziwych pieniędzy.",
+        "Na początku jest wyłączone. Włączysz je w sekcji „Rodzina”, na karcie „Kieszonkowe”.",
+        "Saldo może być też widoczne na ekranie własnym, na karcie „Kieszonkowe”. W trybie prywatnym się nie pokazuje."
+      ],
+      "button": "Przejdź do Kieszonkowego"
+    },
+    "stars": {
+      "title": "Gwiazdki warte pieniądze",
+      "text": "Jeśli chcesz, dzieci mogą zamieniać gwiazdki na pieniądze. Ty decydujesz, ile są warte.",
+      "points": [
+        "Proszą o to na swojej stronie i nic się nie zmienia, dopóki tego nie zatwierdzisz.",
+        "Prośby pojawiają się w „Start”, z przyciskiem do zatwierdzenia.",
+        "Każde dziecko widzi swoje pieniądze na własnej stronie. Na stronie rodziny są tylko wtedy, gdy to włączysz."
+      ]
+    },
+    "ready": {
+      "title": "Gotowe",
+      "text": "Włącz tylko to, co ci się przyda. Możesz tu wrócić w każdej chwili: „Nowości” w menu twojego konta."
+    }
+  }
+}

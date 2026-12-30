@@ -399,13 +399,13 @@ const MORE_KIDS: typeof MOCK_MEMBERS = [
   ['m_kid6', 'Bartholomäus Alexander', '🐸', '#7fe0d6', true, 1, null],
 ];
 
-function mockMoney(kids: string[], today: string, currency: string): NonNullable<FamilyDisplayState['money']> {
+function mockMoney(kids: string[], today: string, currency: string, owed: boolean): NonNullable<FamilyDisplayState['money']> {
   return {
     currency,
     kids: Object.fromEntries(kids.map((id, i) => {
       const [balance, days, amount, last] = MOCK_MONEY[i % MOCK_MONEY.length];
       return [id, {
-        balance, next: { date: addDays(today, days), amount },
+        balance: owed ? balance : Math.abs(balance), next: { date: addDays(today, days), amount },
         last: last.map(([kind, n, ago, note], j) => ({ id: `mo_demo${i}${j}`, kind, amount: n, at: `${addDays(today, -ago)}T12:00:00.000Z`, ...(kind === 'stars' ? { stars: 10 } : {}), ...(note ? { note: F(note) } : {}) })),
       }];
     })),
@@ -506,7 +506,7 @@ export function mockFamily(now = new Date(), cfg: DisplayConfig = DEFAULT_CONFIG
     ...(showPoints && !hidden && !priv && fam?.touch && q.get('redeem') === '1' ? { redeem: true } : {}),
     ...(asked.length ? { asked } : {}),
     // ?money=0: turned off; ?money=JPY: another currency
-    ...(!priv && !hidden && q.get('money') !== '0' ? { money: mockMoney(members.filter((m) => m[4]).map((m) => m[0]), today, q.get('money') || 'EUR') } : {}),
+    ...(!priv && !hidden && q.get('money') !== '0' ? { money: mockMoney(members.filter((m) => m[4]).map((m) => m[0]), today, q.get('money') || 'EUR', q.get('moneyOwed') !== '0') } : {}),
     generatedAt: now.toISOString(),
   };
 }

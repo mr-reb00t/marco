@@ -1,0 +1,28 @@
+{
+  "title": "Marco 1.2",
+  "slides": {
+    "money": {
+      "title": "Zakgeld voor de kinderen",
+      "text": "Elk kind kan een eigen geldsaldo hebben, los van de sterren. Het zakgeld komt er elke week of elke maand vanzelf bij, en jij noteert wat je ze geeft.",
+      "points": [
+        "Het is alleen een schriftje: Marco houdt het bij en verplaatst geen echt geld.",
+        "Het staat eerst uit. Je zet het aan bij ‘Gezin’, op het tabblad ‘Zakgeld’.",
+        "Het saldo kan ook op een scherm Aangepast staan, met de kaart ‘Zakgeld’. Niet in de privémodus."
+      ],
+      "button": "Naar Zakgeld"
+    },
+    "stars": {
+      "title": "Sterren die geld waard zijn",
+      "text": "Als je wilt, kunnen kinderen hun sterren inwisselen voor geld. Jij bepaalt wat ze waard zijn.",
+      "points": [
+        "Ze vragen het vanaf hun eigen pagina, en er verandert niets tot jij het goedkeurt.",
+        "De verzoeken staan op ‘Start’, met een knop om ze goed te keuren.",
+        "Elk kind ziet het eigen geld op de eigen pagina. Op de gezinspagina staat het alleen als je dat aanzet."
+      ]
+    },
+    "ready": {
+      "title": "Klaar",
+      "text": "Zet alleen aan wat je nuttig vindt. Je kunt dit altijd terugzien onder ‘Nieuw’, in het menu van je account."
+    }
+  }
+}
