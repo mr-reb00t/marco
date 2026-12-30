@@ -522,7 +522,9 @@ last week*, *Save as template* and *Clear this week* save typing. If you plan in
 - **Special backgrounds:** other photos on some days: an event today with a word, between two dates, a single day or a birthday.
   The first rule that matches wins.
 - **Live Photos and videos:** with Immich and with folders, a Live Photo can move over its still and videos can take their turn.
-  Off until you choose it, under the albums. On a touch screen a photo opened with a tap plays too.
+  Off until you choose it, under the albums. A video can also repeat, at once or with a fade between its end and its beginning:
+  with a single video in the album, it is the background for good ([how](INTEGRATIONS.md#immich-photo-albums)). On a touch
+  screen a photo opened with a tap plays too.
 - **Effects:** *Ambient effect* behind the calendar, and *Weather effect* over the photo: *Simple* (the default), *Realistic* (drops
   on the glass, snow, sun rays) or *Disabled*.
 

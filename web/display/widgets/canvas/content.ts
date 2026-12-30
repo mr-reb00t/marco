@@ -18,7 +18,7 @@ import { BIG_MAX } from './big';
 import { calTouchOn } from '../../calTouch';
 import { markEnds, touchScroll } from '../../touchScroll';
 import { showPhoto } from '../../photoTouch';
-import { clipSig, startClip, stillUrl, type Clip } from '../../photoClip';
+import { clipSig, repeats, startClip, stillUrl, type Clip } from '../../photoClip';
 import { containRect, percentRect } from '../../photoFit';
 import { swipeArea } from '../../strokes';
 import { isTap } from '../../taps';
@@ -297,7 +297,20 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   };
   /** The next photo now, or as soon as it loads. */
   const show = () => bring(true);
-  const change = () => (coming && !coming.due ? showComing() : show());
+  const change = () => {
+    if (goesOn()) arm();
+    // a video that repeats first gets to the end of this time round
+    else if (clip?.finish()) {
+      waiting = true;
+      timer = null;
+    } else if (coming && !coming.due) showComing();
+    else show();
+  };
+  /** The only video of the list is on screen, and it repeats: it stays as it is. */
+  const goesOn = () => {
+    const [p, more] = list();
+    return !!p && !more && !!clip?.goesOn && p.url === shownPh?.p.url && clipSig(p.clip) === clipSig(shownPh.p.clip);
+  };
   /** The photo loaded ahead goes on screen, now or when it is loaded. */
   const showComing = () => {
     if (!coming) return;
@@ -387,7 +400,8 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
         },
       });
       clip = mine;
-      waiting = !!mine && p.clip.kind === 'video';
+      // (one that repeats stays as long as a photo, see change)
+      waiting = !!mine && p.clip.kind === 'video' && !repeats(p.clip);
       if (waiting && timer) {
         clearTimeout(timer);
         timer = null;
@@ -403,10 +417,10 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
   };
   /** The page is hidden: no timer, the next photo loads and waits. */
   const hold = () => {
-    stopClip(0);
+    if (!clip?.rest()) stopClip(0);
     if (timer) clearTimeout(timer);
     timer = null;
-    if (!coming) bring(false);
+    if (!coming && !goesOn()) bring(false);
   };
   const onVisibility = () => {
     if (document.hidden) {
@@ -416,7 +430,7 @@ function photo(item0: DisplayCanvasItem): CanvasAdapter {
     // back after a while, or with a change due: the next photo now, the timer from here; else it goes on where it was
     if (noPhotoFade() || coming?.due || dueAt <= Date.now()) {
       if (coming) showComing();
-      else show();
+      else change();
     } else timer = setTimeout(change, dueAt - Date.now());
   };
   // its "Oscurecer foto" (0 to 0.6, styles-canvas.css)

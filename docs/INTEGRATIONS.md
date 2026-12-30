@@ -795,6 +795,13 @@ until you ask for them:
 - *Videos*: *Only photos*, *Both* or *Only videos*. The next photo waits for the end of a video, or for the longest time
   you set (20 seconds unless you change it; *Whole* for no limit). *Sound* is off by default, and a browser may want a touch
   on the screen before a video may sound.
+- *When a video ends*: *Go to the next* (the default), *Repeat* (back to the start at once), or *Repeat with a short fade* or
+  *a long fade*, where the end goes over into the beginning while both move, 2 or 3.5 seconds and never more than a third of the
+  clip. A video that repeats stays until *Change photo every* is over, and then until it gets to its end; the only video of an
+  album never stops, so one clip of clouds or the sea can be the background for good. Of a video longer than the longest time
+  you set, the beginning is what repeats. On a Raspberry Pi or a TV stick, which play one video well but not two at once, a
+  still picture of the end fades away instead (1 or 1.5 seconds). At night, on a hidden page and with less motion it stops, and
+  it goes on by itself afterwards.
 
 ![Background with Immich: two albums, photos and videos, and Live Photos that move once](screenshots/admin-live-photos.webp)
 

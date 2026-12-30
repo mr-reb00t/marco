@@ -2,10 +2,15 @@
 // sidebar or a special background): Live Photos that move and videos that take their turn. Both off until asked for,
 // and stored only then. Pure: the validator, the server, the admin and the display use it.
 
-/** live: 'off' | 'once' | 'loop' (while the photo is on screen); videos: 'off' | 'also' | 'only' */
-export const CLIP_DEFAULTS = Object.freeze({ live: 'off', videos: 'off', maxSec: 20, sound: false, volume: 60 });
+/**
+ * live: 'off' | 'once' | 'loop' (while the photo is on screen); videos: 'off' | 'also' | 'only'; repeat: what a video does at
+ * its end (or at maxSec): 'off' = the next photo comes, else it starts again until the next photo is due, and for ever when
+ * it is the only one: at once ('cut'), or its end fades into its beginning ('fade', 'fadeLong')
+ */
+export const CLIP_DEFAULTS = Object.freeze({ live: 'off', videos: 'off', repeat: 'off', maxSec: 20, sound: false, volume: 60 });
 export const CLIP_LIVE = ['off', 'once', 'loop'];
 export const CLIP_VIDEOS = ['off', 'also', 'only'];
+export const CLIP_REPEAT = ['off', 'cut', 'fade', 'fadeLong'];
 /** The longest a video plays, in seconds; 0 = whole. */
 export const CLIP_SECONDS = [10, 20, 30, 60, 0];
 
@@ -23,6 +28,7 @@ export function sanitizeClips(raw, err = () => {}, path = 'clips') {
   };
   put('live', (v) => CLIP_LIVE.includes(v), `must be one of ${CLIP_LIVE.join(', ')}`);
   put('videos', (v) => CLIP_VIDEOS.includes(v), `must be one of ${CLIP_VIDEOS.join(', ')}`);
+  put('repeat', (v) => CLIP_REPEAT.includes(v), `must be one of ${CLIP_REPEAT.join(', ')}`);
   put('maxSec', (v) => CLIP_SECONDS.includes(v), `must be one of ${CLIP_SECONDS.join(', ')}`);
   put('sound', (v) => typeof v === 'boolean', 'expected boolean');
   put('volume', (v) => Number.isInteger(v) && v >= 0 && v <= 100, 'must be between 0 and 100');
@@ -39,7 +45,7 @@ export function clipFor(kind, src, clips, { sec = 0, still = true } = {}) {
   const c = clipsOf(clips);
   if (kind === 'live') return { kind, src, ...(c.live === 'loop' ? { loop: true } : {}) };
   return {
-    kind, src, ...(c.maxSec ? { maxSec: c.maxSec } : {}), ...(sec ? { sec } : {}),
+    kind, src, ...(c.repeat !== 'off' ? { repeat: c.repeat } : {}), ...(c.maxSec ? { maxSec: c.maxSec } : {}), ...(sec ? { sec } : {}),
     ...(c.sound ? { sound: true, volume: c.volume } : {}), ...(still ? {} : { still: false }),
   };
 }

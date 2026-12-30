@@ -49,18 +49,19 @@ async function withAlbum(assets, clips, fn, mut = () => {}) {
 }
 
 test('settings: nothing is stored until something moves, bad values are refused, each place has its own', () => {
-  assert.equal(sanitizeClips({ live: 'off', videos: 'off', maxSec: 20, sound: false, volume: 60 }), undefined);
+  assert.equal(sanitizeClips({ live: 'off', videos: 'off', repeat: 'off', maxSec: 20, sound: false, volume: 60 }), undefined);
   assert.deepEqual(sanitizeClips({ live: 'loop', maxSec: 0 }), { live: 'loop', maxSec: 0 });
+  for (const repeat of ['cut', 'fade', 'fadeLong']) assert.deepEqual(sanitizeClips({ videos: 'only', repeat }), { videos: 'only', repeat });
   const bad = [];
-  assert.equal(sanitizeClips({ live: true, videos: 'all', maxSec: 45, sound: 1, volume: 101 }, (p) => bad.push(p)), undefined);
-  assert.deepEqual(bad, ['clips.live', 'clips.videos', 'clips.maxSec', 'clips.sound', 'clips.volume']);
+  assert.equal(sanitizeClips({ live: true, videos: 'all', repeat: true, maxSec: 45, sound: 1, volume: 101 }, (p) => bad.push(p)), undefined);
+  assert.deepEqual(bad, ['clips.live', 'clips.videos', 'clips.repeat', 'clips.maxSec', 'clips.sound', 'clips.volume']);
   const c = defaultConfig();
   assert.equal(JSON.stringify(validateConfig(c).value).includes('clips'), false, 'an upgrade changes nothing');
   Object.assign(c.screens[0].background, { source: 'immich', clips: { live: 'once' } });
-  c.screens[0].background.rules = [{ when: { type: 'date', on: '12-25' }, photos: { source: 'immich', albumId: albumId(2), clips: { videos: 'only' } } }];
+  c.screens[0].background.rules = [{ when: { type: 'date', on: '12-25' }, photos: { source: 'immich', albumId: albumId(2), clips: { videos: 'only', repeat: 'fade' } } }];
   const { value, errors } = validateConfig(c);
   assert.deepEqual(errors, []);
-  assert.deepEqual([value.screens[0].background.clips, value.screens[0].background.rules[0].photos.clips], [{ live: 'once' }, { videos: 'only' }]);
+  assert.deepEqual([value.screens[0].background.clips, value.screens[0].background.rules[0].photos.clips], [{ live: 'once' }, { videos: 'only', repeat: 'fade' }]);
 });
 
 test('Immich, both off: the photos as always, and no clip can be loaded', async () => {
@@ -113,6 +114,8 @@ test('Immich videos: in turn with the photos or alone, with their length, still 
     const only = await photos();
     assert.deepEqual(only.map((p) => p.id), [assetId(2), assetId(3)]);
     assert.deepEqual(only[1].clip, { kind: 'video', src: `/media/immich-video/${assetId(3)}`, sound: true, volume: 40 });
+    await save((c) => { c.screens[0].background.clips = { videos: 'only', repeat: 'fadeLong' }; });
+    assert.deepEqual((await photos())[0].clip, { kind: 'video', src: v.clip.src, repeat: 'fadeLong', maxSec: 20, sec: 95.5 });
     await save((c) => { c.screens[0].background.immich.favoritesOnly = true; });
     assert.deepEqual((await photos()).map((p) => p.id), [assetId(2)]);
 
