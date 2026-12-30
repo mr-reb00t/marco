@@ -15,6 +15,11 @@ import { until, wait, withApp } from './sourcesServer.js';
 
 const clip = (n) => fs.readFileSync(new URL(`./fixtures/clips/${n}.mp4`, import.meta.url));
 const CLIPS = { short: clip('short'), 'short-p': clip('short-p'), long: clip('long'), drift: clip('drift'), hevc: clip('hevc') };
+// the same lights with 3 MB behind them that no picture needs (a `free` box), so what is read again shows
+const PAD = Buffer.alloc(3 * 1024 * 1024);
+PAD.writeUInt32BE(PAD.length, 0);
+PAD.write('free', 4, 'latin1');
+CLIPS.heavy = Buffer.concat([CLIPS.drift, PAD]);
 const still = (w, h) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#808080"/><rect x="${w * 0.55}" y="${h * 0.4}" width="${w * 0.1}" height="${w * 0.1}" fill="#ff0000"/></svg>`)).jpeg({ quality: 95 }).toBuffer();
 const live = (n) => asset(n, { livePhotoVideoId: assetId(100 + n) });
 const video = (n) => asset(n, { type: 'VIDEO', duration: '0:00:13.000000' });
@@ -48,6 +53,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
   async function show({ assets, videos = {}, wait: late = 0, folder = null, clips, bg = {}, screen = () => {}, upright = false, query = '', size = { width: 1280, height: 720 }, most = 1 }, fn) {
     const picture = await still(...(upright ? [600, 800] : [800, 600]));
     const asked = [];
+    const sent = { bytes: 0 };
     const im = await fakeImmich({
       albums: [{ id: albumId(1), albumName: 'A', assets }],
       thumb: (req, res) => { res.writeHead(200, { 'content-type': 'image/jpeg' }).end(picture); return true; },
@@ -59,6 +65,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
         if (!body) { res.writeHead(404).end(); return true; }
         const from = m ? Number(m[1]) : 0, to = m?.[2] ? Math.min(Number(m[2]), body.length - 1) : body.length - 1;
         res.writeHead(m ? 206 : 200, { 'content-type': 'video/mp4', 'content-length': to - from + 1, 'accept-ranges': 'bytes', ...(m ? { 'content-range': `bytes ${from}-${to}/${body.length}` } : {}) });
+        sent.bytes += to - from + 1;
         setTimeout(() => res.end(body.subarray(from, to + 1)), late);
         return true;
       },
@@ -82,7 +89,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
         try {
           // never more than one video on the page (two only while one that repeats with a fade nears its end)
           await p.eval('window.__most = window.__longest = 0; window.__played = new Set(); setInterval(() => { const v = [...document.querySelectorAll("video")]; window.__most = Math.max(window.__most, v.length); for (const x of v) { window.__longest = Math.max(window.__longest, x.currentTime); if (x.currentTime > 0) window.__played.add(x); } }, 20); 0');
-          await fn({ p, asked, ...app });
+          await fn({ p, asked, sent, ...app });
           assert.ok((await p.eval('window.__most')) <= most);
         } finally { await p.close(); }
       }, {
@@ -244,6 +251,35 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       });
     });
   }
+
+  test('a video that repeats is not downloaded again: no byte after its second round, whatever the way', { timeout: 150_000 }, async () => {
+    for (const repeat of ['cut', 'fade', 'fadeLong', 'boomerang']) {
+      await show({ assets: [video(1)], videos: { 1: 'heavy' }, clips: { videos: 'only', repeat }, most: 2 }, async ({ p, sent }) => {
+        await until(() => playing(p), 'it plays', 20_000);
+        await wait(9000);
+        const before = sent.bytes;
+        assert.ok(before >= CLIPS.heavy.length && before < CLIPS.heavy.length * 3, `${repeat}: ${before} bytes at first`);
+        await wait(9000);
+        assert.equal(await playing(p), true);
+        assert.equal(sent.bytes - before, 0, `${repeat}: read again`);
+      });
+    }
+  });
+
+  test('a second <video> that fails is not made again and again: the video goes on with one', { timeout: 60_000 }, async () => {
+    await show({ assets: [video(1)], videos: { 1: 'drift' }, clips: { videos: 'only', repeat: 'fade' }, most: 2 }, async ({ p, asked }) => {
+      // one made while another plays asks for a video that is not there
+      await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src'); window.__made = 0; window.__most = 0; Object.defineProperty(HTMLMediaElement.prototype, 'src', { ...d, set(v) { const second = !!document.querySelector('.ph-clip video'); if (second) window.__made++; d.set.call(this, second ? v.replace('${assetId(1)}', '${assetId(9)}') : v); } }); }` });
+      await p.eval('location.reload()').catch(() => undefined);
+      await until(() => p.eval('window.__made > 0').catch(() => false), 'the second one', 25_000);
+      const from = asked.length;
+      await wait(9000);
+      assert.equal(await p.eval('window.__made'), 1, 'one try');
+      assert.ok(asked.length - from <= 1, `${asked.length - from} requests in two rounds`);
+      assert.equal(await playing(p), true);
+      assert.ok((await p.eval('document.querySelector(".ph-clip video").currentTime')) > 0);
+    });
+  });
 
   test('several videos that repeat: each until the interval is over and it gets to its end; the longest time is what repeats', { timeout: 120_000 }, async () => {
     await show({ assets: [video(1), video(2)], videos: { 1: 'drift', 2: 'long' }, clips: { videos: 'only', repeat: 'cut', maxSec: 10 }, bg: { intervalSec: 10 } }, async ({ p, asked }) => {

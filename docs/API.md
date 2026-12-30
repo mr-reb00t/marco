@@ -224,7 +224,8 @@ With `clips` on in the photo setting that answers, a photo of Immich or a folder
 
 `src` is `/media/immich-video/<assetId>` or `/media/folder-clips/<id>?v=`. Both take a single `Range`, are read with the same
 credential as the photo and only for a screen whose settings play them (`404` otherwise, and while it is private with
-*hide photos*), and answer `502` when the other server or the file fails. A client that plays no video ignores `clip`; with
+*hide photos*), and answer `502` when the other server or the file fails. The browser may keep them for a day (`Cache-Control: private,
+max-age=86400`; `private, no-store` while the screen is private). A client that plays no video ignores `clip`; with
 `GET /api/photos?stills=1` the videos of a folder, which have no still, are left out.
 
 `clips` (`background`, a `photoSource`, the `photos` of a special background with `immich` or `folder`), stored only where it differs

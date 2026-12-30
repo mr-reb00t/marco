@@ -163,6 +163,18 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
       await click('.bld-bar button', 'Guardar');
       await until(() => store.getConfig().screens[0].background.ambientVideo.file === 'luces.mp4', 'saved from the editor', 10_000);
       assert.deepEqual(store.getConfig().screens[0].background.ambientVideo, { source: 'local', file: 'luces.mp4', repeat: 'boomerang', dim: 0.5 });
+
+      // how dark it starts: a Custom screen whose cards have a surface, and one with a card without
+      for (const [surface, dim] of [['glass', '0.5'], ['none', '0.8']]) {
+        store.updateConfig((c) => {
+          Object.assign(c.screens[0].background, { ambient: 'aurora', ambientVideo: undefined });
+          c.screens[0].canvas.items = [{ id: 'cv_clock001', kind: 'clock.digital', pos: { zone: 'main', x: 0, y: 0, size: 'm' }, props: {}, style: { surface } }];
+        });
+        await go('background', '!!document.querySelector("#bg-ambient .fx")');
+        await click('#bg-ambient .fx', 'Vídeo');
+        await until(() => p.eval('!!document.querySelector("#bg-ambient input[type=range]")'), 'its settings');
+        assert.equal(await p.eval('document.querySelector("#bg-ambient input[type=range]").value'), dim, surface);
+      }
       assert.deepEqual(p.errors().map((e) => JSON.stringify(e.params).slice(0, 300)), []);
       await p.close();
     }, (s) => { Object.assign(s.background, { ambient: 'none', ambientVideo: undefined }); });

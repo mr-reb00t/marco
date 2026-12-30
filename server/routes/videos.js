@@ -8,6 +8,7 @@ import { publish } from '../pollHub.js';
 import { ambientVideoBlock, sanitizeAmbientVideo } from '../core/ambientCore.js';
 import { AMBIENT_KEY, screenVideoBlocks } from '../core/screens.js';
 import { isVideoFile } from '../core/videoCore.js';
+import { dropUnused } from '../immich.js';
 import { CANVAS_ID_RE } from '../core/canvasCore.js';
 import {
   VIDEO_CONFLICTS, cleanupVideoTemp, deleteVideo, finishUpload, getVideo, listVideos, posterMiddleware, savePoster, videoPlaylist,
@@ -83,6 +84,7 @@ export function videosDisplayRouter() {
     if (!target) return res.status(404).json({ error: 'not_found' });
     if (screen.privacy?.hidePhotos && screenPrivacy(cfg, screen).active) return res.json({ items: [], hash: 'hidden', hidden: true });
     res.json(await videoPlaylist(target.block));
+    if (pick?.source === 'immich') dropUnused(pick.immichAlbumIds[0]);
   }));
   return r;
 }

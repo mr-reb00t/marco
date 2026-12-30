@@ -548,8 +548,8 @@ until somebody touches the screen.
 *This screen → Background → Ambient effect → Video*. Under the tiles, choose one video of this server or of an Immich album, how it
 repeats (at once, with a short or long fade, or [forwards and backwards](INTEGRATIONS.md#immich-photo-albums)) and how much it is
 darkened; the preview shows it before you save. It starts at 80 %, where the events can be read over the brightest clip. With the
-light theme it is made lighter instead. On a Custom screen it is the same setting, in the editor under *Background → Animated*;
-its cards have glass of their own, so it can be darkened less there.
+light theme it is made lighter instead. On a Custom screen it is the same setting, in the editor under *Background → Animated*.
+There it is always darkened, and it starts at 50 % because the cards have a surface of their own, or at 80 % when one has none.
 
 - It shows where the aurora does: not in *Photo frame*, *Big time*, *Simple day*, *Bedside* or the kids layouts, nor with a photo behind
   the whole screen.
@@ -557,7 +557,8 @@ its cards have glass of their own, so it can be darkened less there.
   the photos hidden it is gone.
 - A Raspberry Pi or a TV stick moves one video at a time: with this one, the clips among the photos stay still, and next to a *Video*
   card this one does. Its cards are plain there, without glass.
-- A clip of 10 to 30 seconds at 1080p or less is enough. H.264 plays everywhere.
+- A clip of 10 to 30 seconds at 1080p or less is enough. H.264 plays everywhere. Keep it under about 80 MB: the screen has a clip like
+  that whole after its second round and does not download it again, a larger one is read again, in part or whole, each time round.
 
 ## Weather, news and widgets
 

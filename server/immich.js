@@ -11,7 +11,7 @@ import { gate } from './lib/gate.js';
 import { originOf } from './core/lib/url.js';
 import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
-import { mediaCache, mediaScreens } from './displayAccess.js';
+import { VIDEO_KEEP_SEC, mediaCache, mediaScreens } from './displayAccess.js';
 import { screenPhotoBlocks, screenVideoBlocks } from './core/screens.js';
 import { wantsLive, wantsStills, wantsVideos } from './core/clipsCore.js';
 import { proxyVideo } from './lib/videoProxy.js';
@@ -169,6 +169,9 @@ export async function testConnection(override = {}) {
 const coverIds = new Set();
 /** Videos the admin has been shown to choose from (albumVideos): id → version. Only an admin session may load them. */
 const offered = new Map();
+const MAX_OFFERED = 20_000;
+/** Some screen plays videos of the album, among its photos or as videos. */
+const inUse = (albumId) => videoSelections().some((x) => x.albumId === albumId) || selections().some((x) => x.albumId === albumId && !x.fav && wantsVideos(x.clips));
 
 /** Albums for the admin picker (owned and shared with the key's user), by name. */
 export async function listAlbums() {
@@ -181,12 +184,27 @@ export async function listAlbums() {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The list of videos of an album that the admin only looked at is not kept. */
+export function dropUnused(albumId) {
+  if (inUse(albumId)) return;
+  lists.delete(listKey(albumId, false, 'VIDEO'));
+  try { fs.rmSync(albumFile(albumId, false, 'VIDEO'), { force: true }); } catch { /* one small file more */ }
+}
+
 /** The videos of an album for the admin to choose one: [{ id, name, takenAt?, duration?, poster }], as the album has them now. */
 export async function albumVideos(albumId) {
   const s = immichSettings();
   if (!immichUsable(s)) throw new ImmichError('not_configured');
   const items = await refreshList(s, listEntry(albumId, false, 'VIDEO'), albumId, false, 'VIDEO');
-  for (const it of items) offered.set(it.id, it.v);
+  dropUnused(albumId);
+  for (const it of items) {
+    offered.delete(it.id);
+    offered.set(it.id, it.v);
+  }
+  for (const id of offered.keys()) {
+    if (offered.size <= MAX_OFFERED) break;
+    offered.delete(id);
+  }
   return items.map((it) => ({
     id: it.id, name: it.name || '', ...(it.t ? { takenAt: it.t.slice(0, 10) } : {}), ...(it.d > 0 ? { duration: it.d } : {}), poster: `/media/immich/${it.id}?v=${it.v}&s=thumb`,
   }));
@@ -683,7 +701,7 @@ export async function immichMedia(req, res) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Video playback (the Vídeos screen and the Vídeo card): streamed from Immich, never cached on disk
+// Video playback (the Vídeos screen and the Vídeo card): streamed from Immich, with no copy on this server
 
 /**
  * GET /media/immich-video/:id (after mediaAuth): the video of an asset a screen's video settings play (the Vídeos layout
@@ -707,7 +725,7 @@ export function immichVideoMedia(req, res) {
   let u;
   try { u = new URL(`${s.url}/api/assets/${id}/video/playback`); } catch { return fail(503, 'immich not configured'); }
   proxyVideo(req, res, {
-    url: u, insecureTls: s.insecureTls, fail, label: 'immich', headers: (challenge) => (challenge ? null : { 'x-api-key': s.key }),
+    url: u, insecureTls: s.insecureTls, cache: mediaCache(req, VIDEO_KEEP_SEC), fail, label: 'immich', headers: (challenge) => (challenge ? null : { 'x-api-key': s.key }),
     type: (t) => (/^video\/[a-z0-9.+-]+$/.test(t) ? t : 'video/mp4'),
   });
 }

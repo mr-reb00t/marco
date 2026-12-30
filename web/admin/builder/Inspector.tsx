@@ -263,7 +263,7 @@ function PagePanel(p: InspectorProps) {
           }
         />
       </Field>
-      {cv.background === 'ambient' && <AmbientFields value={p.ambient} onChange={p.setAmbient} none={false} privacy={!!p.env.photos?.privacy} />}
+      {cv.background === 'ambient' && <AmbientFields value={p.ambient} onChange={p.setAmbient} canvas={cv} none={false} privacy={!!p.env.photos?.privacy} />}
       {cv.background === 'photo' && (
         <Field label={t('Oscurecer foto')} hint={`${photoSourceText(p.photoSource)} ${t('Se cambian en la sección Fondo de esta pantalla.')}`}>
           <Slider value={cv.dim} min={0} max={0.6} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set((c) => void (c.dim = v), 'dim')} />

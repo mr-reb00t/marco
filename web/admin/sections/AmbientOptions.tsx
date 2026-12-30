@@ -2,20 +2,33 @@
 // (server/core/ambientCore.js). The same block in Fondo and in the screen editor, on the screen's one setting.
 import { useEffect, useState } from 'preact/hooks';
 import { AMBIENT_DIM_MAX, AMBIENT_REPEAT, AMBIENT_VIDEO_DEFAULTS } from '../../../server/core/ambientCore.js';
-import type { AdminVideo, AmbientVideo, BackgroundConfig, ImmichAlbum, ImmichAlbumVideo } from '../../shared/types';
+import { canvasCards } from '../../../server/core/canvasCore.js';
+import type { AdminVideo, AmbientVideo, BackgroundConfig, CanvasConfig, ImmichAlbum, ImmichAlbumVideo } from '../../shared/types';
 import { api, type ApiError } from '../api';
 import { has } from '../caps';
 import { Icon } from '../components/icons';
 import { Callout, Field, Segmented, Select, Slider } from '../components/ui';
 import { t } from '../i18n';
-import { BOOMERANG_HINT, REPEAT_LABEL } from './ClipOptions';
+import { BOOMERANG_HINT, HEAVY_HINT, REPEAT_LABEL } from './ClipOptions';
 import { AlbumCover, immichErrorText } from './Immich';
 import { VideoThumb, formatDuration } from './Videos';
 
 export type AmbientChoice = Pick<BackgroundConfig, 'ambient' | 'ambientVideo'>;
 
-/** `none`: "Ninguno" is among them (not in the editor, where it is another background). `privacy`: private mode hides photos. */
-export function AmbientFields({ value, onChange, none = true, privacy = false }: { value: AmbientChoice; onChange: (v: AmbientChoice, merge?: string) => void; none?: boolean; privacy?: boolean }) {
+/**
+ * How dark a video starts. Of a Custom screen: its cards have a surface of their own; one without needs as much as a
+ * calendar for its event times to be read over a white clip (4.5:1).
+ */
+function startDim(canvas: CanvasConfig | null): number {
+  const bare = canvas && canvasCards(canvas.items).some((it) => !it.hidden && (it.style.surface === 'none' || (it.style.surface === 'inherit' && it.pos.zone !== 'side' && canvas.defaults.surface === 'none')));
+  return canvas && !bare ? 0.5 : AMBIENT_VIDEO_DEFAULTS.dim;
+}
+
+/**
+ * `canvas`: of a Custom screen. `none`: "Ninguno" is among them (not in the editor, where it is another background). `privacy`:
+ * private mode hides photos.
+ */
+export function AmbientFields({ value, onChange, canvas, none = true, privacy = false }: { value: AmbientChoice; onChange: (v: AmbientChoice, merge?: string) => void; canvas: CanvasConfig | null; none?: boolean; privacy?: boolean }) {
   // an editor's Animado screen with no effect shows the aurora (web/display/main.ts)
   const now = !none && value.ambient === 'none' ? 'aurora' : value.ambient;
   const tiles = [
@@ -33,7 +46,7 @@ export function AmbientFields({ value, onChange, none = true, privacy = false }:
             type="button"
             aria-pressed={now === o.v}
             class={`fx ${now === o.v ? 'is-active' : ''}`}
-            onClick={() => onChange({ ...value, ambient: o.v, ...(o.v === 'video' && !value.ambientVideo ? { ambientVideo: { ...AMBIENT_VIDEO_DEFAULTS } } : {}) })}
+            onClick={() => onChange({ ...value, ambient: o.v, ...(o.v === 'video' && !value.ambientVideo ? { ambientVideo: { ...AMBIENT_VIDEO_DEFAULTS, dim: startDim(canvas) } } : {}) })}
           >
             <span class={`fx__swatch fx__swatch--${o.v}`} />
             <strong>{o.name}</strong>
@@ -42,13 +55,13 @@ export function AmbientFields({ value, onChange, none = true, privacy = false }:
         ))}
       </div>
       {now === 'video' && (
-        <VideoFields value={value.ambientVideo ?? AMBIENT_VIDEO_DEFAULTS} privacy={privacy} onChange={(ambientVideo, merge) => onChange({ ambient: 'video', ambientVideo }, merge)} />
+        <VideoFields value={value.ambientVideo ?? AMBIENT_VIDEO_DEFAULTS} canvas={!!canvas} privacy={privacy} onChange={(ambientVideo, merge) => onChange({ ambient: 'video', ambientVideo }, merge)} />
       )}
     </>
   );
 }
 
-function VideoFields({ value, onChange, privacy }: { value: AmbientVideo; onChange: (v: AmbientVideo, merge?: string) => void; privacy: boolean }) {
+function VideoFields({ value, onChange, canvas, privacy }: { value: AmbientVideo; onChange: (v: AmbientVideo, merge?: string) => void; canvas: boolean; privacy: boolean }) {
   const { repeat, dim } = value;
   const immich = has('immich');
   const chosen = value.source === 'local' ? value.file : value.assetId;
@@ -75,7 +88,7 @@ function VideoFields({ value, onChange, privacy }: { value: AmbientVideo; onChan
       <Field label={t('Cómo se repite')} hint={repeat === 'boomerang' ? BOOMERANG_HINT() : undefined}>
         <Select value={repeat} options={AMBIENT_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(v) => onChange({ ...value, repeat: v })} />
       </Field>
-      <Field label={t('Oscurecer vídeo')} hint={t('Cuanto más, mejor se lee el calendario. Con el tema claro, el vídeo se aclara.')}>
+      <Field label={t('Oscurecer vídeo')} hint={`${t('Cuanto más, mejor se lee el calendario.')}${canvas ? '' : ` ${t('Con el tema claro, el vídeo se aclara.')}`}`}>
         <Slider value={dim} min={0} max={AMBIENT_DIM_MAX} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => onChange({ ...value, dim: v }, 'ambient.dim')} />
       </Field>
       {privacy && <Callout>{t('En modo privado este vídeo no se ve.')}</Callout>}
@@ -98,7 +111,7 @@ function LibraryVideo({ file, onChange }: { file: string | undefined; onChange: 
     <>
       {file && !videos.some((v) => v.name === file) && gone()}
       {videos.length ? (
-        <Field label={t('Qué vídeo')}>
+        <Field label={t('Qué vídeo')} hint={HEAVY_HINT()}>
           <VideoList videos={videos.map((v) => ({ id: v.name, name: v.name, duration: v.duration, poster: v.poster }))} chosen={file} onChange={onChange} />
         </Field>
       ) : (
@@ -169,7 +182,7 @@ function ImmichVideo({ albumId, assetId, onChange }: { albumId: string | undefin
           <>
             {assetId && !videos.some((v) => v.id === assetId) && gone()}
             {videos.length ? (
-              <Field label={t('Qué vídeo')}>
+              <Field label={t('Qué vídeo')} hint={HEAVY_HINT()}>
                 <VideoList videos={videos} chosen={assetId} onChange={(id) => onChange(albumId, id)} />
               </Field>
             ) : (

@@ -801,7 +801,7 @@ until you ask for them:
   album never stops, so one clip of clouds or the sea can be the background for good. Of a video longer than the longest time
   you set, the beginning is what repeats. On a Raspberry Pi or a TV stick, which play one video well but not two at once, a
   still picture of the end fades away instead (1 or 1.5 seconds). At night, on a hidden page and with less motion it stops, and
-  it goes on by itself afterwards.
+  it goes on by itself afterwards. A video over about 80 MB is downloaded again, in part or whole, each time round; a smaller one is not.
 - *Forwards and backwards (boomerang)*: the same clip to its end and back, without sound on the way back. The browser cannot play
   a video backwards, so the screen keeps the pictures of the first time round (up to 1280×720 and 30 a second, 64 MB at most) and
   draws them in reverse. Clouds, smoke or a light look right; water, rain or people look odd. Clips over 20 seconds, a Raspberry Pi, a

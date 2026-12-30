@@ -105,6 +105,7 @@ export function BackgroundSection({ cfg, set, errors, full }: SectionProps) {
       <Card id="bg-ambient" scope="screen" title={t('Efecto ambiental')} icon="sparkles" desc={b.ambient === 'video' ? undefined : t('Animación three.js detrás del calendario. Limitada a 30 fps para la Raspberry Pi.')}>
         <AmbientFields
           value={{ ambient: b.ambient, ambientVideo: b.ambientVideo }}
+          canvas={canvas}
           onChange={(v) => set((d) => void Object.assign(d.background, v))}
           privacy={!!cfg.privacy?.hidePhotos}
         />
