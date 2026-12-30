@@ -583,6 +583,28 @@ export type PortraitFit = 'auto' | 'blur' | 'crop';
  *  calendar and the other panels drawn over it as glass (web/shared/glass.ts). */
 export type BackgroundScope = 'side' | 'screen';
 
+/** One video behind the calendar, again and again (server/core/ambientCore.js); self-hosted only. */
+export interface AmbientVideo {
+  source: 'local' | 'immich';
+  /** a file of the video library */
+  file?: string;
+  /** a video of an Immich album */
+  albumId?: string;
+  assetId?: string;
+  repeat: Exclude<Required<PhotoClips>['repeat'], 'off'>;
+  /** the veil over it, 0..0.9: dark, or light with the light theme */
+  dim: number;
+}
+
+/** GET /api/admin/immich/albums/<id>/videos */
+export interface ImmichAlbumVideo {
+  id: string;
+  name: string;
+  takenAt?: string;
+  duration?: number;
+  poster: string;
+}
+
 export interface BackgroundConfig {
   enabled: boolean;
   source: 'stock' | 'gallery' | 'mixed' | 'immich' | 'folder';
@@ -596,7 +618,9 @@ export interface BackgroundConfig {
   showDate?: boolean;
   cover: boolean;
   transition: 'webgl' | 'fade' | 'none';
-  ambient: 'aurora' | 'particles' | 'none';
+  ambient: 'aurora' | 'particles' | 'video' | 'none';
+  /** the video of ambient 'video' (it stays while another effect is chosen) */
+  ambientVideo?: AmbientVideo;
   /** frosted weather card: backdrop blur (px at 1080p, 0 = off) and darkness (0..1, 0.5 = default) */
   panelBlur?: number;
   panelShade?: number;
@@ -3499,6 +3523,8 @@ export interface Features {
   /** Videos: the library (/api/admin/videos, /media/videos/<name>), Immich videos, the Vídeos layout and the Vídeo card
    *  of Personalizado (GET /api/display/videos). Self-hosted only; absent = off. */
   videos: boolean;
+  /** A video behind the calendar as an ambient effect (background.ambientVideo). Self-hosted only; absent = off. */
+  ambientVideo: boolean;
   /** Notes of iCal, Google and Microsoft events on touch screens (#51) and the per-calendar switch for them
    *  (calendar.sources[].notes). Absent = off: the admin hides the switch. */
   eventNotes: boolean;

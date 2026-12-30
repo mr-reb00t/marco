@@ -525,6 +525,8 @@ last week*, *Save as template* and *Clear this week* save typing. If you plan in
   Off until you choose it, under the albums. A video can also repeat, at once or with a fade between its end and its beginning:
   with a single video in the album, it is the background for good ([how](INTEGRATIONS.md#immich-photo-albums)). On a touch
   screen a photo opened with a tap plays too.
+- **A video behind the calendar:** *Ambient effect → Video* plays one short clip (clouds, the sea, a fire) in the place of the aurora,
+  again and again. See [below](#a-video-behind-the-calendar).
 - **Effects:** *Ambient effect* behind the calendar, and *Weather effect* over the photo: *Simple* (the default), *Realistic* (drops
   on the glass, snow, sun rays) or *Disabled*.
 
@@ -540,6 +542,22 @@ Upload them in *Photos and videos → Videos* (MP4, MOV or WebM, up to 2 GB each
 many browsers. The *Videos* layout plays them on the whole screen, and the *Video* card of a Custom screen does the same inside a
 card. Each picks all of them or some, the order, the fit and the sound, which is off by default. Many TVs do not play sound
 until somebody touches the screen.
+
+### A video behind the calendar
+
+*This screen → Background → Ambient effect → Video*. Under the tiles, choose one video of this server or of an Immich album, how it
+repeats (at once, with a short or long fade, or [forwards and backwards](INTEGRATIONS.md#immich-photo-albums)) and how much it is
+darkened; the preview shows it before you save. It starts at 80 %, where the events can be read over the brightest clip. With the
+light theme it is made lighter instead. On a Custom screen it is the same setting, in the editor under *Background → Animated*;
+its cards have glass of their own, so it can be darkened less there.
+
+- It shows where the aurora does: not in *Photo frame*, *Big time*, *Simple day*, *Bedside* or the kids layouts, nor with a photo behind
+  the whole screen.
+- It has no sound. Its last picture stays still at night, in lite mode, with less motion and on a page nobody sees. In private mode with
+  the photos hidden it is gone.
+- A Raspberry Pi or a TV stick moves one video at a time: with this one, the clips among the photos stay still, and next to a *Video*
+  card this one does. Its cards are plain there, without glass.
+- A clip of 10 to 30 seconds at 1080p or less is enough. H.264 plays everywhere.
 
 ## Weather, news and widgets
 

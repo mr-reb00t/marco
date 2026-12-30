@@ -7,13 +7,16 @@ import { t } from '../i18n';
 
 const lengthLabel = (sec: number) => (sec === 0 ? t('Enteros') : sec === 60 ? t('{n} min', { n: 1 }) : t('{n} s', { n: sec }));
 
-const REPEAT_LABEL: Record<Required<PhotoClips>['repeat'], () => string> = {
+/** Also of the video behind the calendar (AmbientOptions.tsx). */
+export const REPEAT_LABEL: Record<Required<PhotoClips>['repeat'], () => string> = {
   off: () => t('Pasar al siguiente'),
   cut: () => t('Repetir'),
   fade: () => t('Repetir con fundido corto'),
   fadeLong: () => t('Repetir con fundido largo'),
   boomerang: () => t('Ir y volver (boomerang)'),
 };
+
+export const BOOMERANG_HINT = () => t('El agua, la lluvia o la gente se ven raros hacia atrás. Con más de 20 segundos, o en una pantalla lenta, se repite con fundido corto.');
 
 export function ClipFields({ value, folder, onChange }: { value: PhotoClips | undefined; folder: boolean; onChange: (v: PhotoClips | undefined) => void }) {
   const c = clipsOf(value);
@@ -29,7 +32,7 @@ export function ClipFields({ value, folder, onChange }: { value: PhotoClips | un
       {c.videos !== 'off' && (
         <>
           <Field label={t('Al acabar el vídeo')} hint={c.repeat === 'off' ? undefined : c.repeat === 'boomerang'
-            ? t('El agua, la lluvia o la gente se ven raros hacia atrás. Con más de 20 segundos, o en una pantalla lenta, se repite con fundido corto.')
+            ? BOOMERANG_HINT()
             : t('Se repite hasta que toca cambiar de foto. Si es el único, no para.')}>
             <Select value={c.repeat} options={CLIP_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(repeat) => put({ repeat })} />
           </Field>

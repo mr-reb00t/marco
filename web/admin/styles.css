@@ -1686,6 +1686,22 @@ input[type='number']::-webkit-inner-spin-button {
     radial-gradient(1px 1px at 10% 85%, #fff, transparent), #0b0f1a;
   animation: drift 6s linear infinite alternate;
 }
+.fx-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fx__swatch--video {
+  background: linear-gradient(180deg, #0c2138 0 46%, #1d4a63 46% 60%, #0e2f45 60%);
+}
+.fx__swatch--video::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  clip-path: polygon(30% 18%, 30% 82%, 84% 50%);
+}
 .fx__swatch--none {
   background: repeating-linear-gradient(45deg, var(--surface-3) 0 6px, var(--surface-2) 6px 12px);
 }

@@ -2,9 +2,11 @@ import type { PortraitFit } from '../../shared/types';
 import { Callout, Card, Field, PageHeader, Segmented, Select, Slider, ToggleRow } from '../components/ui';
 import { has } from '../caps';
 import { t } from '../i18n';
-import { effectiveBackground, setCanvasPhoto, sidebarOwnPhotos } from '../../shared/glass';
+import { effectiveBackground, photoOnWholeScreen, setCanvasPhoto, sidebarOwnPhotos } from '../../shared/glass';
+import { AMBIENT_PRESETS } from '../../../server/core/ambientCore.js';
 import { canvasCards } from '../../../server/core/canvasCore.js';
 import type { SectionProps } from './common';
+import { AmbientFields } from './AmbientOptions';
 import { BackgroundRulesCard } from './BackgroundRules';
 import { PhotoPickFields, WeatherFxField } from './PhotoOptions';
 import { intervalLabel, intervalsWith } from '../intervals';
@@ -22,6 +24,8 @@ export function BackgroundSection({ cfg, set, errors, full }: SectionProps) {
   const sideEvery = canvas && effectiveBackground(b, canvas).scope === 'side' && shown ? canvas.sidebar.intervalSec : undefined;
   // a photo card or the sidebar's photo with photos of its own (#41, set in the editor): the Fondo's do not apply there
   const ownPhotos = !!canvas && (!!sidebarOwnPhotos(canvas) || canvasCards(canvas.items).some((it) => it.kind === 'photo' && !it.hidden && (it.props as { photoSource?: { mode?: string } }).photoSource?.mode === 'own'));
+  // where the ambient effect shows (web/display/main.ts ambientHere)
+  const seen = canvas ? canvas.background === 'ambient' : AMBIENT_PRESETS.includes(cfg.layout.preset) && !photoOnWholeScreen(b, cfg.layout.preset);
   return (
     <>
       <PageHeader scope="screen" title={t('Fondo')} desc={t('Fotos de fondo, transiciones y efectos ambientales animados.')} />
@@ -99,21 +103,14 @@ export function BackgroundSection({ cfg, set, errors, full }: SectionProps) {
       </Card>
       <BackgroundRulesCard cfg={cfg} set={set} errors={errors} full={full} />
       <Card id="bg-ambient" scope="screen" title={t('Efecto ambiental')} icon="sparkles" desc={t('Animación three.js detrás del calendario. Limitada a 30 fps para la Raspberry Pi.')}>
-        <div class="fx-grid">
-          {(
-            [
-              { v: 'aurora', name: t('Aurora'), desc: t('Velos de color suaves que se mueven lentamente.') },
-              { v: 'particles', name: t('Partículas'), desc: t('Polvo de luz flotando con profundidad.') },
-              { v: 'none', name: t('Ninguno'), desc: t('Máximo rendimiento, sin WebGL.') },
-            ] as const
-          ).map((o) => (
-            <button type="button" class={`fx ${b.ambient === o.v ? 'is-active' : ''}`} onClick={() => set((d) => void (d.background.ambient = o.v))}>
-              <span class={`fx__swatch fx__swatch--${o.v}`} />
-              <strong>{o.name}</strong>
-              <small>{o.desc}</small>
-            </button>
-          ))}
-        </div>
+        <AmbientFields
+          value={{ ambient: b.ambient, ambientVideo: b.ambientVideo }}
+          onChange={(v) => set((d) => void Object.assign(d.background, v))}
+          privacy={!!cfg.privacy?.hidePhotos}
+        />
+        {b.ambient !== 'none' && !seen && (
+          <Callout>{canvas ? t('En el editor de esta pantalla el Fondo no es Animado: el efecto no se ve.') : t('Con este diseño, o con la foto en toda la pantalla, el efecto no se ve.')}</Callout>
+        )}
       </Card>
       <Card id="bg-weather" scope="screen" title={t('Efecto del tiempo')} icon="cloud" desc={t('Animación sobre la foto según el tiempo actual. Solo con WebGL, no se usa con ?lite=1.')}>
         <WeatherFxField value={fx} error={errors['background.weatherFx']} onChange={(v) => set((d) => void (d.background.weatherFx = v))} />

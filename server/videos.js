@@ -353,7 +353,8 @@ function ordered(list, order, nameOf, whenOf) {
 export async function videoPlaylist(block) {
   let items = [];
   if (block?.source === 'immich') {
-    const list = await immichVideoItems(block.immichAlbumIds ?? []);
+    const all = await immichVideoItems(block.immichAlbumIds ?? []);
+    const list = block.assetId ? all.filter((it) => it.id === block.assetId) : all;
     items = ordered(list.slice(), block.order, (it) => it.name || it.id, (it) => it.t || '').map((it) => ({
       src: `/media/immich-video/${it.id}`,
       poster: `/media/immich/${it.id}?v=${it.v}`,

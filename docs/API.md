@@ -362,7 +362,7 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   its bytes) and the fields `duration` (seconds, 0 to 48 h), `width` and `height` (both or neither, 1 to 16384).
   The admin grabs a frame at about 1 second right after an upload and sends it here.
 - `DELETE /api/admin/videos/<name>`.
-- `GET /api/display/videos[?item=<card id>]` (display key): the playlist of the requesting screen's *Vídeos* layout,
+- `GET /api/display/videos[?item=<card id>|ambient]` (display key): the playlist of the requesting screen's *Vídeos* layout,
   or of one *Vídeo* card of its Personalizado layout: `{ items: [{ src, poster?, name, duration? }], hash }`. The
   display never names a file or an album: the list comes from the saved settings. A video removed from the library
   just drops out of the list. While the screen is private with *hide photos* the answer is
@@ -722,6 +722,7 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/immich/key` | `{ set, hint, otherUrl }`: whether an Immich API key is stored, its last 4 characters, and whether it was saved for another address than the saved URL (it is not used then). The key itself is never sent back |
 | `PUT /api/admin/immich/key` | `{ key, url? }` (letters, digits, `-` and `_`, 10 to 128; `""` removes it). The key is kept for the scheme, host and port of `url` (the saved URL without it; `400 { error: "invalid_url" }` with neither) and tried there first: `400 { error: "invalid_key" }` when Immich refuses it (nothing is stored); `{ set, hint, otherUrl, checked }` otherwise. A changed key forgets the album lists and sends a live `photos` event |
 | `GET /api/admin/immich/albums` | `ImmichAlbum[]`: `{ id, name, count, cover, shared, start, end }`, by name. `409 { error: "not_configured" }`, `502 { error }` when Immich fails |
+| `GET /api/admin/immich/albums/<id>/videos` | `ImmichAlbumVideo[]`: `{ id, name, takenAt?, duration?, poster }`, to choose the video behind the calendar. `404 { error: "not_found" }`, else as the albums |
 | `GET /api/admin/immich/status` | `ImmichStatus`: `{ usable, albums: [{ id, favoritesOnly, count, updatedAt, error, missing }], cache: { files, bytes } }` (albums some screen plays) |
 | `POST /api/admin/immich/refresh` | Fetch the albums in use again now, then tell the displays (live `photos` event) → `ImmichStatus` |
 | `DELETE /api/admin/immich/cache` | Empty the image cache → `{ ok, freed }` (bytes) |

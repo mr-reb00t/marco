@@ -7,7 +7,7 @@ import * as microsoft from '../microsoft.js';
 import * as ha from '../homeassistant.js';
 import { homeAssistantTokenChanged } from '../haService.js';
 import * as immich from '../immich.js';
-import { IMMICH_KEY_RE } from '../core/immichCore.js';
+import { IMMICH_ID_RE, IMMICH_KEY_RE } from '../core/immichCore.js';
 import * as mealie from '../mealie.js';
 import { MEALIE_TOKEN_RE, mealieUrlOk, normalizeMealieUrl } from '../core/mealieCore.js';
 import { testIcs, sourceStatus, refreshNow, manualRefreshCooldowns } from '../calendars.js';
@@ -318,6 +318,17 @@ export function adminRouter({ onConfigSaved } = {}) {
     } catch (err) {
       const code = err instanceof immich.ImmichError ? err.code : 'unreachable';
       res.status(code === 'not_configured' ? 409 : 502).json({ error: code });
+    }
+  }));
+  // the videos of one album, to choose the one behind the calendar (background.ambientVideo)
+  r.get('/immich/albums/:id/videos', wrap(async (req, res) => {
+    const id = req.params.id.toLowerCase();
+    if (!IMMICH_ID_RE.test(id)) return res.status(404).json({ error: 'not_found' });
+    try {
+      res.json(await immich.albumVideos(id));
+    } catch (err) {
+      const code = err instanceof immich.ImmichError ? err.code : 'unreachable';
+      res.status(code === 'not_configured' ? 409 : code === 'not_found' ? 404 : 502).json({ error: code });
     }
   }));
   r.get('/immich/status', (req, res) => res.json(immich.immichStatus()));

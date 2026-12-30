@@ -8,6 +8,7 @@ import { Icon } from '../components/icons';
 import { Button, Callout, ColorPicker, Field, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
 import { t } from '../i18n';
 import { has } from '../caps';
+import { AmbientFields, type AmbientChoice } from '../sections/AmbientOptions';
 import { GlassPreview } from '../sections/Layout';
 import { ContentFields, setProps, type FieldEnv } from './fields';
 import { photoSourceText } from './photoText';
@@ -156,6 +157,9 @@ export interface InspectorProps {
   apply: (r: Result) => void;
   refuse: (why: Refusal) => void;
   setGlass: (g: GlassConfig, merge?: string) => void;
+  /** the screen's ambient effect, the same setting as in Fondo (background.ambient, background.ambientVideo) */
+  ambient: AmbientChoice;
+  setAmbient: (v: AmbientChoice, merge?: string) => void;
   setSidebar: (side: CanvasConfig['sidebar']['side']) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
@@ -242,19 +246,7 @@ function PagePanel(p: InspectorProps) {
           }
         />
       </Field>
-      <Field
-        label={t('Fondo')}
-        hint={
-          cv.background === 'ambient' ? (
-            <>
-              {t('La animación (aurora, partículas) se elige en Fondo, en Efecto ambiental.')}{' '}
-              <button type="button" class="link-btn" onClick={() => p.env.go('background/bg-ambient')}>
-                {t('Ir a Efecto ambiental')}
-              </button>
-            </>
-          ) : undefined
-        }
-      >
+      <Field label={t('Fondo')}>
         <Segmented
           full
           value={cv.background}
@@ -271,6 +263,7 @@ function PagePanel(p: InspectorProps) {
           }
         />
       </Field>
+      {cv.background === 'ambient' && <AmbientFields value={p.ambient} onChange={p.setAmbient} none={false} privacy={!!p.env.photos?.privacy} />}
       {cv.background === 'photo' && (
         <Field label={t('Oscurecer foto')} hint={`${photoSourceText(p.photoSource)} ${t('Se cambian en la sección Fondo de esta pantalla.')}`}>
           <Slider value={cv.dim} min={0} max={0.6} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set((c) => void (c.dim = v), 'dim')} />

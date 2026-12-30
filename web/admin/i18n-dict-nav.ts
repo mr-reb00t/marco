@@ -148,16 +148,6 @@ const ROWS: [string, string, string, string, string, string, string][] = [
     'No es veu a la pantalla: activa «Permetre tocar la pantalla» a Pàgina.',
   ],
   [
-    'La animación (aurora, partículas) se elige en Fondo, en Efecto ambiental.',
-    'The animation (aurora, particles) is chosen in Background, under Ambient effect.',
-    'A animação (aurora, partículas) escolhe-se em Fundo, em Efeito ambiente.',
-    'De animatie (noorderlicht, deeltjes) kies je bij Achtergrond, onder Sfeereffect.',
-    'Animationen (nordlys, partikler) vælges under Baggrund, i Stemningseffekt.',
-    'Die Animation (Polarlicht, Partikel) wählst du unter Hintergrund, Stimmungseffekt.',
-    "L'animació (aurora, partícules) es tria a Fons, a Efecte ambiental.",
-  ],
-  ['Ir a Efecto ambiental', 'Go to Ambient effect', 'Ir para Efeito ambiente', 'Naar Sfeereffect', 'Gå til Stemningseffekt', 'Zu Stimmungseffekt', 'Anar a Efecte ambiental'],
-  [
     'Salir del kiosko',
     'Exit kiosk',
     'Sair do quiosque',

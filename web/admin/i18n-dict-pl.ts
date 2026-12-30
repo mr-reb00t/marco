@@ -3162,8 +3162,6 @@ export const PL: Record<string, string> = {
   'Este botón no se ve en la pantalla mientras no se pueda tocar.': 'Ten przycisk nie jest widoczny na ekranie, dopóki dotyk nie jest dozwolony.',
   'Sin tocar': 'Bez dotyku',
   'No se ve en la pantalla: activa «Permitir tocar en la pantalla» en Página.': 'Niewidoczny na ekranie: włącz „Pozwól dotykać ekranu” w sekcji Strona.',
-  'La animación (aurora, partículas) se elige en Fondo, en Efecto ambiental.': 'Animację (zorza, cząsteczki) wybiera się w sekcji Tło, w Efekcie w tle.',
-  'Ir a Efecto ambiental': 'Przejdź do Efektu w tle',
   'Cumpleaños reconocido': 'Rozpoznano urodziny',
   'Sin mayúsculas': 'Złagodzone wielkie litery',
   'Renombrado por la regla #{n}': 'Zmieniono nazwę regułą nr {n}',

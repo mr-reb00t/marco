@@ -31,7 +31,7 @@ export const VALUE_FIELDS = Object.freeze([
 
 /** Settings named without their value: addresses, code, accounts. Also labelled in web/admin/historyText.ts. */
 export const NAMED_FIELDS = Object.freeze([
-  'screen.customCss', 'screen.overlays', 'screen.decoration', 'screen.glass', 'background.rules', 'calendar.sourceIds', 'privacy.schedule',
+  'screen.customCss', 'screen.overlays', 'screen.decoration', 'screen.glass', 'background.rules', 'background.ambientVideo', 'calendar.sourceIds', 'privacy.schedule',
   'layout.simpleDay', 'admin.newsSeen', 'homeassistant.url', 'homeassistant.doorbell', 'immich.url', 'auth.allowedGoogleEmails', 'family.meals', 'family.money.allowances', 'family.money.rate',
   '*.url', '*.match', '*.privacy', '*.kind', '*.schedule', '*.days', '*.pos', '*.portrait', '*.props', '*.style', '*.steps', '*.options',
 ]);
