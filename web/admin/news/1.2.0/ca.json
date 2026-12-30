@@ -20,6 +20,16 @@
         "Cada infant veu els seus diners a la seva pròpia pàgina. A la de la família només surten si ho actives."
       ]
     },
+    "clouds": {
+      "title": "Un vídeo de fons",
+      "text": "Núvols, el mar o una llar de foc darrere del calendari, una vegada i una altra, sense que gairebé es noti on torna a començar.",
+      "points": [
+        "A «Fons», l'efecte ambiental ara té «Vídeo». Tu tries quin i quant s'enfosqueix.",
+        "També a les pantalles Personalitzat, amb el fons «Animat».",
+        "Els vídeos entre les teves fotos també es poden repetir: de cop, amb una fosa o d'anada i tornada."
+      ],
+      "button": "Anar a Fons"
+    },
     "ready": {
       "title": "Tot a punt",
       "text": "Encén només el que et serveixi. Pots tornar a veure això quan vulguis, a «Novetats», al menú del teu compte."

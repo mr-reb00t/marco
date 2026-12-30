@@ -723,6 +723,125 @@
   }
 }
 
+/* clouds behind a calendar (1.2.0) */
+.nd-sky {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(440px, 92cqw);
+}
+.nd-sky__tv {
+  position: relative;
+  width: min(100%, 72cqh * 16 / 9.6);
+  aspect-ratio: 16 / 9.6;
+  overflow: hidden;
+  border: 6px solid #0b0c10;
+  border-radius: 14px;
+  background: linear-gradient(#2f6f9f, #86b5cf 58%, #e9d3b4);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.38);
+}
+.nd-sky__tv::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #05070c;
+  opacity: 0.12;
+  transition: opacity 1.4s var(--ease);
+}
+.nd-sky__tv.is-dark::after {
+  opacity: 0.6;
+}
+.nd-sky__clouds svg {
+  position: absolute;
+  left: -20%;
+  bottom: -4%;
+  width: 140%;
+  height: 74%;
+  fill: #f4efe6;
+}
+.nd-sky__clouds .is-far {
+  bottom: 14%;
+  fill: #c9dbe4;
+  opacity: 0.75;
+}
+.nd-sky__cal {
+  position: absolute;
+  inset: 9% 6%;
+  z-index: 1;
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(7, 1fr);
+}
+.nd-sky__cal span {
+  position: relative;
+  padding: 3px 0 0 5px;
+  border-top: 1px solid rgb(255 255 255 / 0.22);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+.nd-sky__cal .is-today {
+  color: #ff8a73;
+}
+.nd-sky__cal i {
+  position: absolute;
+  left: 4px;
+  right: 6px;
+  bottom: 16%;
+  height: 7px;
+  border-radius: 3px;
+  background: #4fb39a;
+}
+.nd-sky__cal i.is-warm {
+  background: #e8864f;
+}
+.nd-sky__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 62%;
+  margin: 0 auto;
+  color: var(--text-2);
+}
+.nd-sky__bar span {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-strong, var(--border));
+}
+.nd-sky__bar i {
+  position: absolute;
+  top: 50%;
+  left: 14%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  transition: left 1.4s var(--ease);
+}
+.nd-sky__bar i.is-dark {
+  left: 66%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nd-sky__clouds svg {
+    animation: nd-drift 11s ease-in-out infinite alternate;
+  }
+  .nd-sky__clouds .is-far {
+    animation-duration: 17s;
+    animation-direction: alternate-reverse;
+  }
+}
+@keyframes nd-drift {
+  from {
+    transform: translateX(-6%);
+  }
+  to {
+    transform: translateX(9%);
+  }
+}
+
 /* ---------------------------------------------------------------- narrower */
 @media (max-width: 860px) {
   .news {
@@ -853,6 +972,17 @@
     width: 34px;
     height: 34px;
     font-size: 19px;
+  }
+  .nd-sky {
+    gap: 12px;
+  }
+  .nd-sky__cal span {
+    padding-top: 1px;
+    font-size: 11px;
+  }
+  .nd-sky__cal i {
+    bottom: 6%;
+    height: 4px;
   }
   .nd-kid__ask {
     gap: 5px;

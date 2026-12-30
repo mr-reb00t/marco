@@ -20,6 +20,16 @@
         "Ogni bambino vede i suoi soldi nella propria pagina. In quella della famiglia compaiono solo se lo attivi."
       ]
     },
+    "clouds": {
+      "title": "Un video sullo sfondo",
+      "text": "Nuvole, il mare o un camino dietro il calendario, ancora e ancora, quasi senza notare dove ricomincia.",
+      "points": [
+        "In «Sfondo», l’effetto d’ambiente ora ha «Video». Scegli tu quale e quanto si scurisce.",
+        "Anche sugli schermi Personalizzato, con lo sfondo «Animato».",
+        "Anche i video tra le tue foto si possono ripetere: subito, con una dissolvenza o avanti e indietro."
+      ],
+      "button": "Vai a Sfondo"
+    },
     "ready": {
       "title": "Tutto pronto",
       "text": "Accendi solo quello che ti serve. Puoi rivedere tutto quando vuoi, in «Novità», nel menu del tuo account."

@@ -262,9 +262,10 @@ describe("what's new, in a browser", { skip: !chrome && 'no Chrome' }, () => {
         await until(p, `${TITLE} !== ${JSON.stringify(titles.at(-1))}`);
       }
       assert.equal(titles[0], 'Paga para los niños');
-      assert.equal(titles[2], 'La compra, desde cualquier móvil', 'after the two of 1.2');
-      assert.equal(titles[5], 'Marco 1.0', 'after the three of 1.1');
-      assert.equal(titles.length, 16);
+      assert.equal(titles[2], 'Un vídeo de fondo');
+      assert.equal(titles[3], 'La compra, desde cualquier móvil', 'after the three of 1.2');
+      assert.equal(titles[6], 'Marco 1.0', 'after the three of 1.1');
+      assert.equal(titles.length, 17);
       assert.equal(await p.eval(TITLE), 'Todo listo');
       assert.equal(await p.eval(CHAPTERS), 'Marco 1.2,Marco 1.1,Marco 1.0*');
       // straight to one of them
@@ -282,7 +283,7 @@ describe("what's new, in a browser", { skip: !chrome && 'no Chrome' }, () => {
       await load(p);
       await until(p, OPEN);
       assert.equal(await p.eval(`document.querySelector('.news__version').textContent + document.querySelectorAll('.news__versions').length`), 'Marco 1.20');
-      assert.equal(await p.eval(`document.querySelectorAll('.news__dots button').length`), 3);
+      assert.equal(await p.eval(`document.querySelectorAll('.news__dots button').length`), 4);
       assert.deepEqual(uncaught(p), []);
     } finally {
       await p.close();
