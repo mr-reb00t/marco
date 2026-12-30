@@ -431,3 +431,7 @@
 .bld-ha-line > .bld-haicon { flex: none; }
 .bld-ha-line:has(.bld-haicon__grid) { flex-wrap: wrap; }
 .bld-ha-line .bld-haicon:has(.bld-haicon__grid) { flex: 1 1 100%; order: 9; }
+
+/* the ambient effect under Fondo > Animado (sections/AmbientOptions.tsx): three small tiles, their names say enough here */
+.bld-inspector .fx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bld-inspector .fx small { display: none; }

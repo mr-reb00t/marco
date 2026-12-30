@@ -297,7 +297,8 @@ The admin and the display read these fields to decide which sections, actions an
   from a folder or a WebDAV server, `/api/admin/photo-folders*`), `mqtt` (the MQTT client, `/api/admin/mqtt*`) and `eink` (the
   [e-ink image](#e-ink-image) of a screen; Marco Cloud answers `false` to these three), `touchActions`
   (`screen.touchMore`: the quick menu, moving events, meals and Undo, see [Touch screens](#touch-screens)), `touchPin`
-  (`/api/admin/touch-pin`) and `timers` (kitchen timers, `/api/hooks/timers`). A self-hosted server turns all of them on, except `haApp`,
+  (`/api/admin/touch-pin`), `timers` (kitchen timers, `/api/hooks/timers`) and `ambientVideo` (a video as the ambient effect, see
+  [Videos](#videos); Marco Cloud answers `false`). A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -342,7 +343,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`, `ambientVideo`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -363,7 +364,7 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   The admin grabs a frame at about 1 second right after an upload and sends it here.
 - `DELETE /api/admin/videos/<name>`.
 - `GET /api/display/videos[?item=<card id>|ambient]` (display key): the playlist of the requesting screen's *Vídeos* layout,
-  or of one *Vídeo* card of its Personalizado layout: `{ items: [{ src, poster?, name, duration? }], hash }`. The
+  of one *Vídeo* card of its Personalizado layout, or the one video behind the calendar (`ambient`): `{ items: [{ src, poster?, name, duration? }], hash }`. The
   display never names a file or an album: the list comes from the saved settings. A video removed from the library
   just drops out of the list. While the screen is private with *hide photos* the answer is
   `{ items: [], hash: 'hidden', hidden: true }`.
@@ -375,6 +376,10 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   `/api/assets/<id>/video/playback` with no copy on disk. A valid `Range` header is passed on, and the status
   (`200`, `206`, `416`), length, range and type come back as Immich sends them. Any other asset is `404`. The
   poster is the asset's thumbnail through `/media/immich/<assetId>`.
+
+The video behind the calendar: `background.ambient: "video"` with `background.ambientVideo: { source: "local"|"immich", file?, albumId?,
+assetId?, repeat: "cut"|"fade"|"fadeLong"|"boomerang", dim: 0..0.9 }` (`"fadeLong"`, `0.8`). A server without videos refuses it. The media
+routes serve that one video, only to a screen that shows it.
 
 Settings (`screen.video` on the *Vídeos* layout, the props of a *Vídeo* card): `source` (`local` or `immich`),
 `files` (at most 200 names; empty means every video), `immichAlbumIds` (at most 10), `order` (`name`, `newest`,

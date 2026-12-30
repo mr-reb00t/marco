@@ -1687,6 +1687,9 @@ input[type='number']::-webkit-inner-spin-button {
   animation: drift 6s linear infinite alternate;
 }
 .fx-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .fx-grid.fx-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .fx__swatch--video {
   background: linear-gradient(180deg, #0c2138 0 46%, #1d4a63 46% 60%, #0e2f45 60%);
 }
