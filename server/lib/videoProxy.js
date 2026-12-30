@@ -18,9 +18,9 @@ export const rangeOf = (req) => {
 
 /**
  * `url`: where the video is; `headers(challenge)`: the request's headers, called again with the WWW-Authenticate of a 401
- * (null: give up); `type(contentType)`: the type said to the display; `fail(status, text)`: answers instead.
+ * (null: give up); `cache`: the cache-control for the display (displayAccess.js mediaCache); `type(contentType)`: the type said to the display; `fail(status, text)`: answers instead.
  */
-export function proxyVideo(req, res, { url, headers, insecureTls = false, fail, label, type }) {
+export function proxyVideo(req, res, { url, headers, insecureTls = false, cache, fail, label, type }) {
   const range = rangeOf(req);
   const mod = url.protocol === 'https:' ? https : http;
   let done = false;
@@ -50,7 +50,7 @@ export function proxyVideo(req, res, { url, headers, insecureTls = false, fail, 
       }
       res.status(status);
       res.set('content-type', type(String(r.headers['content-type'] || '').split(';')[0].trim().toLowerCase()));
-      res.set('cache-control', 'private, no-store');
+      res.set('cache-control', status === 416 ? 'private, no-store' : cache);
       for (const h of PASS) if (r.headers[h] !== undefined) res.set(h, String(r.headers[h]));
       if (status === 416) {
         r.resume();

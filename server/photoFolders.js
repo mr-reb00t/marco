@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { events, getConfig, getSecrets, paths, updateSecrets, writeFileAtomic } from './store.js';
 import { publish } from './pollHub.js';
 import { logActivity } from './activity.js';
-import { mediaCache, mediaScreens } from './displayAccess.js';
+import { VIDEO_KEEP_SEC, mediaCache, mediaScreens } from './displayAccess.js';
 import { badSize, loadSharp, parseSize, sendSized, toneStatsOf, withPicture } from './imageOps.js';
 import { gate } from './lib/gate.js';
 import { FolderError, davClient } from './webdav.js';
@@ -566,7 +566,7 @@ function findClip(id, screens) {
 /** What a browser is told: a .mov it can play is an MP4 in all but the name, and some refuse "video/quicktime" unseen. */
 const clipType = (name) => (/\.webm$/i.test(name) ? 'video/webm' : 'video/mp4');
 
-/** GET /media/folder-clips/:id (after mediaAuth): a video or the clip of a Live Photo, with Range, nothing stored. */
+/** GET /media/folder-clips/:id (after mediaAuth): a video or the clip of a Live Photo, with Range, as it is. */
 export async function folderClipMedia(req, res) {
   res.set('x-content-type-options', 'nosniff');
   const fail = (status, msg) => {
@@ -579,12 +579,12 @@ export async function folderClipMedia(req, res) {
   const { f, it } = hit;
   if (f.type === 'webdav') {
     const { url, headers, insecureTls } = clientOf(f).file(it.p);
-    return proxyVideo(req, res, { url, headers, insecureTls, fail, label: 'folder', type: () => clipType(it.p) });
+    return proxyVideo(req, res, { url, headers, insecureTls, cache: mediaCache(req, VIDEO_KEEP_SEC), fail, label: 'folder', type: () => clipType(it.p) });
   }
   let fd;
   try {
     fd = await openLocal(f, it);
-    const { size } = await fd.stat();
+    const { size, mtimeMs } = await fd.stat();
     const m = /^bytes=(\d*)-(\d*)$/.exec(rangeOf(req));
     let start = 0, end = size - 1;
     if (m) {
@@ -596,7 +596,7 @@ export async function folderClipMedia(req, res) {
       }
       res.status(206).set('content-range', `bytes ${start}-${end}/${size}`);
     }
-    res.set({ 'content-type': clipType(it.p), 'content-length': String(Math.max(0, end - start + 1)), 'accept-ranges': 'bytes', 'cache-control': 'private, no-store' });
+    res.set({ 'content-type': clipType(it.p), 'content-length': String(Math.max(0, end - start + 1)), 'accept-ranges': 'bytes', etag: `"${size.toString(36)}-${Math.round(mtimeMs).toString(36)}"`, 'cache-control': mediaCache(req, VIDEO_KEEP_SEC) });
     if (req.method === 'HEAD' || !size) {
       await fd.close();
       return res.end();

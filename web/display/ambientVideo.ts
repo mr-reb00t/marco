@@ -12,6 +12,8 @@ import { videosOnScreen } from './videoPlayer';
 /** How long the video takes to come in over its picture, and the pauses before it is tried again (ms). */
 const IN_MS = 1200;
 const RETRY_MS = [30_000, 60_000, 120_000, 300_000];
+/** One that has played for this long works: the pauses start again from the shortest. */
+const WELL_MS = 60_000;
 
 const box = document.createElement('div');
 box.className = 'amb-video';
@@ -28,6 +30,7 @@ let video: VideoLoop | null = null;
 let pic: HTMLElement | null = null;
 let tick: ReturnType<typeof setInterval> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
+let well: ReturnType<typeof setTimeout> | undefined;
 let fails = 0;
 
 /** It moves now: a light device has no room for another video (photoClip.ts). */
@@ -65,6 +68,8 @@ async function load(): Promise<void> {
   if (!list) return again();
   const found = list.items[0] ?? null;
   if (found?.src !== item?.src) show(found);
+  // (Immich may not have answered the server yet)
+  if (!found && !list.hidden) again();
 }
 
 function again(): void {
@@ -74,6 +79,7 @@ function again(): void {
 
 function show(it: VideoItem | null): void {
   clearTimeout(retry);
+  clearTimeout(well);
   video?.stop();
   video = pic = null;
   item = it;
@@ -92,15 +98,17 @@ function play(it: VideoItem): void {
   const mine = document.createElement('div');
   mine.className = 'amb-video__pic';
   box.appendChild(mine);
-  const before = pic;
   pic = mine;
   video = new VideoLoop(mine, {
     src: mediaUrl(it.src),
     repeat: choice!.repeat,
     onShow: () => {
-      fails = 0;
+      well = setTimeout(() => { fails = 0; }, WELL_MS);
       mine.classList.add('is-on');
-      setTimeout(() => before?.remove(), IN_MS);
+      // the pictures of the times before, once it covers them
+      setTimeout(() => {
+        while (mine.previousElementSibling?.className.startsWith('amb-video__pic')) mine.previousElementSibling.remove();
+      }, IN_MS);
     },
     // (it always repeats: it only ends when it cannot go on)
     onEnd: () => {
@@ -114,6 +122,7 @@ function play(it: VideoItem): void {
 
 /** The video goes, its last frame stays. */
 function rest(): void {
+  clearTimeout(well);
   const frame = document.hidden || !pic?.classList.contains('is-on') ? null : video?.picture();
   video?.stop();
   video = null;

@@ -1000,8 +1000,9 @@ sidebar, *Photo frame* and special backgrounds.
 ## Photos that move
 
 `clips` (`server/core/clipsCore.js`) of a photo setting adds the clip of Live Photos (`livePhotoVideoId` in Immich, a video of the same name in
-a folder) and videos to its list. `server/lib/videoProxy.js` passes a video of Immich or a WebDAV server on with the display's `Range`; nothing is
-stored or converted.
+a folder) and videos to its list. `server/lib/videoProxy.js` passes a video of Immich or a WebDAV server on with the display's `Range`; the server
+stores and converts nothing. The display's browser may keep it for a day (`VIDEO_KEEP_SEC`, `mediaCache`: not while the screen is private), so a clip
+that comes back with its screen is not read again.
 
 On the display (`web/display/photoClip.ts`) the still is always drawn first, by the WebGL layer, the CSS crossfade or the photo card. A clip
 is one `<video>` over it, in the rectangle the whole picture has there (`photoFit.ts` `coverRect`, `percentRect`, `containRect`), shown when its
@@ -1024,6 +1025,11 @@ rules of the *Vídeos* layout hold for its file: that one video, that screen, no
 load what the picker offered, for the preview (`?pick=`). `web/display/ambientVideo.ts` puts one layer in `.main`, or in `#app` on a
 *Personalizado* screen: the poster, the video (`videoLoop.ts`) and a veil of `--panel` at `dim`. `mayMove()` (`photoClip.ts`) says when it moves. With
 `loopEnv.light` a clip over a photo waits while it moves, and it waits while a video player is on the screen.
+
+A clip that repeats is read once: Chrome keeps it in memory, also in the kiosk's incognito window and as a 1 GB device. Measured with one
+`<video>`: up to 80 MB nothing is read after the second round, of 150 MB between 30 and 150 MB each round. The admin says so (`HEAVY_HINT`).
+
+On a *Personalizado* screen the veil is always dark: a card without a surface has light text with any theme.
 
 Contrast over a white clip (black with the light theme) at the default 0.8: titles and days 11.7:1, times 5.0:1 (light: 11.8:1 and 3.9:1).
 

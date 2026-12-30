@@ -98,6 +98,8 @@ export class VideoLoop {
   /** the same video at its start, for the next time round, and whether both play now */
   private twin: HTMLVideoElement | null = null;
   private both = false;
+  /** the second one did not come: this video goes on with one */
+  private single = false;
   private turn: ReturnType<typeof setTimeout> | undefined;
   /** boomerang: its frames, while it can be played backwards */
   private tape: FrameTape | null = null;
@@ -167,7 +169,10 @@ export class VideoLoop {
     });
     v.addEventListener('error', () => {
       if (this.v === v) this.end(false);
-      else if (this.twin === v) this.alone();
+      else if (this.twin === v) {
+        this.single = true;
+        this.alone();
+      }
     });
     return v;
   }
@@ -241,7 +246,7 @@ export class VideoLoop {
 
   /** Have the second <video> ready in time, and start it when the last seconds begin. */
   private ahead(v: HTMLVideoElement): void {
-    if (this.last || onlyOne || loopEnv.light()) return this.alone();
+    if (this.last || this.single || onlyOne || loopEnv.light()) return this.alone();
     const stop = this.stopAt(v);
     // (a length that is not known: the picture of its end does it)
     if (!this.asked || stop === Infinity) return;

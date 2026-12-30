@@ -382,6 +382,9 @@ function credentialScreens(cfg, access, screenId = '') {
 export const mediaScreens = (cfg, access, screenId = '') => credentialScreens(cfg, access, screenId)
   ?.filter((s) => !(s.privacy?.hidePhotos && screenPrivacy(cfg, s).active)) ?? null;
 
+/** Seconds a display's browser keeps a video: one that repeats, or comes back with its screen, is not read again each time. */
+export const VIDEO_KEEP_SEC = 86400;
+
 /**
  * The cache-control of a photo or a video a display may load, kept by its browser for `seconds`. While its own screen,
  * or one of its carousel, is private the browser keeps nothing: what a guest could see must not stay on a device the

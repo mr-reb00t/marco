@@ -109,7 +109,7 @@ test('a video of the library: only that one, only for the screen that shows it',
 });
 
 test('a video of an Immich album: that one and its picture; the admin sees the videos of an album to choose from', async () => {
-  const im = await fakeImmich({ albums: [{ id: albumId(1), albumName: 'Nubes', assets: [asset(1), video(2), video(3)] }] });
+  const im = await fakeImmich({ albums: [{ id: albumId(1), albumName: 'Nubes', assets: [asset(1), video(2), video(3)] }, { id: albumId(2), albumName: 'Otro', assets: [video(4)] }] });
   try {
     await run({ source: 'immich', albumId: albumId(1), assetId: assetId(3) }, async ({ get, admin, call }) => {
       const { items } = (await get(0, '/api/display/videos?item=ambient')).json;
@@ -129,6 +129,23 @@ test('a video of an Immich album: that one and its picture; the admin sees the v
       assert.equal((await admin('GET', other.poster)).status, 200);
       assert.equal((await admin('GET', `/media/immich-video/${other.id}`)).status, 200, 'the preview of a choice not saved yet');
       assert.equal((await get(0, `/media/immich-video/${other.id}`)).status, 404, 'still not for a display');
+
+      // the list of an album that was only looked at does not stay
+      const kept = () => fs.readdirSync(`${paths.data}/immich/albums`).filter((f) => f.startsWith(albumId(2)));
+      assert.equal((await admin('GET', `/api/admin/immich/albums/${albumId(2)}/videos`)).json.length, 1);
+      assert.deepEqual(kept(), []);
+      assert.equal((await get(0, items[0].src)).status, 200, 'the one in use does');
+
+      // a browser may keep the video, so a round or another screen of a carousel does not read it again; not while private,
+      // and a key that was taken back gets nothing more
+      assert.equal((await get(0, items[0].src)).headers.get('cache-control'), 'private, max-age=86400');
+      await admin('POST', '/api/admin/privacy', { mode: 'on' });
+      assert.equal((await get(0, items[0].src)).headers.get('cache-control'), 'private, no-store');
+      await admin('POST', '/api/admin/privacy', { mode: 'off' });
+      const old = displayKeyFor(store.getConfig().screens[0].id);
+      store.updateSecrets((s) => { s.displayKeys = {}; });
+      const refused = await call('GET', `${items[0].src}?k=${old}`);
+      assert.deepEqual([refused.status, refused.headers.get('cache-control')], [403, 'private, no-store']);
     }, { im });
   } finally {
     await im.stop();

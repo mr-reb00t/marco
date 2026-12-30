@@ -18,6 +18,9 @@ export const REPEAT_LABEL: Record<Required<PhotoClips>['repeat'], () => string> 
 
 export const BOOMERANG_HINT = () => t('El agua, la lluvia o la gente se ven raros hacia atrás. Con más de 20 segundos, o en una pantalla lenta, se repite con fundido corto.');
 
+/** What a browser keeps of a video that repeats (measured in Chrome: docs/ARCHITECTURE.md). */
+export const HEAVY_HINT = () => t('Por encima de unos 80 MB, la pantalla descarga el vídeo otra vez en cada vuelta.');
+
 export function ClipFields({ value, folder, onChange }: { value: PhotoClips | undefined; folder: boolean; onChange: (v: PhotoClips | undefined) => void }) {
   const c = clipsOf(value);
   const put = (v: PhotoClips) => onChange(sanitizeClips({ ...c, ...v }));
@@ -31,9 +34,9 @@ export function ClipFields({ value, folder, onChange }: { value: PhotoClips | un
       </Field>
       {c.videos !== 'off' && (
         <>
-          <Field label={t('Al acabar el vídeo')} hint={c.repeat === 'off' ? undefined : c.repeat === 'boomerang'
+          <Field label={t('Al acabar el vídeo')} hint={c.repeat === 'off' ? undefined : `${c.repeat === 'boomerang'
             ? BOOMERANG_HINT()
-            : t('Se repite hasta que toca cambiar de foto. Si es el único, no para.')}>
+            : t('Se repite hasta que toca cambiar de foto. Si es el único, no para.')} ${HEAVY_HINT()}`}>
             <Select value={c.repeat} options={CLIP_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(repeat) => put({ repeat })} />
           </Field>
           <Field label={t('Duración máxima de los vídeos')} hint={c.repeat !== 'off' && c.maxSec ? t('De un vídeo más largo se repite solo el principio.') : undefined}>
