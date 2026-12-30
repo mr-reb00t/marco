@@ -51,7 +51,7 @@ test('Classic falls back to the big calendar; the display listens to family and 
   assert.match(main, /family: \(\) => void fetchFamily\(\)/);
   assert.match(read('web/display/stream.ts'), /STREAM_EVENTS = \[[^\]]*'family'/);
   assert.match(read('web/display/live.ts'), /case 'family': h\.family\?\./);
-  assert.match(read('web/display/api.ts'), /'\/api\/display\/family\/toggle'/);
+  assert.match(read('web/display/api.ts'), /`\/api\/display\/family\/toggle\$\{/);
   assert.match(read('web/index.html'), /<div id="kids"><\/div>/);
   // a 403 touch_off from a tap puts the routine back; it is not "this display lost its access"
   assert.match(main, /e\.code !== 'touch_off' && deniedBy\(e\)/);

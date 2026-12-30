@@ -80,7 +80,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
         const p = await browser.page(`${web.url}/?lang=en${query}`, size);
         try {
           // never more than one video on the page
-          await p.eval('window.__most = window.__longest = 0; setInterval(() => { const v = [...document.querySelectorAll("video")]; window.__most = Math.max(window.__most, v.length); for (const x of v) window.__longest = Math.max(window.__longest, x.currentTime); }, 20); 0');
+          await p.eval('window.__most = window.__longest = 0; window.__played = new Set(); setInterval(() => { const v = [...document.querySelectorAll("video")]; window.__most = Math.max(window.__most, v.length); for (const x of v) { window.__longest = Math.max(window.__longest, x.currentTime); if (x.currentTime > 0) window.__played.add(x); } }, 20); 0');
           await fn({ p, asked, ...app });
           assert.ok((await p.eval('window.__most')) <= 1);
         } finally { await p.close(); }
@@ -100,6 +100,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       await im.stop();
     }
   }
+  const area = ([x0, y0, x1, y1]) => (x1 - x0) * (y1 - y0);
   const playing = (p) => p.eval('!!document.querySelector(".ph-clip.is-on video")');
   const none = (p) => p.eval('!document.querySelector(".ph-clip")');
 
@@ -110,17 +111,17 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
     ['crossfade, cropped on an upright screen', { bg: { transition: 'fade', portraitFit: 'crop' }, size: { width: 720, height: 1280 } }],
   ]) {
     test(`a Live Photo moves once in the very place of its still, and the still is back: ${name}`, { timeout: 90_000 }, async () => {
-      await show({ assets: [live(1)], videos: { 101: o.upright ? 'short-p' : 'short' }, clips: { live: 'once' }, ...o }, async ({ p, asked }) => {
+      await show({ assets: [live(1)], videos: { 101: o.upright ? 'short-p' : 'short' }, clips: { live: 'once' }, ...o }, async ({ p }) => {
         await until(async () => (await marks(p)).red, 'the still', 20_000);
         const lights = [];
         let during = null;
         await until(async () => {
           const m = await marks(p);
           lights.push(m.light);
-          if (m.blue && !m.red) during = m.blue;
-          return during;
-        }, 'the clip', 20_000);
-        await until(() => none(p), 'the clip is gone', 10_000);
+          // the widest there is while it shows: in the middle of its fade the edges of the mark do not count as blue yet
+          if (m.blue && !m.red && (!during || area(m.blue) > area(during))) during = m.blue;
+          return during && (await none(p));
+        }, 'the clip, and that it is gone', 30_000);
         // where the still rests, measured when nothing moves any more: two pictures alike
         let still = null;
         await until(async () => {
@@ -129,11 +130,13 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
           still = m.blue ? null : m.red;
           return same;
         }, 'the still again', 10_000);
-        assert.ok(still.every((v, i) => Math.abs(v - during[i]) <= 3), `still ${still}, clip ${during}`);
+        // (the colour of a video has half its resolution, and Chrome smooths it in one of two ways: up to 5 px at this size)
+        assert.ok(still.every((v, i) => Math.abs(v - during[i]) <= 6), `still ${still}, clip ${during}`);
         assert.ok(Math.min(...lights.slice(-6)) > 60, `never black: ${lights}`);
         await wait(2500);
         assert.equal(await none(p), true, 'once');
-        assert.equal(asked.length, 1);
+        // (what moved, not what was downloaded: Chrome may ask for the same file twice)
+        assert.equal(await p.eval('window.__played.size'), 1);
       });
     });
   }
