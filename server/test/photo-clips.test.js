@@ -51,7 +51,7 @@ async function withAlbum(assets, clips, fn, mut = () => {}) {
 test('settings: nothing is stored until something moves, bad values are refused, each place has its own', () => {
   assert.equal(sanitizeClips({ live: 'off', videos: 'off', repeat: 'off', maxSec: 20, sound: false, volume: 60 }), undefined);
   assert.deepEqual(sanitizeClips({ live: 'loop', maxSec: 0 }), { live: 'loop', maxSec: 0 });
-  for (const repeat of ['cut', 'fade', 'fadeLong']) assert.deepEqual(sanitizeClips({ videos: 'only', repeat }), { videos: 'only', repeat });
+  for (const repeat of ['cut', 'fade', 'fadeLong', 'boomerang']) assert.deepEqual(sanitizeClips({ videos: 'only', repeat }), { videos: 'only', repeat });
   const bad = [];
   assert.equal(sanitizeClips({ live: true, videos: 'all', repeat: true, maxSec: 45, sound: 1, volume: 101 }, (p) => bad.push(p)), undefined);
   assert.deepEqual(bad, ['clips.live', 'clips.videos', 'clips.repeat', 'clips.maxSec', 'clips.sound', 'clips.volume']);

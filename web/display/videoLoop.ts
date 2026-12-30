@@ -6,8 +6,12 @@
 // file; the two then take turns, so nothing is made or loaded again from one time round to the next. A light device
 // (loopEnv.light) has one decoder to spare: there a picture of the end stays over the video that starts again and fades away,
 // in less time because it does not move.
+//
+// 'boomerang' plays it forwards and then backwards, from frames kept during the first time round (frameTape.ts). What cannot be
+// kept (longer than 20 s, a light device, one that does not keep up) repeats with the short fade.
+import { FrameTape } from './frameTape';
 
-export type VideoRepeat = 'off' | 'cut' | 'fade' | 'fadeLong';
+export type VideoRepeat = 'off' | 'cut' | 'fade' | 'fadeLong' | 'boomerang';
 
 export const loopEnv = {
   /** a device that plays one video well but not two at once (a Raspberry Pi, a TV stick) */
@@ -21,8 +25,11 @@ export const loopEnv = {
 const FADES: Partial<Record<VideoRepeat, { moving: number; still: number }>> = {
   fade: { moving: 2, still: 1 },
   fadeLong: { moving: 3.5, still: 1.5 },
+  boomerang: { moving: 2, still: 1 },
 };
 const FADE_PART = 1 / 3;
+/** From the frames drawn backwards to the video that starts, both at rest on the same picture (ms). */
+const TURN_MS = 200;
 /** The second <video> is made this long before it is needed the first time (s). */
 const AHEAD_S = 6;
 /** Frames lost while two play, from which on this device gets only one. */
@@ -90,7 +97,9 @@ export class VideoLoop {
   private twin: HTMLVideoElement | null = null;
   private both = false;
   private turn: ReturnType<typeof setTimeout> | undefined;
-  /** with one <video>: the picture of its end, and whether the video is on its way back to its start under it */
+  /** boomerang: its frames, while it can be played backwards */
+  private tape: FrameTape | null = null;
+  /** what lies over the video while it goes back to its start (a picture of its end, or it all backwards), and whether it does */
   private tail: HTMLCanvasElement | null = null;
   private turning = false;
   private due = false;
@@ -145,7 +154,8 @@ export class VideoLoop {
       v.remove();
       dropVideo(v);
     }
-    this.twin = this.tail = null;
+    this.tape?.free();
+    this.twin = this.tail = this.tape = null;
   }
 
   private make(): HTMLVideoElement {
@@ -178,6 +188,11 @@ export class VideoLoop {
     };
     if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(shown);
     else (v as HTMLVideoElement).addEventListener('timeupdate', shown, { once: true });
+    if (this.o.repeat === 'boomerang' && !onlyOne && !loopEnv.light() && FrameTape.takes(v, this.stopAt(v))) {
+      try {
+        this.tape = new FrameTape(v);
+      } catch { /* no worker: with a fade */ }
+    }
     if (this.o.volume !== undefined) {
       v.volume = this.o.volume;
       v.muted = false;
@@ -211,13 +226,18 @@ export class VideoLoop {
   }
 
   private get fades() {
-    return FADES[this.o.repeat];
+    return this.tape ? undefined : FADES[this.o.repeat];
+  }
+
+  /** Where it starts again (s); some videos do not say how long they are. */
+  private stopAt(v: HTMLVideoElement): number {
+    return Math.min(v.duration || Infinity, this.o.maxSec || Infinity);
   }
 
   /** Have the second <video> ready in time, and start it when the last seconds begin. */
   private ahead(v: HTMLVideoElement): void {
     if (this.last || onlyOne || loopEnv.light()) return this.alone();
-    const stop = Math.min(v.duration || Infinity, this.o.maxSec || Infinity);
+    const stop = this.stopAt(v);
     // (a length that is not known: the picture of its end does it)
     if (!this.asked || stop === Infinity) return;
     const sec = Math.min(this.fades!.moving, stop * FADE_PART);
@@ -306,8 +326,9 @@ export class VideoLoop {
       v.currentTime = 0;
       v.play().catch(() => this.end(false));
     };
-    if (!this.fades) return back();
     if (this.turning) return;
+    if (this.tape) return void this.backwards(this.tape);
+    if (!this.fades) return back();
     this.turning = true;
     const ms = Math.min(this.fades.still, v.currentTime * FADE_PART) * 1000;
     const tail = (this.tail = frameOf(v, [v], this.tail ?? undefined));
@@ -320,5 +341,48 @@ export class VideoLoop {
     }, { once: true });
     // a video shows a new frame at once, a canvas with the next one of the page: first the canvas
     requestAnimationFrame(() => requestAnimationFrame(back));
+  }
+
+  /** From its end to its start on a canvas over it, and forwards again. */
+  private async backwards(tape: FrameTape): Promise<void> {
+    const v = this.v;
+    this.turning = true;
+    v.pause();
+    const good = await tape.end();
+    if (this.over) return;
+    const drop = () => {
+      tape.free();
+      this.tape = null;
+    };
+    if (!good) {
+      drop();
+      this.turning = false;
+      return this.again();
+    }
+    const top = (this.tail = tape.canvas);
+    top.style.opacity = '0';
+    if (!top.isConnected) v.after(top);
+    let first = true;
+    tape.back(() => {
+      this.moved = performance.now();
+      if (!first) return;
+      first = false;
+      top.style.opacity = '1';
+      // (once the canvas is on screen: a video shows a new frame before the page does)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!this.over) v.currentTime = 0;
+      }));
+    }, (well) => {
+      this.turning = false;
+      if (this.last) return this.end(true);
+      if (!well) drop();
+      v.play().catch(() => this.end(false));
+      top.style.opacity = '0';
+      top.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURN_MS }).onfinish = () => {
+        if (this.tape || this.tail !== top) return;
+        top.remove();
+        this.tail = null;
+      };
+    });
   }
 }

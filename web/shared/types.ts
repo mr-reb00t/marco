@@ -543,8 +543,9 @@ export interface PhotoClips {
   live?: 'off' | 'once' | 'loop';
   /** videos take their turn among the photos ('also'), or only videos show ('only') */
   videos?: 'off' | 'also' | 'only';
-  /** what a video does at its end: the next photo comes ('off'), or it starts again until that is due, at once or with a fade */
-  repeat?: 'off' | 'cut' | 'fade' | 'fadeLong';
+  /** what a video does at its end: the next photo comes ('off'), or it starts again until that is due: at once, with a fade, or
+   *  forwards and then backwards */
+  repeat?: 'off' | 'cut' | 'fade' | 'fadeLong' | 'boomerang';
   /** the longest a video plays, or the part of it that repeats, in seconds: 10, 20 (default), 30, 60, or 0 = whole */
   maxSec?: number;
   /** the videos' sound (default off) and its volume, 0..100 */
@@ -557,7 +558,7 @@ export interface PhotoClip {
   kind: 'live' | 'video';
   src: string;
   loop?: boolean;
-  repeat?: 'cut' | 'fade' | 'fadeLong';
+  repeat?: 'cut' | 'fade' | 'fadeLong' | 'boomerang';
   maxSec?: number;
   /** its length, when known */
   sec?: number;

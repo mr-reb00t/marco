@@ -219,8 +219,8 @@ With `clips` on in the photo setting that answers, a photo of Immich or a folder
 
 - `kind: "live"`: the clip of a Live Photo, to play over the photo without sound, once or (`loop`) while it shows.
 - `kind: "video"`: a video in the rotation. `url` is its still, the next photo waits for its end or `maxSec` seconds, and `sec` is its
-  length when known. With `repeat` (`"cut"`, `"fade"`, `"fadeLong"`) its first `maxSec` seconds play again and again, at once or
-  with a fade, until the next photo is due; the only one never stops. `still: false` (videos of a folder): there is no picture of it, `url` is the video too.
+  length when known. With `repeat` (`"cut"`, `"fade"`, `"fadeLong"`, `"boomerang"`) its first `maxSec` seconds play again and again, at once,
+  with a fade or forwards and then backwards, until the next photo is due; the only one never stops. `still: false` (videos of a folder): there is no picture of it, `url` is the video too.
 
 `src` is `/media/immich-video/<assetId>` or `/media/folder-clips/<id>?v=`. Both take a single `Range`, are read with the same
 credential as the photo and only for a screen whose settings play them (`404` otherwise, and while it is private with
@@ -228,7 +228,7 @@ credential as the photo and only for a screen whose settings play them (`404` ot
 `GET /api/photos?stills=1` the videos of a folder, which have no still, are left out.
 
 `clips` (`background`, a `photoSource`, the `photos` of a special background with `immich` or `folder`), stored only where it differs
-from the default: `{ live: "off"|"once"|"loop", videos: "off"|"also"|"only", repeat: "off"|"cut"|"fade"|"fadeLong",
+from the default: `{ live: "off"|"once"|"loop", videos: "off"|"also"|"only", repeat: "off"|"cut"|"fade"|"fadeLong"|"boomerang",
 maxSec: 10|20|30|60|0, sound, volume }` (`"off"`, `"off"`, `"off"`, `20`, `false`, `60`; `0` = whole).
 
 ### E-ink image

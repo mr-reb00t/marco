@@ -1013,7 +1013,8 @@ more than one clip playing. A video without a still gets its first frame as one;
 With a fade it keeps two `<video>` of the same file that take turns: the last seconds of one go on moving under or over the first of the
 other, so nothing is made or loaded again from one time round to the next. With `loopEnv.light` (what `lowPower` in `main.ts` finds: a
 Raspberry Pi, a Mali GPU), or once two at a time have lost many frames, it keeps one: a canvas with the picture of the end lies over the video while
-it goes back, and fades. A clip that repeats is not over when nothing may move: it lets its videos go and opens them again later (`Clip.rest`).
+it goes back, and fades. `boomerang` (`frameTape.ts`) compresses the frames of the first time round in a worker, as JPEG blobs, and draws them in
+reverse on a canvas over the paused video, a few opened ahead; WebCodecs would need https. A clip that repeats is not over when nothing may move: it lets its videos go and opens them again later (`Clip.rest`).
 
 ## MQTT
 

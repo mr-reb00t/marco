@@ -211,11 +211,13 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
   });
 
   // the measure first: a plain restart is a jump, many times the usual change
-  for (const [name, repeat, { light = false, videos = 1, usual }] of [
+  for (const [name, repeat, { light = false, videos = 1, usual, back = false }] of [
     ['at once: the jump is seen', 'cut', { usual: false }],
     ['a short fade over an end that goes on moving', 'fade', { videos: 2, usual: true }],
     ['a long fade', 'fadeLong', { videos: 2, usual: true }],
     ['a short fade over a picture of the end, on a light device', 'fade', { light: true, usual: true }],
+    ['forwards and backwards, with one video', 'boomerang', { usual: true, back: true }],
+    ['forwards and backwards on a light device: a short fade', 'boomerang', { light: true, usual: true }],
   ]) {
     test(`the only video repeats and never stops: ${name}`, { timeout: 90_000 }, async () => {
       await show({ assets: [video(1)], videos: { 1: 'drift' }, clips: { videos: 'only', repeat }, bg: { intervalSec: 10 }, most: videos }, async ({ p }) => {
@@ -227,7 +229,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
           await p.eval('setInterval(() => { window.__most = Math.max(window.__most, document.querySelectorAll("video").length); }, 20); 0');
         }
         await until(() => playing(p), 'it plays', 20_000);
-        await p.eval('window.__clip = document.querySelector(".ph-clip"); 0');
+        await p.eval('window.__clip = document.querySelector(".ph-clip"); window.__drawn = 0; setInterval(() => { const c = __clip.querySelector("canvas"); if (c?.style.opacity === "1") __drawn++; }, 100); 0');
         await wait(800);
         const seen = await watch(p, 13_000);
         assert.ok(seen.frames > 60 && seen.usual > 0.2, `it moves: ${JSON.stringify(seen)}`);
@@ -236,6 +238,9 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
         else assert.ok(seen.largest > seen.usual * 6, `a jump: ${JSON.stringify(seen)}`);
         assert.equal(await p.eval('window.__clip.isConnected && window.__clip.classList.contains("is-on")'), true, 'the interval went by and it is still the same');
         assert.equal(await p.eval('window.__most'), videos);
+        // (4 s forwards, 4 s of frames drawn backwards; the picture of an end is there for a moment only)
+        const drawn = await p.eval('window.__drawn');
+        assert.equal(drawn > 25, back, `drawn backwards: ${drawn}`);
       });
     });
   }

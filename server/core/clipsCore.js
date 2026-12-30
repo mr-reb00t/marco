@@ -5,12 +5,13 @@
 /**
  * live: 'off' | 'once' | 'loop' (while the photo is on screen); videos: 'off' | 'also' | 'only'; repeat: what a video does at
  * its end (or at maxSec): 'off' = the next photo comes, else it starts again until the next photo is due, and for ever when
- * it is the only one: at once ('cut'), or its end fades into its beginning ('fade', 'fadeLong')
+ * it is the only one: at once ('cut'), its end fades into its beginning ('fade', 'fadeLong'), or forwards and backwards
+ * ('boomerang')
  */
 export const CLIP_DEFAULTS = Object.freeze({ live: 'off', videos: 'off', repeat: 'off', maxSec: 20, sound: false, volume: 60 });
 export const CLIP_LIVE = ['off', 'once', 'loop'];
 export const CLIP_VIDEOS = ['off', 'also', 'only'];
-export const CLIP_REPEAT = ['off', 'cut', 'fade', 'fadeLong'];
+export const CLIP_REPEAT = ['off', 'cut', 'fade', 'fadeLong', 'boomerang'];
 /** The longest a video plays, in seconds; 0 = whole. */
 export const CLIP_SECONDS = [10, 20, 30, 60, 0];
 
