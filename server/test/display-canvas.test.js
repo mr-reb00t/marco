@@ -17,7 +17,8 @@ test('the canvas preset is wired everywhere a layout is listed', () => {
   assert.ok(LAYOUT_PRESETS.includes('canvas'));
   const main = read('web/display/main.ts');
   assert.match(main, /'kidsRoutines', 'kidsFamily', 'kidsMeals',\n\s+\/\/ Personalizado[^\n]*\n\s+'canvas',\n\];/);
-  assert.match(main, /'planner', 'widget', 'canvas'\]\.includes\(preset\)/, 'the animated background is offered');
+  assert.match(main, /AMBIENT_PRESETS\.includes\(preset\)/);
+  assert.match(read('server/core/ambientCore.js'), /AMBIENT_PRESETS = [^;]*'canvas'/, 'the animated background is offered');
   assert.ok(glass.SCREEN_PHOTO_PRESETS.includes('canvas'));
   assert.match(read('web/shared/types.ts'), /\| 'canvas';/);
   assert.match(read('web/index.html'), /<div id="canvas" class="cv" hidden><\/div>/);
