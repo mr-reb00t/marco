@@ -101,7 +101,8 @@ export const VALUE_KEY_RE = /^(?!(?:__proto__|constructor|prototype)$)[a-z0-9_.-
  * "outdoor" and "clock" do not count either, nor "geschlossen"). "portao" too: Home Assistant makes entity ids without
  * accents, so a "Portão" becomes switch.portao (a Polish "Garaż" garaz, a German "Haustür" haustur).
  */
-const DOORLIKE_RE = /(?<!out)door|(?<![bc])lock|gate|garage|alarm|puerta|cerradura|port[oó]n|garaje|alarma|port[ãa]o|fechadura|deur|poort|dør|lås|drzwi|zam(?:ek|k[auie])|(?<![a-z])bram[aeyię]|gara[żz]|furtk|szlaban|(?<![a-z])(?:slot|port)(?![a-z])|tür(?!k)|tuer(?!k)|(?<![a-z])(?:haus|keller|terrassen|balkon|garten|hof|eingangs|wohnungs)?tur(?![a-z])|(?<![a-z])(?:hof|garten|einfahrts)?tor(?![a-z])|(?<!ge)schlo(?:ss|ß)|riegel|(?<![a-z\u00c0-\u024f])port(?:a|al|als|es|ella)(?![a-z\u00c0-\u024f])|(?<![a-z\u00c0-\u024f])panys?(?![a-z\u00c0-\u024f])|garatge|forrellat|(?<![a-z\u00c0-\u024f])porte(?![a-z\u00c0-\u024f])|portail|serrure|verrou|portone|cancell[oi]|serratura|lucchetto/i;
+// (no lookbehind: Safari before 16.4 does not load a file that has one, server/test/old-browsers.test.js)
+const DOORLIKE_RE = /(?:^|[^t]|(?:^|[^u])t|(?:^|[^o])ut)door|(?:^|[^bc])lock|gate|garage|alarm|puerta|cerradura|port[oó]n|garaje|alarma|port[ãa]o|fechadura|deur|poort|dør|lås|drzwi|zam(?:ek|k[auie])|(?:^|[^a-z])bram[aeyię]|gara[żz]|furtk|szlaban|(?:^|[^a-z])(?:slot|port)(?![a-z])|tür(?!k)|tuer(?!k)|(?:^|[^a-z])(?:haus|keller|terrassen|balkon|garten|hof|eingangs|wohnungs)?tur(?![a-z])|(?:^|[^a-z])(?:hof|garten|einfahrts)?tor(?![a-z])|(?:^|[^e]|(?:^|[^g])e)schlo(?:ss|ß)|riegel|(?:^|[^a-z\u00c0-\u024f])port(?:a|al|als|es|ella)(?![a-z\u00c0-\u024f])|(?:^|[^a-z\u00c0-\u024f])panys?(?![a-z\u00c0-\u024f])|garatge|forrellat|(?:^|[^a-z\u00c0-\u024f])porte(?![a-z\u00c0-\u024f])|portail|serrure|verrou|portone|cancell[oi]|serratura|lucchetto/i;
 const DOORLIKE_DC = ['door', 'garage', 'gate', 'lock', 'opening', 'window'];
 
 /**

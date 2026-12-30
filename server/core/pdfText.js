@@ -158,7 +158,9 @@ class Doc {
 
   async open() {
     if (!this.s.slice(0, 1024).includes('%PDF-')) throw new PdfError('not_pdf');
-    for (const m of this.s.matchAll(/(?<!\d)(\d{1,8})[\0\t\n\f\r ]+\d{1,5}[\0\t\n\f\r ]+obj(?![a-z])/g)) this.at.set(Number(m[1]), m.index + m[0].length);
+    for (const m of this.s.matchAll(/(\d{1,8})[\0\t\n\f\r ]+\d{1,5}[\0\t\n\f\r ]+obj(?![a-z])/g)) {
+      if (!/\d/.test(this.s[m.index - 1] ?? '')) this.at.set(Number(m[1]), m.index + m[0].length); // not the end of a longer number
+    }
     if (/\/Encrypt[\0\t\n\f\r ]+(?:\d+[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+R|<<)/.test(this.s)) throw new PdfError('locked');
     for (const [n, at] of [...this.at]) {
       if (!this.s.slice(at, at + 600).includes('/ObjStm')) continue;
