@@ -22,6 +22,8 @@ changes until you turn pocket money on.
   clouds or the sea can be the background for good. *When a video ends*, under *Videos*; as before unless you change it.
 
 ### Fixed
+- **Older iPads and iPhones:** the admin stayed white and the screens black in Safari before 16.4, so also on an iPad that cannot
+  go beyond iPadOS 15. Both open now.
 - Live pictures from Home Assistant: when a camera stopped sending, Marco told the screens but could stay connected to it for a
   few minutes. Seen with Node 20 and 22, which is what the Docker image has.
 
