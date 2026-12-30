@@ -493,7 +493,7 @@ export function sanitizeFilename(name) {
   let ext = rawExt.toLowerCase();
   if (ext === '.jpeg') ext = '.jpg';
   const stem = base.slice(0, base.length - rawExt.length).toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-').replace(/^[.-]+|(?<![.-])[.-]+$/g, '').replace(/-{2,}/g, '-').slice(0, 80) || 'foto';
+    .replace(/[^a-z0-9._-]+/g, '-').replace(/^[.-]+/, '').replace(/([^.-])[.-]+$/, '$1').replace(/-{2,}/g, '-').slice(0, 80) || 'foto';
   return `${stem}${ext}`;
 }
 

@@ -110,7 +110,7 @@ const END_BARE_TIMES = /^(.*\S)\s*×\s*(\d{1,3})$/u;
 const END_PAREN = new RegExp(`^(.*\\S)\\s*\\((?:[x×]\\s*)?(${NUM})\\s*(${UNIT_RE})?\\)$`, 'iu');
 const END_UNIT = new RegExp(`^(.*\\S)\\s+(${NUM})\\s*(${UNIT_RE})$`, 'iu');
 /** Italian shops sell by the hundred grams: "3 etti di prosciutto". */
-const ETTI = /(?<![\d.,])(\d{1,2}(?:[.,]\d)?)\s*ett[oi](?!\p{L})/iu;
+const ETTI = /(^|[^\d.,])(\d{1,2}(?:[.,]\d)?)\s*ett[oi](?!\p{L})/iu;
 /** Names that start with a number: "7 up", "3 en 1". */
 const NOT_A_COUNT = /^(?:up\b|(?:en|in|em|i|w)\s*(?:1|uno|one|um|un)\b)/i;
 
@@ -120,7 +120,7 @@ const NOT_A_COUNT = /^(?:up\b|(?:en|in|em|i|w)\s*(?:1|uno|one|um|un)\b)/i;
  * @returns {{ text: string, qty?: number, unit?: string }}
  */
 export function parseItem(raw) {
-  const text = cleanText(raw).replace(ETTI, (m, n) => `${round(Number(n.replace(',', '.')) * 100)} g`);
+  const text = cleanText(raw).replace(ETTI, (m, before, n) => `${before}${round(Number(n.replace(',', '.')) * 100)} g`);
   const out = (name, n, unit) => {
     const qty = number(n);
     const rest = cleanText(name.replace(/[\s,;:-]+$/, ''));

@@ -39,7 +39,7 @@ export function monthNames(style: 'short' | 'long' = 'long'): string[] {
  * Drops the dots of abbreviations ("okt." → "okt") but keeps the one after a day number, which Danish needs
  * ("tirs. 13. okt." → "tirs 13. okt"), and the time separator ("12.05").
  */
-export const dropAbbrDots = (s: string) => s.replace(/(?<=\p{L})\./gu, '');
+export const dropAbbrDots = (s: string) => s.replace(/(\p{L})\./gu, '$1');
 
 /** "vie, 9 oct" (adds the year when it differs from this year). */
 export function fmtDay(iso: string, opts: { weekday?: boolean; year?: boolean | 'auto' } = {}): string {
