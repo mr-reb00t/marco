@@ -20,6 +20,16 @@
         "Każde dziecko widzi swoje pieniądze na własnej stronie. Na stronie rodziny są tylko wtedy, gdy to włączysz."
       ]
     },
+    "clouds": {
+      "title": "Film w tle",
+      "text": "Chmury, morze albo kominek za kalendarzem, w kółko, i prawie nie widać, gdzie zaczyna się od nowa.",
+      "points": [
+        "W sekcji „Tło” efekt w tle ma teraz „Film”. Ty wybierasz który i jak bardzo jest przyciemniony.",
+        "Także na ekranach własnych, z tłem „Animowane”.",
+        "Filmy między zdjęciami też mogą się powtarzać: od razu, z przejściem albo tam i z powrotem."
+      ],
+      "button": "Przejdź do Tła"
+    },
     "ready": {
       "title": "Gotowe",
       "text": "Włącz tylko to, co ci się przyda. Możesz tu wrócić w każdej chwili: „Nowości” w menu twojego konta."

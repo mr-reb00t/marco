@@ -20,6 +20,16 @@
         "Cada niño ve su dinero en su propia página. En la de la familia solo sale si lo enciendes."
       ]
     },
+    "clouds": {
+      "title": "Un vídeo de fondo",
+      "text": "Nubes, el mar o una chimenea detrás del calendario, una y otra vez, sin que casi se note dónde vuelve a empezar.",
+      "points": [
+        "En «Fondo», el efecto ambiental ahora tiene «Vídeo». Tú eliges cuál y cuánto se oscurece.",
+        "También en las pantallas Personalizadas, con el fondo «Animado».",
+        "Los vídeos entre tus fotos también se pueden repetir: de golpe, con un fundido o de ida y vuelta."
+      ],
+      "button": "Ir a Fondo"
+    },
     "ready": {
       "title": "Todo listo",
       "text": "Enciende solo lo que te sirva. Puedes volver a ver esto cuando quieras, en «Novedades», en el menú de tu cuenta."

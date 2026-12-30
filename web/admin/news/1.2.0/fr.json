@@ -20,6 +20,16 @@
         "Chaque enfant voit son argent sur sa propre page. La page de la famille ne l’affiche que si vous l’activez."
       ]
     },
+    "clouds": {
+      "title": "Une vidéo en arrière-plan",
+      "text": "Des nuages, la mer ou une cheminée derrière le calendrier, encore et encore, sans presque voir où elle recommence.",
+      "points": [
+        "Dans « Arrière-plan », l’effet d’ambiance propose maintenant « Vidéo ». Vous choisissez laquelle et à quel point elle est assombrie.",
+        "Aussi sur les écrans Personnalisé, avec l’arrière-plan « Animé ».",
+        "Les vidéos parmi vos photos peuvent aussi se répéter : d’un coup, avec un fondu ou en aller et retour."
+      ],
+      "button": "Aller à Arrière-plan"
+    },
     "ready": {
       "title": "Tout est prêt",
       "text": "N’activez que ce qui vous sert. Vous pouvez revoir ceci à tout moment dans « Nouveautés », dans le menu de votre compte."

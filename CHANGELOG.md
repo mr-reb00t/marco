@@ -7,8 +7,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [1.2.0] - 2026-12-30
 
-Pocket money for the kids, asked for in [#82](https://github.com/mr-reb00t/marco/issues/82), and a fix for live cameras. Nothing
-changes until you turn pocket money on.
+Pocket money for the kids, asked for in [#82](https://github.com/mr-reb00t/marco/issues/82), videos that repeat without a visible
+start, which came out of [#83](https://github.com/mr-reb00t/marco/issues/83), and old iPads that work again. What is new is off until you
+turn it on.
 
 ### Added
 - **Pocket money** ([#82](https://github.com/mr-reb00t/marco/issues/82)): a money balance per child, apart from the stars, in

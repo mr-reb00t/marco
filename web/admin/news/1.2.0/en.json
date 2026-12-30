@@ -20,6 +20,16 @@
         "Each kid sees their money on their own page. The family page shows it only if you turn that on."
       ]
     },
+    "clouds": {
+      "title": "A video in the background",
+      "text": "Clouds, the sea or a fireplace behind the calendar, over and over, and you hardly notice where it starts again.",
+      "points": [
+        "In “Background”, the ambient effect now has “Video”. You choose which one and how much it is darkened.",
+        "On Custom screens too, with the “Animated” background.",
+        "The videos among your photos can repeat as well: at once, with a fade, or forwards and backwards."
+      ],
+      "button": "Go to Background"
+    },
     "ready": {
       "title": "All set",
       "text": "Turn on only what is useful to you. You can see this again at any time under “What’s new”, in your account menu."

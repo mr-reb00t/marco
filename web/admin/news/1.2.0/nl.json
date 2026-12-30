@@ -20,6 +20,16 @@
         "Elk kind ziet het eigen geld op de eigen pagina. Op de gezinspagina staat het alleen als je dat aanzet."
       ]
     },
+    "clouds": {
+      "title": "Een video als achtergrond",
+      "text": "Wolken, de zee of een haardvuur achter de kalender, steeds opnieuw, en je merkt nauwelijks waar het weer begint.",
+      "points": [
+        "Bij ‘Achtergrond’ heeft het sfeereffect nu ‘Video’. Jij kiest welke en hoe donker die wordt.",
+        "Ook op schermen met Aangepast, met de achtergrond ‘Bewegend’.",
+        "Ook de video's tussen je foto's kunnen zich herhalen: meteen, met een overgang of heen en terug."
+      ],
+      "button": "Naar Achtergrond"
+    },
     "ready": {
       "title": "Klaar",
       "text": "Zet alleen aan wat je nuttig vindt. Je kunt dit altijd terugzien onder ‘Nieuw’, in het menu van je account."

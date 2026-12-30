@@ -20,6 +20,16 @@
         "Jedes Kind sieht sein Geld auf seiner eigenen Seite. Auf der Familienseite steht es nur, wenn du das einschaltest."
       ]
     },
+    "clouds": {
+      "title": "Ein Video im Hintergrund",
+      "text": "Wolken, das Meer oder ein Kaminfeuer hinter dem Kalender, immer wieder, und man merkt kaum, wo es neu beginnt.",
+      "points": [
+        "Unter „Hintergrund“ hat der Stimmungseffekt jetzt „Video“. Du wählst, welches und wie stark es abgedunkelt wird.",
+        "Auch auf eigenen Bildschirmen, mit dem Hintergrund „Animiert“.",
+        "Auch die Videos zwischen deinen Fotos können sich wiederholen: sofort, mit einer Überblendung oder vor und zurück."
+      ],
+      "button": "Zum Hintergrund"
+    },
     "ready": {
       "title": "Alles bereit",
       "text": "Schalte nur ein, was dir nützt. Du kannst dir das jederzeit wieder ansehen: „Neuigkeiten“ im Menü deines Kontos."
