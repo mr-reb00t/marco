@@ -37,7 +37,7 @@ export function showPhoto(src: string, p: Pick<Photo, 'title' | 'author' | 'take
     button.hidden = true;
     const clip = startClip({
       root: pic, before: () => button, rect: () => containRect(img.naturalWidth || 1, img.naturalHeight || 1, pic.clientWidth || 1, pic.clientHeight || 1),
-    }, { ...p.clip, loop: undefined }, {
+    }, { ...p.clip, loop: undefined, repeat: undefined }, {
       delay: 0,
       take: true,
       onEnd: (played) => {

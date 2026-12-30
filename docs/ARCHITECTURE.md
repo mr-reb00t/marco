@@ -1007,7 +1007,13 @@ On the display (`web/display/photoClip.ts`) the still is always drawn first, by 
 is one `<video>` over it, in the rectangle the whole picture has there (`photoFit.ts` `coverRect`, `percentRect`, `containRect`), shown when its
 first frame was painted (`requestVideoFrameCallback`) after the still's transition is over. A photo with a clip has no slow zoom, so both
 stay in place. Any failure leaves the still. When a clip ends, its last frame stays as a canvas and the video element goes, so there is never
-more than one playing. A video without a still gets its first frame as one; a browser that opens none of them asks for `?stills=1`.
+more than one clip playing. A video without a still gets its first frame as one; a browser that opens none of them asks for `?stills=1`.
+
+`web/display/videoLoop.ts` plays the video and knows nothing of photos: it fills an element, and at the end stops or starts again (`repeat`).
+With a fade it keeps two `<video>` of the same file that take turns: the last seconds of one go on moving under or over the first of the
+other, so nothing is made or loaded again from one time round to the next. With `loopEnv.light` (what `lowPower` in `main.ts` finds: a
+Raspberry Pi, a Mali GPU), or once two at a time have lost many frames, it keeps one: a canvas with the picture of the end lies over the video while
+it goes back, and fades. A clip that repeats is not over when nothing may move: it lets its videos go and opens them again later (`Clip.rest`).
 
 ## MQTT
 

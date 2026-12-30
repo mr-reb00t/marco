@@ -1,6 +1,7 @@
 // Live Photos and videos in headless Chrome, on the real app with a fake Immich. The still has a red mark and its clip a
 // blue one in the same place, so a screenshot says which of the two shows and whether they lie exactly one over the other.
-// Skipped without a browser. (fixtures/clips: 1.5 s, upright 1.5 s and 13 s of H.264, and 1.5 s of HEVC.)
+// Skipped without a browser. (fixtures/clips: 1.5 s, upright 1.5 s and 13 s of H.264, 1.5 s of HEVC, and 4 s of
+// lights that drift, whose end is far from their beginning.)
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +14,7 @@ import { findChrome, launchChrome, startWeb } from './browser.js';
 import { until, wait, withApp } from './sourcesServer.js';
 
 const clip = (n) => fs.readFileSync(new URL(`./fixtures/clips/${n}.mp4`, import.meta.url));
-const CLIPS = { short: clip('short'), 'short-p': clip('short-p'), long: clip('long'), hevc: clip('hevc') };
+const CLIPS = { short: clip('short'), 'short-p': clip('short-p'), long: clip('long'), drift: clip('drift'), hevc: clip('hevc') };
 const still = (w, h) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#808080"/><rect x="${w * 0.55}" y="${h * 0.4}" width="${w * 0.1}" height="${w * 0.1}" fill="#ff0000"/></svg>`)).jpeg({ quality: 95 }).toBuffer();
 const live = (n) => asset(n, { livePhotoVideoId: assetId(100 + n) });
 const video = (n) => asset(n, { type: 'VIDEO', duration: '0:00:13.000000' });
@@ -44,7 +45,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
   after(async () => { await browser?.close(); });
 
   /** The display with an album of `assets`; `videos`: asset number → name of a clip (missing: 404). */
-  async function show({ assets, videos = {}, wait: late = 0, folder = null, clips, bg = {}, screen = () => {}, upright = false, query = '', size = { width: 1280, height: 720 } }, fn) {
+  async function show({ assets, videos = {}, wait: late = 0, folder = null, clips, bg = {}, screen = () => {}, upright = false, query = '', size = { width: 1280, height: 720 }, most = 1 }, fn) {
     const picture = await still(...(upright ? [600, 800] : [800, 600]));
     const asked = [];
     const im = await fakeImmich({
@@ -79,10 +80,10 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
         web = await startWeb({ api: app.base });
         const p = await browser.page(`${web.url}/?lang=en${query}`, size);
         try {
-          // never more than one video on the page
+          // never more than one video on the page (two only while one that repeats with a fade nears its end)
           await p.eval('window.__most = window.__longest = 0; window.__played = new Set(); setInterval(() => { const v = [...document.querySelectorAll("video")]; window.__most = Math.max(window.__most, v.length); for (const x of v) { window.__longest = Math.max(window.__longest, x.currentTime); if (x.currentTime > 0) window.__played.add(x); } }, 20); 0');
           await fn({ p, asked, ...app });
-          assert.ok((await p.eval('window.__most')) <= 1);
+          assert.ok((await p.eval('window.__most')) <= most);
         } finally { await p.close(); }
       }, {
         mut: (c) => {
@@ -99,6 +100,37 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       await web?.close();
       await im.stop();
     }
+  }
+  /**
+   * The picture for `ms`: how much it changes from one frame of the browser to the next, for each frame of the video that
+   * went by between them (0..255), and the darkest it gets.
+   */
+  async function watch(p, ms) {
+    const frames = [];
+    const off = p.on((e) => {
+      if (e.method !== 'Page.screencastFrame') return;
+      frames.push({ at: e.params.metadata.timestamp, jpeg: Buffer.from(e.params.data, 'base64') });
+      p.send('Page.screencastFrameAck', { sessionId: e.params.sessionId }).catch(() => undefined);
+    });
+    await p.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 640, maxHeight: 640 });
+    await wait(ms);
+    await p.send('Page.stopScreencast');
+    off();
+    const changes = [];
+    let before = null, dark = 255;
+    for (const { at, jpeg } of frames) {
+      const px = await sharp(jpeg).resize(160, 90, { fit: 'fill' }).greyscale().raw().toBuffer();
+      let sum = 0, light = 0;
+      for (let i = 0; i < px.length; i++) {
+        light += px[i];
+        if (before) sum += Math.abs(px[i] - before.px[i]);
+      }
+      if (before) changes.push(sum / px.length / Math.max(1, (at - before.at) * 15));
+      dark = Math.min(dark, light / px.length);
+      before = { px, at };
+    }
+    changes.sort((a, b) => a - b);
+    return { usual: changes[Math.floor(changes.length * 0.75)], largest: changes.at(-1), dark, frames: frames.length };
   }
   const area = ([x0, y0, x1, y1]) => (x1 - x0) * (y1 - y0);
   const playing = (p) => p.eval('!!document.querySelector(".ph-clip.is-on video")');
@@ -178,6 +210,73 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
     });
   });
 
+  // the measure first: a plain restart is a jump, many times the usual change
+  for (const [name, repeat, { light = false, videos = 1, usual }] of [
+    ['at once: the jump is seen', 'cut', { usual: false }],
+    ['a short fade over an end that goes on moving', 'fade', { videos: 2, usual: true }],
+    ['a long fade', 'fadeLong', { videos: 2, usual: true }],
+    ['a short fade over a picture of the end, on a light device', 'fade', { light: true, usual: true }],
+  ]) {
+    test(`the only video repeats and never stops: ${name}`, { timeout: 90_000 }, async () => {
+      await show({ assets: [video(1)], videos: { 1: 'drift' }, clips: { videos: 'only', repeat }, bg: { intervalSec: 10 }, most: videos }, async ({ p }) => {
+        if (light) {
+          await p.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', platform: 'Linux armv7l' });
+          await p.eval('location.reload()').catch(() => undefined);
+          await wait(1500);
+          await until(() => p.eval('window.__most = 0; !!document.querySelector(".ph-clip")').catch(() => false), 'the page again', 20_000);
+          await p.eval('setInterval(() => { window.__most = Math.max(window.__most, document.querySelectorAll("video").length); }, 20); 0');
+        }
+        await until(() => playing(p), 'it plays', 20_000);
+        await p.eval('window.__clip = document.querySelector(".ph-clip"); 0');
+        await wait(800);
+        const seen = await watch(p, 13_000);
+        assert.ok(seen.frames > 60 && seen.usual > 0.2, `it moves: ${JSON.stringify(seen)}`);
+        assert.ok(seen.dark > 40, `never black: ${JSON.stringify(seen)}`);
+        if (usual) assert.ok(seen.largest < seen.usual * 3, `no jump: ${JSON.stringify(seen)}`);
+        else assert.ok(seen.largest > seen.usual * 6, `a jump: ${JSON.stringify(seen)}`);
+        assert.equal(await p.eval('window.__clip.isConnected && window.__clip.classList.contains("is-on")'), true, 'the interval went by and it is still the same');
+        assert.equal(await p.eval('window.__most'), videos);
+      });
+    });
+  }
+
+  test('several videos that repeat: each until the interval is over and it gets to its end; the longest time is what repeats', { timeout: 120_000 }, async () => {
+    await show({ assets: [video(1), video(2)], videos: { 1: 'drift', 2: 'long' }, clips: { videos: 'only', repeat: 'cut', maxSec: 10 }, bg: { intervalSec: 10 } }, async ({ p, asked }) => {
+      await until(() => playing(p), 'the first', 20_000);
+      const from = Date.now();
+      await until(() => asked.some((x) => x.n === 2), 'the second', 25_000);
+      const stayed = asked.find((x) => x.n === 2).at - from;
+      assert.ok(stayed > 7000 && stayed < 14_500, `three times 4 s: ${stayed} ms`);
+      await until(async () => (await p.eval('window.__longest')) > 9.5, 'the second to its limit', 25_000);
+      await wait(2500);
+      const longest = await p.eval('window.__longest');
+      assert.ok(longest < 11.5, `cut at its limit: ${longest} s of 13`);
+    });
+  });
+
+  test('a video that repeats stops on a hidden page, at night and in private mode, and is back by itself after the first two', { timeout: 120_000 }, async () => {
+    await show({ assets: [video(1)], videos: { 1: 'short' }, clips: { videos: 'only', repeat: 'fade' }, most: 2 }, async ({ p, admin }) => {
+      await until(() => playing(p), 'it plays', 20_000);
+      // (1.5 s: the shortest of fades, again and again)
+      const seen = await watch(p, 5000);
+      assert.ok(seen.dark > 60, `never black: ${JSON.stringify(seen)}`);
+      const videos = () => p.eval('document.querySelectorAll("video").length');
+      const hide = (on) => p.eval(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${on} }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => '${on ? 'hidden' : 'visible'}' }); document.dispatchEvent(new Event('visibilitychange')); 0`);
+      for (const [what, set] of [['a hidden page', hide], ['the night', (on) => p.eval(`document.documentElement.classList.toggle('night', ${on}); 0`)]]) {
+        await set(true);
+        await until(async () => !(await videos()), `${what} stops it`);
+        await wait(700);
+        assert.equal(await videos(), 0);
+        await set(false);
+        await until(() => playing(p), `it is back after ${what}`, 5000);
+      }
+      await admin('POST', '/api/admin/privacy', { mode: 'on' });
+      await until(async () => !(await videos()), 'private mode stops it', 10_000);
+      await wait(1500);
+      assert.equal(await videos(), 0);
+    });
+  });
+
   test('a folder: a video without a picture starts from its own first frame, a Live Photo moves; HEVC alone never leaves it empty', { timeout: 120_000 }, async () => {
     const files = { '1.mp4': CLIPS.short, '2.jpg': await still(800, 600), '2.mov': CLIPS.short };
     await show({ assets: [], folder: files, clips: { videos: 'also', live: 'once' } }, async ({ p }) => {
@@ -224,6 +323,19 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       const before = await until(async () => (await marks(p)).red, 'the still', 20_000);
       const during = await until(async () => { const m = await marks(p); return !m.red && m.blue; }, 'the clip', 20_000);
       assert.ok(before.every((v, i) => Math.abs(v - during[i]) <= 3), `still ${before}, clip ${during}`);
+    });
+    // the only video of a card, which repeats: its interval goes by and it stays
+    const own = (s) => {
+      card(s);
+      const { props } = s.canvas.items[0];
+      Object.assign(props, { intervalSec: 10 });
+      props.photoSource.clips = { videos: 'only', repeat: 'fade' };
+    };
+    await show({ assets: [video(1)], videos: { 1: 'drift' }, screen: own, most: 2 }, async ({ p }) => {
+      await until(() => playing(p), 'it plays in the card', 20_000);
+      await p.eval('window.__clip = document.querySelector(".cv-photo .ph-clip"); 0');
+      await wait(12_500);
+      assert.equal(await p.eval('window.__clip.isConnected && window.__clip.classList.contains("is-on")'), true);
     });
     await show({ assets: [live(1)], videos: { 101: 'short' }, clips: { live: 'once' }, screen: (s) => { s.screen.touch = true; } }, async ({ p }) => {
       await until(() => playing(p), 'it plays', 20_000);

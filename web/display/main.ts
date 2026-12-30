@@ -129,6 +129,7 @@ import { initTimers, openTimers, syncTimers, timersNews, timersTouch, timersUnna
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { clipEnv, stopClips } from './photoClip';
+import { loopEnv } from './videoLoop';
 import { isTap } from './taps';
 import { watchPointer } from './pointer';
 
@@ -3174,6 +3175,7 @@ on('family', () => {
 photos.onExhausted = () => fetchPhotos();
 // (not canvasLow: a Raspberry Pi counts there, and it plays a video well)
 clipEnv.low = () => switchLight || ctx.cfg?.canvas?.perf === 'low';
+loopEnv.light = () => lowPower;
 // this browser cannot open the videos of a folder: lists without them
 window.addEventListener('marco:clips-off', () => {
   void fetchPhotos();

@@ -6,7 +6,7 @@ import { coverPosition, coverWindow, freeBand, type PhotoFrame } from '../../sha
 import type { PhotoStats } from '../../shared/glass';
 import type { BackgroundConfig, Photo } from '../../shared/types';
 import { containRect, coverRect, photoCaption, wantsBlurFill } from '../photoFit';
-import { clipSig, clipsAllowed, startClip, stillUrl, type Clip } from '../photoClip';
+import { clipSig, clipsAllowed, repeats, startClip, stillUrl, type Clip } from '../photoClip';
 import { ctx } from '../ctx';
 import { el, esc, reducedMotion } from '../dom';
 import { mediaUrl } from '../identity';
@@ -340,14 +340,14 @@ export class Photos {
       if (Math.abs(at - sw) < margin) at = sw + Math.max(margin, sec * 500);
     }
     if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.next(), at - now);
+    this.timer = setTimeout(() => this.turn(), at - now);
     this.dueAt = at;
     this.dueSec = sec;
   }
 
   /** The page went out of sight: the photo stays, the next one loads. A load under way would only end once it shows. */
   private onHidden(): void {
-    this.stopClip(0);
+    if (!this.clip?.rest()) this.stopClip(0);
     const cut = this.loading;
     if (cut) this.cancel();
     if (cut || !this.shown) void this.next();
@@ -368,7 +368,7 @@ export class Photos {
     }
     if (!change) {
       this.drop('spare');
-      this.timer = setTimeout(() => this.next(), this.dueAt - Date.now());
+      this.timer = setTimeout(() => this.turn(), this.dueAt - Date.now());
       this.schedule();
       return;
     }
@@ -566,6 +566,13 @@ export class Photos {
     return true;
   }
 
+  /** The interval is over: the next photo, once a video that repeats has got to the end of this time round. */
+  private turn(): void {
+    this.timer = null;
+    if (this.several && !this.loading && this.clip?.finish()) this.waiting = true;
+    else void this.next();
+  }
+
   async next(): Promise<void> {
     if (this.loading || !this.list.length || !ctx.cfg.background.enabled) {
       this.schedule(true);
@@ -591,6 +598,11 @@ export class Photos {
             /* keep the old list */
           }
           if (!this.list.length || gen !== this.gen) break;
+        }
+        // the only video, and it repeats: it stays as it is
+        if (this.goesOn(this.list[(this.idx + 1) % this.list.length])) {
+          this.idx = (this.idx + 1) % this.list.length;
+          break;
         }
         this.idx++;
         if (this.idx >= this.list.length) this.idx = 0;
@@ -654,6 +666,12 @@ export class Photos {
     this.stopClip(300);
   }
 
+  /** `p` is the video on screen, and it repeats until another one comes. */
+  private goesOn(p: Photo): boolean {
+    const now = this.onScreen?.p;
+    return !!now && !!this.clip?.goesOn && p.url === now.url && clipSig(p.clip) === clipSig(now.clip);
+  }
+
   private stopClip(ms: number): void {
     this.clip?.leave(ms);
     this.clip = null;
@@ -682,7 +700,8 @@ export class Photos {
       },
     });
     this.clip = mine;
-    this.waiting = !!mine && p.clip.kind === 'video';
+    // (one that repeats stays as long as a photo, see turn)
+    this.waiting = !!mine && p.clip.kind === 'video' && !repeats(p.clip);
   }
 
   /**
@@ -715,7 +734,7 @@ export class Photos {
     const b = ctx.cfg.background;
     // the clip before fades away over the photo that comes in under it
     this.stopClip(cut === 0 ? 0 : 900);
-    const hold = !!p.clip && clipsAllowed();
+    const hold = !!p.clip && (clipsAllowed() || repeats(p.clip));
     let after = 150;
     this.shown = true;
     this.onScreen = { src: img.src, p };

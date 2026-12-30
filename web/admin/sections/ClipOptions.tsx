@@ -1,11 +1,18 @@
 // What moves among the photos of an Immich album or a folder: Live Photos and videos (server/core/clipsCore.js). The
 // background, a photo card, the sidebar and each special background have their own.
-import { CLIP_SECONDS, clipsOf, sanitizeClips } from '../../../server/core/clipsCore.js';
+import { CLIP_REPEAT, CLIP_SECONDS, clipsOf, sanitizeClips } from '../../../server/core/clipsCore.js';
 import type { PhotoClips } from '../../shared/types';
 import { Field, Segmented, Select, Slider, ToggleRow } from '../components/ui';
 import { t } from '../i18n';
 
 const lengthLabel = (sec: number) => (sec === 0 ? t('Enteros') : sec === 60 ? t('{n} min', { n: 1 }) : t('{n} s', { n: sec }));
+
+const REPEAT_LABEL: Record<Required<PhotoClips>['repeat'], () => string> = {
+  off: () => t('Pasar al siguiente'),
+  cut: () => t('Repetir'),
+  fade: () => t('Repetir con fundido corto'),
+  fadeLong: () => t('Repetir con fundido largo'),
+};
 
 export function ClipFields({ value, folder, onChange }: { value: PhotoClips | undefined; folder: boolean; onChange: (v: PhotoClips | undefined) => void }) {
   const c = clipsOf(value);
@@ -20,7 +27,10 @@ export function ClipFields({ value, folder, onChange }: { value: PhotoClips | un
       </Field>
       {c.videos !== 'off' && (
         <>
-          <Field label={t('Duración máxima de los vídeos')}>
+          <Field label={t('Al acabar el vídeo')} hint={c.repeat === 'off' ? undefined : t('Se repite hasta que toca cambiar de foto. Si es el único, no para.')}>
+            <Select value={c.repeat} options={CLIP_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(repeat) => put({ repeat })} />
+          </Field>
+          <Field label={t('Duración máxima de los vídeos')} hint={c.repeat !== 'off' && c.maxSec ? t('De un vídeo más largo se repite solo el principio.') : undefined}>
             <Select value={c.maxSec} options={CLIP_SECONDS.map((v) => ({ value: v, label: lengthLabel(v) }))} onChange={(maxSec) => put({ maxSec })} />
           </Field>
           <ToggleRow label={t('Sonido')} hint={t('El navegador puede pedir un toque en la pantalla antes de dejar sonar un vídeo.')} checked={c.sound} onChange={(sound) => put({ sound })} />

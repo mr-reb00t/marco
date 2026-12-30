@@ -2,6 +2,7 @@ import type { PhotoClip, PhotoClips } from '../../web/shared/types';
 export const CLIP_DEFAULTS: Readonly<Required<PhotoClips>>;
 export const CLIP_LIVE: Required<PhotoClips>['live'][];
 export const CLIP_VIDEOS: Required<PhotoClips>['videos'][];
+export const CLIP_REPEAT: Required<PhotoClips>['repeat'][];
 export const CLIP_SECONDS: number[];
 export function sanitizeClips(raw: unknown, err?: (path: string, message: string) => void, path?: string): PhotoClips | undefined;
 export function clipsOf(clips?: PhotoClips | null): Required<PhotoClips>;

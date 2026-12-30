@@ -17,6 +17,9 @@ changes until you turn pocket money on.
 - Stars can be turned into money at a rate you set. A child asks from their own page and nothing moves until you approve it.
 - A *Pocket money* card for Custom screens, with each child's balance and next allowance. A screen in private mode never gets the
   amounts, and the family page shows them only if you turn that on.
+- **Videos that repeat:** a video of an Immich album or a folder can start again instead of making room for the next, at once or
+  with a short or long fade between its end and its beginning. With a single video in the album it never stops, so a clip of
+  clouds or the sea can be the background for good. *When a video ends*, under *Videos*; as before unless you change it.
 
 ### Fixed
 - Live pictures from Home Assistant: when a camera stopped sending, Marco told the screens but could stay connected to it for a
