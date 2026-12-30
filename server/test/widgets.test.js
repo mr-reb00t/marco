@@ -393,7 +393,7 @@ test('display: containers, z-order, sandbox, same-origin refusal, privacy, prese
   assert.match(main, /'widget',/);
   const css = read('web/display/styles.css');
   assert.match(css, /#uw-corners \{[^}]*pointer-events: none/);
-  assert.match(css, /\.preset-widget \.main > :not\(#uw-full\)/);
+  assert.match(css, /\.preset-widget \.main > :not\(#uw-full, \.amb-video\)/);
   const i18n = read('web/shared/i18n.ts');
   for (const s of ["widgetStale: 'sin actualizar'", "widgetStale: 'not updated'", "widgetStale: 'sem atualização'", "widgetNone: 'Elige un widget en Diseño'", "widgetSaveToSee: 'Se verá al guardar'"]) assert.ok(i18n.includes(s), s);
   // the carousel's still copy never loads a widget page again

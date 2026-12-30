@@ -802,6 +802,10 @@ until you ask for them:
   you set, the beginning is what repeats. On a Raspberry Pi or a TV stick, which play one video well but not two at once, a
   still picture of the end fades away instead (1 or 1.5 seconds). At night, on a hidden page and with less motion it stops, and
   it goes on by itself afterwards.
+- *Forwards and backwards (boomerang)*: the same clip to its end and back, without sound on the way back. The browser cannot play
+  a video backwards, so the screen keeps the pictures of the first time round (up to 1280×720 and 30 a second, 64 MB at most) and
+  draws them in reverse. Clouds, smoke or a light look right; water, rain or people look odd. Clips over 20 seconds, a Raspberry Pi, a
+  TV stick or a device that does not keep up repeat with the short fade instead.
 
 ![Background with Immich: two albums, photos and videos, and Live Photos that move once](screenshots/admin-live-photos.webp)
 

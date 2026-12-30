@@ -12,6 +12,7 @@ import { sourceChoices, type PhotoSourceId } from '../photoChoices';
 import { AlbumCover, immichErrorText } from './Immich';
 import { PhotoPicker } from './BackgroundRules';
 import { FolderPicker } from './PhotoFolders';
+import { wantsVideos } from '../../../server/core/clipsCore.js';
 import { ClipFields } from './ClipOptions';
 
 /** The keys PhotoPickFields edits (a screen's background, a card's or the sidebar's photoSource). */
@@ -71,6 +72,7 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
       )}
       {usesImmich && immichOn && (
         <ImmichPicker
+          onlyPhotos={!wantsVideos(b.clips)}
           sel={b.immich ?? { albumIds: [], favoritesOnly: false }}
           privacy={privacy}
           edit={(fn) =>
@@ -182,7 +184,7 @@ export function PhotoPickFields({ value: b, edit, errors = {}, errPrefix = '', p
 }
 
 /** Album picker of the Immich source: several albums (merged), favourites only, with search. */
-function ImmichPicker({ sel, edit, privacy }: { sel: ImmichSel; edit: (fn: (im: ImmichSel) => void) => void; privacy: boolean }) {
+function ImmichPicker({ sel, edit, privacy, onlyPhotos }: { sel: ImmichSel; edit: (fn: (im: ImmichSel) => void) => void; privacy: boolean; onlyPhotos: boolean }) {
   const [albums, setAlbums] = useState<ImmichAlbum[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -213,7 +215,7 @@ function ImmichPicker({ sel, edit, privacy }: { sel: ImmichSel; edit: (fn: (im: 
       ) : error ? (
         <Callout kind="error">{immichErrorText(error)}</Callout>
       ) : (
-        <Field label={t('Álbumes')} hint={`${t('Elige uno o más álbumes')}. ${t('Solo se muestran fotos.')}`}>
+        <Field label={t('Álbumes')} hint={`${t('Elige uno o más álbumes')}.${onlyPhotos ? ` ${t('Solo se muestran fotos.')}` : ''}`}>
           {albums && albums.length > 8 && <TextInput value={q} onValue={setQ} placeholder={t('Buscar')} prefix={<Icon name="search" size={14} />} />}
           {albums === null ? (
             <p class="muted small">{t('Cargando…')}</p>

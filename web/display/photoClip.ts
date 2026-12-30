@@ -11,7 +11,7 @@ import { ctx } from './ctx';
 import { mediaUrl } from './identity';
 import { lessMotion } from './legible';
 import type { PicRect } from './photoFit';
-import { VideoLoop, dropVideo, frameOf, makeVideo } from './videoLoop';
+import { VideoLoop, dropVideo, frameOf, loopEnv, makeVideo } from './videoLoop';
 import { videosHeld } from './videoPlayer';
 
 export const clipEnv = {
@@ -19,13 +19,18 @@ export const clipEnv = {
   low: (): boolean => false,
   /** this browser opens none of the videos that have no picture: the server is asked to leave them out (api.ts) */
   noVideo: false,
+  /** the video behind the calendar moves (ambientVideo.ts) */
+  behind: (): boolean => false,
 };
 const FRAME_MS = 15_000;
 
-export function clipsAllowed(): boolean {
+/** Videos may move on this page now. */
+export function mayMove(): boolean {
   const c = document.documentElement.classList;
   return !document.hidden && !videosHeld() && !c.contains('lite') && !c.contains('night') && !lessMotion() && !clipEnv.low();
 }
+/** So may a clip over a photo: a light device has no room for one next to the video behind the calendar. */
+export const clipsAllowed = (): boolean => mayMove() && !(loopEnv.light() && clipEnv.behind());
 
 /** A video that starts again for as long as it is on screen. */
 export const repeats = (c: PhotoClip): boolean => c.kind === 'video' && !!c.repeat;

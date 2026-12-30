@@ -60,6 +60,8 @@ let held = false;
 /** Nothing plays now: the screen is black (screen care, holdVideos). */
 export const videosHeld = (): boolean => held;
 const players = new Set<VideoPlayer>();
+/** A Vídeo card or the Vídeos layout is on this screen. */
+export const videosOnScreen = (): boolean => players.size > 0;
 export function holdVideos(on: boolean): void {
   if (held === on) return;
   held = on;

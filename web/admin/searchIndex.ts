@@ -26,7 +26,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Panel lateral (izquierda/derecha, anchura)', route: 'layout', anchor: 'layout-side', keywords: 'side panel width columna lateral largura' },
   { label: 'Fotos de fondo', route: 'background', anchor: 'bg-photos', keywords: 'background wallpaper fondo stock galería intervalo brillo fotos orden aleatorio order random shuffle newest name immich álbumes albums vertical portrait difuminado blur' },
   { label: 'Fondos especiales', route: 'background', anchor: 'bg-rules', keywords: 'special backgrounds fondos especiales navidad christmas fechas dates evento event cumpleaños birthday reglas rules temporada season' },
-  { label: 'Efecto ambiental (aurora, partículas)', route: 'background', anchor: 'bg-ambient', keywords: 'ambient aurora particles three webgl animación' },
+  { label: 'Efecto ambiental (aurora, partículas)', route: 'background', anchor: 'bg-ambient', keywords: 'ambient aurora particles three webgl animación vídeo video nubes clouds mar sea' },
   { label: 'Efecto del tiempo (lluvia, nieve, sol)', route: 'background', anchor: 'bg-weather', keywords: 'weather effect rain snow sun drops lluvia nieve sol gotas webgl' },
   { label: 'Nombre de la pantalla', route: 'screen', anchor: 'scr-general', keywords: 'name nombre nome' },
   { label: 'Idioma de la pantalla', route: 'screen', anchor: 'scr-general', keywords: 'language idioma lingua taal sprog język español english português nederlands dansk polski sprache deutsch llengua català langue français lingua italiano' },

@@ -20,7 +20,7 @@ export const FEATURE_KEYS = Object.freeze([
   'timetable',
   'weatherWarnings', 'airQuality', 'reminders', 'watch',
   'eventImport', 'mcp',
-  'photoFolders', 'mqtt', 'eink',
+  'photoFolders', 'mqtt', 'eink', 'ambientVideo',
 ]);
 
 /** Feature flags of a self-hosted server: all on (`updates` too: the update banner and settings), Google and
@@ -63,6 +63,7 @@ export const FEATURE_KEYS = Object.freeze([
  *  `photoFolders`: photos from a folder of this machine or a WebDAV server (server/photoFolders.js). `mqtt`: the state of
  *  the screens on the household's MQTT broker, and orders from it (server/mqtt.js). `eink`: a picture of a screen for
  *  e-ink panels at an address of its own (server/eink.js).
+ *  `ambientVideo`: a video behind the calendar as an ambient effect (background.ambientVideo, core/ambientCore.js).
  *  `ownLists`: several own lists, shopping lists with aisles, and their own API for the admin, phones, screens and
  *  hooks (server/lists.js). Without it the admin edits the one original list with the rest of the config.
  *  `touchActions`: the quick menu, moving events with a finger, changing meals and Undo on touch screens

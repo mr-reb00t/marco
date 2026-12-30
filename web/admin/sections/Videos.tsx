@@ -332,7 +332,7 @@ export function VideosSection(_: SectionProps) {
   );
 }
 
-function VideoThumb({ video }: { video: AdminVideo }) {
+export function VideoThumb({ video }: { video: Pick<AdminVideo, 'poster'> }) {
   const [failed, setFailed] = useState(false);
   if (!video.poster || failed)
     return (

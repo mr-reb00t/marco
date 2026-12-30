@@ -43,6 +43,7 @@ import {
 import { Palette } from './Palette';
 import { Stage, type AddSpec, type RectsInfo, type StageApi } from './Stage';
 import { TemplatePicker, type TemplateChoice } from './TemplatePicker';
+import type { AmbientChoice } from '../sections/AmbientOptions';
 
 interface BState {
   cv: CanvasConfig;
@@ -52,6 +53,8 @@ interface BState {
   glass: GlassConfig;
   /** the screen's orientation (screen.orientation, the same field as the screen settings) */
   orientation: ScreenOrientation;
+  /** the screen's ambient effect (background.ambient and ambientVideo, the same fields as Fondo) */
+  ambient: AmbientChoice;
 }
 
 const orientationOf = (v: unknown): ScreenOrientation => (v === 'portrait' || v === 'landscape' ? v : 'auto');
@@ -97,7 +100,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const ownFor = (o: ScreenOrientation, c: CanvasConfig): CanvasConfig => (o === 'portrait' && c.portraitAuto ? editPortrait(c) : c);
   const initial = useMemo<BState>(() => {
     const o = orientationOf(cfg.screen.orientation);
-    return { cv: ownFor(o, structuredClone(cfg.canvas ?? { ...defaultCanvas(), touch: cfg.screen.touch === true })), theme: null, glass: normalizeGlass(cfg.screen.glass), orientation: o };
+    return { cv: ownFor(o, structuredClone(cfg.canvas ?? { ...defaultCanvas(), touch: cfg.screen.touch === true })), theme: null, glass: normalizeGlass(cfg.screen.glass), orientation: o, ambient: structuredClone({ ambient: cfg.background.ambient, ambientVideo: cfg.background.ambientVideo }) };
   }, []);
   const [hist, setHist] = useState<History<BState>>(() => startHistory(initial));
   const st = hist.present;
@@ -258,7 +261,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       ...full,
       screens: full.screens.map((s) =>
         s.id === screenId
-          ? { ...s, canvas: preview ? cv : drawAll(cv), layout: { ...s.layout, preset: 'canvas' as LayoutPreset }, screen: { ...s.screen, style: 'modern' as const, glass: st.glass, theme: st.theme ?? s.screen.theme, orientation: st.orientation } }
+          ? { ...s, background: { ...s.background, ...st.ambient }, canvas: preview ? cv : drawAll(cv), layout: { ...s.layout, preset: 'canvas' as LayoutPreset }, screen: { ...s.screen, style: 'modern' as const, glass: st.glass, theme: st.theme ?? s.screen.theme, orientation: st.orientation } }
           : s,
       ),
     }),
@@ -496,6 +499,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       d.screen.style = 'modern';
       d.screen.glass = { ...st.glass };
       d.screen.orientation = st.orientation;
+      Object.assign(d.background, structuredClone(st.ambient));
       if (st.theme) d.screen.theme = st.theme;
     });
   };
@@ -672,6 +676,8 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       apply={(r) => apply(r)}
       refuse={refuse}
       setGlass={(g, merge) => commit({ glass: g }, merge)}
+      ambient={st.ambient}
+      setAmbient={(ambient, merge) => commit({ ambient }, merge)}
       setSidebar={(s) => void setSidebar(s)}
       onDuplicate={duplicate}
       onDelete={remove}

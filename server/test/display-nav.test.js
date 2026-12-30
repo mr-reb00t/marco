@@ -626,16 +626,14 @@ test('gesture: moving cancels the hold and can still swipe; a second finger and 
 
 // ---------------------------------------------------------------- the editor
 
-test('the editor: why a button does not show without touch, the swipe switch, the ambient hint', () => {
+test('the editor: why a button does not show without touch, the swipe switch', () => {
   const why = read('web/admin/builder/hiddenWhy.ts');
   assert.match(why, /if \(k\.taps && ctx\.touch === false\) return 'touch';/);
   const insp = read('web/admin/builder/Inspector.tsx');
   assert.match(insp, /t\('Deslizar para cambiar de pantalla'\)/);
-  assert.match(insp, /p\.env\.go\('background\/bg-ambient'\)/);
-  assert.match(read('web/admin/sections/Background.tsx'), /<Card id="bg-ambient"/);
   // every string of the cards in the six languages
   const dict = read('web/admin/i18n-dict-nav.ts');
-  for (const k of ['Ir a pantalla', 'Pausar carrusel', 'Progreso del carrusel', 'Volver solo tras', 'Sin tocar', 'Ir a Efecto ambiental']) assert.ok(dict.includes(`['${k}',`), k);
+  for (const k of ['Ir a pantalla', 'Pausar carrusel', 'Progreso del carrusel', 'Volver solo tras', 'Sin tocar']) assert.ok(dict.includes(`['${k}',`), k);
   const shared = read('web/shared/i18n.ts');
   for (const k of ['navHome', 'navPause', 'navResume', 'navPaused', 'navUnavailable']) assert.equal(shared.split(`  ${k}: `).length - 1, 10, k);
 });

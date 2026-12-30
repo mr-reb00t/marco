@@ -190,7 +190,7 @@ The stored config has **global** sections shared by every screen and a list of *
   "background": { "enabled": true, "source": "stock", "stockTopic": "nature", "order": "random", "intervalSec": 120, "brightness": 0.85,
                   "showMeta": false, "cover": true, "transition": "webgl", "ambient": "aurora", "panelBlur": 18, "panelShade": 0.5, "weatherFx": "simple",
                   "portraitFit": "auto", "immich": { "albumIds": [], "favoritesOnly": false }, "rules": [] },
-                  // source: stock | gallery | mixed | immich | folder · order: random | newest | name · transition: webgl | fade | none · ambient: aurora | particles | none · weatherFx: off | simple | rich
+                  // source: stock | gallery | mixed | immich | folder · order: random | newest | name · transition: webgl | fade | none · ambient: aurora | particles | video | none · weatherFx: off | simple | rich
                   // portraitFit: auto | blur | crop, for photos whose orientation differs from the screen (auto = blurred fill for Immich and folder photos only)
                   // immich: albums played with source immich (UUIDs, at most 20, merged without duplicates; [] = stock photos)
                   // folders: [{ id, sub }] played with source folder (at most 20; sub '' = the whole folder), stored only when set
@@ -1013,7 +1013,19 @@ more than one clip playing. A video without a still gets its first frame as one;
 With a fade it keeps two `<video>` of the same file that take turns: the last seconds of one go on moving under or over the first of the
 other, so nothing is made or loaded again from one time round to the next. With `loopEnv.light` (what `lowPower` in `main.ts` finds: a
 Raspberry Pi, a Mali GPU), or once two at a time have lost many frames, it keeps one: a canvas with the picture of the end lies over the video while
-it goes back, and fades. A clip that repeats is not over when nothing may move: it lets its videos go and opens them again later (`Clip.rest`).
+it goes back, and fades. `boomerang` (`frameTape.ts`) compresses the frames of the first time round in a worker, as JPEG blobs, and draws them in
+reverse on a canvas over the paused video, a few opened ahead; WebCodecs would need https. A clip that repeats is not over when nothing may move: it lets its videos go and opens them again later (`Clip.rest`).
+
+## A video behind the calendar
+
+`background.ambient: "video"` with `background.ambientVideo` (`server/core/ambientCore.js`: `{ source, file | albumId + assetId, repeat, dim }`,
+kept while another effect is chosen). `screenVideoBlocks` (`core/screens.js`) lists it with the key `ambient` while the screen shows it, so the
+rules of the *Vídeos* layout hold for its file: that one video, that screen, none while private mode hides the photos. An admin session may also
+load what the picker offered, for the preview (`?pick=`). `web/display/ambientVideo.ts` puts one layer in `.main`, or in `#app` on a
+*Personalizado* screen: the poster, the video (`videoLoop.ts`) and a veil of `--panel` at `dim`. `mayMove()` (`photoClip.ts`) says when it moves. With
+`loopEnv.light` a clip over a photo waits while it moves, and it waits while a video player is on the screen.
+
+Contrast over a white clip (black with the light theme) at the default 0.8: titles and days 11.7:1, times 5.0:1 (light: 11.8:1 and 3.9:1).
 
 ## MQTT
 

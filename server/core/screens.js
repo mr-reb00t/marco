@@ -10,6 +10,7 @@ import { LOCAL_TODO_LIST, ownListsOf, pickedLists, shownTodoViews, todoListNames
 import { boardOf, listsOf, listView } from './listsCore.js';
 import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles, withoutFolders } from './photoSource.js';
 import { displayCommuteOptions } from './commuteCore.js';
+import { AMBIENT_PRESETS, ambientVideoBlock } from './ambientCore.js';
 import { videoBlockPlaysFile } from './videoCore.js';
 import { SHIFTS_COLOR, shiftsInCalendar } from './shiftsCore.js';
 import { t } from './lib/i18n.js';
@@ -222,7 +223,11 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
   // only learns that there are some (`special`), so it asks for its photos again when the events or the day change.
   const { rules, ...rest } = withoutFolders(f.background);
   const bg = Array.isArray(rules) && rules.length ? { ...rest, special: true } : rest;
-  const background = priv.active && screen.privacy?.hidePhotos && bg.source !== 'stock' ? { ...bg, source: 'stock' } : bg;
+  const hidden = priv.active && screen.privacy?.hidePhotos;
+  const background = hidden && bg.source !== 'stock' ? { ...bg, source: 'stock' } : { ...bg };
+  // nor the video behind the calendar
+  if (hidden && bg.ambient === 'video') background.ambient = 'none';
+  if (background.ambient !== 'video') delete background.ambientVideo;
   const { sources, sourceIds, ...cal } = f.calendar;
   const { haWeatherEntity, haIndoorTempEntity, haIndoorHumidityEntity, ...weather } = f.weather;
   const todoTaps = todoTouch(screen, priv.active, trusted);
@@ -294,14 +299,20 @@ export function displayConfig(cfg, screen, { privacy = null, carousel = null, fa
 
 /**
  * The video settings a screen plays: [{ key, block }], the Vídeos layout's (key '') and each Vídeo card shown on a
- * Personalizado screen (key = card id). Media access and GET /api/display/videos read this list.
+ * Personalizado screen (key = card id), and the one behind the calendar (key 'ambient'). Media access and GET /api/display/videos
+ * read this list.
  */
+export const AMBIENT_KEY = 'ambient';
 export function screenVideoBlocks(screen) {
   const out = [];
   if (screen?.layout?.preset === 'video' && screen.video) out.push({ key: '', block: screen.video });
   if (screen?.layout?.preset === 'canvas') {
     for (const it of canvasCards(screen.canvas?.items)) if (it.kind === 'video' && !it.hidden && it.props) out.push({ key: it.id, block: it.props });
   }
+  const { ambient, ambientVideo } = screen?.background ?? {};
+  const preset = screen?.layout?.preset;
+  const behind = ambient === 'video' && AMBIENT_PRESETS.includes(preset) && (preset !== 'canvas' || screen.canvas?.background === 'ambient') ? ambientVideoBlock(ambientVideo) : null;
+  if (behind) out.push({ key: AMBIENT_KEY, block: behind });
   return out;
 }
 

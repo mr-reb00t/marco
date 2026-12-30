@@ -27,6 +27,7 @@ import { sanitizeBins } from './binsCore.js';
 import { sanitizeFamily, sanitizeScreenFamily, KIDS_PRESETS } from './familyCore.js';
 import { CANVAS_KINDS, currencyProps, EVENT_FILLS, GRID_LINES, nowPlayingAccountOf, PAST_EVENTS, sanitizeCanvas } from './canvasCore.js';
 import { sanitizePhotoPick } from './photoSource.js';
+import { AMBIENTS, sanitizeAmbientVideo } from './ambientCore.js';
 import { sanitizeVideoSettings } from './videoCore.js';
 import { migrateOverlay, overlaysBytes, sanitizeDecoration, sanitizeOverlays } from './decorCore.js';
 import { sanitizeTodoView, todoListIds } from './todoCore.js';
@@ -434,6 +435,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     err: (path, m) => ctx.err(path, m), path: `${p}.background`, sourceIds: canvasRefs.sourceIds ? [...canvasRefs.sourceIds] : null,
     immichAvailable: opts.immichAvailable !== false,
   });
+  // the video behind the calendar (self-hosted only, like every video of the library)
+  const ambientVideo = videosAllowed(opts) ? sanitizeAmbientVideo(bg.ambientVideo, { err: (path, m) => ctx.err(path, m), path: `${p}.background.ambientVideo`, immichAvailable: opts.immichAvailable !== false }) : undefined;
   const background = {
     enabled: bool(ctx, `${p}.background.enabled`, bg.enabled, D.background.enabled),
     source: pick.source,
@@ -446,7 +449,8 @@ function sanitizeScreenProfile(ctx, p, raw, seenIds, seenSlugs, familyMemberIds 
     ...(bool(ctx, `${p}.background.showDate`, bg.showDate, false) ? { showDate: true } : {}),
     cover: bool(ctx, `${p}.background.cover`, bg.cover, D.background.cover),
     transition: oneOf(ctx, `${p}.background.transition`, bg.transition, D.background.transition, ['webgl', 'fade', 'none']),
-    ambient: oneOf(ctx, `${p}.background.ambient`, bg.ambient, D.background.ambient, ['aurora', 'particles', 'none']),
+    ambient: oneOf(ctx, `${p}.background.ambient`, bg.ambient, D.background.ambient, AMBIENTS.filter((v) => v !== 'video' || videosAllowed(opts))),
+    ...(ambientVideo ? { ambientVideo } : {}),
     panelBlur: num(ctx, `${p}.background.panelBlur`, bg.panelBlur, D.background.panelBlur, 0, 40, true),
     panelShade: num(ctx, `${p}.background.panelShade`, bg.panelShade, D.background.panelShade, 0, 1),
     weatherFx: oneOf(ctx, `${p}.background.weatherFx`, bg.weatherFx, D.background.weatherFx, ['off', 'simple', 'rich']),

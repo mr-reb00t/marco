@@ -167,6 +167,8 @@ export async function testConnection(override = {}) {
 // Albums and their assets
 
 const coverIds = new Set();
+/** Videos the admin has been shown to choose from (albumVideos): id → version. Only an admin session may load them. */
+const offered = new Map();
 
 /** Albums for the admin picker (owned and shared with the key's user), by name. */
 export async function listAlbums() {
@@ -177,6 +179,17 @@ export async function listAlbums() {
   const out = j.map(mapAlbum).filter(Boolean);
   for (const a of out) if (a.cover) coverIds.add(a.cover);
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The videos of an album for the admin to choose one: [{ id, name, takenAt?, duration?, poster }], as the album has them now. */
+export async function albumVideos(albumId) {
+  const s = immichSettings();
+  if (!immichUsable(s)) throw new ImmichError('not_configured');
+  const items = await refreshList(s, listEntry(albumId, false, 'VIDEO'), albumId, false, 'VIDEO');
+  for (const it of items) offered.set(it.id, it.v);
+  return items.map((it) => ({
+    id: it.id, name: it.name || '', ...(it.t ? { takenAt: it.t.slice(0, 10) } : {}), ...(it.d > 0 ? { duration: it.d } : {}), poster: `/media/immich/${it.id}?v=${it.v}&s=thumb`,
+  }));
 }
 
 /**
@@ -340,13 +353,13 @@ export async function immichVideoItems(albumIds) {
   return mergeItems(await Promise.all(ids.map((id) => albumItems(s, id, false, 'VIDEO'))));
 }
 
-/** Video albums in use: [{ albumId, screenId }] (core/screens.js screenVideoBlocks). */
+/** Video albums in use: [{ albumId, screenId, only? }] (core/screens.js screenVideoBlocks); `only`: that one video of it. */
 function videoSelections(cfg = getConfig()) {
   const out = [];
   for (const sc of cfg?.screens || []) {
     for (const { block } of screenVideoBlocks(sc)) {
       if (block?.source !== 'immich') continue;
-      for (const albumId of block.immichAlbumIds || []) out.push({ albumId, screenId: sc.id });
+      for (const albumId of block.immichAlbumIds || []) out.push({ albumId, screenId: sc.id, ...(block.assetId ? { only: block.assetId } : {}) });
     }
   }
   return out;
@@ -364,7 +377,7 @@ export function videoAsset(id, screens = null) {
     if (e.byId.has(id)) return e.items.find((it) => it.id === id) || null;
   }
   for (const sel of videoSelections()) {
-    if (screens && !screens.some((sc) => sc.id === sel.screenId)) continue;
+    if ((sel.only && sel.only !== id) || (screens && !screens.some((sc) => sc.id === sel.screenId))) continue;
     const e = listEntry(sel.albumId, false, 'VIDEO');
     if (!e.byId.has(id)) continue;
     return e.items.find((it) => it.id === id) || null;
@@ -424,6 +437,7 @@ export function clearLists() {
   listsGen++;
   lists.clear();
   coverIds.clear();
+  offered.clear();
   versions.clear();
   try { fs.rmSync(albumsDir(), { recursive: true, force: true }); } catch { /* ignore */ }
 }
@@ -643,13 +657,13 @@ export async function immichMedia(req, res) {
   let v;
   if (thumb) {
     if (access.via !== 'session') return fail(404, 'not found');
-    v = coverIds.has(id) ? 'c' : assetVersion(id);
+    v = coverIds.has(id) ? 'c' : assetVersion(id) ?? offered.get(id);
   } else {
     // a credential reads the photos of its screen (or its carousel's screens); open mode, every screen; a screen
     // that is private with "hide photos" serves none of its photos (displayAccess.js mediaScreens)
     const screens = mediaScreens(getConfig(), access);
     if (screens && !screens.length) return fail(404, 'not found');
-    v = assetVersion(id, screens);
+    v = assetVersion(id, screens) ?? (screens ? null : offered.get(id));
   }
   if (v === null || v === undefined) return fail(404, 'not found');
   if (!immichUsable()) return fail(503, 'immich not configured');
@@ -687,7 +701,7 @@ export function immichVideoMedia(req, res) {
   if (!IMMICH_ID_RE.test(id)) return fail(404, 'not found');
   const screens = mediaScreens(getConfig(), req.displayAccess || {});
   if (screens && !screens.length) return fail(404, 'not found');
-  if (!videoAsset(id, screens) && !isLiveClip(id, screens)) return fail(404, 'not found');
+  if (!videoAsset(id, screens) && !isLiveClip(id, screens) && !(screens === null && offered.has(id))) return fail(404, 'not found');
   const s = immichSettings();
   if (!immichUsable(s)) return fail(503, 'immich not configured');
   let u;
@@ -702,6 +716,7 @@ export function immichVideoMedia(req, res) {
 export function _reset() {
   lists.clear();
   coverIds.clear();
+  offered.clear();
   versions.clear();
   imageInflight.clear();
   statsMap = null;

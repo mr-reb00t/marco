@@ -7,12 +7,16 @@ import { t } from '../i18n';
 
 const lengthLabel = (sec: number) => (sec === 0 ? t('Enteros') : sec === 60 ? t('{n} min', { n: 1 }) : t('{n} s', { n: sec }));
 
-const REPEAT_LABEL: Record<Required<PhotoClips>['repeat'], () => string> = {
+/** Also of the video behind the calendar (AmbientOptions.tsx). */
+export const REPEAT_LABEL: Record<Required<PhotoClips>['repeat'], () => string> = {
   off: () => t('Pasar al siguiente'),
   cut: () => t('Repetir'),
   fade: () => t('Repetir con fundido corto'),
   fadeLong: () => t('Repetir con fundido largo'),
+  boomerang: () => t('Ir y volver (boomerang)'),
 };
+
+export const BOOMERANG_HINT = () => t('El agua, la lluvia o la gente se ven raros hacia atrás. Con más de 20 segundos, o en una pantalla lenta, se repite con fundido corto.');
 
 export function ClipFields({ value, folder, onChange }: { value: PhotoClips | undefined; folder: boolean; onChange: (v: PhotoClips | undefined) => void }) {
   const c = clipsOf(value);
@@ -21,13 +25,15 @@ export function ClipFields({ value, folder, onChange }: { value: PhotoClips | un
     <>
       <Field
         label={t('Vídeos')}
-        hint={c.videos === 'off' ? undefined : folder ? t('Los del iPhone (HEVC) no se ven en todos los navegadores: los que no se puedan ver se saltan.') : t('Se ven convertidos por Immich. El siguiente espera a que acaben.')}
+        hint={c.videos === 'off' ? undefined : folder ? t('Los del iPhone (HEVC) no se ven en todos los navegadores: los que no se puedan ver se saltan.') : [t('Se ven convertidos por Immich.'), c.repeat === 'off' ? t('El siguiente espera a que acaben.') : ''].join(' ').trim()}
       >
         <Segmented full value={c.videos} options={[{ value: 'off', label: t('Solo fotos') }, { value: 'also', label: t('Ambos') }, { value: 'only', label: t('Solo vídeos') }]} onChange={(videos) => put({ videos })} />
       </Field>
       {c.videos !== 'off' && (
         <>
-          <Field label={t('Al acabar el vídeo')} hint={c.repeat === 'off' ? undefined : t('Se repite hasta que toca cambiar de foto. Si es el único, no para.')}>
+          <Field label={t('Al acabar el vídeo')} hint={c.repeat === 'off' ? undefined : c.repeat === 'boomerang'
+            ? BOOMERANG_HINT()
+            : t('Se repite hasta que toca cambiar de foto. Si es el único, no para.')}>
             <Select value={c.repeat} options={CLIP_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(repeat) => put({ repeat })} />
           </Field>
           <Field label={t('Duración máxima de los vídeos')} hint={c.repeat !== 'off' && c.maxSec ? t('De un vídeo más largo se repite solo el principio.') : undefined}>

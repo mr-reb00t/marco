@@ -19,7 +19,11 @@ changes until you turn pocket money on.
   amounts, and the family page shows them only if you turn that on.
 - **Videos that repeat:** a video of an Immich album or a folder can start again instead of making room for the next, at once or
   with a short or long fade between its end and its beginning. With a single video in the album it never stops, so a clip of
-  clouds or the sea can be the background for good. *When a video ends*, under *Videos*; as before unless you change it.
+  clouds or the sea can be the background for good. Short clips can also play forwards and backwards (boomerang). *When a video
+  ends*, under *Videos*; as before unless you change it.
+- **A video behind the calendar:** a fourth *Ambient effect*, next to *Aurora* and *Particles*. Choose a clip of the video library or
+  of an Immich album, how it repeats and how much it is darkened, and see it in the preview. The same setting is in the editor
+  of a Custom screen. It stops at night, with less motion and in lite mode.
 
 ### Fixed
 - **Older iPads and iPhones:** the admin stayed white and the screens black in Safari before 16.4, so also on an iPad that cannot

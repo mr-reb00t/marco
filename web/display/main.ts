@@ -129,7 +129,9 @@ import { initTimers, openTimers, syncTimers, timersNews, timersTouch, timersUnna
 import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { clipEnv, stopClips } from './photoClip';
+import { ambientMoves, setAmbientVideo } from './ambientVideo';
 import { loopEnv } from './videoLoop';
+import { AMBIENT_PRESETS } from '../../server/core/ambientCore.js';
 import { isTap } from './taps';
 import { watchPointer } from './pointer';
 
@@ -898,9 +900,11 @@ function applyConfig(raw: DisplayConfig): void {
   // WebGL needs
   const preset = effectivePreset(cfg);
   // a photo behind the whole screen leaves no room for the animated backdrop
-  const ambientHere = !photoOnWholeScreen(cfg.background, preset) && cfg.background.ambient !== 'none' && ['bigCalendar', 'agenda', 'topBottom', 'today', 'twoWeeks', 'people', 'planner', 'widget', 'canvas'].includes(preset);
-  ambientWanted = ambientHere ? cfg.background.ambient : 'none';
-  const wantAmbient = !lite && ambientHere;
+  const ambientHere = !photoOnWholeScreen(cfg.background, preset) && cfg.background.ambient !== 'none' && AMBIENT_PRESETS.includes(preset);
+  const { ambient: effect, ambientVideo } = cfg.background;
+  ambientWanted = ambientHere && effect !== 'video' ? effect : 'none';
+  setAmbientVideo(ambientHere && effect === 'video' && ambientVideo ? ambientVideo : null, preset === 'canvas' ? app : mainEl);
+  const wantAmbient = !lite && ambientWanted !== 'none';
   const wantGLPhoto = !lite && cfg.background.enabled && cfg.background.transition === 'webgl';
   if ((wantAmbient || wantGLPhoto) && !engine && !glFailed) {
     void initGL().then(() => {
@@ -961,7 +965,7 @@ function applyGL(wantAmbient: boolean, accent: string, light: boolean): void {
     engine.setClearColor(bg);
     const amb = wantAmbient && t.ambient;
     if (ambient) {
-      ambient.mode = amb ? cfg.background.ambient : 'none';
+      ambient.mode = amb ? ambientWanted : 'none';
       ambient.setColors(accent, hueShift(accent, 165), bg, light);
     }
     root.classList.toggle('gl-ambient', amb);
@@ -3176,6 +3180,7 @@ photos.onExhausted = () => fetchPhotos();
 // (not canvasLow: a Raspberry Pi counts there, and it plays a video well)
 clipEnv.low = () => switchLight || ctx.cfg?.canvas?.perf === 'low';
 loopEnv.light = () => lowPower;
+clipEnv.behind = ambientMoves;
 // this browser cannot open the videos of a folder: lists without them
 window.addEventListener('marco:clips-off', () => {
   void fetchPhotos();

@@ -1,0 +1,170 @@
+// The video behind the calendar in headless Chrome, on the real app: where it plays and where it does not, one moving video
+// at a time on a light device, and its settings in the admin (Fondo and the screen editor, with the preview before saving).
+// Skipped without a browser.
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as store from '../store.js';
+import { findChrome, launchChrome, startWeb } from './browser.js';
+import { broadcast } from '../sse.js';
+import { until, wait, withApp } from './sourcesServer.js';
+
+const DRIFT = fs.readFileSync(new URL('./fixtures/clips/drift.mp4', import.meta.url));
+const PI = { userAgent: 'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36', platform: 'Linux armv7l' };
+
+const chrome = findChrome();
+describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => {
+  let browser;
+  before(async () => { browser = await launchChrome(chrome, { gl: true }); });
+  after(async () => { await browser?.close(); });
+
+  /** The app with two videos in its library and one of them behind the calendar of the first screen. */
+  async function run(fn, change = () => {}) {
+    let web;
+    try {
+      await withApp(async (app) => {
+        fs.mkdirSync(store.paths.videos, { recursive: true });
+        for (const n of ['luces.mp4', 'otras.mp4']) fs.writeFileSync(path.join(store.paths.videos, n), DRIFT);
+        web = await startWeb({ api: app.base });
+        // (server/index.js tells the screens of a save; the app alone does not)
+        const save = async (edit) => {
+          await app.save(edit);
+          broadcast('config', { revision: store.getConfig().revision });
+        };
+        await fn({ ...app, save, web });
+      }, {
+        mut: (c) => {
+          c.security.displayAccess = 'open';
+          const s = c.screens[0];
+          s.layout.preset = 'bigCalendar';
+          Object.assign(s.background, { enabled: false, ambient: 'video', ambientVideo: { file: 'luces.mp4', repeat: 'cut', dim: 0.4 } });
+          change(s, c);
+        },
+      });
+    } finally {
+      await web?.close();
+    }
+  }
+  const show = async (web, query = '', device = null) => {
+    const p = await browser.page(`${web.url}/?lang=en${query}`, { width: 1280, height: 720 });
+    if (device) {
+      await p.send('Emulation.setUserAgentOverride', device);
+      await p.eval('location.reload()').catch(() => undefined);
+      await wait(1500);
+    }
+    await until(() => p.eval('!!document.querySelector("#app:not(.booting)")').catch(() => false), 'the screen', 20_000);
+    return p;
+  };
+  const plays = (p) => p.eval('!!document.querySelector(".amb-video__pic.is-on video")');
+  const videos = (p) => p.eval('document.querySelectorAll("video").length');
+
+  test('it plays behind the calendar; another darkness does not start it again; night and private mode stop it', { timeout: 120_000 }, async () => {
+    await run(async ({ web, save, admin }) => {
+      const p = await show(web);
+      await until(() => plays(p), 'it plays', 20_000);
+      const at = await p.eval(`(() => { const box = document.querySelector('.amb-video'), main = document.querySelector('.main'); const [a, b] = [box, main].map((e) => e.getBoundingClientRect()); window.__v = box.querySelector('video');
+        return { same: ['x', 'y', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) < 1), over: main.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)), veil: getComputedStyle(box, '::after').opacity, clear: getComputedStyle(main).backgroundColor }; })()`);
+      assert.deepEqual(at, { same: true, over: true, veil: '0.4', clear: 'rgba(0, 0, 0, 0)' });
+      await save((c) => { c.screens[0].background.ambientVideo.dim = 0.75; });
+      await until(async () => (await p.eval(`getComputedStyle(document.querySelector('.amb-video'), '::after').opacity`)) === '0.75', 'the new darkness', 10_000);
+      assert.equal(await p.eval('window.__v.isConnected && !window.__v.paused'), true);
+
+      const night = (on) => p.eval(`document.documentElement.classList.toggle('night', ${on}); 0`);
+      await night(true);
+      await until(async () => !(await videos(p)), 'the night stops it');
+      assert.equal(await p.eval('!!document.querySelector(".amb-video__pic.is-on canvas")'), true, 'its last picture stays');
+      await night(false);
+      await until(() => plays(p), 'and it goes on');
+
+      await save((c) => { c.screens[0].privacy.hidePhotos = true; });
+      await admin('POST', '/api/admin/privacy', { mode: 'on' });
+      await until(async () => !(await p.eval('!!document.querySelector(".amb-video")')), 'private mode takes it off', 10_000);
+      await admin('POST', '/api/admin/privacy', { mode: 'off' });
+      await until(() => plays(p), 'it is back', 15_000);
+      await p.close();
+    });
+  });
+
+  test('nothing moves with lite mode or less motion, nor where the effects do not show', { timeout: 120_000 }, async () => {
+    await run(async ({ web, save }) => {
+      const still = async (what, query = '') => {
+        const p = await show(web, query);
+        await wait(2500);
+        assert.equal(await videos(p), 0, what);
+        await p.close();
+      };
+      await still('lite', '&lite=1');
+      await still('less motion', '&still=1');
+      for (const preset of ['simpleDay', 'bedside', 'photoFrame']) {
+        await save((c) => { c.screens[0].layout.preset = preset; });
+        await still(preset);
+      }
+      await save((c) => { Object.assign(c.screens[0].background, { enabled: true, scope: 'screen' }); c.screens[0].layout.preset = 'bigCalendar'; });
+      await still('a photo behind the whole screen');
+      await save((c) => { c.screens[0].layout.preset = 'canvas'; c.screens[0].canvas.background = 'solid'; });
+      await still('a Custom screen with a colour');
+      await save((c) => { c.screens[0].canvas.background = 'ambient'; });
+      const p = await show(web);
+      await until(() => plays(p), 'a Custom screen with it', 20_000);
+      assert.equal(await p.eval('document.querySelector(".amb-video").parentElement.id'), 'app', 'behind all of it');
+      await p.close();
+    });
+  });
+
+  test('a light device moves one video at a time: this one and not a card of videos next to it, which it leaves alone', { timeout: 90_000 }, async () => {
+    await run(async ({ web, save }) => {
+      const p = await show(web, '', PI);
+      await until(() => plays(p), 'it plays', 20_000);
+      await wait(5000);
+      assert.equal(await videos(p), 1, 'one also when it starts again');
+      await save((c) => {
+        const s = c.screens[0];
+        s.layout.preset = 'canvas';
+        s.canvas.background = 'ambient';
+        s.canvas.items = [{ id: 'cv_video0001', kind: 'video', pos: { zone: 'main', x: 0, y: 0, size: 'custom', w: 10, h: 8 }, props: { source: 'local', files: ['otras.mp4'] } }];
+      });
+      await until(() => p.eval('!!document.querySelector(".cv-video video")'), 'the card', 15_000);
+      await until(() => p.eval('!document.querySelector(".amb-video video")'), 'this one makes room', 5000);
+      await p.close();
+    }, (s) => { s.background.ambientVideo.repeat = 'fade'; });
+  });
+
+  test('the admin: chosen under the tiles, seen in the preview before saving, and the same setting in the editor', { timeout: 120_000 }, async () => {
+    await run(async ({ web }) => {
+      const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
+      const go = async (route, ready) => {
+        await p.eval(`(async () => { localStorage.setItem('calendar-admin.lang', 'es'); await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) }); location.hash = '#/${route}'; setTimeout(() => location.reload(), 50); })()`).catch(() => undefined);
+        await wait(300);
+        await until(() => p.eval(ready).catch(() => false), route, 25_000);
+      };
+      const click = (sel, text) => p.eval(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.includes(${JSON.stringify(text)})); if (!b) throw new Error('no ${text}'); b.click(); return 1; })()`);
+      const shown = (sel) => p.eval(`!!document.querySelector('iframe')?.contentDocument?.querySelector(${JSON.stringify(sel)})`);
+      await go('background', '!!document.querySelector("#bg-ambient .fx")');
+      assert.equal(await p.eval('!!document.querySelector("#bg-ambient .video-settings")'), false, 'its settings only with it');
+      await click('#bg-ambient .fx', 'Vídeo');
+      await until(() => p.eval('document.querySelectorAll("#bg-ambient .video-pick__item").length === 2'), 'the library');
+      await click('#bg-ambient .video-pick__item', 'otras.mp4');
+      await until(() => shown('.amb-video__pic.is-on video'), 'in the preview, not saved yet', 20_000);
+      assert.equal(store.getConfig().screens[0].background.ambient, 'none');
+      await p.eval(`(() => { const s = document.querySelector('#bg-ambient select'); s.value = 'boomerang'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await wait(100);
+      await p.eval(`(() => { const r = document.querySelector('#bg-ambient input[type=range]'); r.value = '0.5'; r.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await until(() => p.eval(`getComputedStyle(document.querySelector('iframe').contentDocument.querySelector('.amb-video'), '::after').opacity === '0.5'`), 'its darkness in the preview');
+      await click('button', 'Guardar');
+      await until(() => store.getConfig().screens[0].background.ambient === 'video', 'saved', 10_000);
+      assert.deepEqual(store.getConfig().screens[0].background.ambientVideo, { source: 'local', file: 'otras.mp4', repeat: 'boomerang', dim: 0.5 });
+
+      store.updateConfig((c) => { c.screens[0].layout.preset = 'canvas'; c.screens[0].canvas.background = 'ambient'; });
+      await go('layout', `[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Abrir editor'))`);
+      await click('button', 'Abrir editor');
+      await until(() => p.eval('!!document.querySelector(".bld-inspector .video-pick__item.is-active")'), 'the same video in the editor', 15_000);
+      await click('.bld-inspector .video-pick__item', 'luces.mp4');
+      await click('.bld-bar button', 'Guardar');
+      await until(() => store.getConfig().screens[0].background.ambientVideo.file === 'luces.mp4', 'saved from the editor', 10_000);
+      assert.deepEqual(store.getConfig().screens[0].background.ambientVideo, { source: 'local', file: 'luces.mp4', repeat: 'boomerang', dim: 0.5 });
+      assert.deepEqual(p.errors().map((e) => JSON.stringify(e.params).slice(0, 300)), []);
+      await p.close();
+    }, (s) => { Object.assign(s.background, { ambient: 'none', ambientVideo: undefined }); });
+  });
+});

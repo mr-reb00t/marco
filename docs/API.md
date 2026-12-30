@@ -219,8 +219,8 @@ With `clips` on in the photo setting that answers, a photo of Immich or a folder
 
 - `kind: "live"`: the clip of a Live Photo, to play over the photo without sound, once or (`loop`) while it shows.
 - `kind: "video"`: a video in the rotation. `url` is its still, the next photo waits for its end or `maxSec` seconds, and `sec` is its
-  length when known. With `repeat` (`"cut"`, `"fade"`, `"fadeLong"`) its first `maxSec` seconds play again and again, at once or
-  with a fade, until the next photo is due; the only one never stops. `still: false` (videos of a folder): there is no picture of it, `url` is the video too.
+  length when known. With `repeat` (`"cut"`, `"fade"`, `"fadeLong"`, `"boomerang"`) its first `maxSec` seconds play again and again, at once,
+  with a fade or forwards and then backwards, until the next photo is due; the only one never stops. `still: false` (videos of a folder): there is no picture of it, `url` is the video too.
 
 `src` is `/media/immich-video/<assetId>` or `/media/folder-clips/<id>?v=`. Both take a single `Range`, are read with the same
 credential as the photo and only for a screen whose settings play them (`404` otherwise, and while it is private with
@@ -228,7 +228,7 @@ credential as the photo and only for a screen whose settings play them (`404` ot
 `GET /api/photos?stills=1` the videos of a folder, which have no still, are left out.
 
 `clips` (`background`, a `photoSource`, the `photos` of a special background with `immich` or `folder`), stored only where it differs
-from the default: `{ live: "off"|"once"|"loop", videos: "off"|"also"|"only", repeat: "off"|"cut"|"fade"|"fadeLong",
+from the default: `{ live: "off"|"once"|"loop", videos: "off"|"also"|"only", repeat: "off"|"cut"|"fade"|"fadeLong"|"boomerang",
 maxSec: 10|20|30|60|0, sound, volume }` (`"off"`, `"off"`, `"off"`, `20`, `false`, `60`; `0` = whole).
 
 ### E-ink image
@@ -297,7 +297,8 @@ The admin and the display read these fields to decide which sections, actions an
   from a folder or a WebDAV server, `/api/admin/photo-folders*`), `mqtt` (the MQTT client, `/api/admin/mqtt*`) and `eink` (the
   [e-ink image](#e-ink-image) of a screen; Marco Cloud answers `false` to these three), `touchActions`
   (`screen.touchMore`: the quick menu, moving events, meals and Undo, see [Touch screens](#touch-screens)), `touchPin`
-  (`/api/admin/touch-pin`) and `timers` (kitchen timers, `/api/hooks/timers`). A self-hosted server turns all of them on, except `haApp`,
+  (`/api/admin/touch-pin`), `timers` (kitchen timers, `/api/hooks/timers`) and `ambientVideo` (a video as the ambient effect, see
+  [Videos](#videos); Marco Cloud answers `false`). A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -342,7 +343,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`, `ambientVideo`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -362,8 +363,8 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   its bytes) and the fields `duration` (seconds, 0 to 48 h), `width` and `height` (both or neither, 1 to 16384).
   The admin grabs a frame at about 1 second right after an upload and sends it here.
 - `DELETE /api/admin/videos/<name>`.
-- `GET /api/display/videos[?item=<card id>]` (display key): the playlist of the requesting screen's *Vídeos* layout,
-  or of one *Vídeo* card of its Personalizado layout: `{ items: [{ src, poster?, name, duration? }], hash }`. The
+- `GET /api/display/videos[?item=<card id>|ambient]` (display key): the playlist of the requesting screen's *Vídeos* layout,
+  of one *Vídeo* card of its Personalizado layout, or the one video behind the calendar (`ambient`): `{ items: [{ src, poster?, name, duration? }], hash }`. The
   display never names a file or an album: the list comes from the saved settings. A video removed from the library
   just drops out of the list. While the screen is private with *hide photos* the answer is
   `{ items: [], hash: 'hidden', hidden: true }`.
@@ -375,6 +376,10 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   `/api/assets/<id>/video/playback` with no copy on disk. A valid `Range` header is passed on, and the status
   (`200`, `206`, `416`), length, range and type come back as Immich sends them. Any other asset is `404`. The
   poster is the asset's thumbnail through `/media/immich/<assetId>`.
+
+The video behind the calendar: `background.ambient: "video"` with `background.ambientVideo: { source: "local"|"immich", file?, albumId?,
+assetId?, repeat: "cut"|"fade"|"fadeLong"|"boomerang", dim: 0..0.9 }` (`"fadeLong"`, `0.8`). A server without videos refuses it. The media
+routes serve that one video, only to a screen that shows it.
 
 Settings (`screen.video` on the *Vídeos* layout, the props of a *Vídeo* card): `source` (`local` or `immich`),
 `files` (at most 200 names; empty means every video), `immichAlbumIds` (at most 10), `order` (`name`, `newest`,
@@ -722,6 +727,7 @@ Rules for the mutating setup endpoints:
 | `GET /api/admin/immich/key` | `{ set, hint, otherUrl }`: whether an Immich API key is stored, its last 4 characters, and whether it was saved for another address than the saved URL (it is not used then). The key itself is never sent back |
 | `PUT /api/admin/immich/key` | `{ key, url? }` (letters, digits, `-` and `_`, 10 to 128; `""` removes it). The key is kept for the scheme, host and port of `url` (the saved URL without it; `400 { error: "invalid_url" }` with neither) and tried there first: `400 { error: "invalid_key" }` when Immich refuses it (nothing is stored); `{ set, hint, otherUrl, checked }` otherwise. A changed key forgets the album lists and sends a live `photos` event |
 | `GET /api/admin/immich/albums` | `ImmichAlbum[]`: `{ id, name, count, cover, shared, start, end }`, by name. `409 { error: "not_configured" }`, `502 { error }` when Immich fails |
+| `GET /api/admin/immich/albums/<id>/videos` | `ImmichAlbumVideo[]`: `{ id, name, takenAt?, duration?, poster }`, to choose the video behind the calendar. `404 { error: "not_found" }`, else as the albums |
 | `GET /api/admin/immich/status` | `ImmichStatus`: `{ usable, albums: [{ id, favoritesOnly, count, updatedAt, error, missing }], cache: { files, bytes } }` (albums some screen plays) |
 | `POST /api/admin/immich/refresh` | Fetch the albums in use again now, then tell the displays (live `photos` event) → `ImmichStatus` |
 | `DELETE /api/admin/immich/cache` | Empty the image cache → `{ ok, freed }` (bytes) |

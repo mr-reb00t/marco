@@ -123,6 +123,7 @@ import type {
   TestImmichResponse,
   ImmichKeyStatus,
   ImmichAlbum,
+  ImmichAlbumVideo,
   ImmichStatus,
   MealieStatus,
   NoticesStatus,
@@ -397,6 +398,8 @@ export const api = {
   /** '' removes the key; a key Immich refuses answers 400 invalid_key. `url`: the address it is for (the saved one without it) */
   setImmichKey: (key: string, url?: string) => request<ImmichKeyStatus>('PUT', '/api/admin/immich/key', { key, ...(url ? { url } : {}) }),
   immichAlbums: () => request<ImmichAlbum[]>('GET', '/api/admin/immich/albums'),
+  /** The videos of one album, to choose the one behind the calendar */
+  immichAlbumVideos: (id: string) => request<ImmichAlbumVideo[]>('GET', `/api/admin/immich/albums/${encodeURIComponent(id)}/videos`),
   immichStatus: () => request<ImmichStatus>('GET', '/api/admin/immich/status'),
   refreshImmich: () => request<ImmichStatus>('POST', '/api/admin/immich/refresh'),
   clearImmichCache: () => request<{ ok: boolean; freed: number }>('DELETE', '/api/admin/immich/cache'),

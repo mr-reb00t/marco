@@ -2032,6 +2032,25 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/admin/immich/albums/:id/videos",
+      "query": [],
+      "feature": "immich",
+      "callers": [
+        "immichAlbumVideos"
+      ],
+      "request": null,
+      "response": "ImmichAlbumVideo[]",
+      "responseArray": true,
+      "responseKeys": [
+        "id",
+        "name",
+        "takenAt?",
+        "duration?",
+        "poster"
+      ]
+    },
+    {
       "method": "DELETE",
       "path": "/api/admin/immich/cache",
       "query": [],

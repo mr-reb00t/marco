@@ -5,7 +5,8 @@ import { requireAuth } from '../auth.js';
 import { requestScreen } from '../displayAccess.js';
 import { screenPrivacy } from '../privacy.js';
 import { publish } from '../pollHub.js';
-import { screenVideoBlocks } from '../core/screens.js';
+import { ambientVideoBlock, sanitizeAmbientVideo } from '../core/ambientCore.js';
+import { AMBIENT_KEY, screenVideoBlocks } from '../core/screens.js';
 import { isVideoFile } from '../core/videoCore.js';
 import { CANVAS_ID_RE } from '../core/canvasCore.js';
 import {
@@ -17,6 +18,14 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 const ITEM_RE = CANVAS_ID_RE;
 /** The displays fetch their playlists again (a video added, replaced or removed). */
 const changed = () => publish('videos', {});
+/** `pick` of the ambient video: background.ambientVideo as JSON. */
+function pickOf(raw) {
+  try {
+    return ambientVideoBlock(sanitizeAmbientVideo(JSON.parse(raw.slice(0, 1000))));
+  } catch {
+    return null;
+  }
+}
 
 export function videosAdminRouter() {
   const r = Router();
@@ -53,8 +62,8 @@ export function videosAdminRouter() {
 }
 
 /**
- * GET /api/display/videos[?item=<card id>]: the playlist of the screen's Vídeos layout, or of one Vídeo card of its
- * Personalizado layout, from the saved settings (the display never names a file or an album). Only the requesting
+ * GET /api/display/videos[?item=<card id>]: the playlist of the screen's Vídeos layout, of one Vídeo card of its
+ * Personalizado layout, or the video behind the calendar (`item=ambient`), from the saved settings (the display never names a file or an album). Only the requesting
  * display's screen; while it is private with "hide photos" the list is empty (`hidden: true`).
  */
 export function videosDisplayRouter() {
@@ -66,9 +75,11 @@ export function videosDisplayRouter() {
     let key = '';
     if (req.query.item !== undefined) {
       key = typeof req.query.item === 'string' ? req.query.item : '';
-      if (!ITEM_RE.test(key)) return res.status(404).json({ error: 'not_found' });
+      if (key !== AMBIENT_KEY && !ITEM_RE.test(key)) return res.status(404).json({ error: 'not_found' });
     }
-    const target = screenVideoBlocks(screen).find((x) => x.key === key);
+    // the admin's preview of a video chosen and not saved yet
+    const pick = key === AMBIENT_KEY && req.displayAccess?.via === 'session' && typeof req.query.pick === 'string' ? pickOf(req.query.pick) : null;
+    const target = pick ? { block: pick } : screenVideoBlocks(screen).find((x) => x.key === key);
     if (!target) return res.status(404).json({ error: 'not_found' });
     if (screen.privacy?.hidePhotos && screenPrivacy(cfg, screen).active) return res.json({ items: [], hash: 'hidden', hidden: true });
     res.json(await videoPlaylist(target.block));
