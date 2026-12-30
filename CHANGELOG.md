@@ -24,7 +24,8 @@ turn it on.
   ends*, under *Videos*; as before unless you change it.
 - **A video behind the calendar:** a fourth *Ambient effect*, next to *Aurora* and *Particles*. Choose a clip of the video library or
   of an Immich album, how it repeats and how much it is darkened, and see it in the preview. The same setting is in the editor
-  of a Custom screen. It stops at night, with less motion and in lite mode.
+  of a Custom screen. It stops at night, with less motion and in lite mode. Tried in Chrome and in
+  the engine of an old Safari, not yet on a real Raspberry Pi: tell us how it goes.
 
 ### Fixed
 - **Older iPads and iPhones:** the admin stayed white and the screens black in Safari before 16.4, so also on an iPad that cannot
