@@ -18,11 +18,16 @@ const AHEAD = 4;
 /** Frames missed, from which on this device is too slow for it. */
 const MISSED_PART = 0.25;
 
+/** The last frames are waited for this long at the end (ms). */
+const SETTLE_MS = 2000;
+
 const WORKER = `let c, g; onmessage = async ({ data: { pic, t } }) => {
-  c ??= new OffscreenCanvas(pic.width, pic.height); g ??= c.getContext('2d', { alpha: false });
-  g.drawImage(pic, 0, 0); pic.close();
-  postMessage({ t, blob: await c.convertToBlob({ type: 'image/jpeg', quality: ${QUALITY} }) });
-}; onunhandledrejection = () => postMessage({});`;
+  try {
+    c ??= new OffscreenCanvas(pic.width, pic.height); g ??= c.getContext('2d', { alpha: false });
+    g.drawImage(pic, 0, 0); pic.close();
+    postMessage({ t, blob: await c.convertToBlob({ type: 'image/jpeg', quality: ${QUALITY} }) });
+  } catch { postMessage({}); }
+};`;
 
 /** It was tried on this page and did not keep up. */
 let tooSlow = false;
@@ -61,7 +66,8 @@ export class FrameTape {
 
   /** `v`, of which `sec` seconds play, can be kept on this device. */
   static takes(v: HTMLVideoElement, sec: number): boolean {
-    return !tooSlow && sec <= MAX_SEC && 'requestVideoFrameCallback' in v && typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function';
+    return !tooSlow && sec <= MAX_SEC && 'requestVideoFrameCallback' in v && typeof createImageBitmap === 'function'
+      && typeof OffscreenCanvas === 'function' && 'convertToBlob' in OffscreenCanvas.prototype;
   }
 
   private next(): void {
@@ -106,7 +112,11 @@ export class FrameTape {
   async end(): Promise<boolean> {
     if (!this.recording) return !this.bad;
     this.recording = false;
-    if (this.busy) await new Promise<void>((res) => { this.settled = res; });
+    if (this.busy) {
+      const late = setTimeout(() => this.fail(), SETTLE_MS);
+      await new Promise<void>((res) => { this.settled = res; });
+      clearTimeout(late);
+    }
     this.worker.terminate();
     if (this.missed > this.seen * MISSED_PART) tooSlow = this.bad = true;
     this.frames.sort((a, b) => a.t - b.t);

@@ -37,6 +37,8 @@ const LOST_PART = 0.3;
 /** A video that does not move for this long is given up. */
 const STALL_MS = 15_000;
 const TICK_MS = 200;
+/** One that rests this long at its very end is over. */
+const END_MS = 500;
 const MAX_SIDE = 1920;
 
 export function makeVideo(src: string): HTMLVideoElement {
@@ -213,8 +215,11 @@ export class VideoLoop {
       this.at = v.currentTime;
       this.moved = performance.now();
     }
-    if (this.due && performance.now() - this.moved > STALL_MS) return this.end(false);
+    const still = performance.now() - this.moved;
+    if (this.due && still > STALL_MS) return this.end(false);
     if (this.both || this.turning) return;
+    // (WebKit may stop a hair before the end and never say `ended`)
+    if (this.asked && still > END_MS && v.duration - v.currentTime < 0.3) return this.atEnd();
     if (this.o.maxSec && v.currentTime >= this.o.maxSec) return this.atEnd();
     if (this.fades) this.ahead(v);
   }
