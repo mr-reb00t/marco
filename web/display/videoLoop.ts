@@ -37,6 +37,8 @@ const LOST_PART = 0.3;
 /** A video that does not move for this long is given up. */
 const STALL_MS = 15_000;
 const TICK_MS = 200;
+/** Some TVs draw a video outside the page and never tell of a frame: one that has played this long (s) is on screen. */
+const SHOWN_SEC = 0.4;
 /** One that rests this long at its very end is over. */
 const END_MS = 500;
 const MAX_SIDE = 1920;
@@ -108,6 +110,7 @@ export class VideoLoop {
   private turning = false;
   private due = false;
   private asked = false;
+  private seen = false;
   private last: boolean;
   private over = false;
   private moved = performance.now();
@@ -190,11 +193,8 @@ export class VideoLoop {
     if (!this.due || this.asked || this.over || v.readyState < 2) return;
     this.asked = true;
     this.moved = performance.now();
-    const shown = () => {
-      if (!this.over) this.o.onShow();
-    };
-    if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(shown);
-    else (v as HTMLVideoElement).addEventListener('timeupdate', shown, { once: true });
+    if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => this.shown());
+    else (v as HTMLVideoElement).addEventListener('timeupdate', () => this.shown(), { once: true });
     if (this.o.repeat === 'boomerang' && !onlyOne && !loopEnv.light() && FrameTape.takes(v, this.stopAt(v))) {
       try {
         this.tape = new FrameTape(v);
@@ -214,8 +214,15 @@ export class VideoLoop {
     }
   }
 
+  private shown(): void {
+    if (this.over || this.seen) return;
+    this.seen = true;
+    this.o.onShow();
+  }
+
   private check(): void {
     const v = this.v;
+    if (this.asked && v.currentTime > SHOWN_SEC) this.shown();
     if (v.currentTime !== this.at) {
       this.at = v.currentTime;
       this.moved = performance.now();

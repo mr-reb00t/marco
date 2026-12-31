@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format is based on
   condition has a new option, *Show at once and keep while it is met*: with a motion sensor, the camera comes on as soon as
   someone moves and stays until it is quiet, then the other cards go on. If several are on at once, they take turns.
 
+### Fixed
+- **Uploaded videos on some Samsung TVs and monitors**: an MP4 did not play at all, and the video behind the calendar stayed on its
+  still picture. Both work now.
+
 ## [1.2.0] - 2026-12-30
 
 Pocket money for the kids, asked for in [#82](https://github.com/mr-reb00t/marco/issues/82), videos that repeat without a visible

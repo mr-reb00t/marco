@@ -243,7 +243,7 @@ export function createApp({ version, dist = path.join(ROOT, 'dist'), updater = n
   app.get('/media/folders/:id', (req, res, next) => folderMedia(req, res).catch(next));
   // Videos (server/videos.js): the library's files and posters (Range requests answered with 206), and Immich videos
   // streamed with the server's key; a display gets only the videos a screen its credential may read plays.
-  app.get('/media/videos/:name', videoMedia);
+  app.get(['/media/videos/:name/play', '/media/videos/:name'], videoMedia);
   app.get('/media/video-posters/:name', videoPosterMedia);
   app.get('/media/immich-video/:id', immichVideoMedia);
   app.get('/media/folder-clips/:id', (req, res, next) => folderClipMedia(req, res).catch(next));

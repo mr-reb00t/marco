@@ -86,6 +86,17 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
     });
   });
 
+  test('it shows on a TV that draws videos outside the page and never tells of a frame', { timeout: 60_000 }, async () => {
+    await run(async ({ web }) => {
+      const p = await show(web);
+      await p.send('Page.addScriptToEvaluateOnNewDocument', { source: 'HTMLVideoElement.prototype.requestVideoFrameCallback = () => 0;' });
+      await p.eval('window.__old = 1; location.reload()').catch(() => undefined);
+      await until(() => p.eval('!window.__old && !!document.querySelector("#app:not(.booting)")').catch(() => false), 'the screen again', 20_000);
+      await until(() => plays(p), 'it is on screen', 20_000);
+      await p.close();
+    });
+  });
+
   test('nothing moves with lite mode or less motion, nor where the effects do not show', { timeout: 120_000 }, async () => {
     await run(async ({ web, save }) => {
       const still = async (what, query = '') => {
