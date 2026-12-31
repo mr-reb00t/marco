@@ -114,6 +114,20 @@ export const CANVAS_FIXTURES: Record<string, { canvas: Partial<CanvasConfig>; it
       { kind: 'meals.today', pos: B(15, 6, 9, 10), style: { scale: 1.2 } },
     ],
   },
+  // (&play=motion: the camera comes on at once and stays)
+  doorCam: {
+    canvas: { background: 'photo', dim: 0.15 },
+    items: [
+      { kind: 'clock.digital', pos: B(0, 0, 9, 6) },
+      { kind: 'calendar.agenda', pos: B(0, 6, 9, 10), props: { days: 3 } },
+      { kind: 'rotator', pos: B(9, 0, 15, 11), props: { everySec: 5, cards: [
+        { id: '', kind: 'calendar.month', props: { ...canvasDefaults('calendar.month'), weeks: 4 } },
+        { id: '', kind: 'photo', props: canvasDefaults('photo') },
+        { id: '', kind: 'ha.camera', props: { ...canvasDefaults('ha.camera'), entity: 'camera.hall', everySec: 2, label: false }, when: { src: 'ha', entity: 'binary_sensor.hall_motion', op: 'eq', value: 'on' }, hold: true },
+      ] } },
+      { kind: 'weather.forecast', pos: B(9, 11, 15, 5) },
+    ],
+  },
   warned: {
     canvas: { background: 'photo', dim: 0.15 },
     items: [

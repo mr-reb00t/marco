@@ -23,7 +23,7 @@ import { ROTATOR_EVERY_DEFAULT, ROTATOR_EVERY_MAX, ROTATOR_EVERY_MIN, ROTATOR_TR
 import type { AdapterEnv, CanvasAdapter } from './types';
 import { calTouchOn, calTouchWakes, touchIdleMs } from '../../calTouch';
 import { isTap } from '../../taps';
-import { isPreview } from '../../identity';
+import { lookOnly } from '../../identity';
 import { strokeOwner } from '../../nav';
 import { lessMotion } from '../../legible';
 
@@ -162,7 +162,7 @@ class Rotator implements CanvasAdapter {
 
   /** It just opened and whether a `hold` card's condition holds is not known yet (HOLD_WAIT_MS). */
   private unknown(): boolean {
-    if (this.cur || isPreview || Date.now() - this.born >= HOLD_WAIT_MS) return false;
+    if (this.cur || lookOnly || Date.now() - this.born >= HOLD_WAIT_MS) return false;
     const { ha, values } = this.env;
     return this.cards().some((c) => c.hold && ((c.when?.src === 'value' && !values.ready()) || ((c.when?.src === 'ha' || !!c.props?.showWhen) && ha.conn() === null)));
   }
@@ -170,7 +170,7 @@ class Rotator implements CanvasAdapter {
   /** The slides of the cards with `hold` whose condition holds now. */
   private holding(live: HTMLElement[]): HTMLElement[] {
     const cards = this.cards();
-    if (isPreview || !cards.some((c) => c.hold)) return [];
+    if (lookOnly || !cards.some((c) => c.hold)) return [];
     // (with nothing to show at all, live() is every slide)
     return live.filter((el) => !el.classList.contains('is-empty') && !el.classList.contains('is-cond-off') && cards.some((c) => c.hold && c.id === el.dataset.card));
   }

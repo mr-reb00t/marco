@@ -1,4 +1,5 @@
-// A finger that uses the demo screen by itself (?demo=1&play=touch|event|list), for the pictures of "What's new" in the
+// A finger that uses the demo screen by itself (?demo=1&play=touch|event|list), or a motion sensor that turns on (&play=motion,
+// for &shot=doorCam), for the pictures of "What's new" in the
 // admin (web/admin/news): the pointer events of a real finger, on the page as it is. Its own chunk. Each one plays once
 // and leaves the screen in its last state; with less motion only that last state shows.
 import type { CalEvent, EventDraft } from '../shared/types';
@@ -188,10 +189,16 @@ async function list(): Promise<void> {
   leave();
 }
 
-const ACTS: Record<string, () => Promise<void>> = { touch, event, list };
+/** Somebody moves in the hall, and it goes on. */
+async function motion(): Promise<void> {
+  if (!lessMotion()) await wait(1800);
+  window.dispatchEvent(new CustomEvent('marco:demo-ha', { detail: { entity: 'binary_sensor.hall_motion', state: 'on' } }));
+}
+
+const ACTS: Record<string, () => Promise<void>> = { touch, event, list, motion };
 
 export async function play(name: string): Promise<void> {
   for (let i = 0; i < 100 && document.querySelector('#app.booting'); i++) await wait(100);
-  await wait(900);
+  if (name !== 'motion' || !lessMotion()) await wait(900);
   await ACTS[name]?.();
 }

@@ -3,6 +3,7 @@
 // (in a window, #85) and its corner, as in ?doorbell=window,motion,tl. The frames are drawn on a canvas, with a moving
 // timestamp, the way a doorbell camera overlays one, so the refresh is visible.
 import type { DoorbellRing } from '../shared/types';
+import { lessMotion } from './legible';
 import { current } from './time';
 
 export function mockDoorbellRing(which: string, seconds = 300): DoorbellRing {
@@ -82,7 +83,7 @@ export function mockDoorbellFrame(n: number): Promise<Blob | null> {
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
   // a courier with a parcel, swaying a little from frame to frame
-  const sway = Math.sin(n / 3) * 6;
+  const sway = lessMotion() ? 0 : Math.sin(n / 3) * 6;
   const cx = 640 + sway;
   g.fillStyle = 'rgba(0,0,0,0.22)';
   g.beginPath(); g.ellipse(cx, 705, 170, 26, 0, 0, Math.PI * 2); g.fill();
