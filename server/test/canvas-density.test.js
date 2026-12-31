@@ -196,9 +196,9 @@ test('rotativa: its defaults validate, its cards get ids of their own, a range i
   const own = clean({ ...defaultCanvas(), items: [rot('cv_rrrrrrr1', [card('', 'weather.forecast', { days: 99 }), card('', 'value', { key: 'BAD KEY' })])] });
   assert.equal(own.cv.items[0].props.cards[0].props.days, 7);
   assert.ok(own.errors.some((e) => /cards\[1\]\.props\.key/.test(e.p)));
-  // a camera inside shows pictures; a deleted widget's card goes quietly
+  // a camera inside keeps its live picture (#85); a deleted widget's card goes quietly
   const cam = clean({ ...defaultCanvas(), items: [rot('cv_rrrrrrr1', [card('', 'ha.camera', { entity: 'camera.door', mode: 'live' }), card('', 'widget', { widgetId: 'gone' }), card('', 'widget', { widgetId: 'w1' })])] }, {}, { widgets: new Map([['w1', {}]]) });
-  assert.deepEqual(cam.cv.items[0].props.cards.map((c) => [c.kind, c.props.mode ?? c.props.widgetId]), [['ha.camera', 'snapshot'], ['widget', 'w1']]);
+  assert.deepEqual(cam.cv.items[0].props.cards.map((c) => [c.kind, c.props.mode ?? c.props.widgetId]), [['ha.camera', 'live'], ['widget', 'w1']]);
   // its range: what every one of its cards allows too (the largest of their minimums, the strips' 4×2 (#27); its
   // full look from 12×4, the hourly forecast's)
   const k = kindFor({ kind: 'rotator', props: d });

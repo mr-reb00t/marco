@@ -7,11 +7,12 @@
 // A card of a group can be a small Rotativa ("Añadir una Rotativa al grupo"): this same editor for its cards (env.nest),
 // without groups, its preview not held. A "Grupo" on its own (#25, kinds isLoneGroup: a Rotativa whose only card is a
 // group) shows only that group's options (LoneGroupCards). On a touch screen a Rotativa can be swiped (#59), and
-// "Cambiar solo al deslizar" (RotatorSwipe) leaves the timer out there.
+// "Cambiar solo al deslizar" (RotatorSwipe) leaves the timer out there. A card or group with a condition can also be shown
+// at once and kept while it holds (`hold`, #85).
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { CanvasItem, CanvasKind, RotatorCard, RotatorEntry, RotatorGroup, RotatorMember, RotatorNested } from '../../shared/types';
-import { CANVAS_CATEGORIES, CANVAS_KINDS, DEFAULT_CANVAS_KINDS, GROUP_MAX, GROUP_MIN, ROTATOR_MAX, ROTATOR_MIN, canvasDefaults, groupDefaults, isRotatorGroup, newCanvasId, rotatorKindOk, rotatorLeaves, rotatorNodes } from '../../../server/core/canvasCore.js';
+import { CANVAS_CATEGORIES, CANVAS_KINDS, DEFAULT_CANVAS_KINDS, GROUP_MAX, GROUP_MIN, ROTATOR_MAX, ROTATOR_MIN, canvasDefaults, groupDefaults, isRotatorGroup, newCanvasId, rotatorHoldOk, rotatorKindOk, rotatorLeaves, rotatorNodes } from '../../../server/core/canvasCore.js';
 import { Icon } from '../components/icons';
 import { Field, Segmented, Select, ToggleRow } from '../components/ui';
 import { t } from '../i18n';
@@ -79,6 +80,13 @@ function CardRow(p: {
   );
 }
 
+/** A card whose condition was taken away (its own, or a camera's sensor) keeps no `hold`. */
+function holdFit<T extends RotatorEntry>(cd: T): T {
+  if (!cd.hold || rotatorHoldOk(cd)) return cd;
+  const { hold: _h, ...rest } = cd;
+  return rest as T;
+}
+
 /** A list moved one place up or down. */
 const moved = <T,>(list: T[], i: number, d: -1 | 1): T[] => {
   const next = [...list];
@@ -124,24 +132,38 @@ export function RotatorCards({ item, env, put }: { item: CanvasItem; env: FieldE
     set([...cards, g]);
     setOpen(g.id);
   };
-  /** The condition of a card or a group (`label`: what the Rotativa skips while it does not hold). */
+  /** The condition of a card or a group (`label`: what the Rotativa skips while it does not hold), and `hold` (#85). */
   const condition = (c: RotatorEntry, offText: string) => (
-    <ConditionField
-      item={{ ...item, id: c.id, kind: isRotatorGroup(c) ? item.kind : c.kind, props: c.props as Record<string, unknown>, hidden: false, when: c.when }}
-      ha={env.ha}
-      values={env.values ?? []}
-      raw={env.haRaw ?? {}}
-      offText={offText}
-      upd={(fn, merge) => {
-        const x: CanvasItem = { ...item, id: c.id, kind: isRotatorGroup(c) ? item.kind : c.kind, props: c.props as Record<string, unknown>, when: c.when };
-        fn(x);
-        set(cards.map((y) => {
-          if (y.id !== c.id) return y;
-          const { when: _w, ...rest } = y;
-          return (x.when ? { ...rest, when: x.when } : rest) as RotatorEntry;
-        }), merge);
-      }}
-    />
+    <div class="stack">
+      <ConditionField
+        item={{ ...item, id: c.id, kind: isRotatorGroup(c) ? item.kind : c.kind, props: c.props as Record<string, unknown>, hidden: false, when: c.when }}
+        ha={env.ha}
+        values={env.values ?? []}
+        raw={env.haRaw ?? {}}
+        offText={offText}
+        upd={(fn, merge) => {
+          const x: CanvasItem = { ...item, id: c.id, kind: isRotatorGroup(c) ? item.kind : c.kind, props: c.props as Record<string, unknown>, when: c.when };
+          fn(x);
+          set(cards.map((y) => {
+            if (y.id !== c.id) return y;
+            const { when: _w, ...rest } = y;
+            return holdFit((x.when ? { ...rest, when: x.when } : rest) as RotatorEntry);
+          }), merge);
+        }}
+      />
+      {rotatorHoldOk(c) && (
+        <ToggleRow
+          label={t('Mostrar al momento y mantener mientras se cumpla')}
+          hint={t('La Rotativa pasa aquí en cuanto se cumple la condición y se queda hasta que deja de cumplirse. Si hay varias así, se turnan entre ellas.')}
+          checked={c.hold === true}
+          onChange={(on) => set(cards.map((y) => {
+            if (y.id !== c.id) return y;
+            const { hold: _h, ...rest } = y;
+            return (on ? { ...rest, hold: true } : rest) as RotatorEntry;
+          }))}
+        />
+      )}
+    </div>
   );
   return (
     <div class="stack bld-rot">
@@ -173,7 +195,7 @@ export function RotatorCards({ item, env, put }: { item: CanvasItem; env: FieldE
                       nested
                       item={{ ...item, id: c.id, kind: c.kind, props: c.props }}
                       env={env}
-                      patch={(o, merge) => set(cards.map((x) => (x.id === c.id ? ({ ...x, props: setProps({ ...x.props }, o) } as RotatorCard) : x)), merge)}
+                      patch={(o, merge) => set(cards.map((x) => (x.id === c.id ? holdFit({ ...x, props: setProps({ ...x.props }, o) } as RotatorCard) : x)), merge)}
                     />
                     {condition(c, 'Ahora la Rotativa se salta esta tarjeta: no se cumple la condición.')}
                   </>

@@ -1,7 +1,8 @@
 // A live Home Assistant camera on a real display page (PR #72): the fake Home Assistant (fakeHa.js) hands the offer to
 // a second Chrome page that plays the camera, so real video goes over WebRTC and is seen on the card. Without WebRTC,
 // or when no video comes, the card shows the server's live picture; a video that stops goes back to stills. The same
-// for the doorbell and motion alerts (#74). Skipped without a browser (set CHROME_PATH).
+// for the doorbell and motion alerts (#74), and for a live camera inside a Rotativa (#85): open only while it is the card
+// on show, shown at once and kept while a motion sensor is on. Skipped without a browser (set CHROME_PATH).
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -64,7 +65,8 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
   before(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-rtc-'));
     globalThis.fetch = (url, opts) => (/^https?:\/\/127\.0\.0\.1[:/]/.test(String(url)) ? realFetch(url, opts) : Promise.reject(new Error('offline test')));
-    ha = await fakeHa({ states: ['garden', 'porch', 'drive'].map((n) => ({ entity_id: `camera.${n}`, state: 'streaming', attributes: { friendly_name: n } })) });
+    ha = await fakeHa({ states: ['garden', 'porch', 'drive'].map((n) => ({ entity_id: `camera.${n}`, state: 'streaming', attributes: { friendly_name: n } }))
+      .concat(['hall', 'yard'].map((n) => ({ entity_id: `binary_sensor.${n}`, state: 'off', attributes: { device_class: 'motion' } }))) });
     ha.state.cameraJpeg = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAF0lEQVR42mOMymtiIAUwMZAIRjXQRAMARxYBXP/o5IYAAAAASUVORK5CYII=', 'base64');
     ha.state.cameraEveryMs = 200;
     const c = defaultConfig();
@@ -78,6 +80,22 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
       ...defaultCanvas(), background: 'ambient',
       items: [{ id: 'cv_cam00001', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera'), entity: 'camera.garden', mode: 'live', everySec: 2 } }],
     };
+    // (#85) Rotativas with a live camera, one per screen
+    const cam = (extra = {}, props = {}) => ({ id: 'cv_rotcam01', kind: 'ha.camera', props: { ...canvasDefaults('ha.camera'), entity: 'camera.garden', mode: 'live', everySec: 2, ...props }, ...extra });
+    const date = (n, extra = {}) => ({ id: `cv_date000${n}`, kind: 'date', props: canvasDefaults('date'), ...extra });
+    const on = (n) => ({ src: 'ha', entity: `binary_sensor.${n}`, op: 'eq', value: 'on' });
+    const rotator = (slug, cards, props = {}, screen = {}) => {
+      const s = structuredClone(c.screens[0]);
+      Object.assign(s, { id: `s_${slug}`, slug, name: slug });
+      Object.assign(s.screen, screen);
+      s.canvas.items = [{ id: 'cv_rot00001', kind: 'rotator', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('rotator'), everySec: 5, ...props, cards } }];
+      c.screens.push(s);
+    };
+    rotator('turns', [cam(), date(1)]);
+    rotator('when', [date(1), date(2), cam({ when: on('hall'), hold: true })]);
+    rotator('sensor', [date(1), date(2), cam({ hold: true }, { showWhen: 'binary_sensor.hall' })]);
+    rotator('group', [date(1), { id: 'cv_grp00001', kind: 'group', when: on('hall'), hold: true, props: { dir: 'rows', cards: [cam(), date(2)] } }]);
+    rotator('two', [date(1), date(2), cam({ when: on('hall'), hold: true }), date(3, { when: on('yard'), hold: true })], {}, { touch: true });
     const v = validateConfig(c);
     assert.deepEqual(v.errors ?? [], []);
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(v.value));
@@ -180,6 +198,155 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
       const c = await card(p);
       assert.deepEqual([c.live, c.video, ha.liveStreams().length], [false, false, 0]);
       assert.equal(ha.wsLog.filter((m) => m.type === 'camera/webrtc/get_client_config').length, 1);
+    } finally {
+      await p.close();
+    }
+  });
+
+  // ---- a live camera inside a Rotativa (#85)
+  const openAt = async (slug, q = '') => {
+    for (const n of ['hall', 'yard']) ha.set(`binary_sensor.${n}`, 'off');
+    const p = await browser.page(`${web.url}/d/${listDisplayLinks().find((l) => l.slug === slug).key}?lang=es${q}`, { width: 1280, height: 720 });
+    await until(() => p.eval(`!!document.querySelector('.cv-rot-slide.is-on')`), 'the Rotativa');
+    return p;
+  };
+  /** The card on show (its id), and the camera in it. */
+  const rot = (p) => p.eval(`(() => {
+    const cam = document.querySelector('.cv-ha-cam');
+    const v = cam.querySelector('video');
+    return { on: document.querySelector('.cv-rot-slide.is-on').dataset.card, frame: cam.classList.contains('has-frame'), live: cam.classList.contains('is-live'), video: !!v && !v.hidden, t: v?.currentTime || 0, w: v?.videoWidth || 0 };
+  })()`);
+  /** Videos Home Assistant sends now. */
+  const playing = () => offers() - ha.wsLog.filter((m) => m.type === 'unsubscribe_events' && ha.wsLog.some((o) => o.type === 'camera/webrtc/offer' && o.id === m.subscription)).length;
+  const stills = () => ha.hits.filter((h) => h.url.startsWith('/api/camera_proxy/')).length;
+
+  test('in a Rotativa the video is open only on its turn, over a still, and every turn opens it again at once', { timeout: 90_000 }, async () => {
+    const p = await openAt('turns');
+    try {
+      for (let turn = 1; turn <= 3; turn++) {
+        await until(async () => { const x = await rot(p); return x.on === 'cv_rotcam01' && x.video; }, `turn ${turn}: the video`);
+        const a = await rot(p);
+        assert.deepEqual([a.live, a.frame, a.w, offers(), playing()], [true, true, 320, turn, 1]);
+        await until(async () => (await rot(p)).on === 'cv_date0001', `turn ${turn}: the other card`);
+        await until(() => playing() === 0, `turn ${turn}: closed`, 2000);
+        const b = await rot(p);
+        assert.deepEqual([b.live, b.video, b.frame], [false, false, true]);
+        // it waits as a card that shows pictures: one every two seconds, no more
+        const n = stills();
+        await wait(3000);
+        assert.ok(stills() - n <= 2, `${stills() - n} pictures in 3 s`);
+        assert.equal(playing(), 0);
+      }
+      assert.equal(ha.liveStreams().length, 0);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('a page that hides closes it too', async () => {
+    const p = await openAt('turns');
+    const hide = (on) => p.eval(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${on} }); document.dispatchEvent(new Event('visibilitychange'))`);
+    try {
+      await until(async () => (await rot(p)).video, 'the video');
+      await hide(true);
+      await until(() => playing() === 0, 'closed', 2000);
+      await hide(false);
+      await until(async () => (await rot(p)).video && playing() === 1, 'the video again', 12_000);
+    } finally {
+      await p.close();
+    }
+  });
+
+  for (const slug of ['when', 'sensor', 'group']) {
+    test(`motion: the camera at once, live and kept past its turn; no motion: closed, and the others go on (${slug})`, { timeout: 90_000 }, async () => {
+      const p = await openAt(slug);
+      const card = slug === 'group' ? 'cv_grp00001' : 'cv_rotcam01';
+      try {
+        await until(() => clientCount() > 0, 'listening');
+        await wait(800);
+        assert.equal((await rot(p)).on, 'cv_date0001');
+        // twice, the second time right after the first
+        for (const n of [1, 2]) {
+          ha.set('binary_sensor.hall', 'on');
+          await until(async () => (await rot(p)).on === card, 'the camera on show', 1500);
+          await until(async () => (await rot(p)).video, 'the video', 6000);
+          if (n === 1) {
+            await wait(6500);
+            const a = await rot(p);
+            assert.deepEqual([a.on, a.video, playing()], [card, true, 1], 'kept past its five seconds');
+          }
+          ha.set('binary_sensor.hall', 'off');
+          await until(() => playing() === 0, 'closed', 2000);
+          assert.match((await rot(p)).on, /cv_date/);
+        }
+        if (slug === 'group') return;
+        // the turns of the other two, without the camera
+        const seen = new Set();
+        for (let i = 0; i < 26; i++) {
+          seen.add((await rot(p)).on);
+          await wait(500);
+        }
+        assert.deepEqual([...seen].sort(), ['cv_date0001', 'cv_date0002']);
+        assert.equal(offers(), 2);
+      } finally {
+        await p.close();
+      }
+    });
+  }
+
+  test('two cards kept at once take turns between them; a dot goes elsewhere for a while, and then they are back', { timeout: 90_000 }, async () => {
+    const p = await openAt('two', '&touchIdle=4000');
+    /** The cards on show over `ms`, each time one comes on. */
+    const watch = async (ms) => {
+      const out = [];
+      for (const end = Date.now() + ms; Date.now() < end; await wait(200)) {
+        const { on } = await rot(p);
+        if (out.at(-1) !== on) out.push(on);
+      }
+      return out;
+    };
+    try {
+      await until(() => clientCount() > 0, 'listening');
+      ha.set('binary_sensor.hall', 'on');
+      await until(async () => (await rot(p)).on === 'cv_rotcam01', 'the camera', 2500);
+      // the second one too comes on at once
+      ha.set('binary_sensor.yard', 'on');
+      await until(async () => (await rot(p)).on === 'cv_date0003', 'the other one', 1500);
+      const seen = await watch(13_000);
+      assert.deepEqual(seen.slice(0, 3), ['cv_date0003', 'cv_rotcam01', 'cv_date0003']);
+      // a dot: that card, kept for the touch idle time (4 s here)
+      await p.eval(`(() => {
+        const d = document.querySelector('.cv-rot-dots > i[data-card="cv_date0002"]');
+        const b = d.getBoundingClientRect();
+        for (const type of ['pointerdown', 'pointerup']) d.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: b.left + 2, clientY: b.top + 2 }));
+      })()`);
+      assert.equal((await rot(p)).on, 'cv_date0002');
+      await wait(2500);
+      assert.equal((await rot(p)).on, 'cv_date0002');
+      await until(async () => /cv_rotcam01|cv_date0003/.test((await rot(p)).on), 'back', 4000);
+      // one ends: the other stays; both end: the rest again
+      ha.set('binary_sensor.yard', 'off');
+      await until(async () => (await rot(p)).on === 'cv_rotcam01', 'the camera alone', 1500);
+      assert.deepEqual(await watch(6500), ['cv_rotcam01']);
+      ha.set('binary_sensor.hall', 'off');
+      await until(async () => /cv_date000[12]/.test((await rot(p)).on), 'the others', 1500);
+      assert.equal(playing(), 0);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('a video that never arrives in turns shorter than its wait: the picture stream after a few of them', { timeout: 120_000 }, async () => {
+    ha.state.onWebrtcOffer = null; // it takes the offer and never answers
+    const p = await openAt('turns');
+    try {
+      await until(() => ha.liveStreams().length === 1, 'the picture stream', 70_000);
+      const x = await rot(p);
+      assert.deepEqual([x.on, x.frame, playing()], ['cv_rotcam01', true, 0]);
+      const n = offers();
+      await until(() => ha.liveStreams().length === 0, 'closed with its turn', 8000);
+      await until(() => ha.liveStreams().length === 1, 'open on the next one', 12_000);
+      assert.equal(offers(), n, 'no more video asked for');
     } finally {
       await p.close();
     }

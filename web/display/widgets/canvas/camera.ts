@@ -11,6 +11,9 @@
 //   that stops sending shows "Sin señal" (an <img> with an MJPEG source gives no sign when the stream stops). Pictures
 //   that come faster than 10 a second are skipped. When live fails (the server is busy, the camera breaks) the card
 //   goes back to snapshots and tries live again later.
+// - In a Rotativa (#85) the live picture is open only while the camera is the card on show (AdapterEnv.stage 'on'), and
+//   closes when its turn ends. That is no failure: the next turn opens it again at once, over the last still picture.
+//   While it waits it shows pictures like any other card. A condition that hides the card stops everything.
 // - `showWhen`: the card is shown only while that binary sensor is on (and asks for nothing while it is off). The
 //   admin's preview keeps it in view, dimmed, with a line that says why.
 // - Nothing is asked while the page is hidden. destroy() stops everything and revokes every object URL.
@@ -51,6 +54,11 @@ const LIVE_LONG_MS = 9 * 60_000;
 const GO2RTC_MAX_MS = 10 * 60_000;
 /** No WebRTC for this Home Assistant camera, or its video does not reach this display: asked again after this long. */
 const RTC_RETRY_MS = 30 * 60_000;
+/**
+ * A live picture still connecting when its turn in a Rotativa ends: the time adds up over the turns, and past this it
+ * counts as one that did not come (turns can be shorter than what the players wait for a video).
+ */
+const LIVE_TRY_MS = 20_000;
 /** Server answers that mean live cannot work for this card as it is set up now: asked again only after a long wait. */
 const LIVE_NEVER = new Set(['not_live', 'go2rtc_auth']);
 
@@ -128,8 +136,11 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   let rtc: HaWebrtcPlayer | null = null;
   /** Until then this camera is not asked for WebRTC. */
   let rtcAfter = 0;
-  /** A first picture was asked for (shown while a live video connects). */
+  /** A picture was asked for since the card was last hidden (shown while a live video connects). */
   let asked = false;
+  /** when the live picture was opened, and how long earlier turns tried without one */
+  let triedAt = 0;
+  let tried = 0;
 
   const props = () => env.item().props as Props;
   /** A Marco camera (#57): its name, type and how it plays; null for a Home Assistant camera. */
@@ -153,8 +164,8 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   const period = () => Math.max(env.low() ? LOW_MIN_MS : MIN_MS, (Number(marco()?.everySec ?? props().everySec) || 5) * 1000);
   /** WebRTC may work now: a Home Assistant camera, a browser that has it, and a live stream for the answers. */
   const rtcNow = () => !marco() && typeof RTCPeerConnection === 'function' && !!env.streamToken() && Date.now() >= rtcAfter;
-  const wantLive = () => props().mode === 'live' && (!marco() || !!marco()!.live) && (!env.low() || rtcNow()) && !isPreview && !env.ha.isDemo() && !document.hidden && Date.now() >= liveAfter;
-  const active = () => !dead && hasCam() && !gated() && !document.hidden && !haOff();
+  const wantLive = () => props().mode === 'live' && (!marco() || !!marco()!.live) && (!env.low() || rtcNow()) && !isPreview && !env.ha.isDemo() && !document.hidden && env.stage() === 'on' && Date.now() >= liveAfter;
+  const active = () => !dead && hasCam() && !gated() && !document.hidden && !haOff() && env.stage() !== 'off';
   /** Where this card's pictures come from. */
   const base = () => (marco() ? `/api/display/camera/${encodeURIComponent(item0.id)}` : `/api/display/ha/camera/${encodeURIComponent(item0.id)}`);
 
@@ -228,6 +239,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   };
 
   const stopLive = () => {
+    if (liveOn) tried = 0;
     liveCtl?.abort();
     liveCtl = null;
     liveOn = false;
@@ -249,6 +261,26 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     stopLive();
   };
 
+  /** Its turn ended, or it is hidden: the live picture closes, with no failure (see LIVE_TRY_MS). */
+  const leaveLive = () => {
+    if (liveCtl && !liveOn) {
+      tried += Date.now() - triedAt;
+      if (tried >= LIVE_TRY_MS) {
+        tried = 0;
+        // (a Home Assistant camera has the server's live picture to change to, not on a low-power device)
+        if (rtc && !env.low()) rtcAfter = Date.now() + RTC_RETRY_MS;
+        else retryLater();
+      }
+    }
+    stopLive();
+  };
+
+  /** Live did not work: pictures for a while, longer each time. */
+  const retryLater = () => {
+    liveAfter = Date.now() + LIVE_RETRY_MS[Math.min(liveFails, LIVE_RETRY_MS.length - 1)];
+    liveFails++;
+  };
+
   const schedule = (ms: number) => {
     clearTimer();
     if (!active()) return;
@@ -259,8 +291,11 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   const next = async (): Promise<void> => {
     timer = null;
     if (!active() || ctl || liveCtl) return;
-    // (a Home Assistant camera shows one still first: its video takes a few seconds to connect)
-    if (wantLive() && (marco() || asked)) return void openLive();
+    // (one still first: a video takes a few seconds to connect; an MJPEG camera's pictures come right away)
+    if (wantLive() && (marco()?.type === 'mjpeg' || asked)) {
+      triedAt = Date.now();
+      return void openLive();
+    }
     asked = true;
     const id = item0.id;
     const t0 = Date.now();
@@ -278,8 +313,10 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
         lanBlocked = err === 'lan_only';
         if (lanBlocked) wait = LAN_RETRY_MS;
         // the server says the sensor is off: no miss, the state will catch up
-        if (err === 'hidden') blob = null;
-        else if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error(err || `HTTP ${r.status}`);
+        if (err === 'hidden') {
+          blob = null;
+          asked = false;
+        } else if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error(err || `HTTP ${r.status}`);
         else blob = await r.blob();
       }
       if (blob) {
@@ -295,16 +332,13 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     if (dead) return;
     paint();
     // the interval counts from the start of the request, so a slow camera does not slow it down further
-    schedule(wantLive() ? 0 : Math.max(0, wait - (Date.now() - t0)));
+    schedule(asked && wantLive() ? 0 : Math.max(0, wait - (Date.now() - t0)));
   };
 
   /** The live picture failed or ended: back to snapshots, live again later. */
   const liveDone = (failed: boolean) => {
     stopLive();
-    if (failed) {
-      liveAfter = Date.now() + LIVE_RETRY_MS[Math.min(liveFails, LIVE_RETRY_MS.length - 1)];
-      liveFails++;
-    }
+    if (failed) retryLater();
     paint();
     schedule(failed ? 0 : 50);
   };
@@ -480,17 +514,23 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
       liveFails = 0;
       liveAfter = 0;
       rtcAfter = 0;
+      tried = 0;
       asked = false;
       lanBlocked = false;
     }
     if (!active()) {
+      // when it shows again: a new picture first, then live at once
+      leaveLive();
       stopAll();
+      asked = false;
+      liveAfter = 0;
+      liveFails = 0;
       paint();
       return;
     }
     // (the server's live picture gives way to the video once WebRTC can be tried, as when the live stream connects)
     if (liveCtl && (!wantLive() || (!marco() && !rtc && rtcNow()))) {
-      stopLive();
+      leaveLive();
       clearTimer();
     }
     paint();
@@ -531,6 +571,12 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     },
     webrtc(event) {
       rtc?.signal(event);
+    },
+    turn() {
+      if (dead) return;
+      // (live now, not at the next picture's time)
+      if (wantLive()) clearTimer();
+      sync();
     },
     empty() {
       return !isPreview && hasCam() && gated();

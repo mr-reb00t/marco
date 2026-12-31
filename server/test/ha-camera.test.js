@@ -355,6 +355,46 @@ test('private screens and the showWhen binary sensor', NEEDS_WS, async () => {
   });
 });
 
+test('a live camera inside a Rotativa: the rules of any live card, with its own conditions', NEEDS_WS, async () => {
+  const SENSOR = 'binary_sensor.doorbell_motion';
+  const when = { src: 'ha', entity: SENSOR, op: 'eq', value: 'on' };
+  const date = (id) => ({ id, kind: 'date', props: canvasDefaults('date') });
+  const camera = (props = {}, extra = {}) => ({ id: 'cv_rotcam01', kind: 'ha.camera', props: { ...canvasDefaults('ha.camera'), entity: 'camera.garden', mode: 'live', ...props }, ...extra });
+  // (a card's own condition, its group's, and the camera's sensor)
+  for (const [name, card] of [
+    ['when', camera({}, { when })],
+    ['group', { id: 'cv_grp00001', kind: 'group', when, props: { dir: 'rows', cards: [camera(), date('cv_date0002')] } }],
+    ['showWhen', camera({ showWhen: SENSOR })],
+  ]) {
+    await withApp(async ({ ha, live, stream, rtc, call, login }) => {
+      const s = await stream();
+      const o = { item: 'cv_rotcam01' };
+      const offer = () => rtc('offer', { streamToken: s.token, offer: OFFER }, o);
+      assert.deepEqual([(await live('cv_rotcam01')).json.error, (await offer()).json.error], ['hidden', 'hidden'], `${name}: off`);
+      assert.equal(sent(ha, 'camera/webrtc/offer').length, 0);
+      ha.set(SENSOR, 'on');
+      const a = await until(async () => { const x = await live('cv_rotcam01'); return x.status === 200 && x; }, 3000, `${name}: live`);
+      assert.equal((await offer()).status, 200);
+      // it goes on past the server's own check, and ends once the condition is off
+      await wait(5500);
+      assert.deepEqual([a.ended, s.events.some((e) => e.type === 'closed')], [false, false], `${name}: still on`);
+      ha.set(SENSOR, 'off');
+      await until(() => a.ended && s.events.at(-1)?.type === 'closed', 8000, `${name}: cut`);
+      // private: refused with the condition on too
+      const cookie = await login();
+      await call('POST', '/api/admin/privacy', { body: { mode: 'on', screens: [store.getConfig().screens[0].id] }, headers: { cookie } });
+      ha.set(SENSOR, 'on');
+      await wait(200);
+      assert.deepEqual([(await live('cv_rotcam01')).json.error, (await offer()).json.error], ['private', 'private'], name);
+      s.close();
+    }, {
+      mutate: (c) => {
+        c.screens[0].canvas.items = [{ id: 'cv_rot00001', kind: 'rotator', pos: M(0, 0, 'l'), style: defaultItemStyle(), props: { ...canvasDefaults('rotator'), cards: [date('cv_date0001'), card] } }];
+      },
+    });
+  }
+});
+
 test('admin preview: one picture by entity for a session, never a live picture', NEEDS_WS, async () => {
   await withApp(async ({ call, login, base }) => {
     assert.equal((await call('GET', '/api/admin/homeassistant/camera?entity=camera.front')).status, 401);

@@ -307,7 +307,8 @@ The editor:
   can be hidden without deleting it. A small mark in the editor says why a card is not showing now.
 - **Each calendar card** picks its calendars, and each photo card can have photos of its own.
 - **Rotating card:** 2 to 6 cards in one spot, in turns. On a touch screen it can be swiped; *Change only by swiping* leaves
-  the timer out.
+  the timer out. A card that shows only while something is true can also come on at once and stay while it is (*Show at once and
+  keep while it is met*), for example a live camera while a motion sensor is on. If several are on, they take turns.
 - **Weather in several places:** a weather card can have a place of its own, and *Weather in several cities* shows 2 to 8.
   *Wind* shows hour by hour the strength, the gusts and the direction, with a *Gust alert* if you want.
 - **Navigation cards**, on a touch screen: go to another screen, back home, pause the carousel. On an all-in-one Raspberry Pi,

@@ -1436,18 +1436,24 @@ export function rotatorNodes(cards) {
   }
   return out;
 }
+/**
+ * True when a card or a group of a Rotativa can have `hold` ("Mostrar al momento y mantener mientras se cumpla", #85: the
+ * Rotativa goes to it when its condition turns on and stays there while it holds): it has a condition of its own, or
+ * it is a Cámara card with its own sensor (`showWhen`).
+ */
+export const rotatorHoldOk = (cd) => isObj(cd) && (isObj(cd.when) || (cd.kind === 'ha.camera' && !!cd.props?.showWhen));
 /** A group of `kind` cards with their defaults (the editor's "Añadir grupo"; ids given by the editor). */
 export function groupDefaults(kinds = ['ha.tile', 'ha.tile', 'ha.tile'], dir = 'rows') {
   return { id: '', kind: ROTATOR_GROUP, props: { dir, cards: kinds.map((k) => ({ id: '', kind: k, props: canvasDefaults(k) })) } };
 }
 
 /**
- * The cards of a Rotativa: [{ id, kind, props, when? }], each validated with its kind's own props, `when` its own
- * "Mostrar solo si" (readCondition), or a group ({ id, kind: 'group', props: { dir, cards }, when? }, see
- * ROTATOR_GROUP). Kinds this server does not allow and the kinds that never go inside one are refused (an error, the
- * card is left out); a card of a saved widget that was deleted goes quietly (a group left with one card is that card,
- * with the group's condition; with none it goes too), a camera shows pictures (never a live stream). Ids and the
- * entity cap are checked by sanitizeCanvas.
+ * The cards of a Rotativa: [{ id, kind, props, when?, hold? }], each validated with its kind's own props, `when` its own
+ * "Mostrar solo si" (readCondition), `hold` kept only when on and with a condition (rotatorHoldOk), or a group ({ id,
+ * kind: 'group', props: { dir, cards }, when?, hold? }, see ROTATOR_GROUP). Kinds this server does not allow and the kinds
+ * that never go inside one are refused (an error, the card is left out); a card of a saved widget that was deleted goes
+ * quietly (a group left with one card is that card, with the group's condition; with none it goes too). Ids, the entity
+ * cap and the cap of live cameras are checked by sanitizeCanvas.
  */
 function rotatorCards(c, p, v, refs, opts) {
   if (v === undefined || v === null) return [];
@@ -1476,8 +1482,13 @@ function rotatorCards(c, p, v, refs, opts) {
     }
     const props = k.props(c, `${q}.props`, isObj(x.props) ? x.props : {}, refs, opts);
     if (x.kind === 'widget' && !(refs?.widgets instanceof Map ? refs.widgets.has(props.widgetId) : false)) return null;
-    if (x.kind === 'ha.camera') props.mode = 'snapshot';
     return { id: typeof x.id === 'string' ? x.id : '', kind: x.kind, props };
+  };
+  /** A card's or a group's own condition (while it does not hold the Rotativa skips it, like an empty one), and `hold`. */
+  const cond = (q, x, cd) => {
+    const when = readCondition(c, `${q}.when`, x.when, { ha: haConds });
+    if (when) cd.when = when;
+    if (P.bool(c, `${q}.hold`, x.hold, false) && rotatorHoldOk(cd)) cd.hold = true;
   };
   /** A small Rotativa of a group (isNestedRotator): its plain cards, each with its own condition, or null. */
   const nest = (r, m) => {
@@ -1495,8 +1506,7 @@ function rotatorCards(c, p, v, refs, opts) {
       if (isNestedRotator(y)) return c.err(`${s}.kind`, 'a rotating card inside a group cannot hold another rotating card');
       const cy = one(s, y);
       if (!cy) return;
-      const when = readCondition(c, `${s}.when`, y.when, { ha: haConds });
-      if (when) cy.when = when;
+      cond(s, y, cy);
       cards.push(cy);
     });
     // (one card left is fine: it shows that card)
@@ -1540,9 +1550,7 @@ function rotatorCards(c, p, v, refs, opts) {
       cd = one(q, x);
       if (!cd) return;
     }
-    // its own "Mostrar solo si": a card whose condition is off is skipped, like an empty one
-    const when = readCondition(c, `${q}.when`, x.when, { ha: haConds });
-    if (when) cd.when = when;
+    cond(q, x, cd);
     out.push(cd);
   });
   return out;
@@ -2372,10 +2380,6 @@ export function sanitizeCanvas(c, p, raw, refs = {}, opts = {}) {
       });
     }
     if (x.kind === 'widget' && !(refs.widgets instanceof Map ? refs.widgets.has(props.widgetId) : false)) return; // its widget was deleted
-    if (x.kind === 'ha.camera' && props.mode === 'live') {
-      if (live >= CANVAS_LIMITS.liveCameras) props.mode = 'snapshot';
-      else live++;
-    }
     // HA entities: at most LIM.haEntities different ones per screen
     for (const e of haEntitiesOf({ kind: x.kind, props })) {
       if (entities.has(e)) continue;
@@ -2384,6 +2388,13 @@ export function sanitizeCanvas(c, p, raw, refs = {}, opts = {}) {
         return;
       }
       entities.add(e);
+    }
+    // live cameras: the first ones of the screen in the order of its cards, a Rotativa's in its place; the rest show
+    // pictures
+    for (const cam of x.kind === 'rotator' ? rotatorLeaves(props.cards) : [{ kind: x.kind, props }]) {
+      if (cam.kind !== 'ha.camera' || cam.props.mode !== 'live') continue;
+      if (live >= LIM.liveCameras) cam.props.mode = 'snapshot';
+      else live++;
     }
     counts[x.kind] = (counts[x.kind] ?? 0) + 1;
     cards++;
@@ -2942,10 +2953,15 @@ export function projectCanvas(screen, opts = {}) {
         x.v = fnv(JSON.stringify([x.kind, x.props, x.disabled ?? '']));
         return x;
       };
-      /** A card or group with its own condition: which feed says whether it is skipped now (as an item's), and its hash. */
+      /**
+       * A card or group with its own condition: which feed says whether it is skipped now (as an item's), and its hash.
+       * `hold` only where that condition can turn off (one with nothing chosen yet always holds) and there is a card to
+       * show.
+       */
       const cond = (cd, x) => {
         if (cd.when && (cd.when.src === 'ha' ? cd.when.entity : cd.when.key)) x.when = { src: cd.when.src };
-        x.v = fnv(JSON.stringify([x.kind, x.props, x.disabled ?? '', ...(x.when ? [x.when.src] : [])]));
+        if (cd.hold === true && !x.disabled && rotatorHoldOk(x)) x.hold = true;
+        x.v = fnv(JSON.stringify([x.kind, x.props, x.disabled ?? '', ...(x.when ? [x.when.src] : []), ...(x.hold ? ['hold'] : [])]));
         return x;
       };
       // (a small Rotativa of a group: { id, kind: 'rotator', props: { cards, everySec, dots, transition, swipeOnly? }, v }, its cards as above)
@@ -3653,10 +3669,10 @@ export function readCanvasFile(raw, refs = {}, opts = {}) {
           dropped += inner.length - ok2.length;
           if (ok2.length) keep.push({ ...m, id: '', props: { ...m.props, cards: ok2 } });
         }
-        const { when, ...rest } = cd;
+        const { when, hold, ...rest } = cd;
         // (one card left: that card, unless it is a small Rotativa, which keeps its group, as the validation does)
-        if (keep.length === 1 && !isNestedRotator(keep[0])) ok.push({ ...keep[0], ...(when ? { when } : {}) });
-        else if (keep.length) ok.push({ ...rest, ...(when ? { when } : {}), id: '', props: { ...cd.props, cards: keep } });
+        if (keep.length === 1 && !isNestedRotator(keep[0])) ok.push({ ...keep[0], ...(when ? { when } : {}), ...(hold ? { hold } : {}) });
+        else if (keep.length) ok.push({ ...rest, ...(when ? { when } : {}), ...(hold ? { hold } : {}), id: '', props: { ...cd.props, cards: keep } });
       }
       x2.props = { ...x2.props, cards: ok };
     }

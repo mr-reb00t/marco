@@ -351,7 +351,9 @@ start, with no token.
   cameras play over WebRTC: smooth, also on a Raspberry Pi, straight from Home Assistant to the screen. For that the
   screen has to reach Home Assistant itself (port 8555, TCP and UDP). When it cannot, or the camera has no WebRTC, Marco
   sends the live picture through Home Assistant's own proxy instead. By default cameras show only on screens on your
-  home network.
+  home network. One camera per screen can be live. Inside a *Rotating card* it plays only on its turn; to see it at once when a
+  motion sensor turns on, choose the sensor in the camera's *Show only when* and turn on *Show at once and keep while it is
+  met*.
 - **Alexa timers.** With the [Alexa Media Player](https://github.com/alandtse/alexa_media_player) integration, add an
   Echo's `sensor.<echo>_next_timer` to a *Sensor* card. It lists the running timers with their names, the time left
   counting down each second and a bar of the time gone; on the one-line size it shows the next timer's time left. A

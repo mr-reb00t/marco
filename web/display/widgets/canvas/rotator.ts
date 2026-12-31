@@ -13,12 +13,17 @@
 // a dot goes to that card. Up and down stays a scroll (touch-action: pan-y, and the direction decides). A swipe holds
 // the timer for the touch idle time (calTouch.ts touchIdleMs), then it carries on; "Cambiar solo al deslizar"
 // (props.swipeOnly) has no timer at all there. Without touch nothing of this is on, and swipeOnly keeps the timer.
+// A card or group with `hold` (#85, "Mostrar al momento y mantener mientras se cumpla") comes on as soon as its condition
+// holds and stays while it does: the turns go on only among the cards that hold now, and after the last one the
+// Rotativa goes back to the card it left. A swipe or a dot still goes anywhere, for the touch idle time; the card the
+// admin's editor holds wins, and in its preview (no conditions there) nothing is held.
 // The first touch on a dimmed screen only wakes it; reduced motion and Ahorro switch without the finger following.
 import type { DisplayCanvasItem } from '../../../shared/types';
 import { ROTATOR_EVERY_DEFAULT, ROTATOR_EVERY_MAX, ROTATOR_EVERY_MIN, ROTATOR_TRANSITIONS } from '../../../../server/core/canvasCore.js';
 import type { AdapterEnv, CanvasAdapter } from './types';
 import { calTouchOn, calTouchWakes, touchIdleMs } from '../../calTouch';
 import { isTap } from '../../taps';
+import { isPreview } from '../../identity';
 import { strokeOwner } from '../../nav';
 import { lessMotion } from '../../legible';
 
@@ -76,6 +81,9 @@ class Rotator implements CanvasAdapter {
   private since = 0;
   /** the card that was on before it (slides out while the new one slides in), '' before the first change */
   private out = '';
+  /** the cards with `hold` whose condition held at the last look, and the card they took the place of */
+  private held: string[] = [];
+  private back = '';
   /** a swipe holds the timer until then (ms) */
   private holdUntil = 0;
   /** the finger (or mouse) on the Rotativa, null when none */
@@ -133,6 +141,36 @@ class Rotator implements CanvasAdapter {
     return some.length ? some : all;
   }
 
+  /** The slides of the cards with `hold` whose condition holds now. */
+  private holding(live: HTMLElement[]): HTMLElement[] {
+    const cards = (this.env.item().props as { cards?: { id: string; hold?: boolean }[] }).cards ?? [];
+    if (isPreview || !cards.some((c) => c.hold)) return [];
+    // (with nothing to show at all, live() is every slide)
+    return live.filter((el) => !el.classList.contains('is-empty') && !el.classList.contains('is-cond-off') && cards.some((c) => c.hold && c.id === el.dataset.card));
+  }
+
+  /** A card with `hold` whose condition turned on since the last look: that one, at once (not under a finger). */
+  private arrive(live: HTMLElement[]): void {
+    const now = this.holding(live);
+    if ((!now.length && !this.held.length) || this.drag?.on || this.settling) return;
+    const fresh = now.find((el) => !this.held.includes(el.dataset.card ?? ''));
+    if (fresh) {
+      if (!this.held.length) this.back = this.cur;
+      this.holdUntil = 0;
+      this.show(fresh);
+    }
+    this.held = now.map((el) => el.dataset.card ?? '');
+  }
+
+  /** The card of slide `el` comes on (drawn by the caller). */
+  private show(el: HTMLElement | undefined): void {
+    this.since = Date.now();
+    const id = el?.dataset.card ?? '';
+    if (id === this.cur) return;
+    if (this.cur) this.out = this.cur;
+    this.cur = id;
+  }
+
   update(): void {
     this.slides();
   }
@@ -141,13 +179,13 @@ class Rotator implements CanvasAdapter {
     const live = this.live();
     const pin = rotatorPins.get(this.env.item().id);
     if (pin && live.some((el) => el.dataset.card === pin)) this.cur = pin;
-    // the card on show went away, became empty or its condition went off: the next one, at once
-    if (!live.some((el) => el.dataset.card === this.cur)) {
-      this.unDrag();
-      if (this.cur) this.out = this.cur;
-      this.cur = live[0]?.dataset.card ?? '';
-      this.since = Date.now();
-    }
+    // the card on show went away, became empty or its condition went off
+    const gone = !live.some((el) => el.dataset.card === this.cur);
+    if (gone) this.unDrag();
+    if (!pin) this.arrive(live);
+    // another one, at once: one that holds, the one that was on before those came, or the first
+    if (gone && !live.some((el) => el.dataset.card === this.cur)) this.show(this.holding(live)[0] ?? live.find((el) => el.dataset.card === this.back) ?? live[0]);
+    if (!this.held.length) this.back = '';
     this.draw(live);
   }
 
@@ -159,17 +197,22 @@ class Rotator implements CanvasAdapter {
     if (this.drag?.on || this.settling) return;
     // touch turned on or off (a new config): the swipe comes or goes
     if (this.root.classList.contains('is-swipe') !== this.swipes()) this.draw(live);
+    const held = this.holding(live);
+    // (a condition that turned on under a finger)
+    if (held.some((el) => !this.held.includes(el.dataset.card ?? ''))) return this.slides();
     const { everySec, swipeOnly } = this.props();
     const touch = this.touch();
-    // "Cambiar solo al deslizar" on a touch screen: no timer (without touch it keeps one, so it never sticks)
-    if (swipeOnly && touch) return;
     const now = Date.now();
     // a swipe holds the timer for the touch idle time
-    if ((touch && now < this.holdUntil) || now - this.since < everySec * 1000) return;
-    const i = live.findIndex((el) => el.dataset.card === this.cur);
-    this.out = this.cur;
-    this.cur = live[(i + 1) % live.length].dataset.card ?? '';
-    this.since = Date.now();
+    if (touch && now < this.holdUntil) return;
+    // the turns: among the cards that hold now, or all of them
+    const turns = held.length ? held : live;
+    const i = turns.findIndex((el) => el.dataset.card === this.cur);
+    if (i >= 0) {
+      // "Cambiar solo al deslizar" on a touch screen: no timer (without touch it keeps one, so it never sticks)
+      if (turns.length < 2 || (swipeOnly && touch && !held.length) || now - this.since < everySec * 1000) return;
+    }
+    this.show(turns[(i + 1) % turns.length]);
     this.draw(live);
   }
 
@@ -182,13 +225,18 @@ class Rotator implements CanvasAdapter {
     const swipes = this.swipes();
     this.root.classList.toggle('is-swipe', swipes);
     if (!swipes && this.drag) this.unDrag();
+    let turned = false;
     for (const el of this.all()) {
       const on = el.dataset.card === this.cur;
-      el.classList.toggle('is-on', on);
+      if (on !== el.classList.contains('is-on')) {
+        el.classList.toggle('is-on', on);
+        turned = true;
+      }
       // (the slide: the card coming in and the one going out move together; none at the first card)
       el.classList.toggle('is-in', on && slide && !!this.out && this.out !== this.cur);
       el.classList.toggle('is-out', !on && slide && el.dataset.card === this.out);
     }
+    if (turned) this.env.turned();
     const show = dots && live.length > 1;
     this.root.classList.toggle('has-dots', show);
     this.dots.hidden = !show;

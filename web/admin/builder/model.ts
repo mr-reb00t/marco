@@ -7,6 +7,7 @@ import {
   CANVAS_KINDS, CANVAS_LIMITS, CANVAS_SIZE_IDS, SIDE_UNITS, boxAllowed, boxOf, canvasCards, canvasDefaults, cellRange, defaultItemStyle, deriveCanvasPortrait, fitsAt, isBehind,
   firstFree, gridDims, kindFor, makeOccupancy, nearestFree, newCanvasId, occupy, portraitSide, posCells, rotatorLeaves, rotatorNodes, sideBackdropId, sizeCells, type CanvasKindDef,
 } from '../../../server/core/canvasCore.js';
+import { cameraHasLive } from '../../../server/core/cameraCore.js';
 
 export type Orient = 'landscape' | 'portrait';
 /** The field of an item that holds its place on an orientation. */
@@ -197,6 +198,20 @@ export function canAdd(cv: CanvasConfig, k: CanvasKind, cards: CanvasKind[] = k 
 
 /** The kinds of a Rotativa's cards, each card of a group in its place (what canAdd counts). */
 export const cardKinds = (cards: unknown): CanvasKind[] => rotatorLeaves(Array.isArray(cards) ? (cards as RotatorEntry[]) : []).map((c) => c.kind as CanvasKind);
+
+/**
+ * The cards that ask for a live camera, a Rotativa's too, in the order the save counts them: past CANVAS_LIMITS.liveCameras
+ * they are saved with pictures (canvasCore sanitizeCanvas). `cams`: Marco's own cameras, one that only gives pictures is
+ * never live.
+ */
+export function liveCameras(cv: CanvasConfig, cams: readonly { id: string; type: string }[]): string[] {
+  return canvasCards(cv.items).filter((it) => {
+    const p = it.props as { mode?: string; camera?: string };
+    if (it.kind !== 'ha.camera' || p.mode !== 'live') return false;
+    const cam = p.camera ? cams.find((c) => c.id === p.camera) : undefined;
+    return !cam || cameraHasLive(cam);
+  }).map((it) => it.id);
+}
 
 /** Fresh ids for the cards of a Rotativa (a new one, a copy), its groups and their cards, none taken on the screen. */
 export function freshCardIds(cv: CanvasConfig, it: CanvasItem): void {

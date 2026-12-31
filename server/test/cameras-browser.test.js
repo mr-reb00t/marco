@@ -152,6 +152,20 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       ],
     };
     c.screens.push(b);
+    // (#85) a live camera on its own, and another one inside a Rotativa
+    const l = structuredClone(s);
+    Object.assign(l, { id: 's_two', slug: 'two', name: 'Two' });
+    l.canvas = {
+      ...defaultCanvas(),
+      items: [
+        { id: 'cv_cam00004', kind: 'ha.camera', pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle(), props: { ...canvasDefaults('ha.camera'), camera: 'cam_mjpeg', mode: 'live' } },
+        {
+          id: 'cv_rot00002', kind: 'rotator', pos: { zone: 'main', x: 12, y: 0, size: 'l' }, style: defaultItemStyle(),
+          props: { ...canvasDefaults('rotator'), cards: [{ id: 'cv_rotcam02', kind: 'ha.camera', props: { ...canvasDefaults('ha.camera'), camera: 'cam_garden' } }, { id: 'cv_rotclk02', kind: 'clock', props: canvasDefaults('clock') }] },
+        },
+      ],
+    };
+    c.screens.push(l);
     // a carousel of the first screen and the builder one: one doorbell overlay for both (#62)
     c.carousels = { items: [{ id: 'v_loop', name: 'Loop', slug: 'loop', steps: [{ screenId: s.id, seconds: 300 }, { screenId: 's_bld', seconds: 300 }] }] };
     const v = validateConfig(c);
@@ -330,21 +344,25 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
   })()`);
   const cameraSelect = `[...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.textContent === 'Elige una cámara') && x.offsetParent)`;
 
-  test('the builder: a Marco camera picked in a Cámara card stays picked and is saved (on its own and inside a Rotativa)', async () => {
+  const openBuilder = async (screen, card) => {
     const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
-    try {
-      await p.eval(`(async () => {
-        localStorage.setItem('calendar-admin.lang', 'es');
-        localStorage.setItem('calendar-admin.screen', 's_bld');
-        // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
-        if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
-        location.hash = '#/layout';
-        location.reload();
-      })()`).catch(() => {});
-      await until(p, `[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Abrir editor')`);
-      await p.eval(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Abrir editor').click()`);
-      await until(p, `!!document.querySelector('.bld-it[data-id="cv_cam00003"]')`);
+    await p.eval(`(async () => {
+      localStorage.setItem('calendar-admin.lang', 'es');
+      localStorage.setItem('calendar-admin.screen', ${JSON.stringify(screen)});
+      // (only when signed out: a new session ends the one the page's own requests still use, and their 401 clears the cookie)
+      if (!(await (await fetch('/api/auth/me')).json()).user) await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) });
+      location.hash = '#/layout';
+      location.reload();
+    })()`).catch(() => {});
+    await until(p, `[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Abrir editor')`);
+    await p.eval(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Abrir editor').click()`);
+    await until(p, `!!document.querySelector('.bld-it[data-id="${card}"]')`);
+    return p;
+  };
 
+  test('the builder: a Marco camera picked in a Cámara card stays picked and is saved (on its own and inside a Rotativa)', async () => {
+    const p = await openBuilder('s_bld', 'cv_cam00003');
+    try {
       // the card on its own
       await click(p, '.bld-it[data-id="cv_cam00003"]');
       await until(p, `!!document.querySelector('.bld-it.is-sel[data-id="cv_cam00003"]')`);
@@ -377,6 +395,54 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       assert.equal(inRot.entity || '', '');
       const errs = p.errors().map((e) => JSON.stringify(e.params).slice(0, 300)).filter((e) => !/\[vite\]|Vite server/.test(e));
       assert.deepEqual(errs, []);
+    } finally {
+      await p.close();
+    }
+  });
+
+  test('the builder (#85): a second live camera says so before it is saved; "at once and keep" is offered only with a condition', async () => {
+    const p = await openBuilder('s_two', 'cv_cam00004');
+    const HOLD = 'Mostrar al momento y mantener mientras se cumpla';
+    const note = () => p.eval(`[...document.querySelectorAll('.bld-inspector .callout--warn')].map((x) => x.textContent.trim()).find((x) => /en directo/.test(x)) ?? ''`);
+    const hold = `[...document.querySelectorAll('.bld-inspector .toggle-row')].find((x) => x.textContent.includes(${JSON.stringify(HOLD)}))`;
+    const condition = (v) => p.eval(`(() => {
+      const s = [...document.querySelectorAll('.bld-rot__body select')].find((x) => [...x.options].some((o) => o.textContent === 'Según un valor'));
+      s.value = ${JSON.stringify(v)};
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    try {
+      await click(p, '.bld-it[data-id="cv_rot00002"]');
+      await until(p, `[...document.querySelectorAll('.bld-rot__name')].some((b) => /Cámara/.test(b.textContent))`);
+      await p.eval(`[...document.querySelectorAll('.bld-rot__name')].find((b) => /Cámara/.test(b.textContent)).click()`);
+      await until(p, `!!document.querySelector('.bld-rot__body')`);
+      assert.equal(await note(), '');
+      await p.eval(`[...document.querySelectorAll('.bld-rot__body button')].find((b) => b.textContent.trim() === 'En directo').click()`);
+      await wait(300);
+      assert.match(await note(), /^Ya hay otra cámara en directo/);
+      await shot(p, 'admin-second-live');
+      // the option comes and goes with the condition
+      assert.equal(await p.eval(`!!(${hold})`), false);
+      await condition('value');
+      await until(p, `!!(${hold})`);
+      await p.eval(`(${hold}).querySelector('.toggle-row__text').click()`);
+      await until(p, `(${hold})?.querySelector('[role=switch]').getAttribute('aria-checked') === 'true'`);
+      await condition('always');
+      await until(p, `!(${hold})`);
+      await condition('value');
+      await until(p, `!!(${hold})`);
+      assert.equal(await p.eval(`(${hold}).querySelector('[role=switch]').getAttribute('aria-checked')`), 'false', 'off again, not remembered');
+      await p.eval(`(${hold}).querySelector('.toggle-row__text').click()`);
+      await until(p, `(${hold})?.querySelector('[role=switch]').getAttribute('aria-checked') === 'true'`);
+      await p.eval(`(${hold}).scrollIntoView({ block: 'center' })`);
+      await shot(p, 'admin-hold');
+      // the camera that stays live says it too
+      await click(p, '.bld-it[data-id="cv_cam00004"]');
+      await until(p, `[...document.querySelectorAll('.bld-inspector .callout--warn')].some((x) => /^Solo una cámara por pantalla/.test(x.textContent.trim()))`);
+      await shot(p, 'admin-first-live');
+      await p.eval(`[...document.querySelectorAll('.bld-bar__end button')].find((b) => b.textContent.trim() === 'Guardar').click()`);
+      const card = () => store.getConfig().screens.find((x) => x.id === 's_two').canvas.items[1].props.cards[0];
+      for (const end = Date.now() + 15000; !card().hold && Date.now() < end;) await wait(150);
+      assert.deepEqual([card().hold, card().props.mode, card().when.src], [true, 'snapshot', 'value']);
     } finally {
       await p.close();
     }

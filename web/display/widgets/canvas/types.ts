@@ -56,6 +56,9 @@ export interface NavSource {
   progress(): NavProgress | null;
 }
 
+/** AdapterEnv.stage(). */
+export type CardStage = 'on' | 'wait' | 'off';
+
 /** What an adapter gets from the controller. */
 export interface AdapterEnv {
   /** this item's settings (the screen's with the item's props over them, widgets/canvas/config.ts) */
@@ -75,6 +78,13 @@ export interface AdapterEnv {
    * Opacity and transform run on the compositor, so a slow device keeps them (the Rotativa's fade and slide, #21).
    */
   calm(): boolean;
+  /**
+   * Where the card is now: 'on' the screen, waiting for its turn behind another card of its Rotativa ('wait'), or
+   * hidden by a condition ('off'). `turn()` tells the adapter when it changes.
+   */
+  stage(): CardStage;
+  /** a Rotativa shows another of its cards: their adapters are told (`turn`) */
+  turned(): void;
   /** a box a saved widget (config.widgets) is drawn in by widgets/custom.ts */
   mediaBox(widgetId: string, box: HTMLElement | null): void;
   /** the family data (the kids layouts' path: GET /api/display/family) */
@@ -140,6 +150,8 @@ export interface CanvasAdapter {
   data?(topic: CanvasTopic): void;
   /** a step of this card's WebRTC setup (Cámara) */
   webrtc?(event: WebrtcEvent): void;
+  /** Its stage changed (AdapterEnv.stage): a Rotativa turned, a condition hid or showed it. */
+  turn?(): void;
   /** Nothing to show (an empty message, no countdowns): the controller hides the card. */
   empty?(): boolean;
   /** A Rotativa: its slides (one per card, made by the controller) changed, or one of them became empty or not. */

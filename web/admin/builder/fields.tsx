@@ -4,9 +4,9 @@ import { VideoSettingsFields } from '../sections/Videos';
 import { useState } from 'preact/hooks';
 import { LoneGroupCards, RotatorCards, RotatorSwipe } from './RotatorFields';
 import type { CanvasItem, CommuteRoute, FamilyMember, HaState, HookValueInfo, OwnList, TileFeature, TodoList, WidgetDef } from '../../shared/types';
-import { ColorPicker, EmojiPicker, Field, NumberInput, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
+import { Callout, ColorPicker, EmojiPicker, Field, NumberInput, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
 import { HaEntitySelect } from '../components/HaEntityPicker';
-import { CANVAS_KINDS, HA_ICONS, NAV_ICONS, TILE_FEATURES } from '../../../server/core/canvasCore.js';
+import { CANVAS_KINDS, CANVAS_LIMITS, HA_ICONS, NAV_ICONS, TILE_FEATURES } from '../../../server/core/canvasCore.js';
 import { HA_ICON, haIconOf } from '../../display/widgets/ha/haIcons';
 import { FEATURE_DOMAINS, tileFeatures } from '../../../server/core/haCore.js';
 import { attrsFromSlim } from '../../shared/haGuess';
@@ -54,6 +54,8 @@ export interface FieldEnv {
   cloud?: boolean;
   /** Marco's own cameras (#57, the Cámaras page): the Cámara card picks one of them or a Home Assistant camera */
   cameras?: { id: string; name: string; type: string }[];
+  /** the cards of the screen set to a live camera, in the order the save keeps them (model.ts liveCameras) */
+  liveCams?: string[];
   /** false: this server has no travel times (no commute feature): a Rotativa offers no Trayectos card */
   commute?: boolean;
   /** the states the builder fetched for the draft's Home Assistant bindings, by alias (the custom card's preview) */
@@ -467,6 +469,19 @@ function CameraSourceField({ item, env, patch, src, setSrc }: {
   );
 }
 
+/** A second live camera on the screen: what the save will do with this one or with the others, said before it. */
+function LiveCameraNote({ id, live }: { id: string; live: readonly string[] }) {
+  const i = live.indexOf(id);
+  if (i < 0 || live.length <= CANVAS_LIMITS.liveCameras) return null;
+  return (
+    <Callout kind="warn">
+      {i < CANVAS_LIMITS.liveCameras
+        ? t('Solo una cámara por pantalla puede ir en directo. Al guardar quedará esta; las demás mostrarán una imagen cada pocos segundos.')
+        : t('Ya hay otra cámara en directo en esta pantalla y solo puede haber una. Al guardar, esta mostrará una imagen cada pocos segundos. Para verla en directo, cambia antes la otra.')}
+    </Callout>
+  );
+}
+
 /**
  * Changes several props of a card in one edit (`undefined`: the prop goes). The caller builds the next card from the
  * props it has now and these, so two changes in a row from one click never undo each other.
@@ -562,6 +577,7 @@ export function ContentFields({ item, env, patch, nested = false }: { item: Canv
           return (
             <Field label={t(s.label)} hint={s.hint ? t(s.hint) : undefined}>
               <Segmented full value={p[s.k] ?? s.opts[0].v} options={s.opts.map((o) => ({ value: o.v, label: t(o.l) }))} onChange={(v) => put(s.k, v)} />
+              {item.kind === 'ha.camera' && s.k === 'mode' && <LiveCameraNote id={item.id} live={env.liveCams ?? []} />}
             </Field>
           );
         }

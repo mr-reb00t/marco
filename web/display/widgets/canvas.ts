@@ -26,7 +26,7 @@ import { itemCfg, posFor, sideTracks, sidebarSide, sourceFilter } from './canvas
 
 export { sidebarSide };
 import { adapterFor } from './canvas/registry';
-import type { AdapterEnv, CanvasAdapter, CanvasTopic, FamilyView, NavSource, WebrtcEvent } from './canvas/types';
+import type { AdapterEnv, CanvasAdapter, CanvasTopic, CardStage, FamilyView, NavSource, WebrtcEvent } from './canvas/types';
 import type { HaSource } from '../haFeed';
 import type { ValueSource } from '../valuesFeed';
 import type { DataSource } from '../dataFeed';
@@ -309,6 +309,8 @@ interface Entry {
   groups?: Map<string, HTMLElement>;
   /** a card of a small Rotativa of a group (#19): that small Rotativa (an entry of the same subs, kind 'rotator') */
   nest?: Entry;
+  /** the stage its adapter was told last (turns) */
+  stage?: CardStage;
 }
 
 /** Where a card of a Rotativa is drawn: a slide of it (''), a share of a group ('g'), a slide of a small Rotativa. */
@@ -800,6 +802,8 @@ export class Canvas {
       now: () => current(),
       low: () => this.deps.low(),
       calm: () => this.deps.calm(),
+      stage: () => this.stageOf(e),
+      turned: () => this.turns(e.parent ?? e),
       // one box per widget item, so two items showing the same saved widget each get their own copy
       mediaBox: (id, box) => {
         if (id && box) this.media.set(e.id, { widgetId: id, box });
@@ -1106,6 +1110,7 @@ export class Canvas {
       at = sl.nextSibling;
     }
     e.adapter.slides?.();
+    this.turns(e);
     if (changed) this.relayoutSoon(e.id);
   }
 
@@ -1170,6 +1175,28 @@ export class Canvas {
   private condOff(it: DisplayCanvasItem): boolean {
     if (isPreview || !it.when) return false;
     return it.when.src === 'ha' ? this.deps.ha.hidden(it.id) : it.when.src === 'value' ? this.deps.values.hidden(it.id) : false;
+  }
+
+  /** Where a card is now (AdapterEnv.stage). */
+  private stageOf(e: Entry): CardStage {
+    if (this.condOff(e.item) || (e.parent && this.condOff(e.parent.item))) return 'off';
+    if (!e.parent) return 'on';
+    const on = (s: Entry) => (s.slide ?? s.body).classList.contains('is-on');
+    return on(e) && (!e.nest || on(e.nest)) ? 'on' : 'wait';
+  }
+
+  /** Tell a card, and each card of a Rotativa, when its stage changed. */
+  private turns(e: Entry): void {
+    this.turnOne(e);
+    for (const s of e.subs ?? []) this.turnOne(s);
+  }
+
+  private turnOne(e: Entry): void {
+    if (!e.adapter.turn) return;
+    const now = this.stageOf(e);
+    if (now === e.stage) return;
+    e.stage = now;
+    e.adapter.turn();
   }
 
   /** Empty, hidden-by-condition and cramped marks of every card. */
@@ -1243,6 +1270,7 @@ export class Canvas {
         e.el.classList.toggle('is-empty', all);
         e.adapter.slides?.();
       }
+      this.turns(e);
       e.cramped = cramped;
       e.el.classList.toggle('is-cramped', cramped);
       // touch (#51): a card that opens large looks pressed under a finger
