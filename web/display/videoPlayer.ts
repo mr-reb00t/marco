@@ -47,6 +47,8 @@ export const videosSound = (): boolean => [...players].some((p) => p.sounds);
 
 /** A video that has not moved for this long is skipped. */
 export const STALL_MS = 20_000;
+/** After the page is back: a video with nothing to show yet by then is loaded again. */
+const WAKE_MS = 4000;
 /** The list is asked for again this often. */
 export const REFRESH_MS = 10 * 60_000;
 /** Every video failed: the list is tried again after these pauses (the last one repeats). */
@@ -86,6 +88,7 @@ export class VideoPlayer {
   private watch: ReturnType<typeof setInterval> | null = null;
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private wakeTimer: ReturnType<typeof setTimeout> | null = null;
   private loading: Promise<void> | null = null;
   private dead = false;
   /** sound wanted, but the browser said no: the next touch turns it on */
@@ -112,9 +115,26 @@ export class VideoPlayer {
     this.refreshTimer = setInterval(() => void this.refresh(), REFRESH_MS);
     window.addEventListener('marco:videos', this.onChanged);
     document.addEventListener('pointerdown', this.onTouch, true);
+    document.addEventListener('visibilitychange', this.onHidden);
     players.add(this);
     void this.refresh();
   }
+
+  /**
+   * Paused while the page is hidden. Two pages that take turns on a Samsung TV: a video that goes on in the hidden one
+   * hangs and does not come back; one that hung all the same is loaded again.
+   */
+  private onHidden = () => {
+    if (this.wakeTimer) clearTimeout(this.wakeTimer);
+    if (held) return;
+    this.hold(document.hidden);
+    if (!document.hidden) this.wakeTimer = setTimeout(() => {
+      const v = this.cur;
+      if (this.index < 0 || held || document.hidden || v.readyState >= 2 || v.error) return;
+      v.load();
+      void this.play(v);
+    }, WAKE_MS);
+  };
 
   /** Paused while the screen is black (holdVideos); back to the video on screen after it. */
   hold(on: boolean): void {
@@ -267,7 +287,7 @@ export class VideoPlayer {
 
   /** play() with sound when asked for; muted when the browser refuses it. */
   private async play(v: HTMLVideoElement): Promise<void> {
-    if (held) return;
+    if (held || document.hidden) return;
     v.volume = this.level;
     v.muted = !this.settings.sound || this.soundBlocked;
     try {
@@ -418,6 +438,8 @@ export class VideoPlayer {
     if (this.retryTimer) clearTimeout(this.retryTimer);
     window.removeEventListener('marco:videos', this.onChanged);
     document.removeEventListener('pointerdown', this.onTouch, true);
+    document.removeEventListener('visibilitychange', this.onHidden);
+    if (this.wakeTimer) clearTimeout(this.wakeTimer);
     this.stop();
     this.root.remove();
   }

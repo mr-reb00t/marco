@@ -369,7 +369,7 @@ browser read of each video (length, size) in `<data>/videos/.posters/` and `<dat
   display never names a file or an album: the list comes from the saved settings. A video removed from the library
   just drops out of the list. While the screen is private with *hide photos* the answer is
   `{ items: [], hash: 'hidden', hidden: true }`.
-- `GET /media/videos/<name>?v=` and `GET /media/video-posters/<name>?v=`: the file, with `Range` requests (`206`),
+- `GET /media/videos/<name>/play?v=` (also without `/play`) and `GET /media/video-posters/<name>?v=`: the file, with `Range` requests (`206`),
   `X-Content-Type-Options: nosniff` and `Cache-Control: private`. Allowed for an admin session, or for a display
   whose screen plays that video (its layout or one of its cards, all videos when the settings name none). Refused
   while that screen is private with *hide photos*.

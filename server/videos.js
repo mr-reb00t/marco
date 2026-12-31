@@ -70,7 +70,8 @@ function entry(name, st, m = {}) {
   }
   return {
     name,
-    url: `/media/videos/${enc}?v=${v36(st.mtimeMs)}`,
+    // (an address that ends in .mp4 goes to the TV's own player on some Samsung screens, which cannot open it)
+    url: `/media/videos/${enc}/play?v=${v36(st.mtimeMs)}`,
     size: st.size,
     mtime: st.mtime.toISOString(),
     uploadedAt: typeof m.uploadedAt === 'string' ? m.uploadedAt : st.mtime.toISOString(),
@@ -305,7 +306,7 @@ function sendLibraryFile(req, res, name, file, type) {
   });
 }
 
-/** GET /media/videos/:name */
+/** GET /media/videos/:name/play, and /media/videos/:name */
 export function videoMedia(req, res) {
   const name = String(req.params.name || '');
   if (!isVideoFile(name)) return notFound(res);

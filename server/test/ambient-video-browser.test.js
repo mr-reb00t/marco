@@ -86,6 +86,62 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
     });
   });
 
+  test('a TV that draws videos outside the page: it shows with no word of a frame, and no black picture of it is put over it or left', { timeout: 90_000 }, async () => {
+    await run(async ({ web }) => {
+      const p = await show(web);
+      await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `const told = new WeakSet(); HTMLVideoElement.prototype.requestVideoFrameCallback = function (f) { if (told.has(this)) return 0; told.add(this); setTimeout(() => f(performance.now(), {}), 900); return 1; };
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (s, ...a) { if (s instanceof HTMLVideoElement) this.fillRect(0, 0, this.canvas.width, this.canvas.height); else draw.call(this, s, ...a); };` });
+      await p.send('Emulation.setUserAgentOverride', PI);
+      await p.eval('window.__old = 1; location.reload()').catch(() => undefined);
+      await until(() => p.eval('!window.__old && !!document.querySelector("#app:not(.booting)")').catch(() => false), 'the screen again', 20_000);
+      await until(() => plays(p), 'it is on screen', 20_000);
+      await p.eval(`window.__seen = 0; window.__back = 0; window.__v = document.querySelector('.amb-video video'); window.__v.addEventListener('seeked', () => { window.__back++; });
+        new MutationObserver(() => { if (document.querySelector('.amb-video canvas')) window.__seen++; }).observe(document.querySelector('.amb-video'), { childList: true, subtree: true }); 0`);
+      await until(() => p.eval('window.__back >= 2'), 'it starts again, twice', 20_000);
+      assert.equal(await p.eval('window.__seen'), 0);
+      await p.eval("document.documentElement.classList.add('night'); 0");
+      await until(async () => !(await videos(p)), 'the night stops it');
+      assert.equal(await p.eval('!!document.querySelector(".amb-video canvas")'), false);
+      await p.close();
+    }, (s) => { s.background.ambientVideo.repeat = 'fade'; });
+  });
+
+  test('a page that is hidden and comes back goes on with the same video from where it was; one that hung is made again', { timeout: 90_000 }, async () => {
+    await run(async ({ web }) => {
+      const p = await show(web);
+      const hide = (on) => p.eval(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${on} }); document.dispatchEvent(new Event('visibilitychange')); 0`);
+      const time = () => p.eval('document.querySelector(".amb-video__pic.is-on video")?.currentTime');
+      await until(() => plays(p), 'it plays', 20_000);
+      await wait(1500);
+      await p.eval('window.__v = document.querySelector(".amb-video video"); 0');
+      await hide(true);
+      const at = await time();
+      await wait(1500);
+      assert.equal(await time(), at, 'it waits');
+      await hide(false);
+      await wait(700);
+      assert.equal(await p.eval('window.__v.isConnected && !window.__v.paused && document.querySelectorAll(".amb-video video").length === 1'), true, 'the same one');
+      assert.ok((await time()) > at && (await time()) < at + 1.5, 'from where it was');
+      // hidden while it goes back to its start
+      await until(async () => (await time()) > 3.6, 'its end', 8000);
+      await until(async () => (await time()) < 0.6, 'its start', 8000);
+      await hide(true);
+      await hide(false);
+      await wait(700);
+      assert.equal(await p.eval('!document.querySelector(".amb-video__pic.is-on video").paused'), true, 'it goes on');
+      await p.eval('window.__v = document.querySelector(".amb-video video"); 0');
+      await hide(true);
+      await p.eval('window.__v.play = () => new Promise(() => {}); 0');
+      await hide(false);
+      await until(() => p.eval('!window.__v.isConnected && !!document.querySelector(".amb-video__pic.is-on video:not([paused])")'), 'a new one', 10_000);
+      const then = await time();
+      await wait(700);
+      assert.notEqual(await time(), then, 'which moves');
+      await p.close();
+    });
+  });
+
   test('nothing moves with lite mode or less motion, nor where the effects do not show', { timeout: 120_000 }, async () => {
     await run(async ({ web, save }) => {
       const still = async (what, query = '') => {

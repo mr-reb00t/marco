@@ -269,7 +269,7 @@ test('library: upload, magic bytes, size limit, names, conflicts, list, poster, 
     assert.equal(ok.json.name, 'mi-video.mp4');
     assert.equal(ok.json.status, 'created');
     assert.equal(ok.json.size, MP4.length);
-    assert.match(ok.json.url, /^\/media\/videos\/mi-video\.mp4\?v=[0-9a-z]+$/);
+    assert.match(ok.json.url, /^\/media\/videos\/mi-video\.mp4\/play\?v=[0-9a-z]+$/, 'never an address that ends in .mp4');
     assert.deepEqual(fs.readFileSync(path.join(dir, 'videos', 'mi-video.mp4')), MP4);
     // the same name again: renamed, or skipped, or replaced
     assert.equal((await upload(MP4, 'mi-video.mp4')).json.name, 'mi-video-2.mp4');
@@ -353,7 +353,8 @@ test('media: Range requests, types, access per screen, privacy, admin', async ()
   await withApp(async ({ call, cookie, upload, keys }) => {
     await upload(MP4, 'a.mp4');
     await upload(WEBM, 'b.webm');
-    const url = '/media/videos/a.mp4';
+    const url = '/media/videos/a.mp4/play';
+    assert.equal((await call('GET', `/media/videos/a.mp4?k=${keys.wall}`)).status, 200, 'also by its name');
     // no credential, a wrong one
     assert.equal((await call('GET', url)).status, 401);
     assert.equal((await call('GET', `${url}?k=nope`)).status, 403);
@@ -378,7 +379,7 @@ test('media: Range requests, types, access per screen, privacy, admin', async ()
     assert.equal((await call('GET', `${url}?k=${keys.cv}`)).status, 404);
     assert.equal((await call('GET', `${url}?k=${keys.imm}`)).status, 404, 'an Immich screen does not open the library');
     // names that are not library files
-    for (const bad of ['/media/videos/..%2Fconfig.json', '/media/videos/.meta.json', '/media/videos/%2E%2E%2Fsecrets.json', '/media/videos/missing.mp4']) {
+    for (const bad of ['/media/videos/..%2Fconfig.json', '/media/videos/.meta.json', '/media/videos/%2E%2E%2Fsecrets.json', '/media/videos/missing.mp4', '/media/videos/missing.mp4/play', '/media/videos/..%2Fconfig.json/play']) {
       assert.equal((await call('GET', `${bad}?k=${keys.wall}`)).status, 404, bad);
     }
     // the admin reads every video
@@ -412,7 +413,7 @@ test('playlist: per screen and per card, order, missing files skipped', async ()
     await upload(WEBM, 'a.webm');
     r = await call('GET', '/api/display/videos', { key: keys.wall });
     assert.deepEqual(r.json.items.map((i) => i.name), ['a.webm', 'b.mp4', 'c.mp4'], 'by name');
-    assert.ok(r.json.items.every((i) => /^\/media\/videos\/[a-z0-9.]+\?v=/.test(i.src)));
+    assert.ok(r.json.items.every((i) => /^\/media\/videos\/[a-z0-9.]+\/play\?v=/.test(i.src)));
     assert.notEqual(r.json.hash, emptyHash);
     // the same list again: the same hash
     assert.equal((await call('GET', '/api/display/videos', { key: keys.wall })).json.hash, r.json.hash);

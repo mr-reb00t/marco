@@ -22,7 +22,7 @@
 // change the GL canvas fades with #app. It goes through the background colour, so a device that only had to lower its
 // weather effects does not use it: it gets the plain crossfade of the copy (switchPlan.ts `slowGl`).
 import type { SwitchPlan } from './switchPlan';
-import { frameOf } from './videoLoop';
+import { pictureOf } from './videoLoop';
 
 export interface SwitchGL {
   /** the GL canvas (#gl), animated together with #app */
@@ -294,7 +294,8 @@ export class ScreenSwitcher {
         const c = document.createElement('canvas');
         c.style.cssText = d.style.cssText;
         d.replaceWith(c);
-        if (s.videoWidth) canvases.push([i, frameOf(s)]);
+        const now = s.videoWidth ? pictureOf(s) : null;
+        if (now) canvases.push([i, now]);
       }
       else if (d instanceof HTMLImageElement) d.removeAttribute('loading');
       // a web widget is not loaded again for a still copy (an empty frame of the same size stands in)

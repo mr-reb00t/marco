@@ -36,7 +36,11 @@ const AHEAD_S = 6;
 const LOST_PART = 0.3;
 /** A video that does not move for this long is given up. */
 const STALL_MS = 15_000;
+/** One that was on hold goes on sooner than this, or not at all. */
+const WAKE_MS = 3000;
 const TICK_MS = 200;
+/** Some TVs draw a video outside the page and never tell of a frame: one that has played this long (s) is on screen. */
+const SHOWN_SEC = 0.4;
 /** One that rests this long at its very end is over. */
 const END_MS = 500;
 const MAX_SIDE = 1920;
@@ -71,6 +75,19 @@ export function frameOf(v: HTMLVideoElement, layers: Iterable<Element> = [v], c 
     g.drawImage(l as HTMLVideoElement | HTMLCanvasElement, 0, 0, w, h);
   }
   return c;
+}
+/** This page can read the picture of a video (not known until one was read). */
+let readable = false;
+/** As frameOf, or null where a page cannot read a video: some TVs draw it outside the page, and the canvas stays black. */
+export function pictureOf(...args: Parameters<typeof frameOf>): HTMLCanvasElement | null {
+  const c = frameOf(...args);
+  if (readable) return c;
+  const probe = document.createElement('canvas');
+  probe.width = probe.height = 8;
+  const g = probe.getContext('2d')!;
+  g.drawImage(c, 0, 0, 8, 8);
+  readable = g.getImageData(0, 0, 8, 8).data.some((n, i) => i % 4 !== 3 && n > 0);
+  return readable ? c : null;
 }
 const lost = (v: HTMLVideoElement): [number, number] => {
   const q = v.getVideoPlaybackQuality?.();
@@ -108,6 +125,9 @@ export class VideoLoop {
   private turning = false;
   private due = false;
   private asked = false;
+  private seen = false;
+  /** it goes on after hold(), and has not moved yet */
+  private waking = false;
   private last: boolean;
   private over = false;
   private moved = performance.now();
@@ -138,10 +158,30 @@ export class VideoLoop {
     this.v.loop = false;
   }
 
+  /**
+   * Stay on this picture (a hidden page), and go on from it. False = it cannot wait now: not on screen yet, or on its way
+   * back to its start. One that does not go on ends (onEnd).
+   */
+  hold(on: boolean): boolean {
+    const v = this.v;
+    if (on && this.due) {
+      if (this.over || !this.seen || this.both || this.turning || this.tape) return false;
+      clearTimeout(this.turn);
+      this.due = false;
+      v.pause();
+    } else if (!on && !this.due) {
+      this.due = this.waking = true;
+      this.at = v.currentTime;
+      this.moved = performance.now();
+      v.play().catch(() => this.due && this.end(false));
+    }
+    return true;
+  }
+
   /** What shows now, or null when there is nothing yet. */
   picture(): HTMLCanvasElement | null {
     try {
-      return this.v.videoWidth ? frameOf(this.v, [...this.root.children].filter((e) => e === this.v || e === this.twin || e === this.tail)) : null;
+      return this.v.videoWidth ? pictureOf(this.v, [...this.root.children].filter((e) => e === this.v || e === this.twin || e === this.tail)) : null;
     } catch {
       return null;
     }
@@ -190,11 +230,8 @@ export class VideoLoop {
     if (!this.due || this.asked || this.over || v.readyState < 2) return;
     this.asked = true;
     this.moved = performance.now();
-    const shown = () => {
-      if (!this.over) this.o.onShow();
-    };
-    if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(shown);
-    else (v as HTMLVideoElement).addEventListener('timeupdate', shown, { once: true });
+    if ('requestVideoFrameCallback' in v) this.frames(v);
+    else (v as HTMLVideoElement).addEventListener('timeupdate', () => this.shown(), { once: true });
     if (this.o.repeat === 'boomerang' && !onlyOne && !loopEnv.light() && FrameTape.takes(v, this.stopAt(v))) {
       try {
         this.tape = new FrameTape(v);
@@ -207,21 +244,44 @@ export class VideoLoop {
     try {
       await v.play();
     } catch {
+      if (!this.due) return; // (hold)
       // no sound before someone touched the page: without it
       if (this.over || v.muted) return this.end(false);
       v.muted = true;
-      await v.play().catch(() => this.end(false));
+      await v.play().catch(() => this.due && this.end(false));
     }
+  }
+
+  /** Its first frame is on screen. Several in a row: they are drawn in the page, so it can read them, also black ones. */
+  private frames(v: HTMLVideoElement): void {
+    let n = 0, first = 0;
+    const frame = (now: number) => {
+      this.shown();
+      first ||= now;
+      if (++n < 3) v.requestVideoFrameCallback(frame);
+      // (a TV that draws it outside the page may tell of one, now and then)
+      else if (now - first < 1000) readable = true;
+    };
+    v.requestVideoFrameCallback(frame);
+  }
+
+  private shown(): void {
+    if (this.over || this.seen) return;
+    this.seen = true;
+    this.o.onShow();
   }
 
   private check(): void {
     const v = this.v;
+    if (this.asked && v.currentTime > SHOWN_SEC) this.shown();
     if (v.currentTime !== this.at) {
       this.at = v.currentTime;
       this.moved = performance.now();
+      if (this.due) this.waking = false;
     }
+    if (this.asked && !this.due) return;
     const still = performance.now() - this.moved;
-    if (this.due && still > STALL_MS) return this.end(false);
+    if (this.due && still > (this.waking ? WAKE_MS : STALL_MS)) return this.end(false);
     if (this.both || this.turning) return;
     // (WebKit may stop a hair before the end and never say `ended`)
     if (this.asked && still > END_MS && v.duration - v.currentTime < 0.3) return this.atEnd();
@@ -334,14 +394,15 @@ export class VideoLoop {
     const back = () => {
       if (this.over) return;
       v.currentTime = 0;
-      v.play().catch(() => this.end(false));
+      v.play().catch(() => this.due && this.end(false));
     };
     if (this.turning) return;
     if (this.tape) return void this.backwards(this.tape);
-    if (!this.fades) return back();
+    const tail = this.fades && pictureOf(v, [v], this.tail ?? undefined);
+    if (!this.fades || !tail) return back();
+    this.tail = tail;
     this.turning = true;
     const ms = Math.min(this.fades.still, v.currentTime * FADE_PART) * 1000;
-    const tail = (this.tail = frameOf(v, [v], this.tail ?? undefined));
     tail.style.opacity = '1';
     if (!tail.isConnected) v.after(tail);
     v.addEventListener('seeked', () => {
@@ -386,7 +447,7 @@ export class VideoLoop {
       this.turning = false;
       if (this.last) return this.end(true);
       if (!well) drop();
-      v.play().catch(() => this.end(false));
+      v.play().catch(() => this.due && this.end(false));
       top.style.opacity = '0';
       top.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURN_MS }).onfinish = () => {
         if (this.tape || this.tail !== top) return;

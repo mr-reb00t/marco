@@ -90,6 +90,32 @@ describe('Vídeos in a browser', { skip: !findChrome() && 'no Chrome' }, () => {
     }
   });
 
+  test('it rests while the page is hidden and goes on after it, also when it hung meanwhile', { timeout: 60_000 }, async () => {
+    const p = await browser.page(`${web.url}/?demo=1&preset=video&videos=1&lang=es`, { width: 1280, height: 720 });
+    const hide = (on) => p.eval(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${on} }); document.dispatchEvent(new Event('visibilitychange')); 0`);
+    const moves = async () => { const a = (await state(p)).time; await new Promise((r) => setTimeout(r, 700)); return (await state(p)).time !== a; };
+    try {
+      assert.ok(await wait(p, `document.querySelector('#video-full .vp')?.dataset.state === 'playing'`));
+      await hide(true);
+      assert.equal((await state(p)).paused, true);
+      assert.equal(await moves(), false);
+      await hide(false);
+      assert.ok(await wait(p, `!document.querySelector('.vp-video.is-on').paused`, 3000));
+      assert.equal(await moves(), true);
+      await hide(true);
+      // a video that says it has nothing and does not start: it is loaded again
+      await p.eval(`(() => { const v = document.querySelector('.vp-video.is-on'); window.__loads = 0; const load = v.load.bind(v), play = v.play.bind(v);
+        Object.defineProperty(v, 'readyState', { configurable: true, get: () => 1 });
+        v.play = () => Promise.reject(new DOMException('hung', 'AbortError'));
+        v.load = () => { window.__loads++; delete v.readyState; v.play = play; load(); }; })(); 0`);
+      await hide(false);
+      assert.ok(await wait(p, `window.__loads === 1 && !document.querySelector('.vp-video.is-on').paused`, 8000));
+      assert.equal(await moves(), true);
+    } finally {
+      await p.close();
+    }
+  });
+
   test('no videos: a calm note says where to add them', { timeout: 60_000 }, async () => {
     const p = await browser.page(`${web.url}/?demo=1&preset=video&videos=0&lang=es`, { width: 1280, height: 720 });
     try {
