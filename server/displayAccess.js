@@ -500,6 +500,7 @@ export function updateDevice(id, body, { req } = {}) {
     // A stream is bound to the screen it opened with: close this device's streams ('reload' first) so they
     // reconnect with the new binding: a client that ignores 'reload' must not keep the old screen's events.
     for (const c of listClients()) if (c.access?.deviceId === d.id) dropClient(c, { event: 'reload', data: {} });
+    endPictures((p) => p.access.deviceId === d.id);
   }
   logActivity('display.device_updated', { req, data: { id: d.id, name: d.name, ...(patch.name && patch.name !== before.name ? { from: before.name } : {}) } });
   return { device: deviceInfo(d) };
@@ -516,11 +517,12 @@ export function revokeDevice(id, { req } = {}) {
 }
 
 /**
- * Send `revoked` to matching SSE clients and close their streams. Matching pollers stop counting as connected (their
+ * Send `revoked` to matching SSE clients and close their streams and live pictures. Matching pollers stop counting as connected (their
  * next poll gets 401 / 403). Returns how many streams were closed.
  */
 export function kickClients(filter, code) {
   dropPollers(filter);
+  endPictures(filter);
   let n = 0;
   for (const c of listClients()) {
     if (!filter(c)) continue;
@@ -531,11 +533,38 @@ export function kickClients(filter, code) {
   return n;
 }
 
+/**
+ * Live pictures of cameras going to a display now (routes/livePicture.js): { access, screenId, screenKey, since, req, end }.
+ * They are no event stream, so they are closed and re-checked next to those.
+ */
+const livePictures = new Set();
+
+/**
+ * A picture of the screen `screenId` starts for `req`; `end()` stops it. Returns { ok(), leave() }: `ok()` says whether its
+ * credential is still valid and may read that screen, and the home network rule still lets it.
+ */
+export function holdLivePicture(req, screenId, end) {
+  const { via, screenId: bound = null, device, credHash } = req.displayAccess ?? {};
+  const p = {
+    access: { via, screenId: bound, deviceId: device?.id ?? null, credHash, local: isLoopbackClient(req) },
+    screenId, screenKey: typeof req.query?.screen === 'string' ? req.query.screen : '', since: Date.now(), req, end,
+  };
+  livePictures.add(p);
+  return { ok: () => pictureStays(p), leave: () => void livePictures.delete(p) };
+}
+
+const pictureStays = (p, cfg = getConfig(), check = accessChecker(cfg)) => check(p.access, p.since, p.screenKey) === null
+  && (credentialScreens(cfg, p.access)?.some((s) => s.id === p.screenId) ?? true) && !lanBlocked(p.req);
+
+function endPictures(filter) {
+  for (const p of [...livePictures]) if (filter(p)) p.end();
+}
+
 const sameHash = (hex, buf) => /^[a-f0-9]{64}$/.test(hex || '') && crypto.timingSafeEqual(Buffer.from(hex, 'hex'), buf);
 
 /**
- * Re-check the credential of every open stream against the current config + secrets, and close the ones that no
- * longer resolve to the same screen. Called after config saves, imports, session revocation and every heartbeat,
+ * Re-check the credential of every open stream and live picture against the current config + secrets, and close the ones
+ * that no longer resolve to the same screen. Called after config saves, imports, session revocation and every heartbeat,
  * so no path that changes keys, devices, sessions or the access mode can leave a stream reading:
  *   key:     the screen's current key must still be the one the stream opened with ('invalid_key')
  *   device:  the device must still exist ('invalid_key'); moved to another screen → 'reload' + close
@@ -545,12 +574,34 @@ const sameHash = (hex, buf) => /^[a-f0-9]{64}$/.test(hex || '') && crypto.timing
  * Returns how many streams were closed.
  */
 export function revalidateStreams(cfg = getConfig()) {
+  const check = accessChecker(cfg);
+  let n = 0;
+  for (const c of listClients()) {
+    if (!c.access) continue;
+    const code = check(c.access, c.since, c.screenKey);
+    if (code === 'reload') { dropClient(c, { event: 'reload', data: {} }); n++; }
+    else if (code) { dropClient(c, { event: 'revoked', data: { code } }); n++; }
+  }
+  endPictures((p) => !pictureStays(p, cfg, check));
+  // Pollers re-check on every poll; a moved device finds its new screen there. The others stop counting as connected.
+  dropPollers((p) => {
+    if (!p.access) return false;
+    const code = check(p.access, p.at);
+    return code !== null && code !== 'reload';
+  });
+  return n;
+}
+
+/**
+ * check(access, since, screenKey) with the config and secrets of now: null (still valid), 'reload' (device moved to
+ * another screen) or the `revoked` code (see revalidateStreams).
+ */
+function accessChecker(cfg) {
   const ids = targetIds(cfg);
   const k = keys();
   const devs = new Map(devices().map((d) => [d.id, d]));
   const mode = displayAccessMode(cfg);
-  /** null (still valid), 'reload' (device moved to another screen) or the `revoked` code. */
-  const check = (a, since, screenKey) => {
+  return (a, since, screenKey) => {
     if (a.via === 'key') {
       const cur = k[a.screenId]?.key;
       if (!ids.has(a.screenId) || typeof cur !== 'string' || !sameHash(a.credHash, sha(cur))) return 'invalid_key';
@@ -571,20 +622,6 @@ export function revalidateStreams(cfg = getConfig()) {
     if (mode === 'open' && !a.screenId && !a.local && !screenKey) return 'reload';
     return null;
   };
-  let n = 0;
-  for (const c of listClients()) {
-    if (!c.access) continue;
-    const code = check(c.access, c.since, c.screenKey);
-    if (code === 'reload') { dropClient(c, { event: 'reload', data: {} }); n++; }
-    else if (code) { dropClient(c, { event: 'revoked', data: { code } }); n++; }
-  }
-  // Pollers re-check on every poll; a moved device finds its new screen there. The others stop counting as connected.
-  dropPollers((p) => {
-    if (!p.access) return false;
-    const code = check(p.access, p.at);
-    return code !== null && code !== 'reload';
-  });
-  return n;
 }
 
 // Logging out everywhere / changing the password closes admin-session streams at once; a plain logout closes the
