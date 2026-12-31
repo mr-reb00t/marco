@@ -27,6 +27,14 @@ test('no file a page loads has a lookbehind', () => {
   assert.deepEqual(bad, []);
 });
 
+test("the doorbell's window needs nothing newer than Chromium 93: it would cover the keyboard, the sheets and the announcements", () => {
+  const css = fs.readFileSync(path.join(root, 'web/display/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = (css.match(/[^{}]+\{[^{}]*\}/g) ?? []).filter((r) => /db-?win|--dbw-/.test(r));
+  assert.ok(rules.length > 20);
+  // :has() 105, translate / rotate / scale as properties 104, dvh 108, color-mix() 111, container queries 105
+  assert.deepEqual(rules.filter((r) => /:has\(|[{;\s](translate|rotate|scale)\s*:|\d[dsl]v[hw]\b|color-mix\(|\dcq[wh]\b/.test(r)), []);
+});
+
 test('the words of doors, locks and gas are still told apart from those that only look like them', () => {
   const door = (name) => needsConfirm('switch', {}, '', name);
   for (const w of ['door', 'Front door', 'front-door', 'Lock', 'my lock', 'Schloss', 'Haustür', 'Tor', 'hof tor', 'Porta', 'La porta', 'Pany', 'brama', 'port 1', 'slot']) assert.equal(door(w), true, w);

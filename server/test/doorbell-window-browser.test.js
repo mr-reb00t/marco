@@ -224,6 +224,41 @@ describe('doorbell and motion in a window', { skip: !chrome && 'no Chrome' }, ()
     }
   });
 
+  test('a sheet, the quick menu, the PIN pad and the keyboard are over the window; closed, it is back on top', async () => {
+    const p = await open({ width: 1280, height: 720 });
+    try {
+      send({ kind: 'motion' });
+      await until(p, `${SHOWN} && ${PICTURE}`);
+      const b = await box(p);
+      const top = (sel) => `!!document.elementFromPoint(${b.x + 20}, ${b.bottom - 20})?.closest('${sel}')`;
+      assert.equal(await p.eval(top('#doorbell')), true);
+      const covers = async (sel, close) => {
+        await until(p, top(sel));
+        await p.eval(close);
+        await until(p, top('#doorbell'));
+        const now = await box(p);
+        assert.deepEqual([now.x, now.y], [b.x, b.y], 'in its corner again');
+      };
+      await finger(p, middle(await box(p, '#calendar [data-eid]')));
+      await covers('#cal-sheet', `import('/display/calTouch.ts').then((m) => m.closeSheet())`);
+      await finger(p, { x: 600, y: 3 }, { x: 600, y: 320 });
+      await covers('#qm', `import('/display/quickMenu.ts').then((m) => m.close())`);
+      await p.eval(`void import('/display/pinPad.ts').then((m) => m.withPin('menu', async () => ({ code: 'pin_required' })))`);
+      await covers('#pin-pad', `import('/display/pinPad.ts').then((m) => m.closePin())`);
+      // the keyboard has the bottom of the screen: the window goes to the top of its side, clear of it
+      await p.eval(`import('/display/keyboard.ts').then((m) => m.openKeyboard({ title: 'Nombre', value: '', lang: 'es', onDone: () => undefined }))`);
+      await until(p, top('.kbd-card'));
+      const up = await box(p);
+      assert.ok(up.y < 40 && up.x === b.x, JSON.stringify(up));
+      assert.ok(apart(up, await box(p, '.kbd-card')), 'the whole keyboard is free');
+      await wait(300);
+      await shot(p, 'window-keyboard');
+      await covers('.kbd-card', `import('/display/keyboard.ts').then((m) => m.closeKeyboard())`);
+    } finally {
+      await p.close();
+    }
+  });
+
   test('a touch on the window wakes a dimmed or a black screen, as any other', async () => {
     for (const [q, dark] of [
       ['night=1&nightAction=dim', `Number(document.querySelector('#night').style.opacity) > 0`],

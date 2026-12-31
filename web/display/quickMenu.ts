@@ -8,7 +8,7 @@ import type { NightCommand } from '../shared/types';
 import { formatTime } from '../shared/i18n';
 import { calTouchOn, touchIdleMs } from './calTouch';
 import { ctx } from './ctx';
-import { esc } from './dom';
+import { esc, setOver } from './dom';
 import { getActiveScreen, isPreview, screenNs } from './identity';
 import { ensurePin, lockPin, pinOpen, pinUnlocked } from './pinPad';
 import { DIM_MIN, morningAt, QUICK_NONE, type QuickState, readQuick } from './quickCore';
@@ -277,6 +277,7 @@ function show(): void {
   draw();
   hideGrip();
   el!.classList.add('show');
+  setOver('menu', true);
   el!.classList.remove('is-drag');
   card().style.removeProperty('transform');
   arm();
@@ -287,6 +288,7 @@ export function close(): void {
   if (idle) clearTimeout(idle);
   if (!el) return;
   el.classList.remove('show', 'is-drag');
+  setOver('menu', false);
   card().style.removeProperty('transform');
 }
 

@@ -9,7 +9,7 @@
 import type { CalEvent, CountdownItem, DisplayConfig } from '../shared/types';
 import { chipColors } from './color';
 import { ctx } from './ctx';
-import { esc } from './dom';
+import { esc, setOver } from './dom';
 import type { NEvent } from './eventModel';
 import { countdownSheetHtml, daySheetHtml, eventSheetHtml, type SheetOpts, TOUCH_IDLE_MS } from './calTouchCore';
 import { isTap } from './taps';
@@ -243,6 +243,7 @@ function paint(today: string): void {
   card.className = `cs-card${shown.kind === 'panel' && shown.panel.cls ? ` ${shown.panel.cls}` : ''}`;
   body.scrollTop = 0;
   el.classList.add('show');
+  setOver('sheet', true);
   if (shown.kind === 'panel') shown.panel.mounted?.(body);
 }
 
@@ -295,6 +296,7 @@ export function closeSheet(notify = true, why: SheetClosed = 'user'): void {
   shown = null;
   if (sheet?.classList.contains('show')) {
     sheet.classList.remove('show');
+    setOver('sheet', false);
     (sheet.querySelector('.cs-body') as HTMLElement).innerHTML = '';
   }
   if (notify) changed();

@@ -108,7 +108,9 @@ export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   if (action !== 'ring' && action !== 'dismiss') details.push({ path: 'action', message: 'must be ring or dismiss' });
   // a server that does not show motion alerts yet (opts.motion === false): the new fields are refused, never ignored
   // (a dismiss of only motion alerts would otherwise end a doorbell ring)
-  const off = [...(opts.motion === false ? ['kind', 'priority', 'label'] : []), ...(opts.motion === false || opts.view === false ? ['view', 'corner'] : [])];
+  // (a server that cannot show windows: full screen, whatever a config from another one says)
+  const windows = opts.motion !== false && opts.view !== false;
+  const off = [...(opts.motion === false ? ['kind', 'priority', 'label'] : []), ...(windows ? [] : ['view', 'corner'])];
   for (const f of off) {
     if (body[f] !== undefined && body[f] !== null) details.push({ path: f, message: 'not available on this server' });
   }
@@ -148,12 +150,12 @@ export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   }
   const lab = cleanLabel(body.label);
   if (lab.error) details.push({ path: 'label', message: lab.error });
-  let view = s.view?.[motion ? 'motion' : 'ring'] === 'window' ? 'window' : 'full';
+  let view = windows && s.view?.[motion ? 'motion' : 'ring'] === 'window' ? 'window' : 'full';
   if (body.view !== undefined && body.view !== null) {
     if (DOORBELL_VIEWS.includes(body.view)) view = body.view;
     else details.push({ path: 'view', message: 'must be full or window' });
   }
-  let corner = DOORBELL_CORNERS.includes(s.corner) ? s.corner : 'br';
+  let corner = windows && DOORBELL_CORNERS.includes(s.corner) ? s.corner : 'br';
   if (body.corner !== undefined && body.corner !== null) {
     if (DOORBELL_CORNERS.includes(body.corner)) corner = body.corner;
     else details.push({ path: 'corner', message: 'must be tl, tr, bl or br' });
