@@ -53,6 +53,11 @@ if (typeof document !== 'undefined') {
 const NO_SWIPE = '[data-slide], input, select, textarea, #cal-sheet, .cv-rot-dots';
 /** How far (px) a pointer moves before the direction decides: sideways is a swipe, up or down a scroll. */
 const DECIDE_PX = 12;
+/**
+ * As it opens, a Rotativa with a `hold` card shows none until the server has said whether that card's condition holds,
+ * this long (ms) at most: else another card would be seen for a moment before it.
+ */
+const HOLD_WAIT_MS = 3000;
 /** The settle after the finger lifts (ms; the CSS transition of .is-settle). */
 const SETTLE_MS = 260;
 
@@ -71,6 +76,14 @@ interface Drag {
   stops: boolean;
 }
 
+/** What the Rotativa reads of a card (or group) for `hold`. */
+interface HeldCard {
+  id: string;
+  hold?: boolean;
+  when?: { src: 'ha' | 'value' };
+  props?: { showWhen?: unknown };
+}
+
 class Rotator implements CanvasAdapter {
   private root!: HTMLElement;
   private env!: AdapterEnv;
@@ -79,6 +92,8 @@ class Rotator implements CanvasAdapter {
   private cur = '';
   /** when it came on (ms) */
   private since = 0;
+  /** when the Rotativa was made (ms) */
+  private born = Date.now();
   /** the card that was on before it (slides out while the new one slides in), '' before the first change */
   private out = '';
   /** the cards with `hold` whose condition held at the last look, and the card they took the place of */
@@ -141,9 +156,20 @@ class Rotator implements CanvasAdapter {
     return some.length ? some : all;
   }
 
+  private cards(): HeldCard[] {
+    return (this.env.item().props as { cards?: HeldCard[] }).cards ?? [];
+  }
+
+  /** It just opened and whether a `hold` card's condition holds is not known yet (HOLD_WAIT_MS). */
+  private unknown(): boolean {
+    if (this.cur || isPreview || Date.now() - this.born >= HOLD_WAIT_MS) return false;
+    const { ha, values } = this.env;
+    return this.cards().some((c) => c.hold && ((c.when?.src === 'value' && !values.ready()) || ((c.when?.src === 'ha' || !!c.props?.showWhen) && ha.conn() === null)));
+  }
+
   /** The slides of the cards with `hold` whose condition holds now. */
   private holding(live: HTMLElement[]): HTMLElement[] {
-    const cards = (this.env.item().props as { cards?: { id: string; hold?: boolean }[] }).cards ?? [];
+    const cards = this.cards();
     if (isPreview || !cards.some((c) => c.hold)) return [];
     // (with nothing to show at all, live() is every slide)
     return live.filter((el) => !el.classList.contains('is-empty') && !el.classList.contains('is-cond-off') && cards.some((c) => c.hold && c.id === el.dataset.card));
@@ -177,6 +203,7 @@ class Rotator implements CanvasAdapter {
 
   slides(): void {
     const live = this.live();
+    if (this.unknown()) return this.draw(live);
     const pin = rotatorPins.get(this.env.item().id);
     if (pin && live.some((el) => el.dataset.card === pin)) this.cur = pin;
     // the card on show went away, became empty or its condition went off
@@ -192,7 +219,7 @@ class Rotator implements CanvasAdapter {
   tick(): void {
     const live = this.live();
     if (rotatorPins.has(this.env.item().id)) return this.slides();
-    if (live.length < 2) return this.slides();
+    if (live.length < 2 || !this.cur) return this.slides();
     // a finger on it, or the slides still settling: not now
     if (this.drag?.on || this.settling) return;
     // touch turned on or off (a new config): the swipe comes or goes

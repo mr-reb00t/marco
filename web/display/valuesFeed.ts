@@ -17,6 +17,8 @@ export interface ValueSource {
   get(key: string): DisplayValue | null | undefined;
   /** a condition ("Mostrar solo si") on a value hides this item now (true until the server has said) */
   hidden(itemId: string): boolean;
+  /** the server has said what this screen shows and hides */
+  ready(): boolean;
 }
 
 const POLL_MS = 30_000;
@@ -154,6 +156,10 @@ export class ValuesFeed implements ValueSource {
   hidden(itemId: string): boolean {
     const s = this.stores.get(this.screenId);
     return !s || s.hide.has(itemId);
+  }
+
+  ready(): boolean {
+    return this.stores.has(this.screenId);
   }
 
   get(key: string): DisplayValue | null | undefined {
