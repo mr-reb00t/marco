@@ -89,10 +89,10 @@ para familias y con los datos en la UE. No tiene Home Assistant, y puedes pasart
 | **Listas** | Tareas y compra por pasillos, en la pared y en cada móvil. También Todoist, Google Tasks, Microsoft To Do y las listas de Home Assistant. |
 | **Pantallas** | 16 diseños listos (mes, semana, agenda, planificador, marco de fotos, uno sencillo para personas mayores...) o el tuyo, en horizontal o vertical. Alto contraste y letra más clara. Varias pantallas con un servidor. |
 | **Táctil** | Añadir y mover eventos, cambiar las comidas, temporizadores de cocina y un menú rápido, con un PIN para lo que elijas. |
-| **Familia** | Rutinas y tareas que dan estrellas, premios, comidas de la semana (tuyas o de Mealie), turnos, el horario del cole, la basura y una página en cada móvil. |
-| **Casa** | Tarjetas y controles de Home Assistant, una integración y una app para él, MQTT, cámaras en directo, avisos de timbre y movimiento, mensajes con sonido. |
+| **Familia** | Rutinas y tareas que dan estrellas, premios, paga, comidas de la semana (tuyas o de Mealie), turnos, el horario del cole, la basura y una página en cada móvil. |
+| **Casa** | Tarjetas y controles de Home Assistant, una integración y una app para él, MQTT, cámaras en directo, avisos de timbre y movimiento a pantalla completa o en una esquina, mensajes con sonido. |
 | **De un vistazo** | Tiempo con avisos oficiales, aire y polen, noticias, Spotify, trayectos, precio de la luz, deportes, bolsa y criptomonedas. |
-| **Fotos** | Tu galería, una carpeta o un NAS, álbumes de Immich o un banco de imágenes, recortadas alrededor de las caras. También Live Photos y vídeos. |
+| **Fotos** | Tu galería, una carpeta o un NAS, álbumes de Immich o un banco de imágenes, recortadas alrededor de las caras. También Live Photos y vídeos, incluso detrás del calendario. |
 | **Privado** | Cada pantalla necesita su enlace privado o vincularse. Modo privado para visitas, modo noche, historial de cambios y copias automáticas. |
 
 Funciona en una Raspberry Pi 4 o 5 (en una Pi 3, en un modo más ligero) y habla español, inglés, portugués, neerlandés, danés,
