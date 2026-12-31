@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { canvasCards } from '../../../server/core/canvasCore.js';
 import { useEffect, useState } from 'preact/hooks';
-import type { CameraDef, HaLiveStatus, TestHomeAssistantResponse } from '../../shared/types';
+import type { CameraDef, DoorbellView, FrameCorner, HaLiveStatus, TestHomeAssistantResponse } from '../../shared/types';
 import { api, ApiError, doorbellWithImage } from '../api';
 import { serverOrigin } from '../origin';
 import { fetchErrorText } from '../apiErrors';
@@ -13,7 +13,7 @@ import { Button, Callout, Card, Field, NumberInput, PageHeader, Segmented, Selec
 import { has } from '../caps';
 import { t } from '../i18n';
 import { withPollNote } from '../liveNote';
-import type { SectionProps } from './common';
+import { CORNERS, type SectionProps } from './common';
 import { CodeBlock } from './Api';
 import { HaMoreCard } from './HaMore';
 
@@ -366,8 +366,11 @@ function DoorbellCameraField({ haOn, cams, value, error, onChange }: { haOn: boo
   );
 }
 
+const viewOptions = (): { value: DoorbellView; label: string }[] => [{ value: 'full', label: t('Pantalla completa') }, { value: 'window', label: t('Ventana') }];
+
 /**
- * Doorbell camera: which camera, how long, which screens, sound, and a test button that rings with these values.
+ * Doorbell camera: which camera, how long, full screen or in a window, which screens, sound, and the test buttons,
+ * which ring with these values.
  * `snapshot`: a server without a live camera (features.doorbellLive off, Marco Cloud) shows the picture Home Assistant
  * sends with the ring. There is no camera to pick; the test can send a sample picture, and `example` (the Home
  * Assistant setup) goes at the end. Its page is sections/Doorbell.tsx.
@@ -382,11 +385,26 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
     d.homeassistant.doorbell ??= { camera: '', seconds: 60, screenIds: [], sound: true };
     fn(d.homeassistant.doorbell);
   });
+  // #85: full screen or a window, for each kind; what is not the default is all that is kept
+  const windows = has('doorbellWindow');
+  const viewOf = (k: 'ring' | 'motion'): DoorbellView => db.view?.[k] ?? 'full';
+  const setView = (k: 'ring' | 'motion', v: DoorbellView) => upd((d) => {
+    const view = { ...d.view, [k]: v };
+    if (v === 'full') delete view[k];
+    if (Object.keys(view).length) d.view = view;
+    else delete d.view;
+  });
+  const setCorner = (v: FrameCorner) => upd((d) => {
+    if (v === 'br') delete d.corner;
+    else d.corner = v;
+  });
+  // the tests show what is chosen here, saved or not
+  const look = (k: 'ring' | 'motion') => (windows ? { view: viewOf(k), corner: db.corner ?? ('br' as const) } : {});
   const run = async (action: 'ring' | 'motion' | 'sample' | 'dismiss') => {
     setBusy(action);
     try {
       const secs = Math.min(300, Math.max(10, Math.round(Number(db.seconds) || 60)));
-      const ring = { action: 'ring' as const, seconds: secs, sound: db.sound, screens: db.screenIds };
+      const ring = { action: 'ring' as const, seconds: secs, sound: db.sound, screens: db.screenIds, ...look('ring') };
       let r;
       if (action === 'dismiss') r = await api.doorbell({ action });
       else if (action === 'sample') {
@@ -397,7 +415,7 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
         r = await doorbellWithImage(ring, image);
       } else if (action === 'motion') {
         // a motion alert (#62): quiet, 20 s, with the doorbell's camera and screens
-        r = await api.doorbell({ action: 'ring', kind: 'motion', screens: db.screenIds, ...(db.camera ? { camera: db.camera } : {}) });
+        r = await api.doorbell({ action: 'ring', kind: 'motion', screens: db.screenIds, ...(db.camera ? { camera: db.camera } : {}), ...look('motion') });
       } else r = await api.doorbell(!snapshot && db.camera ? { ...ring, camera: db.camera } : ring);
       if (action === 'dismiss') toast(t('Timbre quitado de las pantallas'));
       // every screen kept an alert of a higher priority (#62)
@@ -420,10 +438,10 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
     <Card id={snapshot ? 'api-doorbell' : 'ha-doorbell'} title={snapshot ? t('Timbre') : t('Timbre y cámara')} icon="bell">
       <p class="muted small">
         {snapshot
-          ? t('Cuando llaman a la puerta, Home Assistant manda a Marco una foto de la cámara y las pantallas la muestran a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')
+          ? t('Cuando llaman a la puerta, Home Assistant manda a Marco una foto de la cámara y las pantallas la muestran durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')
           : ha.enabled
-            ? t('Cuando llaman a la puerta, Home Assistant avisa a Marco y las pantallas muestran la cámara a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')
-            : t('Cuando llaman a la puerta, tu timbre o tu domótica avisa a Marco (POST /api/hooks/doorbell) y las pantallas muestran la cámara a pantalla completa durante unos segundos, con sonido de timbre.')}
+            ? t('Cuando llaman a la puerta, Home Assistant avisa a Marco y las pantallas muestran la cámara durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.')
+            : t('Cuando llaman a la puerta, tu timbre o tu domótica avisa a Marco (POST /api/hooks/doorbell) y las pantallas muestran la cámara durante unos segundos, con sonido de timbre.')}
       </p>
       {snapshot ? (
         timeField
@@ -437,6 +455,25 @@ export function DoorbellCard({ cfg, set, errors, full, snapshot = false, example
         <p class="muted small">
           {t('Para usar esta cámara en un timbre por webhook, añade al cuerpo:')} <code class="mono">{`"camera": "${db.camera}"`}</code>
         </p>
+      )}
+      {windows && (
+        <>
+          <div class="grid grid--2">
+            <Field label={t('Tamaño con el timbre')}>
+              <Segmented full value={viewOf('ring')} options={viewOptions()} onChange={(v) => setView('ring', v)} />
+            </Field>
+            {!snapshot && (
+              <Field label={t('Tamaño con movimiento')}>
+                <Segmented full value={viewOf('motion')} options={viewOptions()} onChange={(v) => setView('motion', v)} />
+              </Field>
+            )}
+          </div>
+          {(viewOf('ring') === 'window' || (!snapshot && viewOf('motion') === 'window')) && (
+            <Field label={t('Esquina de la ventana')} error={errors['homeassistant.doorbell.corner']} hint={t('El resto de la pantalla sigue a la vista.')}>
+              <Segmented full value={db.corner ?? 'br'} options={CORNERS.map((c) => ({ value: c.value, label: t(c.label) }))} onChange={setCorner} />
+            </Field>
+          )}
+        </>
       )}
       <Field label={t('Pantallas')}>
         <ScreenTargets screens={full.screens} value={db.screenIds} onChange={(v) => upd((d) => void (d.screenIds = v))} />

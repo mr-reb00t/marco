@@ -1,19 +1,24 @@
 // Demo doorbell (?demo=1&doorbell=1): a sample ring and a drawn "camera" picture, so the overlay can be seen without
-// Home Assistant. ?doorbell=nocam shows a ring without a picture. The frames are drawn on a canvas, with a moving
+// Home Assistant. ?doorbell=nocam shows a ring without a picture; more words, with commas: motion (a motion alert), window
+// (in a window, #85) and its corner, as in ?doorbell=window,motion,tl. The frames are drawn on a canvas, with a moving
 // timestamp, the way a doorbell camera overlays one, so the refresh is visible.
 import type { DoorbellRing } from '../shared/types';
 import { current } from './time';
 
 export function mockDoorbellRing(which: string, seconds = 300): DoorbellRing {
   const now = Date.now();
+  const words = which.split(',');
+  const corner = (['tl', 'tr', 'bl'] as const).find((c) => words.includes(c));
   return {
     id: 'd_demo',
     startedAt: new Date(now - 4000).toISOString(),
     updatedAt: new Date(now - 4000).toISOString(),
     expiresAt: new Date(now + seconds * 1000).toISOString(),
     sound: false,
-    frames: which !== 'nocam',
+    frames: !words.includes('nocam'),
     refreshMs: 750,
+    ...(words.includes('motion') ? { kind: 'motion' as const } : {}),
+    ...(words.includes('window') ? { view: 'window' as const, ...(corner ? { corner } : {}) } : {}),
   };
 }
 

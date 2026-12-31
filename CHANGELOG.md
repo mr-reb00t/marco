@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- **The camera in a window** ([#85](https://github.com/mr-reb00t/marco/issues/85)): a doorbell ring or a motion alert can show the
+  camera in a window in a corner, with the rest of the screen in view and working, instead of on the whole screen. Choose it
+  for each of the two, and the corner, in *Alerts → Doorbell and motion*. A webhook can say it for one alert (`"view": "window"`).
+  Full screen as before unless you change it.
+
 ## [1.2.0] - 2026-12-30
 
 Pocket money for the kids, asked for in [#82](https://github.com/mr-reb00t/marco/issues/82), videos that repeat without a visible

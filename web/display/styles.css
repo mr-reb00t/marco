@@ -1637,7 +1637,7 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
 .db-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 .lite .db-pill { backdrop-filter: none; background: rgb(0 0 0 / 0.7); }
 .lite #doorbell.show .db-bell, .lite .db-live.on { animation: none; }
-#app.portrait ~ #doorbell .db-msg { font-size: 4.4rem; }
+#app.portrait ~ #doorbell:not(.db-win) .db-msg { font-size: 4.4rem; }
 /* A motion alert (#62): calmer than the doorbell. A cool teal instead of the accent, no swinging bell. */
 #doorbell.db-motion { --db-motion: 94 196 190; background: radial-gradient(70% 70% at 50% 45%, rgb(var(--db-motion) / 0.16), transparent 75%), #050607; }
 #doorbell.db-motion .db-bell { font-size: 13rem; color: rgb(var(--db-motion)); filter: drop-shadow(0 0.6rem 3rem rgb(var(--db-motion) / 0.45)); }
@@ -1649,6 +1649,68 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
 #doorbell.db-motion .db-bar i { background: rgb(var(--db-motion)); }
 .db-pill { max-width: 100%; }
 .db-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* In a window in a corner (#85): the camera's own shape (--dbw-ar, doorbell.ts), about a third of a landscape screen and
+   more of a portrait one. Nothing behind it is dimmed or blurred: at night the rest stays as dark as it was. The sizes
+   are here for what makes room for it too. */
+:root {
+  --dbw-ar: 1.778;
+  --dbw-m: max(8px, 2.4rem);
+  --dbw-w: min(max(34vw, 300px), calc(max(54vh, min(300px, 88vh)) * var(--dbw-ar)));
+  --dbw-h: calc(var(--dbw-w) / var(--dbw-ar));
+  /* the room it takes at its side of the screen, its margins included */
+  --dbw-x: calc(var(--dbw-w) + 2 * var(--dbw-m));
+  --dbw-y: calc(var(--dbw-h) + 2 * var(--dbw-m));
+}
+@media (orientation: portrait) {
+  :root { --dbw-w: min(max(64vw, min(340px, 90vw)), calc(42vh * var(--dbw-ar))); }
+}
+#doorbell.db-win {
+  inset: auto var(--dbw-m) var(--dbw-m) auto;
+  width: var(--dbw-w);
+  height: var(--dbw-h);
+  border-radius: 2.2rem;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1.6rem 5rem rgb(0 0 0 / 0.5);
+}
+#doorbell.db-win[data-at='bl'] { inset: auto auto var(--dbw-m) var(--dbw-m); }
+#doorbell.db-win[data-at='tr'] { inset: var(--dbw-m) var(--dbw-m) auto auto; }
+#doorbell.db-win[data-at='tl'] { inset: var(--dbw-m) auto auto var(--dbw-m); }
+.theme-light #doorbell.db-win { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1.4rem 4rem rgb(0 0 0 / 0.32); }
+.lite #doorbell.db-win, html.low-power #doorbell.db-win { box-shadow: 0 0 0 1px rgb(127 127 127 / 0.5); }
+#doorbell.db-win .db-back { display: none; }
+#doorbell.db-win .db-top { left: 1.2rem; right: 1.2rem; top: 1.2rem; }
+#doorbell.db-win .db-pill { gap: 0.45em; padding: 0.38em 0.8em 0.38em 0.6em; font-size: max(13px, 2rem); background: rgb(0 0 0 / 0.66); backdrop-filter: none; box-shadow: none; }
+#doorbell.db-win .db-ic { font-size: 0.95em; }
+#doorbell.db-win .db-time { padding-left: 0.5em; }
+#doorbell.db-win .db-live { flex: none; width: 0.55em; height: 0.55em; margin-left: 0; }
+#doorbell.db-win .db-empty { gap: 1.6rem; padding: 4.6rem 1.6rem 1.6rem; }
+#doorbell.db-win .db-bell { font-size: max(44px, 8rem); }
+#doorbell.db-win .db-msg { max-width: 100%; font-size: max(16px, 2.8rem); line-height: 1.2; }
+#doorbell.db-win .db-note { bottom: 1.6rem; width: max-content; max-width: 92%; padding: 0.5rem 1.4rem; font-size: 2.2rem; }
+#doorbell.db-win .db-bar { height: max(3px, 0.5rem); }
+@media (prefers-reduced-motion: reduce) { #doorbell.db-win .db-bell { animation: none; } }
+/* somebody is busy with a sheet, the keyboard or a menu: the window waits under it (above the page and its buttons), and
+   over the keyboard, which takes the bottom of the screen */
+html:has(#cal-sheet.show, #qm.show, #pin-pad, #kbd) #doorbell.db-win { z-index: 45; }
+html:has(#kbd) #doorbell.db-win[data-at] { top: var(--dbw-m); bottom: auto; }
+/* What would be under it moves aside: beside the window on a landscape screen, above or below it on a portrait one.
+   (`translate` adds to their own transforms.) */
+@media (orientation: landscape) {
+  html[data-dbwin] .an-center { --an-w: min(100rem, 88vw, calc(100vw - var(--dbw-x) - var(--dbw-m))); width: var(--an-w); }
+  html[data-dbwin$='r'] .an-center { translate: min(0px, calc(50vw - var(--dbw-x) - var(--an-w) / 2)) 0; }
+  html[data-dbwin$='l'] .an-center { translate: max(0px, calc(var(--dbw-x) + var(--an-w) / 2 - 50vw)) 0; }
+  html[data-dbwin='br'] :is(.an-corner, #tm-pills[data-at='br']) { translate: calc(var(--dbw-m) - var(--dbw-x)) 0; }
+  html[data-dbwin='tr'] #tm-pills[data-at='tr'] { translate: calc(var(--dbw-m) - var(--dbw-x)) 0; }
+  html[data-dbwin='bl'] #tm-pills[data-at='bl'], html[data-dbwin='tl'] #tm-pills[data-at='tl'] { translate: calc(var(--dbw-x) - var(--dbw-m)) 0; }
+  html[data-dbwin='br'] :is(#undo-pill, #nav-toast, #ee-resume) { translate: calc(var(--dbw-x) / -2) 0; }
+  html[data-dbwin='bl'] :is(#undo-pill, #nav-toast, #ee-resume) { translate: calc(var(--dbw-x) / 2) 0; }
+}
+@media (orientation: portrait) {
+  html[data-dbwin^='b'] .an-center { translate: 0 calc(var(--dbw-y) / -2); }
+  html[data-dbwin^='t'] .an-center { translate: 0 calc(var(--dbw-y) / 2); }
+  html[data-dbwin^='b'] :is(.an-corner, #tm-pills[data-at^='b'], #undo-pill, #nav-toast, #ee-resume) { translate: 0 calc(var(--dbw-m) - var(--dbw-y)); }
+  html[data-dbwin^='t'] #tm-pills[data-at^='t'] { translate: 0 calc(var(--dbw-y) - var(--dbw-m)); }
+}
 
 /* ============================ screen not found (widgets/screenMissing.ts) ============================ */
 

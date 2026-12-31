@@ -121,7 +121,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Cuentas de Spotify conectadas', route: 'spotify', anchor: 'spotify-accounts', keywords: 'spotify cuenta account conta konto sonando ahora now playing teraz gra läuft gerade sonant ara música music muzyka', feature: 'spotify' },
   { label: 'Cámaras', route: 'cameras', anchor: 'cameras-list', keywords: 'cameras cámaras câmaras camera rtsp rtsps mjpeg go2rtc unifi protect snapshot foto url probar test', feature: 'cameras' },
   { label: 'RTSP y UniFi Protect', route: 'cameras', anchor: 'cameras-rtsp', keywords: 'rtsp rtsps unifi protect go2rtc webrtc mse stream', feature: 'camerasLan' },
-  { label: 'Timbre y cámara', route: 'doorbell', anchor: 'ha-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door', feature: 'doorbellLive' },
+  { label: 'Timbre y cámara', route: 'doorbell', anchor: 'ha-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door motion movimiento ventana window esquina corner tamaño size pantalla completa full screen', feature: 'doorbellLive' },
   // servers without a live camera (Marco Cloud) show the picture sent with the ring
   { label: 'Timbre', route: 'doorbell', anchor: 'api-doorbell', keywords: 'doorbell timbre campainha camera cámara puerta door foto snapshot', feature: 'doorbell', unless: 'doorbellLive' },
   { label: 'Asistentes (MCP)', route: 'assistants', keywords: 'mcp model context protocol claude chatgpt openai assistant asistente ia ai voice voz', feature: 'mcp' },

@@ -11,7 +11,7 @@ import { LANGS } from './lib/i18n.js';
 import { WEATHER_PROVIDER_IDS, OPEN_METEO_MODEL_IDS, KEY_PROVIDERS } from './weather.js';
 import { cleanPlace, configWeatherPlaces, countScreenPlaces, MAX_SCREEN_WEATHER_PLACES, MAX_WEATHER_PLACES } from './weatherPlaces.js';
 import { PRIVACY_MODES, MAX_PRIVACY_RULES, defaultSourcePrivacy } from './privacy.js';
-import { CAMERA_RE, DOORBELL_MIN_SEC, DOORBELL_MAX_SEC } from './doorbellCore.js';
+import { CAMERA_RE, DOORBELL_CORNERS, DOORBELL_KINDS, DOORBELL_MIN_SEC, DOORBELL_MAX_SEC, DOORBELL_VIEWS } from './doorbellCore.js';
 import { CAMERA_ID_RE, CAMERA_PREFIX, sanitizeCameras } from './cameraCore.js';
 import {
   CAROUSEL_PREFIX, MAX_CAROUSELS, MAX_CAROUSEL_STEPS, MIN_STEP_SEC, MAX_STEP_SEC, DEFAULT_STEP_SEC, CAROUSEL_TRANSITIONS, CAROUSEL_SPEEDS, DEFAULT_TRANSITION, DEFAULT_SPEED, CAROUSEL_DOTS, DEFAULT_DOTS, pruneCarousels,
@@ -1247,6 +1247,12 @@ export function validateConfig(input, opts = {}) {
       sound: bool(ctx, 'homeassistant.doorbell.sound', db.sound, DD.sound),
     },
   };
+  // #85: which alerts show in a window instead of full screen, and its corner. Kept only when not the default.
+  const dbView = obj(ctx, 'homeassistant.doorbell.view', db.view);
+  const windows = DOORBELL_KINDS.filter((k) => oneOf(ctx, `homeassistant.doorbell.view.${k}`, dbView[k], 'full', DOORBELL_VIEWS) === 'window');
+  if (windows.length) homeassistant.doorbell.view = Object.fromEntries(windows.map((k) => [k, 'window']));
+  const dbCorner = oneOf(ctx, 'homeassistant.doorbell.corner', db.corner, 'br', DOORBELL_CORNERS);
+  if (dbCorner !== 'br') homeassistant.doorbell.corner = dbCorner;
   // Cámara cards answer only displays on the home network unless the owner turns that off ("Cámaras solo en la red de
   // casa"). Kept only when off, so configs that never touched it stay exactly as they were.
   if (!bool(ctx, 'homeassistant.cameraLanOnly', ha.cameraLanOnly, true)) homeassistant.cameraLanOnly = false;

@@ -1,5 +1,6 @@
-// Doorbell camera: a ring puts the camera picture full screen on the chosen displays for a while (POST
-// /api/hooks/doorbell, the admin's test button). Rings live in memory only: after a restart nothing rings. Frames are
+// Doorbell camera: a ring puts the camera picture on the chosen displays for a while, full screen or in a window in a
+// corner (POST /api/hooks/doorbell, the admin's test button). Rings live in memory only: after a restart nothing
+// rings. Frames are
 // proxied from Home Assistant (/api/camera_proxy/<entity>) with the stored token, only to a display whose screen is
 // ringing right now, never written to disk, and shared between displays for FRAME_CACHE_MS so a house full of
 // screens asks Home Assistant for at most about two frames a second. The frames come from server/haCamera.js, which
@@ -65,6 +66,7 @@ export function runDoorbell(value, now = Date.now()) {
   }
   const { rings: changed, skipped } = ringScreens(rings, {
     screenIds, seconds: value.seconds, camera: value.camera, sound: value.sound, kind: value.kind, priority: value.priority, label: value.label,
+    view: value.view, corner: value.corner,
   }, now);
   for (const r of changed) delivered += publish('doorbell', payloadFor(r), { screenIds: [r.screenId] });
   return { action: 'ring', screenIds: changed.map((r) => r.screenId), delivered, rings: changed, skipped };

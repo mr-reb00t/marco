@@ -301,7 +301,7 @@ function hideGrip(): void {
 }
 /** The handle for a moment after a touch, and only while nothing is open over the screen. */
 function showGrip(): void {
-  if (!available() || open || pinOpen() || document.querySelector('#cal-sheet.show, #kbd, #doorbell.show')) return hideGrip();
+  if (!available() || open || pinOpen() || document.querySelector('#cal-sheet.show, #kbd, #doorbell.show:not(.db-win)')) return hideGrip();
   if (!grip) {
     grip = document.createElement('button');
     grip.id = 'q-grip';

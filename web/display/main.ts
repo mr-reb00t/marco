@@ -3340,7 +3340,8 @@ function enterDemo(): void {
   if (params.get('accesscode') === '1') {
     setTimeout(() => accessCode.show({ id: 'demo', code: 'K7M2QX', name: 'Ana', expiresAt: new Date(serverNow() + 115_000).toISOString(), url: `${location.origin}/my` }), 900);
   }
-  // &doorbell=1 → doorbell ring with a drawn camera picture; &doorbell=nocam → a ring without a picture
+  // &doorbell=1 → doorbell ring with a drawn camera picture; &doorbell=nocam → a ring without a picture;
+  // &doorbell=window,motion,tl → a motion alert in a window, top left (mockDoorbell.ts)
   const db = params.get('doorbell');
   if (db) setTimeout(() => doorbell.show(mockDoorbellRing(db)), 900);
   // &play=touch|event|list → a finger does it by itself (demoPlay.ts)

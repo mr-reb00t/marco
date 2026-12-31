@@ -1618,7 +1618,14 @@ export interface DoorbellSettings {
   screenIds: string[];
   /** door chime on the displays */
   sound: boolean;
+  /** #85: the alerts that show in a window in a corner; one left out shows full screen */
+  view?: { ring?: DoorbellView; motion?: DoorbellView };
+  /** the window's corner (absent = 'br') */
+  corner?: FrameCorner;
 }
+
+/** How a doorbell ring or a motion alert shows: over the whole screen, or the camera in a window (#85). */
+export type DoorbellView = 'full' | 'window';
 
 export interface AuthConfig {
   allowedGoogleEmails: string[];
@@ -3525,6 +3532,8 @@ export interface Features {
   videos: boolean;
   /** A video behind the calendar as an ambient effect (background.ambientVideo). Self-hosted only; absent = off. */
   ambientVideo: boolean;
+  /** Doorbell rings and motion alerts in a window in a corner (homeassistant.doorbell.view and corner, #85). Absent = off. */
+  doorbellWindow: boolean;
   /** Notes of iCal, Google and Microsoft events on touch screens (#51) and the per-calendar switch for them
    *  (calendar.sources[].notes). Absent = off: the admin hides the switch. */
   eventNotes: boolean;
@@ -4847,6 +4856,10 @@ export interface DoorbellRing {
   label?: string;
   /** 0..100, only when not the default of its kind (ring 10, motion 5): a display on a carousel keeps the more important alert */
   priority?: number;
+  /** #85: the camera in a window in a corner; absent (older servers too): full screen */
+  view?: 'window';
+  /** with `view`: its corner (absent = 'br') */
+  corner?: FrameCorner;
 }
 
 /** POST /api/hooks/doorbell, POST /api/admin/doorbell. Omitted fields take homeassistant.doorbell. */
@@ -4866,6 +4879,10 @@ export interface DoorbellRequest {
   priority?: number;
   /** plain text, at most 40 characters, shown next to "Motion" or "Door" */
   label?: string;
+  /** #85: full screen or in a window (default: the setting of its kind) */
+  view?: DoorbellView;
+  /** the window's corner (default: the setting) */
+  corner?: FrameCorner;
 }
 
 export interface DoorbellResponse {

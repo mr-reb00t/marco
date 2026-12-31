@@ -655,7 +655,7 @@ Without a PIN, anyone in front of the screen can turn private mode off from the 
   calendars and which screens. Never for all-day events or on a screen in private mode.
 - **When to leave:** with *Say when it is time to leave* and your [Google Maps key](INTEGRATIONS.md#commute-times-and-exchange-rates),
   an event with a place says "Leave at 17:10 to get there".
-- **Doorbell and motion:** the camera on the whole screen when somebody rings or something moves
+- **Doorbell and motion:** the camera on the whole screen, or in a window in a corner, when somebody rings or something moves
   ([set-up](INTEGRATIONS.md#doorbell-camera)).
 - **From outside:** [Home Assistant, a script](INTEGRATIONS.md#api-tokens-and-webhooks) or [MQTT](INTEGRATIONS.md#mqtt).
 

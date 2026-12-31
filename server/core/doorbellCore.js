@@ -13,6 +13,10 @@ export const MOTION_DEFAULT_SEC = 20;
 export const DOORBELL_KINDS = Object.freeze(['ring', 'motion']);
 /** Priority of each kind when the request does not set one (0..100): a ring beats a motion alert. */
 export const KIND_PRIORITY = Object.freeze({ ring: 10, motion: 5 });
+/** How an alert shows: over the whole screen, or the camera in a window in a corner (#85). */
+export const DOORBELL_VIEWS = Object.freeze(['full', 'window']);
+/** The window's corner; the last one is the default. */
+export const DOORBELL_CORNERS = Object.freeze(['tl', 'tr', 'bl', 'br']);
 /** Longest `label` a request may send (plain text, shown next to "Motion" or "Door"). */
 export const LABEL_MAX = 40;
 /** A Home Assistant camera entity id. */
@@ -81,7 +85,7 @@ export function cleanLabel(v) {
  * Validate a doorbell request (webhook or the admin's test button) against the stored settings
  * (`homeassistant.doorbell`). `resolveScreens(keys)` → { ids } | { error, unknown } (as for announcements).
  * Returns { ok: true, value: { action, seconds, screenIds, screensGiven, camera, sound, kind, kindGiven, priority,
- * label } } or { ok: false, error, details }. Omitted fields take the stored settings; `seconds` is clamped to
+ * label, view, corner } } or { ok: false, error, details }. Omitted fields take the stored settings; `seconds` is clamped to
  * 10..300. `screensGiven` is false when the request named no screens (a dismiss then ends every ring). `opts.cameras`
  * (config.cameras) or `opts.cameraIds` (a Set): the Marco cameras a request may name, by id or name
  * (resolveDoorbellCamera).
@@ -89,8 +93,11 @@ export function cleanLabel(v) {
  * MOTION_DEFAULT_SEC unless it sets `seconds` (the stored sound and time are the doorbell's). `priority` 0..100
  * (default KIND_PRIORITY): a screen showing an alert of a higher priority keeps it (ring()). `kindGiven`: the request
  * named its kind (a dismiss with a kind ends only that kind). `label`: up to 40 characters of plain text.
+ * `view` (#85): 'full' or 'window' (default: the setting of its kind, `settings.view[kind]`, else full); `corner`: the
+ * window's corner (default: the setting, else 'br').
  * `opts.motion === false` (a server whose doorbell route does not pass them on yet): `kind`, `priority` and `label`
- * are refused with 'not available on this server'.
+ * are refused with 'not available on this server', and so are `view` and `corner`; `opts.view === false` refuses only
+ * those two.
  */
 export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   if (body === undefined || body === null) body = {};
@@ -101,10 +108,9 @@ export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   if (action !== 'ring' && action !== 'dismiss') details.push({ path: 'action', message: 'must be ring or dismiss' });
   // a server that does not show motion alerts yet (opts.motion === false): the new fields are refused, never ignored
   // (a dismiss of only motion alerts would otherwise end a doorbell ring)
-  if (opts.motion === false) {
-    for (const f of ['kind', 'priority', 'label']) {
-      if (body[f] !== undefined && body[f] !== null) details.push({ path: f, message: 'not available on this server' });
-    }
+  const off = [...(opts.motion === false ? ['kind', 'priority', 'label'] : []), ...(opts.motion === false || opts.view === false ? ['view', 'corner'] : [])];
+  for (const f of off) {
+    if (body[f] !== undefined && body[f] !== null) details.push({ path: f, message: 'not available on this server' });
   }
   const kindGiven = body.kind !== undefined && body.kind !== null;
   const kind = kindGiven ? body.kind : 'ring';
@@ -142,8 +148,18 @@ export function sanitizeDoorbell(body, settings, resolveScreens, opts = {}) {
   }
   const lab = cleanLabel(body.label);
   if (lab.error) details.push({ path: 'label', message: lab.error });
+  let view = s.view?.[motion ? 'motion' : 'ring'] === 'window' ? 'window' : 'full';
+  if (body.view !== undefined && body.view !== null) {
+    if (DOORBELL_VIEWS.includes(body.view)) view = body.view;
+    else details.push({ path: 'view', message: 'must be full or window' });
+  }
+  let corner = DOORBELL_CORNERS.includes(s.corner) ? s.corner : 'br';
+  if (body.corner !== undefined && body.corner !== null) {
+    if (DOORBELL_CORNERS.includes(body.corner)) corner = body.corner;
+    else details.push({ path: 'corner', message: 'must be tl, tr, bl or br' });
+  }
   if (details.length) return { ok: false, error: 'invalid', details };
-  return { ok: true, value: { action, seconds, screenIds: [...screenIds], screensGiven, camera, sound, kind, kindGiven, priority, label: lab.label ?? '' } };
+  return { ok: true, value: { action, seconds, screenIds: [...screenIds], screensGiven, camera, sound, kind, kindGiven, priority, label: lab.label ?? '', view, corner } };
 }
 
 /** The screens a ring reaches: `screenIds` that still exist, or every screen when the list is empty. */
@@ -170,17 +186,18 @@ export function pruneRings(rings, now = Date.now()) {
  * Ring on `screenIds` and say which screens kept what they show. A screen that already shows an alert of a higher
  * priority keeps it and is listed in `skipped` (#62; nothing is queued for when it ends). Otherwise a screen that
  * already rings keeps its ring id and start time and gets the later end time (a second press extends it, never
- * shortens it); the camera, sound, kind, priority and label follow the latest request. `kind` (default 'ring'),
- * `priority` (default: the kind's) and `label` (default '') may be left out: every request is then a doorbell ring
- * of priority 10, as before #62. Mutates `rings`, returns { rings: the rings that changed, one per screen, skipped:
- * screen ids }.
+ * shortens it); the camera, sound, kind, priority, label, view and corner follow the latest request. `kind`
+ * (default 'ring'), `priority` (default: the kind's), `label` (default ''), `view` (default 'full') and `corner`
+ * (default 'br') may be left out: every request is then a full screen doorbell ring of priority 10, as before #62.
+ * Mutates `rings`, returns { rings: the rings that changed, one per screen, skipped: screen ids }.
  */
-export function ringScreens(rings, { screenIds, seconds, camera, sound, kind, priority, label }, now = Date.now(), newId = () => randomId('d_', 8)) {
+export function ringScreens(rings, { screenIds, seconds, camera, sound, kind, priority, label, view, corner }, now = Date.now(), newId = () => randomId('d_', 8)) {
   pruneRings(rings, now);
   const until = now + clampSeconds(seconds) * 1000;
   const k = kind === 'motion' ? 'motion' : 'ring';
   const pri = Number.isInteger(priority) && priority >= 0 && priority <= 100 ? priority : KIND_PRIORITY[k];
   const lab = typeof label === 'string' ? label : '';
+  const look = { view: view === 'window' ? 'window' : 'full', corner: DOORBELL_CORNERS.includes(corner) ? corner : 'br' };
   const out = [];
   const skipped = [];
   for (const sid of screenIds) {
@@ -194,12 +211,13 @@ export function ringScreens(rings, { screenIds, seconds, camera, sound, kind, pr
       cur.kind = k;
       cur.priority = pri;
       cur.label = lab;
+      Object.assign(cur, look);
       cur.updatedAt = new Date(now).toISOString();
       cur.rings = (cur.rings || 1) + 1;
       out.push(cur);
     } else {
       const r = {
-        id: newId(), screenId: sid, camera: camera || '', sound: Boolean(sound), kind: k, priority: pri, label: lab,
+        id: newId(), screenId: sid, camera: camera || '', sound: Boolean(sound), kind: k, priority: pri, label: lab, ...look,
         startedAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(), expiresAt: new Date(until).toISOString(), rings: 1,
       };
       rings[sid] = r;
@@ -250,6 +268,11 @@ export function ringPayload(r, { frames = Boolean(r.camera), refreshMs = FRAME_R
   if (pri !== KIND_PRIORITY[kind]) out.priority = pri;
   const label = (typeof r.label === 'string' && r.label) || (kind === 'motion' && typeof camName === 'string' ? [...camName.trim()].slice(0, LABEL_MAX).join('').trim() : '');
   if (label) out.label = label;
+  // #85: only for a window, and its corner only when it is not the bottom right one
+  if (r.view === 'window') {
+    out.view = 'window';
+    if (r.corner && r.corner !== 'br') out.corner = r.corner;
+  }
   // `live` ('mjpeg' | 'go2rtc' | 'ha'): the camera moves and this server can play it (never on Marco Cloud: no LAN
   // cameras). `liveCam`: which camera (a Marco camera id, an opaque tag for a Home Assistant one, never its entity
   // id), so a display restarts its video when a ring names another one
