@@ -230,7 +230,7 @@ export class VideoLoop {
     if (!this.due || this.asked || this.over || v.readyState < 2) return;
     this.asked = true;
     this.moved = performance.now();
-    if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => this.shown());
+    if ('requestVideoFrameCallback' in v) this.frames(v);
     else (v as HTMLVideoElement).addEventListener('timeupdate', () => this.shown(), { once: true });
     if (this.o.repeat === 'boomerang' && !onlyOne && !loopEnv.light() && FrameTape.takes(v, this.stopAt(v))) {
       try {
@@ -244,11 +244,25 @@ export class VideoLoop {
     try {
       await v.play();
     } catch {
+      if (!this.due) return; // (hold)
       // no sound before someone touched the page: without it
       if (this.over || v.muted) return this.end(false);
       v.muted = true;
-      await v.play().catch(() => this.end(false));
+      await v.play().catch(() => this.due && this.end(false));
     }
+  }
+
+  /** Its first frame is on screen. Several in a row: they are drawn in the page, so it can read them, also black ones. */
+  private frames(v: HTMLVideoElement): void {
+    let n = 0, first = 0;
+    const frame = (now: number) => {
+      this.shown();
+      first ||= now;
+      if (++n < 3) v.requestVideoFrameCallback(frame);
+      // (a TV that draws it outside the page may tell of one, now and then)
+      else if (now - first < 1000) readable = true;
+    };
+    v.requestVideoFrameCallback(frame);
   }
 
   private shown(): void {
@@ -380,7 +394,7 @@ export class VideoLoop {
     const back = () => {
       if (this.over) return;
       v.currentTime = 0;
-      v.play().catch(() => this.end(false));
+      v.play().catch(() => this.due && this.end(false));
     };
     if (this.turning) return;
     if (this.tape) return void this.backwards(this.tape);
@@ -433,7 +447,7 @@ export class VideoLoop {
       this.turning = false;
       if (this.last) return this.end(true);
       if (!well) drop();
-      v.play().catch(() => this.end(false));
+      v.play().catch(() => this.due && this.end(false));
       top.style.opacity = '0';
       top.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURN_MS }).onfinish = () => {
         if (this.tape || this.tail !== top) return;

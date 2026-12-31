@@ -2,7 +2,7 @@
 # `version` is the release of Marco it runs (the Dockerfile starts from its image), so it is always package.json's version:
 # npm run check:release says when it is not.
 name: "Marco"
-version: "1.2.0"
+version: "1.2.1"
 slug: "marco"
 description: "Family wall calendar and dashboard for any screen: calendars, weather, photos, to-dos and your home"
 url: "https://github.com/mr-reb00t/marco"

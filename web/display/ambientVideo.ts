@@ -122,8 +122,9 @@ function play(it: VideoItem): void {
     },
     // (it always repeats: it only ends when it cannot go on)
     onEnd: () => {
+      const soon = woke || held;
       rest();
-      if (woke) {
+      if (soon) {
         woke = false;
         return check();
       }

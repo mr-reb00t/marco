@@ -16,10 +16,15 @@ All notable changes to this project are documented here. The format is based on
   condition has a new option, *Show at once and keep while it is met*: with a motion sensor, the camera comes on as soon as
   someone moves and stays until it is quiet, then the other cards go on. If several are on at once, they take turns.
 
+## [1.2.1] - 2026-12-31
+
 ### Fixed
-- **Uploaded MP4 videos on some Samsung TVs and monitors** failed at once because their address ended in `.mp4`. It no longer does.
-- **Videos in an app that keeps several pages open** stop while their page is hidden and go on when it is back, and where the screen
-  does not let a page read a video, nothing black shows between its end and its start.
+- **Videos you uploaded, on some Samsung TVs and monitors**: MP4 files did not play there, while the ones from Immich did, because
+  their address ended in `.mp4`. The video behind the calendar also stayed on its still picture there. Tried on one Samsung
+  monitor, in an app that shows Marco; other models may need more.
+- **Videos in an app that keeps several pages open** stop while their page is hidden, and go on from where they were when it is
+  back, with no still picture first.
+- Where the screen does not let a page read a video, nothing black shows between its end and its start.
 
 ## [1.2.0] - 2026-12-30
 
