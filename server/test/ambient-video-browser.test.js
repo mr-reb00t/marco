@@ -107,6 +107,33 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
     }, (s) => { s.background.ambientVideo.repeat = 'fade'; });
   });
 
+  test('a page that is hidden and comes back goes on with the same video from where it was; one that hung is made again', { timeout: 90_000 }, async () => {
+    await run(async ({ web }) => {
+      const p = await show(web);
+      const hide = (on) => p.eval(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${on} }); document.dispatchEvent(new Event('visibilitychange')); 0`);
+      const time = () => p.eval('document.querySelector(".amb-video__pic.is-on video")?.currentTime');
+      await until(() => plays(p), 'it plays', 20_000);
+      await wait(1500);
+      await p.eval('window.__v = document.querySelector(".amb-video video"); 0');
+      await hide(true);
+      const at = await time();
+      await wait(1500);
+      assert.equal(await time(), at, 'it waits');
+      await hide(false);
+      await wait(700);
+      assert.equal(await p.eval('window.__v.isConnected && !window.__v.paused && document.querySelectorAll(".amb-video video").length === 1'), true, 'the same one');
+      assert.ok((await time()) > at && (await time()) < at + 1.5, 'from where it was');
+      await hide(true);
+      await p.eval('window.__v.play = () => new Promise(() => {}); 0');
+      await hide(false);
+      await until(() => p.eval('!window.__v.isConnected && !!document.querySelector(".amb-video__pic.is-on video:not([paused])")'), 'a new one', 10_000);
+      const then = await time();
+      await wait(700);
+      assert.notEqual(await time(), then, 'which moves');
+      await p.close();
+    });
+  });
+
   test('nothing moves with lite mode or less motion, nor where the effects do not show', { timeout: 120_000 }, async () => {
     await run(async ({ web, save }) => {
       const still = async (what, query = '') => {

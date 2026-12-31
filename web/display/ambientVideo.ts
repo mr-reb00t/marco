@@ -32,6 +32,9 @@ let tick: ReturnType<typeof setInterval> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 let well: ReturnType<typeof setTimeout> | undefined;
 let fails = 0;
+/** it went on after a hidden page: if it hung meanwhile, a new one at once */
+let woke = false;
+let held = false;
 
 /** It moves now: a light device has no room for another video (photoClip.ts). */
 export const ambientMoves = (): boolean => !!video;
@@ -82,6 +85,7 @@ function show(it: VideoItem | null): void {
   clearTimeout(well);
   video?.stop();
   video = pic = null;
+  held = false;
   item = it;
   still.src = it?.poster ? mediaUrl(it.poster) : '';
   box.replaceChildren(...(it?.poster ? [still] : []));
@@ -91,7 +95,13 @@ function show(it: VideoItem | null): void {
 function check(): void {
   const may = !!item && mayMove() && !(loopEnv.light() && videosOnScreen());
   if (may && !video) play(item!);
-  else if (!may && video) rest();
+  else if (may) {
+    if (!held) return;
+    held = false;
+    woke = true;
+    video!.hold(false);
+  // (two pages that take turns: the one that comes back has its video at once, with no still picture first)
+  } else if (video && !(held = document.hidden && video.hold(true))) rest();
 }
 
 function play(it: VideoItem): void {
@@ -113,6 +123,10 @@ function play(it: VideoItem): void {
     // (it always repeats: it only ends when it cannot go on)
     onEnd: () => {
       rest();
+      if (woke) {
+        woke = false;
+        return check();
+      }
       item = null;
       again();
     },
@@ -123,6 +137,7 @@ function play(it: VideoItem): void {
 /** The video goes, its last frame stays. */
 function rest(): void {
   clearTimeout(well);
+  held = false;
   const frame = document.hidden || !pic?.classList.contains('is-on') ? null : video?.picture();
   video?.stop();
   video = null;

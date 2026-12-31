@@ -36,6 +36,8 @@ const AHEAD_S = 6;
 const LOST_PART = 0.3;
 /** A video that does not move for this long is given up. */
 const STALL_MS = 15_000;
+/** One that was on hold goes on sooner than this, or not at all. */
+const WAKE_MS = 3000;
 const TICK_MS = 200;
 /** Some TVs draw a video outside the page and never tell of a frame: one that has played this long (s) is on screen. */
 const SHOWN_SEC = 0.4;
@@ -124,6 +126,8 @@ export class VideoLoop {
   private due = false;
   private asked = false;
   private seen = false;
+  /** it goes on after hold(), and has not moved yet */
+  private waking = false;
   private last: boolean;
   private over = false;
   private moved = performance.now();
@@ -152,6 +156,26 @@ export class VideoLoop {
   finish(): void {
     this.last = true;
     this.v.loop = false;
+  }
+
+  /**
+   * Stay on this picture (a hidden page), and go on from it. False = it cannot wait now: not on screen yet, or on its way
+   * back to its start. One that does not go on ends (onEnd).
+   */
+  hold(on: boolean): boolean {
+    const v = this.v;
+    if (on && this.due) {
+      if (this.over || !this.seen || this.both || this.turning || this.tape) return false;
+      clearTimeout(this.turn);
+      this.due = false;
+      v.pause();
+    } else if (!on && !this.due) {
+      this.due = this.waking = true;
+      this.at = v.currentTime;
+      this.moved = performance.now();
+      v.play().catch(() => this.due && this.end(false));
+    }
+    return true;
   }
 
   /** What shows now, or null when there is nothing yet. */
@@ -239,9 +263,11 @@ export class VideoLoop {
     if (v.currentTime !== this.at) {
       this.at = v.currentTime;
       this.moved = performance.now();
+      if (this.due) this.waking = false;
     }
+    if (this.asked && !this.due) return;
     const still = performance.now() - this.moved;
-    if (this.due && still > STALL_MS) return this.end(false);
+    if (this.due && still > (this.waking ? WAKE_MS : STALL_MS)) return this.end(false);
     if (this.both || this.turning) return;
     // (WebKit may stop a hair before the end and never say `ended`)
     if (this.asked && still > END_MS && v.duration - v.currentTime < 0.3) return this.atEnd();
