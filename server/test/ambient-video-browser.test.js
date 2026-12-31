@@ -236,27 +236,32 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
     }, (s) => { Object.assign(s.background, { ambient: 'none', ambientVideo: undefined }); });
   });
 
+  /** The admin with the editor of the first screen, in Spanish. */
+  async function editor(web) {
+    const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
+    const click = (sel, text) => p.eval(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => (x.textContent + (x.title || '')).includes(${JSON.stringify(text)})); if (!b) throw new Error('no ${text}'); b.click(); return 1; })()`);
+    const open = async () => {
+      await p.eval(`(async () => { window.__old = 1; localStorage.setItem('calendar-admin.lang', 'es'); await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) }); location.hash = '#/layout'; setTimeout(() => location.reload(), 50); })()`).catch(() => undefined);
+      await until(() => p.eval(`!window.__old && [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Abrir editor'))`).catch(() => false), 'the page', 25_000);
+      await click('button', 'Abrir editor');
+      await until(() => p.eval('!!document.querySelector(".bld-page")'), 'the editor', 15_000);
+    };
+    // the background's choice: the one with Animado in it
+    const BG = `[...document.querySelectorAll('.bld-page [role=radiogroup]')].find((g) => g.textContent.includes('Animado'))`;
+    const state = () => p.eval(`({ options: [...${BG}.querySelectorAll('button')].map((b) => b.textContent), on: ${BG}.querySelector('.is-active').textContent, effects: [...document.querySelectorAll('.bld-page .fx')].map((f) => f.textContent.split(/(?=Velos|Polvo)/)[0] + (f.classList.contains('is-active') ? '*' : '')), settings: !!document.querySelector('.bld-page .video-settings'), file: document.querySelector('.bld-page .video-pick__item.is-active strong')?.textContent })`);
+    const options = ['Foto', 'Vídeo', 'Animado', 'Color'];
+    const video = (file) => ({ options, on: 'Vídeo', effects: [], settings: true, file });
+    const animated = (...effects) => ({ options, on: 'Animado', effects, settings: false });
+    const is = async (want, what) => {
+      const key = (o) => JSON.stringify({ ...o, file: o.file ?? null });
+      await until(async () => key(await state()) === key(want), what, 8000).catch(async () => assert.deepEqual(await state(), want, what));
+    };
+    return { p, click, open, is, video, animated };
+  }
+
   test('the editor: Vídeo is a background of its own, Animado and back, undo, a saved one, none uploaded, a server without it', { timeout: 150_000 }, async () => {
     await run(async ({ web }) => {
-      const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
-      const click = (sel, text) => p.eval(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => (x.textContent + (x.title || '')).includes(${JSON.stringify(text)})); if (!b) throw new Error('no ${text}'); b.click(); return 1; })()`);
-      const open = async () => {
-        await p.eval(`(async () => { window.__old = 1; localStorage.setItem('calendar-admin.lang', 'es'); await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) }); location.hash = '#/layout'; setTimeout(() => location.reload(), 50); })()`).catch(() => undefined);
-        await until(() => p.eval(`!window.__old && [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Abrir editor'))`).catch(() => false), 'the page', 25_000);
-        await click('button', 'Abrir editor');
-        await until(() => p.eval('!!document.querySelector(".bld-page")'), 'the editor', 15_000);
-      };
-      // the background's choice: the one with Animado in it
-      const BG = `[...document.querySelectorAll('.bld-page [role=radiogroup]')].find((g) => g.textContent.includes('Animado'))`;
-      const state = () => p.eval(`({ options: [...${BG}.querySelectorAll('button')].map((b) => b.textContent), on: ${BG}.querySelector('.is-active').textContent, effects: [...document.querySelectorAll('.bld-page .fx')].map((f) => f.textContent.split(/(?=Velos|Polvo)/)[0] + (f.classList.contains('is-active') ? '*' : '')), settings: !!document.querySelector('.bld-page .video-settings'), file: document.querySelector('.bld-page .video-pick__item.is-active strong')?.textContent })`);
-      const options = ['Foto', 'Vídeo', 'Animado', 'Color'];
-      const video = (file) => ({ options, on: 'Vídeo', effects: [], settings: true, file });
-      const animated = (...effects) => ({ options, on: 'Animado', effects, settings: false });
-      const is = async (want, what) => {
-        const key = (o) => JSON.stringify({ ...o, file: o.file ?? null });
-        await until(async () => key(await state()) === key(want), what, 8000).catch(async () => assert.deepEqual(await state(), want, what));
-      };
-
+      const { p, click, open, is, video, animated } = await editor(web);
       await open();
       await is(animated('Aurora', 'Partículas*'), 'it opens with its effect, and no video among the effects');
       await click('.bld-page [role=radio]', 'Vídeo');
@@ -307,6 +312,73 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
       s.layout.preset = 'canvas';
       s.canvas.background = 'ambient';
       Object.assign(s.background, { ambient: 'particles', ambientVideo: undefined });
+    });
+  });
+
+  test('unsaved work in the editor: it brings back an effect or a video changed there, and leaves alone one saved in Fondo since', { timeout: 150_000 }, async () => {
+    await run(async ({ web }) => {
+      const { p, click, open, is, video, animated } = await editor(web);
+      const DRAFT = `Object.keys(localStorage).find((k) => k.startsWith('marco.canvasDraft.'))`;
+      const leave = async () => {
+        await until(() => p.eval(`!!${DRAFT}`), 'the draft is kept', 8000);
+        await p.eval('location.hash = "#/videos"; 0');
+        await until(() => p.eval('!document.querySelector(".bld-page")'), 'the editor is closed');
+      };
+      const forget = () => p.eval(`localStorage.removeItem(${DRAFT}); 0`);
+      const offered = () => p.eval(`[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Recuperar'))`);
+      const compact = () => p.eval(`[...document.querySelectorAll('.bld-page [role=radio]')].find((b) => b.textContent === 'Compacta').getAttribute('aria-checked') === 'true'`);
+      const saved = { source: 'local', file: 'otras.mp4', repeat: 'boomerang', dim: 0.35 };
+      const inFondo = (side) => store.updateConfig((c) => {
+        Object.assign(c.screens[0].background, { ambient: 'video', ambientVideo: { ...saved } });
+        if (side) c.screens[0].canvas.sidebar.side = side;
+      });
+
+      // only the cards changed; a video saved in Fondo meanwhile
+      await open();
+      await click('.bld-page [role=radio]', 'Compacta');
+      await leave();
+      inFondo();
+      await open();
+      await click('button', 'Recuperar');
+      await until(compact, 'the change is back');
+      await is(video('otras.mp4'), 'the video of Fondo stays');
+      await click('.bld-bar button', 'Guardar');
+      await until(() => store.getConfig().screens[0].canvas.density === 'compact', 'saved', 10_000);
+      assert.deepEqual(store.getConfig().screens[0].background.ambientVideo, saved);
+
+      // the same cards as the saved ones: nothing to recover
+      store.updateConfig((c) => { Object.assign(c.screens[0].background, { ambient: 'aurora', ambientVideo: undefined }); });
+      await open();
+      await click('.bld-page [role=radio]', 'Izq.');
+      await leave();
+      inFondo('left');
+      await open();
+      await wait(300);
+      assert.equal(await offered(), false);
+      await forget();
+
+      // an effect, and then another video, changed in the editor and nothing else
+      await click('.bld-page [role=radio]', 'Animado');
+      await click('.bld-page .fx', 'Partículas');
+      await leave();
+      await open();
+      await is(video('otras.mp4'), 'as saved');
+      await click('button', 'Recuperar');
+      await is(animated('Aurora', 'Partículas*'), 'the effect is back');
+      await forget();
+      await open();
+      await until(() => p.eval('document.querySelectorAll(".bld-page .video-pick__item").length === 2'), 'the library');
+      await click('.bld-page .video-pick__item', 'luces.mp4');
+      await leave();
+      await open();
+      await click('button', 'Recuperar');
+      await is(video('luces.mp4'), 'the video is back');
+      assert.deepEqual(p.errors().map((e) => JSON.stringify(e.params).slice(0, 300)), []);
+      await p.close();
+    }, (s) => {
+      s.layout.preset = 'canvas';
+      s.canvas.background = 'ambient';
+      Object.assign(s.background, { ambient: 'aurora', ambientVideo: undefined });
     });
   });
 });

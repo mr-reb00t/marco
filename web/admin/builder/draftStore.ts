@@ -20,7 +20,7 @@ export interface CanvasDraft {
   theme?: 'light' | 'dark' | null;
   /** the screen's orientation chosen in the editor (screen.orientation) */
   orientation?: ScreenOrientation;
-  /** the screen's ambient effect and its video */
+  /** the screen's ambient effect and its video, when the editor changed them */
   ambient?: AmbientChoice;
 }
 
