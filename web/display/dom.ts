@@ -141,3 +141,11 @@ export function reconcile(parent: HTMLElement, specs: Spec[], opts: { flip?: boo
     }
   }
 }
+
+/**
+ * Something somebody is using is open over the page (`what`) or not any more: html.over-<what>, for what makes way for
+ * it (the doorbell's window). A class, since `:has()` needs Chromium 105.
+ */
+export function setOver(what: 'sheet' | 'menu' | 'pin' | 'keyboard', on: boolean): void {
+  document.documentElement.classList.toggle(`over-${what}`, on);
+}

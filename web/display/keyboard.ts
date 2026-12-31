@@ -4,7 +4,7 @@
 // letter; holding a letter offers its accents. The keys themselves are keyboardCore.ts.
 import type { Lang } from '../shared/types';
 import { ctx } from './ctx';
-import { esc } from './dom';
+import { esc, setOver } from './dom';
 import { keyRows, type KeyPage, startsSentence, variantsOf } from './keyboardCore';
 
 const LS_KEY = 'marco.keyboard';
@@ -204,6 +204,7 @@ export function openKeyboard({ title, value, lang, onDone }: KeyboardOptions): v
   input.value = value;
   const close = () => {
     shut = null;
+    setOver('keyboard', false);
     // a key answers as the finger lands: the lift is still this one's, never a tap on what is under it
     root.classList.add('is-off');
     const gone = () => root.remove();
@@ -216,6 +217,7 @@ export function openKeyboard({ title, value, lang, onDone }: KeyboardOptions): v
     if (text) onDone(text);
   };
   shut = close;
+  setOver('keyboard', true);
   // nothing under it hears the taps or the keys of a keyboard plugged into the screen
   for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) root.addEventListener(type, (e) => e.stopPropagation());
   input.addEventListener('keydown', (e) => {

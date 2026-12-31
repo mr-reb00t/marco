@@ -217,7 +217,12 @@ test('in a window (#85): the setting of each kind, what a request may change, an
   for (const opts of [{ view: false }, { motion: false }]) {
     assert.deepEqual(sanitizeDoorbell({ view: 'window', corner: 'tl' }, settings, resolve, opts).details, ['view', 'corner'].map((path) => ({ path, message: 'not available on this server' })));
   }
-  assert.equal(sanitizeDoorbell({ kind: 'motion' }, settings, resolve, { view: false }).ok, true);
+  // … and a config that asks for windows does not give them one
+  const all = { ...settings, view: { ring: 'window', motion: 'window' } };
+  for (const [body, opts] of [[{}, { view: false }], [{ kind: 'motion' }, { view: false }], [{}, { motion: false }]]) {
+    const r = sanitizeDoorbell(body, all, resolve, opts);
+    assert.deepEqual([r.ok, r.value?.view, r.value?.corner], [true, 'full', 'br'], JSON.stringify([body, opts]));
+  }
 
   // the size follows the latest alert, on the same overlay; a full screen one is sent as before
   const rings = {};

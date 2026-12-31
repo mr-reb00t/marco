@@ -1694,25 +1694,26 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
 @media (prefers-reduced-motion: reduce) { #doorbell.db-win .db-bell { animation: none; } }
 /* somebody is busy with a sheet, the keyboard or a menu: the window waits under it (above the page and its buttons), and
    over the keyboard, which takes the bottom of the screen */
-html:has(#cal-sheet.show, #qm.show, #pin-pad, #kbd) #doorbell.db-win { z-index: 45; }
-html:has(#kbd) #doorbell.db-win[data-at] { top: var(--dbw-m); bottom: auto; }
-/* What would be under it moves aside: beside the window on a landscape screen, above or below it on a portrait one.
-   (`translate` adds to their own transforms.) */
+html:is(.over-sheet, .over-menu, .over-pin, .over-keyboard) #doorbell.db-win { z-index: 45; }
+html.over-keyboard #doorbell.db-win[data-at] { top: var(--dbw-m); bottom: auto; }
+/* What would be under it moves aside: beside the window on a landscape screen, above or below it on a portrait one. With
+   left, right, top and bottom: `translate` needs Chromium 104. */
 @media (orientation: landscape) {
   html[data-dbwin] .an-center { --an-w: min(100rem, 88vw, calc(100vw - var(--dbw-x) - var(--dbw-m))); width: var(--an-w); }
-  html[data-dbwin$='r'] .an-center { translate: min(0px, calc(50vw - var(--dbw-x) - var(--an-w) / 2)) 0; }
-  html[data-dbwin$='l'] .an-center { translate: max(0px, calc(var(--dbw-x) + var(--an-w) / 2 - 50vw)) 0; }
-  html[data-dbwin='br'] :is(.an-corner, #tm-pills[data-at='br']) { translate: calc(var(--dbw-m) - var(--dbw-x)) 0; }
-  html[data-dbwin='tr'] #tm-pills[data-at='tr'] { translate: calc(var(--dbw-m) - var(--dbw-x)) 0; }
-  html[data-dbwin='bl'] #tm-pills[data-at='bl'], html[data-dbwin='tl'] #tm-pills[data-at='tl'] { translate: calc(var(--dbw-x) - var(--dbw-m)) 0; }
-  html[data-dbwin='br'] :is(#undo-pill, #nav-toast, #ee-resume) { translate: calc(var(--dbw-x) / -2) 0; }
-  html[data-dbwin='bl'] :is(#undo-pill, #nav-toast, #ee-resume) { translate: calc(var(--dbw-x) / 2) 0; }
+  html[data-dbwin$='r'] .an-center { left: min(50vw, calc(100vw - var(--dbw-x) - var(--an-w) / 2)); }
+  html[data-dbwin$='l'] .an-center { left: max(50vw, calc(var(--dbw-x) + var(--an-w) / 2)); }
+  html[data-dbwin='br'] :is(.an-corner, #tm-pills[data-at='br']), html[data-dbwin='tr'] #tm-pills[data-at='tr'] { right: var(--dbw-x); }
+  html[data-dbwin='bl'] #tm-pills[data-at='bl'], html[data-dbwin='tl'] #tm-pills[data-at='tl'] { left: var(--dbw-x); }
+  html[data-dbwin='br'] :is(#undo-pill, #nav-toast, #ee-resume) { left: calc(50vw - var(--dbw-x) / 2); }
+  html[data-dbwin='bl'] :is(#undo-pill, #nav-toast, #ee-resume) { left: calc(50vw + var(--dbw-x) / 2); }
 }
 @media (orientation: portrait) {
-  html[data-dbwin^='b'] .an-center { translate: 0 calc(var(--dbw-y) / -2); }
-  html[data-dbwin^='t'] .an-center { translate: 0 calc(var(--dbw-y) / 2); }
-  html[data-dbwin^='b'] :is(.an-corner, #tm-pills[data-at^='b'], #undo-pill, #nav-toast, #ee-resume) { translate: 0 calc(var(--dbw-m) - var(--dbw-y)); }
-  html[data-dbwin^='t'] #tm-pills[data-at^='t'] { translate: 0 calc(var(--dbw-y) - var(--dbw-m)); }
+  html[data-dbwin^='b'] .an-center { top: calc(50vh - var(--dbw-y) / 2); }
+  html[data-dbwin^='t'] .an-center { top: calc(50vh + var(--dbw-y) / 2); }
+  html[data-dbwin^='b'] :is(.an-corner, #tm-pills[data-at^='b'], #undo-pill) { bottom: var(--dbw-y); }
+  /* (above Undo, which may be there too) */
+  html[data-dbwin^='b'] :is(#nav-toast, #ee-resume) { bottom: calc(var(--dbw-y) + var(--tt) + 2rem) !important; }
+  html[data-dbwin^='t'] #tm-pills[data-at^='t'] { top: var(--dbw-y); }
 }
 
 /* ============================ screen not found (widgets/screenMissing.ts) ============================ */

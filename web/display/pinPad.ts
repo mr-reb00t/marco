@@ -4,7 +4,7 @@
 import type { PinFor } from '../shared/types';
 import { api } from './api';
 import { ctx } from './ctx';
-import { esc } from './dom';
+import { esc, setOver } from './dom';
 import { setUnlock } from './identity';
 
 /** Without a touch for this long the pad goes. */
@@ -67,6 +67,7 @@ function close(ok: boolean): void {
   ticking = null;
   root?.remove();
   root = null;
+  setOver('pin', false);
   document.removeEventListener('keydown', onKey, true);
   a?.(ok);
 }
@@ -179,6 +180,7 @@ function ask(len: number): Promise<boolean> {
     if (t2.closest('.pk-no')) close(false);
   });
   document.body.appendChild(el);
+  setOver('pin', true);
   document.addEventListener('keydown', onKey, true);
   say(t('pinHint'));
   draw();
