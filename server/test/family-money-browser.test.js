@@ -119,6 +119,9 @@ describe('pocket money in a browser: the Paga tab, the kid’s page and the fami
       await click(p, '.fam-money__kid [role=radio]', 'Every month');
       await until(p, `document.querySelector('.fam-money__when')`);
       await type(p, '.fam-money__when input', '2,5');
+      // (an allowance is added at once on its own day)
+      const day = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Madrid', day: 'numeric' }).format()) === 15 ? 16 : 15;
+      await p.eval(`(() => { const s = [...document.querySelectorAll('.fam-money__when select, .fam-money__kid select')].find((x) => [...x.options].length === 31); s.value = '${day}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await flip(p, 'Stars can be turned');
       await until(p, `document.querySelector('.fam-money__rate')`);
       await type(p, '.fam-money__rate .fam-money__amount input', '1.25');
@@ -128,7 +131,7 @@ describe('pocket money in a browser: the Paga tab, the kid’s page and the fami
       await click(p, '.savebar button', 'Save');
       await until(p, `document.querySelectorAll('.fam-money__balance').length === 2`);
       assert.deepEqual(store.getConfig().family.money, {
-        enabled: true, currency: 'EUR', allowances: { m_lucia: { amount: 250, every: 'month', day: 1 } }, rate: { stars: 10, amount: 125 }, onFamilyPage: true,
+        enabled: true, currency: 'EUR', allowances: { m_lucia: { amount: 250, every: 'month', day } }, rate: { stars: 10, amount: 125 }, onFamilyPage: true,
       });
 
       // added by hand, at once
