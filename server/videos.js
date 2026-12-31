@@ -126,6 +126,11 @@ function removePosters(name) {
 }
 
 /** Remove a video, its poster and its metadata. Screens that list it skip it (the playlist only has files on disk). */
+/** The version of a library file (`?v=` of its address), or null when it is not there. */
+export function videoVersion(name) {
+  try { return v36(fs.statSync(videoPath(name)).mtimeMs); } catch { return null; }
+}
+
 export function deleteVideo(name) {
   if (!isVideoFile(name)) return false;
   const p = videoPath(name);

@@ -30,14 +30,19 @@ describe('a video a screen cannot show', { skip: !chrome && 'no Chrome' }, () =>
   /** The app with the videos in its library. `net.down`: the server does not answer for the videos themselves. */
   async function run(change, fn) {
     let web, front;
-    const net = { down: false, beats: 0 };
+    const net = { down: false, beats: 0, last: [] };
     try {
       await withApp(async (app) => {
         fs.mkdirSync(store.paths.videos, { recursive: true });
         for (const [n, body] of Object.entries(CLIPS)) fs.writeFileSync(path.join(store.paths.videos, n), body);
         front = http.createServer((req, res) => {
           if (net.down && req.url.startsWith('/media/videos/')) return req.socket.destroy();
-          if (req.url.startsWith('/api/display/heartbeat')) net.beats++;
+          if (req.url.startsWith('/api/display/heartbeat')) {
+            net.beats++;
+            let body = '';
+            req.on('data', (d) => { body += d; });
+            req.on('end', () => { net.last = (JSON.parse(body).videoProblems ?? []).map((x) => x.name).sort(); });
+          }
           const up = http.request(`${app.base}${req.url}`, { method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
           up.on('error', () => res.destroy());
           res.on('close', () => up.destroy());
@@ -193,10 +198,68 @@ describe('a video a screen cannot show', { skip: !chrome && 'no Chrome' }, () =>
     });
   });
 
+  test('what is gone is forgotten: a playlist without it, also after its player was taken off; the photos, once their lists say all there is', { timeout: 90_000 }, async () => {
+    await run((s) => {
+      s.layout.preset = 'video';
+      s.video = { source: 'local', files: [] };
+      s.background.ambient = 'none';
+      delete s.background.ambientVideo;
+    }, async ({ web, save, net }) => {
+      await save((c) => { c.screens[0].video.files = ['iphone.mp4', 'iphone-sound.mp4']; });
+      const p = await show(web);
+      await until(() => net.last.length === 2, 'both told', 20_000);
+      await save((c) => { c.screens[0].layout.preset = 'bigCalendar'; });
+      await until(() => p.eval('!document.querySelector(".vp")'), 'no player', 10_000);
+      fs.rmSync(path.join(store.paths.videos, 'iphone.mp4'));
+      await save((c) => { c.screens[0].layout.preset = 'video'; });
+      await until(() => net.last.join() === 'iphone-sound.mp4', 'only the one that is left', 10_000);
+      const names = await p.eval(`(async () => {
+        const m = await import('/display/videoProblems.ts');
+        const now = () => m.videoProblems().filter((x) => x.where === 'photos').map((x) => x.name).join();
+        const id = m.screenNow(), out = [];
+        m.videosNow(id, 'photos', '', ['a', 'b', 'c'], false);
+        m.videosNow(id, 'photos', 'card', ['z'], true);
+        for (const n of ['a', 'b', 'c', 'z']) m.videoUnseen('/media/immich-video/' + n, 'photos', n);
+        out.push(now());
+        m.videosNow(id, 'photos', '', ['b', 'c', 'd'], false);
+        out.push(now());
+        m.videoUnseen('/media/immich-video/d', 'photos', 'd');
+        out.push(now());
+        m.videosNow(id, 'photos', '', ['c'], true);
+        out.push(now());
+        return out;
+      })()`);
+      // (three places are free next to the one of the Videos layout)
+      assert.deepEqual(names, ['a,b,c', 'a,b,c', 'b,c,d', 'c']);
+      await p.close();
+    });
+  });
+
+  test('a hidden page does not wait for the calm look: back with a video that starts anew, it comes only after its own wait', { timeout: 60_000 }, async () => {
+    await run((s) => { Object.assign(s.background.ambientVideo, { file: 'luces.mp4', repeat: 'boomerang' }); }, async ({ web }) => {
+      const p = await show(web);
+      await until(() => p.eval('!!document.querySelector(".amb-video__pic.is-on video")'), 'it plays', 20_000);
+      const hide = (on) => p.eval(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${on} }); document.dispatchEvent(new Event('visibilitychange')); 0`);
+      await p.eval(`window.__calm = 0; new MutationObserver(() => { if (document.querySelector('.amb-video__calm')) window.__calm++; }).observe(document.querySelector('.amb-video'), { childList: true }); 0`);
+      await hide(true);
+      await until(() => p.eval('!document.querySelector(".amb-video video")'), 'it cannot wait');
+      await wait(6000);
+      assert.equal(await calm(p), false, 'not while nobody sees it');
+      await hide(false);
+      await until(() => p.eval('!!document.querySelector(".amb-video__pic.is-on video")'), 'it plays again', 10_000);
+      await wait(1000);
+      assert.equal(await p.eval('window.__calm'), 0);
+      await p.close();
+    });
+  });
+
   test('the admin: on the device, next to the video and where it is chosen; the preview speaks of this browser; an upload it cannot open', { timeout: 150_000 }, async () => {
     await run(undefined, async ({ web, dir }) => {
+      const beat = () => fetch(`${web.url}/api/display/heartbeat`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0.0.0 Safari/537.36' }, body: JSON.stringify({ clientId: 'portatil-01', screen: '', videoProblems: [{ screenId: store.getConfig().screens[0].id, name: 'luces.mp4', where: 'ambient', why: 'format' }, { screenId: store.getConfig().screens[0].id, name: 'iphone.mp4', where: 'ambient', why: 'format' }] }) });
+      // a laptop that was here once, and is gone
+      await beat();
       const tvPage = await show(web);
-      await until(() => said().length, 'the server knows', 20_000);
+      await until(() => listDisplays().find((d) => d.connected)?.videoProblems.length, 'the server knows', 20_000);
       const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
       const go = async (route, ready) => {
         await p.eval(`(async () => { localStorage.setItem('calendar-admin.lang', 'es'); await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) }); location.hash = '#/${route}'; setTimeout(() => location.reload(), 50); })()`).catch(() => undefined);
@@ -208,6 +271,12 @@ describe('a video a screen cannot show', { skip: !chrome && 'no Chrome' }, () =>
       await go('displays', has('.disp', 'No puede reproducir el vídeo iphone.mp4. Prueba con un MP4 (H.264) a 1080p y 30 fps.'));
       await go('videos', has('.video-row', `No se puede reproducir en ${name}.`));
       assert.equal(await p.eval('document.querySelectorAll(".video-warn").length'), 1, 'only next to that one');
+      // two that are there: which of them
+      const second = await show(web, { query: '&client=segunda-tv-01' });
+      await p.send('Page.bringToFront');
+      await until(() => p.eval(`/en ${name} \\(Chrome \\d+ · Linux[^)]*\\)\\./.test(document.querySelector('.video-warn').textContent)`), 'the device too', 20_000);
+      await second.close();
+      await until(() => p.eval(has('.video-warn', `en ${name}.`)), 'one again', 20_000);
 
       const { root } = await p.send('DOM.getDocument');
       const { nodeId } = await p.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' });
@@ -221,7 +290,7 @@ describe('a video a screen cannot show', { skip: !chrome && 'no Chrome' }, () =>
       await until(() => p.eval(has('#bg-ambient .callout', 'Este navegador no puede mostrar el vídeo. Puede que las pantallas sí.')), 'what the preview could not show', 20_000);
       await p.eval(`[...document.querySelectorAll('#bg-ambient .video-pick__item')].find((x) => x.textContent.includes('luces.mp4')).click()`);
       await until(() => p.eval(`!${has('#bg-ambient .video-warn, #bg-ambient .callout', 'pantalla')} && !document.querySelector('#bg-ambient .video-warn')`), 'nothing next to a good one', 5000);
-      assert.equal(listDisplays().length, 1, 'the preview is no device');
+      assert.equal(listDisplays().filter((d) => d.connected).length, 1, 'the preview is no device');
       await p.close();
       await tvPage.close();
     });

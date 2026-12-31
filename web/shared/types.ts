@@ -4696,6 +4696,8 @@ export interface VideoProblem {
   where: 'ambient' | 'videos' | 'photos';
   /** 'format': the browser cannot open the file; 'unseen': it plays, and the page never gets a picture of it */
   why: 'format' | 'unseen';
+  /** the version of the file (`?v=` of its address), when it has one: another file with the same name is another video */
+  v?: string;
 }
 export interface DisplayTouchReport { points: number; used: boolean }
 

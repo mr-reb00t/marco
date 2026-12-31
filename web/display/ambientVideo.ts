@@ -9,7 +9,7 @@ import { isPreview, mediaUrl, withScreen } from './identity';
 import { mayMove } from './photoClip';
 import { VideoLoop, loopEnv } from './videoLoop';
 import { videosOnScreen } from './videoPlayer';
-import { badFormat, videoPlays, videoUnseen, videosLeft } from './videoProblems';
+import { badFormat, videoPlays, screenNow, videoUnseen, videosNow } from './videoProblems';
 
 /** How long the video takes to come in over its picture, and the pauses before it is tried again (ms). */
 const IN_MS = 1200;
@@ -87,7 +87,7 @@ async function load(): Promise<void> {
   if (asked !== sig) return;
   if (!list) return again();
   const found = list.items[0] ?? null;
-  if (!list.hidden) videosLeft('ambient', (name) => name !== found?.name);
+  if (!list.hidden) videosNow(screenNow(), 'ambient', '', found ? [found.name] : []);
   if (found?.src !== item?.src) show(found);
   // (Immich may not have answered the server yet)
   if (!found && !list.hidden) again();
@@ -120,6 +120,12 @@ const hasPicture = (): boolean => (still.isConnected && still.complete && still.
 /** The calm look comes when there has been nothing to see for a while (`now`: there will be nothing), and goes when there is. */
 function settle(now = false): void {
   if (!sig) return;
+  // (nobody sees it: the wait starts when the page is back)
+  if (document.hidden) {
+    clearTimeout(calmTimer);
+    calmTimer = undefined;
+    return;
+  }
   const shown = calm.isConnected && !calm.classList.contains('is-out');
   if (!hasPicture()) {
     if (shown) return;
@@ -188,7 +194,7 @@ function play(it: VideoItem): void {
       unseen = !drawn;
       if (drawn) videoPlays(it.name);
       else {
-        videoUnseen('ambient', it.name);
+        videoUnseen(it.src, 'ambient', it.name);
         settle(true);
       }
     },

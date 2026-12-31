@@ -11,7 +11,7 @@ import { Callout, Field, Segmented, Select, Slider } from '../components/ui';
 import { t } from '../i18n';
 import { BOOMERANG_HINT, HEAVY_HINT, REPEAT_LABEL } from './ClipOptions';
 import { AlbumCover, immichErrorText } from './Immich';
-import { PreviewWarning, VideoWarning, useVideoProblems } from '../videoProblems';
+import { PreviewWarning, VideoWarning, useLiveDevices } from '../videoProblems';
 import { VideoThumb, formatDuration } from './Videos';
 
 interface EffectTile<V extends AmbientChoice['ambient']> {
@@ -65,7 +65,7 @@ export function VideoFields({ value, onChange, canvas, privacy, go }: { value: A
   const { repeat, dim } = value;
   const immich = has('immich');
   const chosen = value.source === 'local' ? value.file : value.assetId;
-  const problems = useVideoProblems();
+  const devices = useLiveDevices();
   return (
     <div class="video-settings">
       {immich && (
@@ -88,7 +88,7 @@ export function VideoFields({ value, onChange, canvas, privacy, go }: { value: A
       {value.source === 'immich' && !value.assetId && pickOne()}
       {chosen && (
         <>
-          <VideoWarning problems={problems} name={chosen} />
+          <VideoWarning devices={devices} name={chosen} />
           <PreviewWarning name={chosen} />
         </>
       )}
