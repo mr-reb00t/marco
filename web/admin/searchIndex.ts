@@ -13,6 +13,9 @@ export interface SettingEntry {
   unless?: FeatureName;
 }
 
+/** Words for a video behind the screen, in the ten languages. */
+const VIDEO_BEHIND = 'vídeo video de fondo detrás background behind wallpaper animado animated ambient fundo achtergrond achtergrondvideo baggrund baggrundsvideo film tło w tle wideo hintergrund hintergrundvideo fons d\'arrière-plan vidéo fond di sfondo nubes clouds mar sea fuego fire bucle loop';
+
 export const SETTINGS_INDEX: SettingEntry[] = [
   // Pantalla
   { label: 'Widgets en esta pantalla', route: 'layout', anchor: 'layout-widgets', keywords: 'widget widgets imagen image imagem iframe web esquina corner canto lateral side tarjeta card cartão pantalla completa full screen ecrã inteiro', feature: 'widgets' },
@@ -26,7 +29,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: 'Panel lateral (izquierda/derecha, anchura)', route: 'layout', anchor: 'layout-side', keywords: 'side panel width columna lateral largura' },
   { label: 'Fotos de fondo', route: 'background', anchor: 'bg-photos', keywords: 'background wallpaper fondo stock galería intervalo brillo fotos orden aleatorio order random shuffle newest name immich álbumes albums vertical portrait difuminado blur' },
   { label: 'Fondos especiales', route: 'background', anchor: 'bg-rules', keywords: 'special backgrounds fondos especiales navidad christmas fechas dates evento event cumpleaños birthday reglas rules temporada season' },
-  { label: 'Efecto ambiental (aurora, partículas)', route: 'background', anchor: 'bg-ambient', keywords: 'ambient aurora particles three webgl animación vídeo video nubes clouds mar sea' },
+  { label: 'Efecto ambiental (aurora, partículas)', route: 'background', anchor: 'bg-ambient', keywords: 'ambient aurora particles three webgl animación' },
+  { label: 'Vídeo detrás del calendario', route: 'background', anchor: 'bg-ambient', keywords: VIDEO_BEHIND, feature: 'ambientVideo' },
+  { label: 'Vídeo de fondo de una pantalla Personalizado', route: 'layout', anchor: 'layout-canvas', keywords: `${VIDEO_BEHIND} custom canvas editor`, feature: 'ambientVideo' },
   { label: 'Efecto del tiempo (lluvia, nieve, sol)', route: 'background', anchor: 'bg-weather', keywords: 'weather effect rain snow sun drops lluvia nieve sol gotas webgl' },
   { label: 'Nombre de la pantalla', route: 'screen', anchor: 'scr-general', keywords: 'name nombre nome' },
   { label: 'Idioma de la pantalla', route: 'screen', anchor: 'scr-general', keywords: 'language idioma lingua taal sprog język español english português nederlands dansk polski sprache deutsch llengua català langue français lingua italiano' },

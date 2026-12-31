@@ -58,5 +58,5 @@ test('the Fotos card over a photo background: listed locked, with what to change
   const rows = dict.default ?? Object.values(dict).find(Array.isArray);
   const es = new Set(rows.map((r) => r[0]));
   assert.ok(es.has(why), 'lock text translated');
-  assert.ok(es.has('En una pantalla Personalizado también se elige en el editor, en Fondo: Foto, Animado o Color.'));
+  assert.ok(es.has('En una pantalla Personalizado también se elige en el editor, en Fondo.'));
 });

@@ -2,13 +2,15 @@
 // background, the sidebar, the default look of the cards, portrait and templates. With a widget selected it shows
 // three tabs: Contenido (its own options and its title), Tamaño (the sizes it allows, the text size) and Estilo.
 import type { CanvasConfig, CanvasGlass, CanvasItem, CanvasItemStyle, CanvasSize, GlassConfig, HaState, PhotoSource, SideSpan } from '../../shared/types';
+import { AMBIENT_VIDEO_DEFAULTS } from '../../../server/core/ambientCore.js';
 import { CANVAS_KINDS, INK_PROPS, NAV_TAP_KINDS, defaultItemStyle, fixedTextApplies, type CanvasPick } from '../../../server/core/canvasCore.js';
 import { normalizeGlass, sidebarFillOf } from '../../shared/glass';
 import { Icon } from '../components/icons';
 import { Button, Callout, ColorPicker, Field, Segmented, Select, Slider, TextInput, ToggleRow } from '../components/ui';
 import { t } from '../i18n';
 import { has } from '../caps';
-import { AmbientFields, type AmbientChoice } from '../sections/AmbientOptions';
+import { pageBackground, type AmbientChoice, type PageBackground } from '../ambient';
+import { DrawnEffectFields, VideoFields } from '../sections/AmbientOptions';
 import { GlassPreview } from '../sections/Layout';
 import { ContentFields, setProps, type FieldEnv } from './fields';
 import { photoSourceText } from './photoText';
@@ -160,6 +162,7 @@ export interface InspectorProps {
   /** the screen's ambient effect, the same setting as in Fondo (background.ambient, background.ambientVideo) */
   ambient: AmbientChoice;
   setAmbient: (v: AmbientChoice, merge?: string) => void;
+  setBackground: (v: PageBackground) => void;
   setSidebar: (side: CanvasConfig['sidebar']['side']) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
@@ -213,6 +216,7 @@ function PagePanel(p: InspectorProps) {
   const touchy = cv.items.some((i) => CANVAS_KINDS[i.kind]?.controls || CANVAS_KINDS[i.kind]?.nav) || p.inCarousel;
   const haTouchy = cv.items.some((i) => CANVAS_KINDS[i.kind]?.controls);
   const canPortrait = p.screenOrientation !== 'landscape';
+  const background = pageBackground(cv, p.ambient);
   return (
     <div class="stack bld-page">
       <h4 class="bld-h">{t('Página')}</h4>
@@ -247,23 +251,24 @@ function PagePanel(p: InspectorProps) {
         />
       </Field>
       <Field label={t('Fondo')}>
-        <Segmented
-          full
-          value={cv.background}
-          options={[
-            { value: 'photo', label: t('Foto') },
-            { value: 'ambient', label: t('Animado') },
-            { value: 'solid', label: t('Color') },
-          ]}
-          onChange={(v) =>
-            set((c) => {
-              c.background = v;
-              if (v === 'photo' && c.sidebar.fill === 'photo') c.sidebar.fill = 'glass';
-            })
-          }
-        />
+        <div class="bld-bg">
+          <Segmented
+            full
+            value={background}
+            options={[
+              { value: 'photo', label: t('Foto') },
+              ...(has('ambientVideo') || background === 'video' ? [{ value: 'video' as const, label: t('Vídeo') }] : []),
+              { value: 'ambient', label: t('Animado') },
+              { value: 'solid', label: t('Color') },
+            ]}
+            onChange={(v) => v !== background && p.setBackground(v)}
+          />
+        </div>
       </Field>
-      {cv.background === 'ambient' && <AmbientFields value={p.ambient} onChange={p.setAmbient} canvas={cv} none={false} privacy={!!p.env.photos?.privacy} />}
+      {background === 'video' && (
+        <VideoFields value={p.ambient.ambientVideo ?? AMBIENT_VIDEO_DEFAULTS} canvas privacy={!!p.env.photos?.privacy} go={p.env.go} onChange={(ambientVideo, merge) => p.setAmbient({ ambient: 'video', ambientVideo }, merge)} />
+      )}
+      {background === 'ambient' && <DrawnEffectFields value={p.ambient.ambient} onChange={(ambient) => p.setAmbient({ ...p.ambient, ambient })} />}
       {cv.background === 'photo' && (
         <Field label={t('Oscurecer foto')} hint={`${photoSourceText(p.photoSource)} ${t('Se cambian en la sección Fondo de esta pantalla.')}`}>
           <Slider value={cv.dim} min={0} max={0.6} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set((c) => void (c.dim = v), 'dim')} />

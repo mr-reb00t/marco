@@ -527,7 +527,7 @@ last week*, *Save as template* and *Clear this week* save typing. If you plan in
   with a single video in the album, it is the background for good ([how](INTEGRATIONS.md#immich-photo-albums)). On a touch
   screen a photo opened with a tap plays too.
 - **A video behind the calendar:** *Ambient effect → Video* plays one short clip (clouds, the sea, a fire) in the place of the aurora,
-  again and again. See [below](#a-video-behind-the-calendar).
+  again and again; on a Custom screen it is *Background → Video* in the editor. See [below](#a-video-behind-the-calendar).
 - **Effects:** *Ambient effect* behind the calendar, and *Weather effect* over the photo: *Simple* (the default), *Realistic* (drops
   on the glass, snow, sun rays) or *Disabled*.
 
@@ -549,8 +549,9 @@ until somebody touches the screen.
 *This screen → Background → Ambient effect → Video*. Under the tiles, choose one video of this server or of an Immich album, how it
 repeats (at once, with a short or long fade, or [forwards and backwards](INTEGRATIONS.md#immich-photo-albums)) and how much it is
 darkened; the preview shows it before you save. It starts at 80 %, where the events can be read over the brightest clip. With the
-light theme it is made lighter instead. On a Custom screen it is the same setting, in the editor under *Background → Animated*.
-There it is always darkened, and it starts at 50 % because the cards have a surface of their own, or at 80 % when one has none.
+light theme it is made lighter instead.
+On a Custom screen the same setting is in its editor: with no card selected, *Background → Video*. There the video is always darkened,
+and it starts at 50 % because the cards have a surface of their own, or at 80 % when one has none.
 
 - It shows where the aurora does: not in *Photo frame*, *Big time*, *Simple day*, *Bedside* or the kids layouts, nor with a photo behind
   the whole screen.

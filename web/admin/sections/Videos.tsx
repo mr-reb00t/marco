@@ -433,7 +433,7 @@ function LocalVideoPicker({ files, onChange }: { files: string[]; onChange: (f: 
         <Callout kind="info">
           {t('Aún no hay vídeos')}.{' '}
           <a href="#/videos">
-            <strong>{t('Súbelos en Vídeos')}</strong>
+            <strong>{t('Súbelos en Fotos y vídeos → Vídeos')}</strong>
           </a>
         </Callout>
       ) : (

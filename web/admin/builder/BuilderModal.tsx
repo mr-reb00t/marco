@@ -43,7 +43,7 @@ import {
 import { Palette } from './Palette';
 import { Stage, type AddSpec, type RectsInfo, type StageApi } from './Stage';
 import { TemplatePicker, type TemplateChoice } from './TemplatePicker';
-import type { AmbientChoice } from '../sections/AmbientOptions';
+import { setPageBackground, type AmbientChoice, type DrawnEffect } from '../ambient';
 
 interface BState {
   cv: CanvasConfig;
@@ -105,6 +105,9 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const [hist, setHist] = useState<History<BState>>(() => startHistory(initial));
   const st = hist.present;
   const cv = st.cv;
+  // the effect Animado goes back to after a video
+  const effect = useRef<DrawnEffect | undefined>(undefined);
+  if (st.ambient.ambient === 'aurora' || st.ambient.ambient === 'particles') effect.current = st.ambient.ambient;
   // the orientation chosen in the editor bar (Automática, Siempre horizontal, Siempre vertical)
   const fixed = st.orientation;
   const own = (c: CanvasConfig): CanvasConfig => ownFor(fixed, c);
@@ -280,14 +283,14 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   useEffect(() => {
     pruneDrafts();
     const d = loadDraft(tenant, screenId);
-    if (d && JSON.stringify(d.canvas) !== JSON.stringify(initial.cv)) setRecover(d);
+    if (d && (JSON.stringify(d.canvas) !== JSON.stringify(initial.cv) || (d.ambient && JSON.stringify(d.ambient) !== JSON.stringify(initial.ambient)))) setRecover(d);
   }, []);
   const latest = useRef(st);
   latest.current = st;
   // leaving for another section closes the editor; unsaved work stays as this browser's draft, offered on return
   goRef.current = (route: string) => {
     if (dirty) {
-      saveDraft(tenant, screenId, { at: Date.now(), canvas: st.cv, theme: st.theme, orientation: st.orientation });
+      saveDraft(tenant, screenId, { at: Date.now(), canvas: st.cv, theme: st.theme, orientation: st.orientation, ambient: st.ambient });
       toast(t('Tus cambios del editor siguen aquí: al volver a abrirlo podrás recuperarlos.'), 'info', 6000);
     }
     props.onClose();
@@ -295,7 +298,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   };
   useEffect(() => {
     if (!dirty) return;
-    const id = window.setTimeout(() => saveDraft(tenant, screenId, { at: Date.now(), canvas: latest.current.cv, theme: latest.current.theme, orientation: latest.current.orientation }), 2000);
+    const id = window.setTimeout(() => saveDraft(tenant, screenId, { at: Date.now(), canvas: latest.current.cv, theme: latest.current.theme, orientation: latest.current.orientation, ambient: latest.current.ambient }), 2000);
     return () => clearTimeout(id);
   }, [st, dirty]);
 
@@ -678,6 +681,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       setGlass={(g, merge) => commit({ glass: g }, merge)}
       ambient={st.ambient}
       setAmbient={(ambient, merge) => commit({ ambient }, merge)}
+      setBackground={(to) => commit(setPageBackground(cv, st.ambient, to, effect.current))}
       setSidebar={(s) => void setSidebar(s)}
       onDuplicate={duplicate}
       onDelete={remove}
@@ -880,7 +884,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
                 variant="primary"
                 onClick={() => {
                   const o = recover.orientation ? orientationOf(recover.orientation) : st.orientation;
-                  commit({ cv: ownFor(o, recover.canvas), theme: recover.theme ?? null, orientation: o });
+                  commit({ cv: ownFor(o, recover.canvas), theme: recover.theme ?? null, orientation: o, ambient: recover.ambient ?? st.ambient });
                   if (o !== 'auto') setOrient(o);
                   setRecover(null);
                   setTemplates(false);

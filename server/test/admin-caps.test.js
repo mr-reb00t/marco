@@ -9,7 +9,7 @@ import { validateConfig as serverValidate } from '../core/validate.js';
 import { CONTRACT_PATH, contractText, generateContract } from '../../scripts/gen-contract.mjs';
 import { loadWebModules } from './webModules.js';
 
-const [capsMod, nav, search, util, auth, urls, liveNote, dict, fb] = await loadWebModules(
+const [capsMod, nav, search, util, auth, urls, liveNote, dict, fb, palette] = await loadWebModules(
   '/web/admin/caps.ts',
   '/web/admin/navFilter.ts',
   '/web/admin/searchIndex.ts',
@@ -18,7 +18,8 @@ const [capsMod, nav, search, util, auth, urls, liveNote, dict, fb] = await loadW
   '/web/admin/screenUrl.ts',
   '/web/admin/liveNote.ts',
   '/web/admin/i18n-dict.ts',
-  '/web/admin/feedbackForm.ts'
+  '/web/admin/feedbackForm.ts',
+  '/web/admin/components/CommandPalette.tsx'
 );
 const { capsFrom, hasFeature, limitOf, setCaps } = capsMod;
 
@@ -181,9 +182,9 @@ test('navFilter: self-hosted defaults and old servers show everything', () => {
   // Mealie (the card in Menús): servers without /api/admin/mealie
   const mealieEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'mealie').length;
   assert.equal(mealieEntries, 1);
-  // Vídeos: servers without /api/admin/videos
-  const videoEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'videos').length;
-  assert.equal(videoEntries, 1);
+  // Vídeos: servers without /api/admin/videos; a video as the background, in Fondo and on a Custom screen
+  const videoEntries = search.SETTINGS_INDEX.filter((e) => ['videos', 'ambientVideo'].includes(e.feature)).length;
+  assert.equal(videoEntries, 3);
   // Marco's own cameras (#57): servers without /api/admin/cameras
   const cameraEntries = search.SETTINGS_INDEX.filter((e) => e.feature === 'cameras' || e.feature === 'camerasLan').length;
   assert.equal(cameraEntries, 2);
@@ -288,6 +289,17 @@ test('navFilter: palette and settings search follow the features', () => {
   assert.deepEqual(kept, ['a-pair', 'a-view']);
   assert.equal(nav.routeFor('news', nav.filterNav(nav.NAV_ITEMS, c)), 'home');
   assert.equal(nav.routeFor('calendars', nav.filterNav(nav.NAV_ITEMS, c)), 'calendars');
+});
+
+test('search: a video as the background is found in Fondo and on a Custom screen, in every language; not where the server has none', () => {
+  const found = (caps, q) => palette.searchItems(nav.filterSettings(search.SETTINGS_INDEX, caps, nav.NAV_ITEMS.map((n) => n.id)).map((s) => ({ ...s, group: '' })), q).map((s) => `${s.route}/${s.label}`);
+  const both = ['background/Vídeo detrás del calendario', 'layout/Vídeo de fondo de una pantalla Personalizado'];
+  for (const q of ['vídeo de fondo', 'fondo de vídeo', 'video background', 'background video', 'vídeo de fundo', 'achtergrondvideo', 'video achtergrond', 'baggrundsvideo', 'film w tle', 'hintergrundvideo', 'video hintergrund', 'vídeo de fons', 'vidéo arrière-plan', "vidéo d'arrière-plan", 'video sfondo', 'video di sfondo']) {
+    const got = found(selfHosted(), q);
+    for (const b of both) assert.ok(got.includes(b), `${q}: ${b}`);
+  }
+  const none = capsFrom({ ...cloudHealth(), features: { ...cloudHealth().features, ambientVideo: false, videos: false } });
+  assert.deepEqual(found(none, 'video background'), []);
 });
 
 test('validateAll: the password rule applies only with password login', () => {

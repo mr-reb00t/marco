@@ -238,14 +238,14 @@ const ROWS: [string, string, string, string, string, string, string, string][] =
   ],
   // a Personalizado screen's photo: the Fondo section's switch and the editor's Fondo go together
   [
-    'En una pantalla Personalizado también se elige en el editor, en Fondo: Foto, Animado o Color.',
-    'On a Custom screen it is also chosen in the editor, under Background: Photo, Animated or Colour.',
-    'Num ecrã Personalizado também se escolhe no editor, em Fundo: Foto, Animado ou Cor.',
-    'Op een Aangepast scherm kies je dit ook in de editor, bij Achtergrond: Foto, Bewegend of Kleur.',
-    'På en Tilpasset skærm vælges det også i editoren under Baggrund: Foto, Animeret eller Farve.',
-    'Na ekranie Własny wybiera się to też w edytorze, w sekcji Tło: Zdjęcie, Animowane lub Kolor.',
-    'Bei einem individuellen Layout wählst du es auch im Editor, unter Hintergrund: Foto, Animiert oder Farbe.',
-    "En una pantalla Personalitzat també es tria a l'editor, a Fons: Foto, Animat o Color.",
+    'En una pantalla Personalizado también se elige en el editor, en Fondo.',
+    'On a Custom screen it is also chosen in the editor, under Background.',
+    'Num ecrã Personalizado também se escolhe no editor, em Fundo.',
+    'Op een Aangepast scherm kies je dit ook in de editor, bij Achtergrond.',
+    'På en Tilpasset skærm vælges det også i editoren under Baggrund.',
+    'Na ekranie Własny wybiera się to też w edytorze, w sekcji Tło.',
+    'Bei einem individuellen Layout wählst du es auch im Editor, unter Hintergrund.',
+    "En una pantalla Personalitzat també es tria a l'editor, a Fons.",
   ],
   [
     'Con el Fondo en Foto no se puede añadir. Cambia el Fondo de la pantalla a Animado o Color.',

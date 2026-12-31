@@ -3,6 +3,7 @@
 // is the Marco Cloud household, or 'local' on a self-hosted server, so two households in one browser never see each
 // other's drafts. Drafts older than 7 days are dropped, and every draft goes on sign-out. Storage may be missing or
 // full (private windows): every access is wrapped and the editor works without it.
+import type { AmbientChoice } from '../ambient';
 import type { AuthMeResponse, CanvasConfig } from '../../shared/types';
 import { upgradeCanvasGrid } from '../../../server/core/canvasCore.js';
 
@@ -19,6 +20,8 @@ export interface CanvasDraft {
   theme?: 'light' | 'dark' | null;
   /** the screen's orientation chosen in the editor (screen.orientation) */
   orientation?: ScreenOrientation;
+  /** the screen's ambient effect and its video */
+  ambient?: AmbientChoice;
 }
 
 /** Short hash for the key of a Marco Cloud household. */

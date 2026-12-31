@@ -32,7 +32,7 @@ export function BackgroundSection({ cfg, set, errors, full }: SectionProps) {
       <Card id="bg-photos" scope="screen" title={t('Fotos de fondo')} icon="image">
         <ToggleRow
           label={t('Mostrar fotos de fondo')}
-          hint={canvas ? t('En una pantalla Personalizado también se elige en el editor, en Fondo: Foto, Animado o Color.') : undefined}
+          hint={canvas ? t('En una pantalla Personalizado también se elige en el editor, en Fondo.') : undefined}
           checked={shown}
           onChange={(v) =>
             set((d) => {
@@ -110,7 +110,7 @@ export function BackgroundSection({ cfg, set, errors, full }: SectionProps) {
           privacy={!!cfg.privacy?.hidePhotos}
         />
         {b.ambient !== 'none' && !seen && (
-          <Callout>{canvas ? t('En el editor de esta pantalla el Fondo no es Animado: el efecto no se ve.') : t('Con este diseño, o con la foto en toda la pantalla, el efecto no se ve.')}</Callout>
+          <Callout>{canvas ? t(b.ambient === 'video' ? 'En el editor de esta pantalla el Fondo no es Vídeo: el vídeo no se ve.' : 'En el editor de esta pantalla el Fondo no es Animado: el efecto no se ve.') : t('Con este diseño, o con la foto en toda la pantalla, el efecto no se ve.')}</Callout>
         )}
       </Card>
       <Card id="bg-weather" scope="screen" title={t('Efecto del tiempo')} icon="cloud" desc={t('Animación sobre la foto según el tiempo actual. Solo con WebGL, no se usa con ?lite=1.')}>
