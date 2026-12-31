@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-31
+
 The door and what moves outside, without losing the calendar: alerts in a corner, and a live camera that comes on when somebody
 moves, asked for in [#85](https://github.com/mr-reb00t/marco/issues/85). And a video behind the calendar that is easier to find, with a
 word when a screen cannot play it, from [#83](https://github.com/mr-reb00t/marco/issues/83). The window and *Show at once* are off until
