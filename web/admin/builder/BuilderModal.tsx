@@ -280,6 +280,9 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   const url = base ? `${base}${base.includes('?') ? '&' : '?'}builder=1` : null;
 
   // ---- drafts kept in this browser
+  // the effect only when it was changed here: Fondo edits it too, and an old draft must not undo that
+  const keepDraft = (s: BState) =>
+    saveDraft(tenant, screenId, { at: Date.now(), canvas: s.cv, theme: s.theme, orientation: s.orientation, ...(JSON.stringify(s.ambient) !== JSON.stringify(initial.ambient) ? { ambient: s.ambient } : {}) });
   useEffect(() => {
     pruneDrafts();
     const d = loadDraft(tenant, screenId);
@@ -290,7 +293,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   // leaving for another section closes the editor; unsaved work stays as this browser's draft, offered on return
   goRef.current = (route: string) => {
     if (dirty) {
-      saveDraft(tenant, screenId, { at: Date.now(), canvas: st.cv, theme: st.theme, orientation: st.orientation, ambient: st.ambient });
+      keepDraft(st);
       toast(t('Tus cambios del editor siguen aquí: al volver a abrirlo podrás recuperarlos.'), 'info', 6000);
     }
     props.onClose();
@@ -298,7 +301,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
   };
   useEffect(() => {
     if (!dirty) return;
-    const id = window.setTimeout(() => saveDraft(tenant, screenId, { at: Date.now(), canvas: latest.current.cv, theme: latest.current.theme, orientation: latest.current.orientation, ambient: latest.current.ambient }), 2000);
+    const id = window.setTimeout(() => keepDraft(latest.current), 2000);
     return () => clearTimeout(id);
   }, [st, dirty]);
 
