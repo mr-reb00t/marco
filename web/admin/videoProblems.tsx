@@ -2,6 +2,7 @@
 // preview says of this browser ('marco:video-problems', web/display/main.ts).
 import { useEffect, useState } from 'preact/hooks';
 import type { DisplayInfo, VideoProblem } from '../shared/types';
+import { MAX_VIDEO_PROBLEMS, VIDEO_PLACES, VIDEO_PROBLEMS } from '../../server/core/videoProblems.js';
 import { api } from './api';
 import { Icon } from './components/icons';
 import { Callout } from './components/ui';
@@ -82,13 +83,21 @@ export function VideoWarning({ devices, name }: { devices: DisplayInfo[]; name: 
 
 /** What the previews on this page could not show, by their frame. */
 const previews = new Map<MessageEventSource, VideoProblem[]>();
+/** The frames of the preview (Preview.tsx, builder/Stage.tsx): never those of a web widget or of the owner's HTML. */
+const PREVIEW_FRAMES = '.preview__frame iframe, iframe.bld-frame';
+const isProblem = (p: Partial<VideoProblem> | null): p is VideoProblem => typeof p?.name === 'string' && p.name.length <= 255
+  && VIDEO_PLACES.includes(p.where as VideoProblem['where']) && VIDEO_PROBLEMS.includes(p.why as VideoProblem['why']);
 const listeners = new Set<() => void>();
 if (typeof window !== 'undefined') window.addEventListener('message', (e) => {
   if (e.data?.type !== 'marco:video-problems' || !Array.isArray(e.data.problems) || !e.source) return;
-  const frames = new Set([...document.querySelectorAll('iframe')].map((f) => f.contentWindow as MessageEventSource | null));
-  if (!frames.has(e.source)) return;
+  const list = [...document.querySelectorAll<HTMLIFrameElement>(PREVIEW_FRAMES)];
+  const from = list.find((f) => f.contentWindow === e.source);
+  // (its own address: this origin, or the one that serves the screens)
+  if (!from || e.origin !== new URL(from.src, location.href).origin) return;
+  const frames = new Set(list.map((f) => f.contentWindow as MessageEventSource | null));
   for (const w of previews.keys()) if (!frames.has(w)) previews.delete(w);
-  previews.set(e.source, e.data.problems);
+  // (as the server takes them from a screen, server/displays.js)
+  previews.set(e.source, e.data.problems.slice(0, 50).filter(isProblem).slice(0, MAX_VIDEO_PROBLEMS));
   for (const fn of listeners) fn();
 });
 
@@ -100,6 +109,6 @@ export function PreviewWarning({ name }: { name: string }) {
     listeners.add(fn);
     return () => void listeners.delete(fn);
   }, []);
-  const failed = [...previews.values()].some((l) => l.some((p) => p?.name === name));
+  const failed = [...previews.values()].some((l) => l.some((p) => p.name === name));
   return failed ? <Callout kind="info">{t('Este navegador no puede mostrar el vídeo. Puede que las pantallas sí.')}</Callout> : null;
 }

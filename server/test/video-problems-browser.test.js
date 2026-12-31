@@ -253,6 +253,44 @@ describe('a video a screen cannot show', { skip: !chrome && 'no Chrome' }, () =>
     });
   });
 
+  test('the admin believes only its own preview: not another frame of the page, no odd entries, no long list', { timeout: 90_000 }, async () => {
+    await run((s) => { s.background.ambientVideo.file = 'luces.mp4'; }, async ({ web }) => {
+      const p = await browser.page(`${web.url}/admin/`, { width: 1440, height: 1000 });
+      await p.eval(`(async () => { localStorage.setItem('calendar-admin.lang', 'es'); await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'secret-pass-123' }) }); location.hash = '#/background'; setTimeout(() => location.reload(), 50); })()`).catch(() => undefined);
+      await wait(300);
+      await until(() => p.eval(`!!document.querySelector('#bg-ambient') && !!document.querySelector('.preview__frame iframe')?.contentDocument?.querySelector('#app:not(.booting)')`).catch(() => false), 'the page and its preview', 30_000);
+      await wait(1000);
+      const said = () => p.eval(`document.querySelectorAll('#bg-ambient .callout').length`);
+      const before = await said();
+      const good = `{ screenId: 's_main', name: 'luces.mp4', where: 'ambient', why: 'format' }`;
+      // what a page in a web widget could do: a sandboxed frame, and one of this very origin
+      await p.eval(`(async () => {
+        const text = "parent.postMessage({ type: 'marco:video-problems', problems: [${good}] }, '*')".replace(/'/g, "\\'");
+        for (const attr of ['sandbox="allow-scripts"', '']) {
+          const box = document.body.appendChild(document.createElement('div'));
+          box.innerHTML = '<iframe ' + attr + '></iframe>';
+          const f = box.firstChild;
+          const loaded = new Promise((r) => { f.onload = r; });
+          f.srcdoc = '<script>' + text.replace(/\\'/g, "'") + '<' + '/script>';
+          await loaded;
+        }
+      })()`);
+      await wait(400);
+      assert.equal(await said(), before, 'another frame');
+      const preview = (list) => p.eval(`document.querySelector('.preview__frame iframe').contentWindow.eval("parent.postMessage({ type: 'marco:video-problems', problems: " + ${JSON.stringify(list)} + " }, '*')"); 0`);
+      const four = `...Array.from({ length: 4 }, (_, i) => ({ screenId: 's_main', name: 'v' + i + '.mp4', where: 'videos', why: 'format' }))`;
+      await preview(`[${four}, ${good}]`);
+      await wait(400);
+      assert.equal(await said(), before, 'the fifth');
+      await preview(`[null, 7, { name: 'luces.mp4' }, { name: 'luces.mp4', where: 'ambient', why: 'because' }]`);
+      await wait(400);
+      assert.equal(await said(), before, 'odd ones');
+      await preview(`[null, ${good}]`);
+      await until(async () => (await said()) === before + 1, 'its own word counts', 5000);
+      await p.close();
+    });
+  });
+
   test('the admin: on the device, next to the video and where it is chosen; the preview speaks of this browser; an upload it cannot open', { timeout: 150_000 }, async () => {
     await run(undefined, async ({ web, dir }) => {
       const beat = () => fetch(`${web.url}/api/display/heartbeat`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0.0.0 Safari/537.36' }, body: JSON.stringify({ clientId: 'portatil-01', screen: '', videoProblems: [{ screenId: store.getConfig().screens[0].id, name: 'luces.mp4', where: 'ambient', why: 'format' }, { screenId: store.getConfig().screens[0].id, name: 'iphone.mp4', where: 'ambient', why: 'format' }] }) });

@@ -21,7 +21,7 @@ import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetAnnouncements } from '../announce.js';
 import { _resetActivityThrottle } from '../activity.js';
 import { _resetPairing } from '../pairing.js';
-import { syncDisplayKeys, listDisplayLinks, _resetDisplayAccess } from '../displayAccess.js';
+import { syncDisplayKeys, listDisplayLinks, _resetDisplayAccess, createDevice, revokeDevice, regenerateKey } from '../displayAccess.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetPrivacy } from '../privacy.js';
 import { startHomeAssistantLive, stopHomeAssistantLive } from '../haService.js';
@@ -662,6 +662,33 @@ test('live: one display credential holds at most 2 live pictures, so it cannot t
     assert.equal(d.status, 200);
     for (const x of [b, d, h]) x.close();
     await until(() => liveStats().upstreams === 0, 2000, 'closed');
+  });
+});
+
+test('live pictures of a Home Assistant camera end with the link or the device that opened them, the doorbell too', NEEDS_WS, async () => {
+  await withApp(async ({ base, key, ha }) => {
+    ringWith('camera.front');
+    const open = async (cred) => {
+      const out = [];
+      for (const url of ['/api/display/ha/camera/cv_cama0002/live', '/api/display/doorbell/live']) {
+        const r = await realFetch(base + url, { headers: { 'x-marco-key': cred } });
+        assert.equal(r.status, 200, url);
+        const x = { ended: false };
+        void (async () => { for await (const c of r.body) void c; x.ended = true; })();
+        out.push(x);
+      }
+      return out;
+    };
+    const main = store.getConfig().screens[0].id;
+    const { token, device } = createDevice({ name: 'Tablet', screenId: main });
+    const tablet = await open(token);
+    const link = await open(key('main'));
+    revokeDevice(device.id);
+    await until(() => tablet.every((x) => x.ended), 1500, 'revoked');
+    assert.equal(link.some((x) => x.ended), false, 'the link goes on');
+    regenerateKey(main);
+    await until(() => link.every((x) => x.ended), 1500, 'a new link');
+    await until(() => !ha.liveStreams().length, 2000, 'the cameras are let go');
   });
 });
 

@@ -24,10 +24,12 @@ import { closeAll } from '../sse.js';
 import { _resetDisplays, setServerVersion } from '../displays.js';
 import { _resetActivityThrottle } from '../activity.js';
 import { _resetPairing } from '../pairing.js';
-import { syncDisplayKeys, listDisplayLinks, _resetDisplayAccess } from '../displayAccess.js';
+import {
+  syncDisplayKeys, listDisplayLinks, _resetDisplayAccess, createDevice, updateDevice, revokeDevice, regenerateKey, onDisplayAccessConfig,
+} from '../displayAccess.js';
 import { _resetPoll } from '../pollHub.js';
 import { _resetPrivacy } from '../privacy.js';
-import { _resetDoorbell, ringPayloadFor } from '../doorbell.js';
+import { _resetDoorbell, ringPayloadFor, runDoorbell } from '../doorbell.js';
 import { _resetCameraRoutes } from '../routes/cameras.js';
 import { collectGarbage } from './garbage.js';
 import { _resetCameras, _setCameraLimits, cameraLiveStats, digestAuth, parseChallenge } from '../cameras.js';
@@ -348,11 +350,12 @@ async function withApp(fn, { mutate = () => {}, secrets = {} } = {}) {
     assert.equal(r.status, 200);
     return r.setCookie.map((x) => x.split(';')[0]).join('; ');
   };
-  const live = async (itemId, slug = 'main') => {
+  // (`cred`: another credential than the link of `slug`; null: none)
+  const live = async (itemId, slug = 'main', cred = key(slug)) => {
     const ctl = new AbortController();
     // (a path: the doorbell's live picture)
     const url = itemId.startsWith('/') ? itemId : `/api/display/camera/${itemId}/live`;
-    const r = await realFetch(`${base}${url}`, { headers: { 'x-marco-key': key(slug) }, signal: ctl.signal });
+    const r = await realFetch(`${base}${url}`, { headers: cred ? { 'x-marco-key': cred } : {}, signal: ctl.signal });
     const out = { status: r.status, headers: r.headers, parts: [], ended: false, close: () => ctl.abort() };
     if (r.status !== 200) {
       out.json = await r.json().catch(() => null);
@@ -687,6 +690,100 @@ const goLive = (c) => {
   const hall = c.screens.find((x) => x.slug === 'hall');
   hall.canvas.items.push(item('cv_hall0003', M(0, 8, 'l'), { camera: 'cam_door', mode: 'live', showWhen: 'binary_sensor.motion' }));
 };
+
+/** Every live picture in `list` ends well before the check every 5 s. */
+const cut = (list, what) => until(() => list.every((x) => x.ended), 1500, what);
+
+test('live pictures end when their link is made anew, their device is revoked or moved, or the house stops being open', async () => {
+  await withApp(async ({ live }) => {
+    const doorbell = '/api/display/doorbell/live';
+    runDoorbell({ action: 'ring', screenIds: [], screensGiven: false, seconds: 120, camera: 'cam_garden', sound: false });
+    const open = async (...a) => {
+      const x = await live(...a);
+      assert.equal(x.status, 200, JSON.stringify([a, x.json]));
+      await until(() => x.parts.length, 3000, 'a picture');
+      return x;
+    };
+    const hall = await open('cv_hall0002', 'hall');
+
+    let two = [await open('cv_garden00'), await open(doorbell)];
+    regenerateKey(store.getConfig().screens[0].id);
+    await cut(two, 'the old link');
+    two = [await open('cv_garden00'), await open(doorbell)];
+    assert.equal(two.some((x) => x.ended), false, 'the new one works');
+
+    const main = store.getConfig().screens[0].id;
+    const { token, device } = createDevice({ name: 'Tablet', screenId: main });
+    let tablet = [await open('cv_garden00', 'main', token), await open(doorbell, 'main', token)];
+    updateDevice(device.id, { screenId: 's_hall' });
+    await cut(tablet, 'moved');
+    tablet = [await open('cv_hall0002', 'hall', token), await open(doorbell, 'hall', token)];
+    updateDevice(device.id, { name: 'Tablet 2' });
+    await wait(300);
+    assert.equal(tablet.some((x) => x.ended), false, 'a new name changes nothing');
+    revokeDevice(device.id);
+    await cut(tablet, 'revoked');
+
+    // (secrets changed with nobody told: the check every 5 s)
+    const late = createDevice({ name: 'Late', screenId: main });
+    const x = await open('cv_garden00', 'main', late.token);
+    store.updateSecrets((s) => { s.devices = []; });
+    await until(() => x.ended, 8000, 'found by the check');
+    assert.equal(hall.ended || two.some((y) => y.ended), false, 'the others go on');
+
+    // open: with no key, until only links and devices may read
+    const save = (edit) => {
+      const c = structuredClone(store.getConfig());
+      edit(c);
+      store.saveConfig(c);
+      onDisplayAccessConfig(store.getConfig());
+    };
+    save((c) => { c.security.displayAccess = 'open'; });
+    const slug = store.getConfig().screens[0].slug;
+    const none = [await open(`/api/display/camera/cv_garden00/live?screen=${slug}`, '', null), await open(`${doorbell}?screen=${slug}`, '', null)];
+    save((c) => { c.news.enabled = !c.news.enabled; });
+    await wait(300);
+    assert.equal(none.some((y) => y.ended), false, 'any other save changes nothing');
+    save((c) => { c.security.displayAccess = 'private'; });
+    await cut(none, 'no longer open');
+    assert.equal(hall.ended || two.some((y) => y.ended), false, 'those with a link go on');
+    for (const y of [hall, ...two]) y.close();
+    await until(() => cameraLiveStats().clients === 0, 3000, 'nobody left');
+  });
+});
+
+test('live pictures of a carousel end for a screen that leaves it; two alerts at once per credential, whatever the screens', async () => {
+  const loop = (ids) => [{ id: 'v_loop', name: 'Loop', slug: 'loop', steps: ids.map((screenId) => ({ screenId, seconds: 60 })) }];
+  await withApp(async ({ live, key }) => {
+    const ids = store.getConfig().screens.slice(0, 3);
+    const url = (s) => `/api/display/doorbell/live?screen=${s.slug}`;
+    const all = () => runDoorbell({ action: 'ring', screenIds: [], screensGiven: false, seconds: 120, camera: 'cam_garden', sound: false });
+    all();
+    const got = [];
+    for (const s of ids) got.push(await live(url(s), 'loop'));
+    assert.deepEqual(got.map((x) => x.status), [200, 200, 503]);
+    const other = await live('/api/display/doorbell/live', 'hall');
+    assert.equal(other.status, 200, 'another credential has its own');
+    const c = structuredClone(store.getConfig());
+    c.carousels.items = loop([ids[0].id, ids[2].id]);
+    store.saveConfig(c);
+    onDisplayAccessConfig(store.getConfig());
+    await cut([got[1]], 'not of that carousel any more');
+    assert.equal(got[0].ended || other.ended, false);
+    assert.equal((await live(url(ids[2]), 'loop')).status, 200, 'its place is free');
+
+    // open: by address
+    _resetDoorbell();
+    await until(() => cameraLiveStats().clients === 0, 8000, 'over');
+    c.security.displayAccess = 'open';
+    store.saveConfig({ ...c, revision: store.getConfig().revision });
+    all();
+    const open = [];
+    for (const s of ids) open.push(await live(url(s), '', null));
+    assert.deepEqual(open.map((x) => x.status), [200, 200, 503]);
+    void key;
+  }, { mutate: (c) => { c.carousels = { items: loop(c.screens.slice(0, 3).map((s) => s.id)) }; } });
+});
 
 test('go2rtc: the address is never in the display config, only from its route, and only when the card may show it', async () => {
   await withApp(async ({ call, display, login, cam }) => {

@@ -21,7 +21,7 @@ import { screenPrivacy } from '../privacy.js';
 import { logActivity } from '../activity.js';
 import { mirroredState } from '../haLive.js';
 import { hiddenItems } from '../canvasConditions.js';
-import { LIVE_BOUNDARY, watchLive } from '../haCamera.js';
+import { watchLive } from '../haCamera.js';
 import { CANVAS_ID_RE, canvasCards } from '../core/canvasCore.js';
 import { CAMERA_RE } from '../core/doorbellCore.js';
 import {
@@ -30,22 +30,17 @@ import {
 } from '../core/cameraCore.js';
 import { cameraChanged, cameraSig, cameraStill, cameraUnchanged, testCamera, watchCamera } from '../cameras.js';
 import { ringFor } from '../doorbell.js';
+import { _resetLivePictures, pipeLive } from './livePicture.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-/** A live picture is opened again by the display after this long (the server ends it). */
-export const CAMERA_LIVE_CONN_MS = 10 * 60_000;
-const LIVE_CHECK_MS = 5000;
-/** Live pictures one display credential may hold open at once. */
-const LIVE_PER_CREDENTIAL = 2;
-const liveByCred = new Map();
 /** The admin's Test button: at most this many in a row. */
 const TEST_LIMIT = { n: 30, ms: 60_000 };
 let tests = [];
 
 /** Testing helper. */
 export function _resetCameraRoutes() {
-  liveByCred.clear();
+  _resetLivePictures();
   tests = [];
 }
 
@@ -197,60 +192,6 @@ function ringCamera(res, ring, type) {
   return null;
 }
 
-/**
- * Send a live picture on `res` (multipart/x-mixed-replace, Marco's own boundary). `watch(sink)`: watchCamera or
- * watchLive of the camera. `slot` and `max`: how many of these one display credential may hold open at once.
- * `allowed()` is asked every few seconds; the picture ends when it says no, after CAMERA_LIVE_CONN_MS, or when the
- * display goes.
- */
-function pipeLive(req, res, watch, { slot, max, allowed }) {
-  const cred = `${req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`}|${slot}`;
-  if ((liveByCred.get(cred) ?? 0) >= max) return res.status(503).json({ error: 'busy' });
-  let ended = false;
-  let w = null;
-  let counted = false;
-  let maxTimer = null;
-  let checkTimer = null;
-  const end = () => {
-    if (ended) return;
-    ended = true;
-    clearTimeout(maxTimer);
-    clearInterval(checkTimer);
-    w?.leave();
-    if (counted) {
-      counted = false;
-      const n = (liveByCred.get(cred) ?? 1) - 1;
-      if (n > 0) liveByCred.set(cred, n);
-      else liveByCred.delete(cred);
-    }
-    if (!res.writableEnded) res.end();
-  };
-  w = watch({
-    frame(bytes) {
-      // a viewer that cannot keep up skips pictures instead of piling them up in memory
-      if (ended || res.writableNeedDrain) return;
-      res.write(bytes);
-    },
-    end,
-  });
-  if (!w.ok) {
-    ended = true;
-    return res.status(503).json({ error: w.error });
-  }
-  liveByCred.set(cred, (liveByCred.get(cred) ?? 0) + 1);
-  counted = true;
-  res.status(200);
-  res.set('content-type', `multipart/x-mixed-replace; boundary=${LIVE_BOUNDARY}`);
-  res.set('x-content-type-options', 'nosniff');
-  res.set('x-accel-buffering', 'no');
-  res.flushHeaders();
-  maxTimer = setTimeout(end, CAMERA_LIVE_CONN_MS);
-  checkTimer = setInterval(() => {
-    if (!allowed()) end();
-  }, LIVE_CHECK_MS);
-  res.on('close', end);
-}
-
 export function camerasDisplayRouter() {
   const r = Router();
 
@@ -293,7 +234,7 @@ export function camerasDisplayRouter() {
     const { item, cam, screen } = hit;
     if (item.props?.mode !== 'live' || cam.type !== 'mjpeg') return res.status(404).json({ error: 'not_live' });
     const sig = cameraSig(cam.id);
-    pipeLive(req, res, (sink) => watchCamera(cam.id, sink), { slot: 'card', max: LIVE_PER_CREDENTIAL, allowed: () => liveStillAllowed(screen.id, item.id, cam.id, sig) });
+    pipeLive(req, res, (sink) => watchCamera(cam.id, sink), { screenId: screen.id, slot: 'card', allowed: () => liveStillAllowed(screen.id, item.id, cam.id, sig) });
   });
 
   // The doorbell (#57): while this screen rings with a camera that moves (one of Marco's, or a Home Assistant one that
@@ -306,9 +247,8 @@ export function camerasDisplayRouter() {
     if (!hit) return;
     const { ring, screen } = hit;
     const camera = ring.camera;
-    // its own slot per screen: a ring plays even when the screen's cards use theirs; two (two devices on one key, a
-    // proxy in open mode, a reconnect before the old one has closed)
-    const slot = { slot: `doorbell:${screen.id}`, max: 2 };
+    // its own slot, for all the screens together (as over WebRTC): a ring plays even when the screen's cards use theirs
+    const slot = { screenId: screen.id, slot: 'doorbell' };
     const still = () => ringFor(screen.id)?.camera === camera;
     if (CAMERA_RE.test(camera)) return pipeLive(req, res, (sink) => watchLive(camera, sink), { ...slot, allowed: still });
     const cam = ringCamera(res, ring, 'mjpeg');

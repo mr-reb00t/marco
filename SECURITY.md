@@ -217,7 +217,10 @@ how much of it.
   re-checked whenever keys, devices, sessions or the access mode can change (regenerate, revoke, move a device, config
   save, import with secrets, logout / logout everywhere / password change) and on every 25 s heartbeat. A stream whose
   credential no longer resolves to the same screen is closed (`revoked`, or `reload` for a device moved to another
-  screen), so neither a misbehaving client nor a forgotten admin tab keeps receiving announcements.
+  screen), so neither a misbehaving client nor a forgotten admin tab keeps receiving announcements. Live camera
+  pictures end the same way, those of the doorbell and motion too: at once in those cases, and they check their
+  credential every 5 s. (A go2rtc camera plays straight from your go2rtc: a revoked display gets no address any more, but
+  Marco cannot stop a video it already has open there.)
 - *Restore and import* never change the display access mode (private / open): only *Security* does. Importing a
   bundle's secrets can bring back that bundle's private links: the import preview lists the screens whose link would
   change and the paired devices it would drop.

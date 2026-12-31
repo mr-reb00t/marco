@@ -26,7 +26,7 @@ import { lanBlocked, requestScreen } from '../displayAccess.js';
 import { screenPrivacy } from '../privacy.js';
 import * as ha from '../homeassistant.js';
 import { requestBuffer } from '../lib/http.js';
-import { cameraFrame, watchLive, LIVE_BOUNDARY } from '../haCamera.js';
+import { cameraFrame, watchLive } from '../haCamera.js';
 import { CAMERA_RE } from '../core/doorbellCore.js';
 import { redactSecrets } from '../core/activityCore.js';
 import { sniffImage } from '../core/imageInfo.js';
@@ -41,6 +41,7 @@ import { STAT_PERIODS, STAT_TYPES } from '../core/canvasCore.js';
 import { findClientByToken, send } from '../sse.js';
 import { ringFor } from '../doorbell.js';
 import { liveRing } from './cameras.js';
+import { LIVE_CHECK_MS, LIVE_CONN_MS, LIVE_PER_CREDENTIAL, _resetLivePictures, credOf, pipeLive } from './livePicture.js';
 import { pinNeeded } from '../touchPin.js';
 
 const HISTORY_SHORT_TTL = 2 * 60_000;
@@ -53,15 +54,6 @@ const FAILURE_TTL = 15_000;
 
 const historyCache = new Map(); // key → { at, ttl, value } | { promise }
 const artCache = new Map(); // entity|picture → { at, type, buf }
-
-/** A live picture is opened again by the display after this long (the server ends it). */
-export const LIVE_CONN_MS = 10 * 60_000;
-/** How often a live picture checks that its card is still on a screen that may show it. */
-const LIVE_CHECK_MS = 5000;
-
-/** Live pictures one display credential may hold open at once (a screen shows one; one more for a reconnect). */
-export const LIVE_PER_CREDENTIAL = 2;
-const liveByCred = new Map(); // credential (or open-mode address) → open live pictures
 
 /** Open WebRTC sessions (LIVE_PER_CREDENTIAL of them per credential, WEBRTC_MAX in all; the doorbell's apart). */
 const webrtcSessions = new Set();
@@ -85,7 +77,7 @@ export function _resetHaRoutes() {
   restReads.clear();
   actionsByScreen.clear();
   actionsByCred.clear();
-  liveByCred.clear();
+  _resetLivePictures();
   for (const s of [...webrtcSessions]) s.close(false);
   webrtcAsks.clear();
 }
@@ -343,9 +335,6 @@ export function statValue(entity, stat, period) {
 }
 
 // ---- live video over WebRTC ---------------------------------------------------------------------------------------
-
-/** Who a request or a stream belongs to: its display credential, or its address in open mode (as liveByCred). */
-const credOf = (access, ip) => access?.credHash || `${access?.via}:${ip}`;
 
 /**
  * The checks every WebRTC route shares: home network only (unless turned off), never the admin's preview, JSON from
@@ -720,51 +709,7 @@ export function haDisplayRouter() {
     if (!entity || item.props?.mode !== 'live') return res.status(404).json({ error: 'not_live' });
     if (gatedOff(item)) return res.status(404).json({ error: 'hidden' });
     const screenId = requestScreen(getConfig(), req).screen.id;
-    // one display (or one leaked link) cannot take every live slot of the house for itself
-    const cred = req.displayAccess?.credHash || `${req.displayAccess?.via}:${req.ip}`;
-    if ((liveByCred.get(cred) ?? 0) >= LIVE_PER_CREDENTIAL) return res.status(503).json({ error: 'busy' });
-    let ended = false;
-    let w = null;
-    let counted = false;
-    const end = () => {
-      if (ended) return;
-      ended = true;
-      clearTimeout(maxTimer);
-      clearInterval(checkTimer);
-      w?.leave();
-      if (counted) {
-        counted = false;
-        const n = (liveByCred.get(cred) ?? 1) - 1;
-        if (n > 0) liveByCred.set(cred, n);
-        else liveByCred.delete(cred);
-      }
-      if (!res.writableEnded) res.end();
-    };
-    const sink = {
-      frame(bytes) {
-        // a viewer that cannot keep up skips pictures instead of piling them up in memory
-        if (ended || res.writableNeedDrain) return;
-        res.write(bytes);
-      },
-      end,
-    };
-    w = watchLive(entity, sink);
-    if (!w.ok) {
-      ended = true;
-      return res.status(503).json({ error: w.error });
-    }
-    liveByCred.set(cred, (liveByCred.get(cred) ?? 0) + 1);
-    counted = true;
-    res.status(200);
-    res.set('content-type', `multipart/x-mixed-replace; boundary=${LIVE_BOUNDARY}`);
-    res.set('x-content-type-options', 'nosniff');
-    res.set('x-accel-buffering', 'no');
-    res.flushHeaders();
-    const maxTimer = setTimeout(end, LIVE_CONN_MS);
-    const checkTimer = setInterval(() => {
-      if (!liveStillAllowed(screenId, item.id, entity)) end();
-    }, LIVE_CHECK_MS);
-    res.on('close', end);
+    pipeLive(req, res, (sink) => watchLive(entity, sink), { screenId, slot: 'ha-card', allowed: () => liveStillAllowed(screenId, item.id, entity) });
   });
   webrtcRoutes(r, '/display/ha/camera/:item/webrtc', webrtcCard, (req) => req.params.item);
   webrtcRoutes(r, '/display/doorbell/webrtc', webrtcRing, () => DOORBELL_ITEM);

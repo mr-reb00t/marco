@@ -1222,7 +1222,8 @@ starts normally once the screen exists. A credential's own screen always wins ov
 - Live streams: each SSE client stores how it got in (`access.via`, screen, device id, a sha256 of its key or token,
   and for admin sessions the request + a per-login `sid`). `revalidateStreams()` re-checks them after every config
   save, import with secrets, session-epoch rotation (`authEvents`) and on each heartbeat; a plain logout closes the
-  streams with that login's `sid`. Closed clients are removed from the registry before `res.end()`
+  streams with that login's `sid`. The live pictures of cameras (`routes/livePicture.js`, `holdLivePicture`) are closed
+  and re-checked with them, and on their own every 5 s. Closed clients are removed from the registry before `res.end()`
   (`sse.dropClient`), so a broadcast in the same tick never writes to an ended response.
 - **What a screen shows** (`server/showing.js`): a token with the `screen` scope (Home Assistant's select) can make a
   screen or a carousel show another screen (`POST /api/hooks/show`). It is an override by target id in

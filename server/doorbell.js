@@ -7,9 +7,10 @@
 // the Cámara cards of Personalizado screens share. The camera can also be one of Marco's own cameras (#57,
 // server/cameras.js): its pictures come from there. See docs/API.md and docs/ARCHITECTURE.md.
 import { createHmac, randomBytes } from 'node:crypto';
-import { getConfig } from './store.js';
+import { events, getConfig } from './store.js';
 import { publish } from './pollHub.js';
-import { CAMERA_RE, activeRing, dismiss, pruneRings, ringPayload, ringScreens, targetScreens } from './core/doorbellCore.js';
+import { screenPrivacy } from './privacy.js';
+import { CAMERA_RE, activeRing, dismiss, endUnnamed, pruneRings, ringPayload, ringScreens, targetScreens } from './core/doorbellCore.js';
 import { cameraFrame, pruneFrames, _resetHaCamera } from './haCamera.js';
 import { CAMERA_ID_RE, cameraHasLive, cameraRefreshMs, findCamera } from './core/cameraCore.js';
 import { cameraStill, _resetCameras } from './cameras.js';
@@ -50,7 +51,8 @@ export function ringPayloadFor(screenId, now = Date.now()) {
 /**
  * Run a sanitised doorbell request (core/doorbellCore.js sanitizeDoorbell). Returns { action, screenIds, delivered,
  * rings, skipped } where `screenIds` are the screens it reached and `skipped` the screens that kept an alert of a
- * higher priority (#62).
+ * higher priority (#62). A motion alert that names no screen leaves out the screens in private mode: it may show a room
+ * of the house to a guest.
  */
 export function runDoorbell(value, now = Date.now()) {
   const cfg = getConfig();
@@ -64,13 +66,20 @@ export function runDoorbell(value, now = Date.now()) {
     dropUnusedFrames();
     return { action: 'dismiss', screenIds: ended.map((r) => r.screenId), delivered, rings: ended, skipped: [] };
   }
+  const unnamed = value.kind === 'motion' && !(value.screensGiven && value.screenIds.length);
+  const shown = unnamed ? screenIds.filter((id) => !screenPrivacy(cfg, cfg.screens.find((s) => s.id === id)).active) : screenIds;
   const { rings: changed, skipped } = ringScreens(rings, {
-    screenIds, seconds: value.seconds, camera: value.camera, sound: value.sound, kind: value.kind, priority: value.priority, label: value.label,
+    screenIds: shown, unnamed, seconds: value.seconds, camera: value.camera, sound: value.sound, kind: value.kind, priority: value.priority, label: value.label,
     view: value.view, corner: value.corner,
   }, now);
   for (const r of changed) delivered += publish('doorbell', payloadFor(r), { screenIds: [r.screenId] });
   return { action: 'ring', screenIds: changed.map((r) => r.screenId), delivered, rings: changed, skipped };
 }
+
+// A screen turned private: a motion alert it only got because the request named no screen ends there.
+events.on('privacy', (changed) => {
+  for (const r of endUnnamed(rings, changed.filter((c) => c.active).map((c) => c.id))) publish('doorbell-end', { id: r.id }, { screenIds: [r.screenId] });
+});
 
 /** Config saved: rings of deleted screens end. */
 export function pruneDoorbellScreens(cfg) {

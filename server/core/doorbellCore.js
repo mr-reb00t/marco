@@ -191,15 +191,16 @@ export function pruneRings(rings, now = Date.now()) {
  * shortens it); the camera, sound, kind, priority, label, view and corner follow the latest request. `kind`
  * (default 'ring'), `priority` (default: the kind's), `label` (default ''), `view` (default 'full') and `corner`
  * (default 'br') may be left out: every request is then a full screen doorbell ring of priority 10, as before #62.
+ * `unnamed`: a motion alert whose request named no screen (it ends on a screen that turns private, endUnnamed).
  * Mutates `rings`, returns { rings: the rings that changed, one per screen, skipped: screen ids }.
  */
-export function ringScreens(rings, { screenIds, seconds, camera, sound, kind, priority, label, view, corner }, now = Date.now(), newId = () => randomId('d_', 8)) {
+export function ringScreens(rings, { screenIds, seconds, camera, sound, kind, priority, label, view, corner, unnamed }, now = Date.now(), newId = () => randomId('d_', 8)) {
   pruneRings(rings, now);
   const until = now + clampSeconds(seconds) * 1000;
   const k = kind === 'motion' ? 'motion' : 'ring';
   const pri = Number.isInteger(priority) && priority >= 0 && priority <= 100 ? priority : KIND_PRIORITY[k];
   const lab = typeof label === 'string' ? label : '';
-  const look = { view: view === 'window' ? 'window' : 'full', corner: DOORBELL_CORNERS.includes(corner) ? corner : 'br' };
+  const look = { view: view === 'window' ? 'window' : 'full', corner: DOORBELL_CORNERS.includes(corner) ? corner : 'br', unnamed: k === 'motion' && unnamed === true };
   const out = [];
   const skipped = [];
   for (const sid of screenIds) {
@@ -249,6 +250,12 @@ export function dismiss(rings, screenIds, now = Date.now(), kind = undefined) {
     delete rings[sid];
   }
   return out;
+}
+
+/** End the motion alerts nobody asked for on `screenIds` in particular (they turned private). Returns them. */
+export function endUnnamed(rings, screenIds, now = Date.now()) {
+  const ids = screenIds.filter((id) => rings[id]?.unnamed);
+  return ids.length ? dismiss(rings, ids, now) : [];
 }
 
 /**
