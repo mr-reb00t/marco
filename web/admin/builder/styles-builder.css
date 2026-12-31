@@ -420,6 +420,11 @@
 /* the corners choice on one line at the inspector's width (Muy redondeadas is long) */
 .bld-radius .seg button { padding-inline: 4px; white-space: nowrap; font-size: 12.5px; letter-spacing: -0.01em; }
 .bld-radius .seg button > span { overflow: hidden; text-overflow: ellipsis; }
+/* the page's background, four choices with each name whole on one line (Animowane, Bewegend) */
+.bld-bg .seg button { padding-inline: 1px; font-size: 12.5px; letter-spacing: -0.01em; }
+@media (max-width: 359px) {
+  .bld-bg .seg button { font-size: 12px; }
+}
 /* "Icono" of the Navegación cards: the built-in icons and the emoji picker on one row (fields.tsx NavIconField) */
 .bld-navicons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bld-navicon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; }
@@ -432,6 +437,6 @@
 .bld-ha-line:has(.bld-haicon__grid) { flex-wrap: wrap; }
 .bld-ha-line .bld-haicon:has(.bld-haicon__grid) { flex: 1 1 100%; order: 9; }
 
-/* the ambient effect under Fondo > Animado (sections/AmbientOptions.tsx): three small tiles, their names say enough here */
-.bld-inspector .fx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* the effects of Fondo > Animado (sections/AmbientOptions.tsx): two small tiles, their names say enough here */
+.bld-inspector .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bld-inspector .fx small { display: none; }

@@ -16,6 +16,13 @@ All notable changes to this project are documented here. The format is based on
   condition has a new option, *Show at once and keep while it is met*: with a motion sensor, the camera comes on as soon as
   someone moves and stays until it is quiet, then the other cards go on. If several are on at once, they take turns.
 
+### Changed
+- **A video behind a Custom screen is easier to find** ([#83](https://github.com/mr-reb00t/marco/issues/83)): the *Background* of
+  the editor has *Video* as an option of its own, next to *Photo*, *Animated* and *Colour*, instead of among the animated
+  effects. With no videos yet, it says where to upload them. The admin's search finds it with "video background". Screens that
+  have a video already keep it as it was.
+- Unsaved work the editor offers to recover now includes the video or effect of the background.
+
 ## [1.2.1] - 2026-12-31
 
 ### Fixed

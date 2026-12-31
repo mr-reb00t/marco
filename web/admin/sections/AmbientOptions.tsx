@@ -2,8 +2,8 @@
 // (server/core/ambientCore.js). The same block in Fondo and in the screen editor, on the screen's one setting.
 import { useEffect, useState } from 'preact/hooks';
 import { AMBIENT_DIM_MAX, AMBIENT_REPEAT, AMBIENT_VIDEO_DEFAULTS } from '../../../server/core/ambientCore.js';
-import { canvasCards } from '../../../server/core/canvasCore.js';
-import type { AdminVideo, AmbientVideo, BackgroundConfig, CanvasConfig, ImmichAlbum, ImmichAlbumVideo } from '../../shared/types';
+import type { AdminVideo, AmbientVideo, CanvasConfig, ImmichAlbum, ImmichAlbumVideo } from '../../shared/types';
+import { withVideo, type AmbientChoice, type DrawnEffect } from '../ambient';
 import { api, type ApiError } from '../api';
 import { has } from '../caps';
 import { Icon } from '../components/icons';
@@ -13,58 +13,56 @@ import { BOOMERANG_HINT, HEAVY_HINT, REPEAT_LABEL } from './ClipOptions';
 import { AlbumCover, immichErrorText } from './Immich';
 import { VideoThumb, formatDuration } from './Videos';
 
-export type AmbientChoice = Pick<BackgroundConfig, 'ambient' | 'ambientVideo'>;
+interface EffectTile<V extends AmbientChoice['ambient']> {
+  v: V;
+  name: string;
+  desc: string;
+}
+const drawnEffects = (): EffectTile<DrawnEffect>[] => [
+  { v: 'aurora', name: t('Aurora'), desc: t('Velos de color suaves que se mueven lentamente.') },
+  { v: 'particles', name: t('Partículas'), desc: t('Polvo de luz flotando con profundidad.') },
+];
 
-/**
- * How dark a video starts. Of a Custom screen: its cards have a surface of their own; one without needs as much as a
- * calendar for its event times to be read over a white clip (4.5:1).
- */
-function startDim(canvas: CanvasConfig | null): number {
-  const bare = canvas && canvasCards(canvas.items).some((it) => !it.hidden && (it.style.surface === 'none' || (it.style.surface === 'inherit' && it.pos.zone !== 'side' && canvas.defaults.surface === 'none')));
-  return canvas && !bare ? 0.5 : AMBIENT_VIDEO_DEFAULTS.dim;
+function EffectTiles<V extends AmbientChoice['ambient']>({ tiles, value, onChange }: { tiles: EffectTile<V>[]; value: AmbientChoice['ambient']; onChange: (v: V) => void }) {
+  return (
+    <div class={`fx-grid ${tiles.length === 4 ? 'fx-grid--4' : ''}`}>
+      {tiles.map((o) => (
+        <button key={o.v} type="button" aria-pressed={value === o.v} class={`fx ${value === o.v ? 'is-active' : ''}`} onClick={() => onChange(o.v)}>
+          <span class={`fx__swatch fx__swatch--${o.v}`} />
+          <strong>{o.name}</strong>
+          <small>{o.desc}</small>
+        </button>
+      ))}
+    </div>
+  );
 }
 
-/**
- * `canvas`: of a Custom screen. `none`: "Ninguno" is among them (not in the editor, where it is another background). `privacy`:
- * private mode hides photos.
- */
-export function AmbientFields({ value, onChange, canvas, none = true, privacy = false }: { value: AmbientChoice; onChange: (v: AmbientChoice, merge?: string) => void; canvas: CanvasConfig | null; none?: boolean; privacy?: boolean }) {
-  // an editor's Animado screen with no effect shows the aurora (web/display/main.ts)
-  const now = !none && value.ambient === 'none' ? 'aurora' : value.ambient;
-  const tiles = [
-    { v: 'aurora' as const, name: t('Aurora'), desc: t('Velos de color suaves que se mueven lentamente.') },
-    { v: 'particles' as const, name: t('Partículas'), desc: t('Polvo de luz flotando con profundidad.') },
-    ...(has('ambientVideo') || now === 'video' ? [{ v: 'video' as const, name: t('Vídeo'), desc: t('Un vídeo que se repite detrás del calendario.') }] : []),
-    ...(none ? [{ v: 'none' as const, name: t('Ninguno'), desc: t('Máximo rendimiento, sin WebGL.') }] : []),
+/** The ambient effect in Fondo. `canvas`: of a Custom screen. `privacy`: private mode hides photos. */
+export function AmbientFields({ value, onChange, canvas, privacy = false }: { value: AmbientChoice; onChange: (v: AmbientChoice) => void; canvas: CanvasConfig | null; privacy?: boolean }) {
+  const tiles: EffectTile<AmbientChoice['ambient']>[] = [
+    ...drawnEffects(),
+    ...(has('ambientVideo') || value.ambient === 'video' ? [{ v: 'video' as const, name: t('Vídeo'), desc: t('Un vídeo que se repite detrás del calendario.') }] : []),
+    { v: 'none', name: t('Ninguno'), desc: t('Máximo rendimiento, sin WebGL.') },
   ];
   return (
     <>
-      <div class={`fx-grid ${tiles.length === 4 ? 'fx-grid--4' : ''}`}>
-        {tiles.map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            aria-pressed={now === o.v}
-            class={`fx ${now === o.v ? 'is-active' : ''}`}
-            onClick={() => onChange({ ...value, ambient: o.v, ...(o.v === 'video' && !value.ambientVideo ? { ambientVideo: { ...AMBIENT_VIDEO_DEFAULTS, dim: startDim(canvas) } } : {}) })}
-          >
-            <span class={`fx__swatch fx__swatch--${o.v}`} />
-            <strong>{o.name}</strong>
-            <small>{o.desc}</small>
-          </button>
-        ))}
-      </div>
-      {now === 'video' && (
-        <VideoFields value={value.ambientVideo ?? AMBIENT_VIDEO_DEFAULTS} canvas={!!canvas} privacy={privacy} onChange={(ambientVideo, merge) => onChange({ ambient: 'video', ambientVideo }, merge)} />
+      <EffectTiles tiles={tiles} value={value.ambient} onChange={(v) => onChange(v === 'video' ? withVideo(value, canvas) : { ...value, ambient: v })} />
+      {value.ambient === 'video' && (
+        <VideoFields value={value.ambientVideo ?? AMBIENT_VIDEO_DEFAULTS} canvas={!!canvas} privacy={privacy} onChange={(ambientVideo) => onChange({ ambient: 'video', ambientVideo })} />
       )}
     </>
   );
 }
 
-function VideoFields({ value, onChange, canvas, privacy }: { value: AmbientVideo; onChange: (v: AmbientVideo, merge?: string) => void; canvas: boolean; privacy: boolean }) {
+/** Animado in the editor: the effects alone, a video is a Fondo of its own there. With none, the screen shows the aurora (web/display/main.ts). */
+export function DrawnEffectFields({ value, onChange }: { value: AmbientChoice['ambient']; onChange: (v: DrawnEffect) => void }) {
+  return <EffectTiles tiles={drawnEffects()} value={value === 'none' ? 'aurora' : value} onChange={onChange} />;
+}
+
+/** Which video goes behind, and how. `go`: how a link leaves the page (the editor keeps its unsaved work first). */
+export function VideoFields({ value, onChange, canvas, privacy, go }: { value: AmbientVideo; onChange: (v: AmbientVideo, merge?: string) => void; canvas: boolean; privacy: boolean; go?: (route: string) => void }) {
   const { repeat, dim } = value;
   const immich = has('immich');
-  const chosen = value.source === 'local' ? value.file : value.assetId;
   return (
     <div class="video-settings">
       {immich && (
@@ -80,11 +78,11 @@ function VideoFields({ value, onChange, canvas, privacy }: { value: AmbientVideo
         </Field>
       )}
       {value.source === 'immich' ? (
-        <ImmichVideo albumId={value.albumId} assetId={value.assetId} onChange={(albumId, assetId) => onChange({ source: 'immich', albumId, ...(assetId ? { assetId } : {}), repeat, dim })} />
+        <ImmichVideo go={go} albumId={value.albumId} assetId={value.assetId} onChange={(albumId, assetId) => onChange({ source: 'immich', albumId, ...(assetId ? { assetId } : {}), repeat, dim })} />
       ) : (
-        <LibraryVideo file={value.file} onChange={(file) => onChange({ source: 'local', file, repeat, dim })} />
+        <LibraryVideo go={go} file={value.file} onChange={(file) => onChange({ source: 'local', file, repeat, dim })} />
       )}
-      {!chosen && <Callout kind="info">{t('Elige un vídeo. Mientras tanto el fondo es liso.')}</Callout>}
+      {value.source === 'immich' && !value.assetId && pickOne()}
       <Field label={t('Cómo se repite')} hint={repeat === 'boomerang' ? BOOMERANG_HINT() : undefined}>
         <Select value={repeat} options={AMBIENT_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(v) => onChange({ ...value, repeat: v })} />
       </Field>
@@ -96,10 +94,27 @@ function VideoFields({ value, onChange, canvas, privacy }: { value: AmbientVideo
   );
 }
 
+const pickOne = () => <Callout kind="info">{t('Elige un vídeo. Mientras tanto el fondo es liso.')}</Callout>;
 const gone = () => <Callout kind="warn">{t('Ese vídeo ya no está. Elige otro.')}</Callout>;
 
+/** A link to another page of the admin. */
+function PageLink({ route, go, label }: { route: string; go?: (route: string) => void; label: string }) {
+  return (
+    <a
+      href={`#/${route}`}
+      onClick={(e) => {
+        if (!go) return;
+        e.preventDefault();
+        go(route);
+      }}
+    >
+      <strong>{label}</strong>
+    </a>
+  );
+}
+
 /** One video of the library. */
-function LibraryVideo({ file, onChange }: { file: string | undefined; onChange: (file: string) => void }) {
+function LibraryVideo({ file, onChange, go }: { file: string | undefined; onChange: (file: string) => void; go?: (route: string) => void }) {
   const [videos, setVideos] = useState<AdminVideo[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -111,15 +126,15 @@ function LibraryVideo({ file, onChange }: { file: string | undefined; onChange: 
     <>
       {file && !videos.some((v) => v.name === file) && gone()}
       {videos.length ? (
-        <Field label={t('Qué vídeo')} hint={HEAVY_HINT()}>
-          <VideoList videos={videos.map((v) => ({ id: v.name, name: v.name, duration: v.duration, poster: v.poster }))} chosen={file} onChange={onChange} />
-        </Field>
+        <>
+          <Field label={t('Qué vídeo')} hint={HEAVY_HINT()}>
+            <VideoList videos={videos.map((v) => ({ id: v.name, name: v.name, duration: v.duration, poster: v.poster }))} chosen={file} onChange={onChange} />
+          </Field>
+          {!file && pickOne()}
+        </>
       ) : (
         <Callout kind="info">
-          {t('Aún no hay vídeos')}.{' '}
-          <a href="#/videos">
-            <strong>{t('Súbelos en Vídeos')}</strong>
-          </a>
+          {t('Aún no hay vídeos')}. <PageLink route="videos" go={go} label={t('Súbelos en Fotos y vídeos → Vídeos')} />
         </Callout>
       )}
     </>
@@ -127,7 +142,7 @@ function LibraryVideo({ file, onChange }: { file: string | undefined; onChange: 
 }
 
 /** One video of an Immich album: the album, then its videos. */
-function ImmichVideo({ albumId, assetId, onChange }: { albumId: string | undefined; assetId: string | undefined; onChange: (albumId: string, assetId?: string) => void }) {
+function ImmichVideo({ albumId, assetId, onChange, go }: { go?: (route: string) => void; albumId: string | undefined; assetId: string | undefined; onChange: (albumId: string, assetId?: string) => void }) {
   const [albums, setAlbums] = useState<ImmichAlbum[] | null>(null);
   const [videos, setVideos] = useState<ImmichAlbumVideo[] | null>(null);
   const [error, setError] = useState('');
@@ -150,10 +165,7 @@ function ImmichVideo({ albumId, assetId, onChange }: { albumId: string | undefin
   if (error === 'not_configured')
     return (
       <Callout kind="warn">
-        {t('Immich no está configurado')}.{' '}
-        <a href="#/immich">
-          <strong>{t('Configura Immich')}</strong>
-        </a>
+        {t('Immich no está configurado')}. <PageLink route="immich" go={go} label={t('Configura Immich')} />
       </Callout>
     );
   if (error) return <Callout kind="error">{immichErrorText(error)}</Callout>;

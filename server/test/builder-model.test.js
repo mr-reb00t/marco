@@ -28,6 +28,7 @@ const D = await load('../../web/admin/builder/draftStore.ts');
 const G = await load('../../web/admin/builder/geometry.ts');
 const K = await load('../../web/admin/builder/kinds.ts');
 const F = await load('../../web/admin/builder/fieldSpecs.ts');
+const A = await load('../../web/admin/ambient.ts');
 const dict = await load('../../web/admin/i18n-dict.ts');
 const nl = await load('../../web/admin/i18n-dict-nl.ts');
 const da = await load('../../web/admin/i18n-dict-da.ts');
@@ -35,7 +36,7 @@ const de = await load('../../web/admin/i18n-dict-de.ts');
 const fam = await load('../../web/admin/i18n-dict-family.ts');
 const HS = await load('../../web/admin/haSearch.ts');
 const PC = await load('../../web/admin/photoChoices.ts');
-const ts = { skip: M && H && D && G && K && F && dict && nl && da && de && fam && HS ? false : 'TypeScript imports need Node >= 22.18' };
+const ts = { skip: M && H && D && G && A && K && F && dict && nl && da && de && fam && HS ? false : 'TypeScript imports need Node >= 22.18' };
 
 const clean = () => {
   const c = { errors: [], warnings: [], err(p, m) { this.errors.push([p, m]); }, warn(p, m) { this.warnings.push([p, m]); } };
@@ -254,6 +255,30 @@ test('history: 50 steps, slider changes on one field merge, undo and redo', ts, 
   assert.equal(h.present, 'a');
   h = H.redo(h);
   assert.equal(h.present, 'd');
+});
+
+test('page background: a video is a choice of its own, saved as the ambient effect; Animado and back keep both, and undo', ts, () => {
+  let h = H.startHistory({ cv: defaultCanvas(), ambient: { ambient: 'particles' } });
+  const pick = (to, effect) => { h = H.push(h, A.setPageBackground(h.present.cv, h.present.ambient, to, effect)); };
+  const now = () => [A.pageBackground(h.present.cv, h.present.ambient), h.present.cv.background, h.present.ambient.ambient, h.present.ambient.ambientVideo?.file];
+  assert.deepEqual(now(), ['ambient', 'ambient', 'particles', undefined]);
+  pick('video', 'particles');
+  assert.deepEqual(now(), ['video', 'ambient', 'video', undefined]);
+  h = H.push(h, { ...h.present, ambient: { ambient: 'video', ambientVideo: { ...h.present.ambient.ambientVideo, file: 'mar.mp4' } } });
+  pick('ambient', 'particles');
+  assert.deepEqual(now(), ['ambient', 'ambient', 'particles', 'mar.mp4'], 'the effect of before');
+  pick('video', 'particles');
+  assert.deepEqual(now(), ['video', 'ambient', 'video', 'mar.mp4'], 'the video of before');
+  // one step each, and each step has both halves
+  h = H.undo(h);
+  assert.deepEqual(now(), ['ambient', 'ambient', 'particles', 'mar.mp4']);
+  h = H.redo(h);
+  assert.deepEqual(now(), ['video', 'ambient', 'video', 'mar.mp4']);
+  // through a colour or a photo, a video waits; Animado never means the video
+  pick('solid', 'particles');
+  assert.deepEqual(now(), ['solid', 'solid', 'video', 'mar.mp4']);
+  pick('ambient');
+  assert.deepEqual(now(), ['ambient', 'ambient', 'aurora', 'mar.mp4'], 'none known: Aurora');
 });
 
 test('drafts: one key per household and screen, old ones dropped, all of them on sign-out', ts, () => {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CALENDAR_BLUR_DEFAULT, CALENDAR_OPACITY_DEFAULT, GLASS_DEFAULTS, GLASS_MATERIAL_KEYS, glassVars, normalizeGlass, SCREEN_PHOTO_PRESETS, type PhotoStats } from '../../shared/glass';
 import type { BackgroundScope, CanvasConfig, DisplayInfo, DisplayStyle, FrameCorner, GlassConfig, LayoutPreset, LiquidGlassConfig, PlannerBar, WidgetPlacement } from '../../shared/types';
 import { CANVAS_GLASS_DEFAULTS, defaultCanvas, startCanvasGlass, canvasCards } from '../../../server/core/canvasCore.js';
+import { pageBackground } from '../ambient';
 import { CanvasStyleThumb, CanvasThumb } from '../builder/thumb';
 import { Icon } from '../components/icons';
 import { EventStyleField, PLANNER_CALENDAR, undoPlannerPick, weeksCap, WeeksField } from '../components/PlannerFields';
@@ -1278,7 +1279,7 @@ function CanvasCard({ cfg, onOpen }: { cfg: SectionProps['cfg']; onOpen: () => v
   const cv: CanvasConfig = cfg.canvas ?? defaultCanvas();
   const n = canvasCards(cv.items).length;
   const side = { none: 'sin barra lateral', left: 'barra lateral a la izquierda', right: 'barra lateral a la derecha', top: 'barra lateral arriba', bottom: 'barra lateral abajo' }[cv.sidebar.side];
-  const bg = { photo: 'foto', ambient: 'animado', solid: 'color' }[cv.background];
+  const bg = { photo: 'foto', video: 'vídeo', ambient: 'animado', solid: 'color' }[pageBackground(cv, cfg.background)];
   return (
     <Card id="layout-canvas" scope="screen" title={t('Personalizado')} icon="layout" desc={t('Los widgets de esta pantalla, colocados por ti.')}>
       <div class="canvas-card">
