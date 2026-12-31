@@ -75,10 +75,7 @@ export class CareRunner {
     this.blackEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (this.manual) {
-        this.manual = false;
-        this.wake();
-      } else if (calTouchOn()) this.wake();
+      this.touched();
     });
     // while woken, every touch keeps it awake
     document.addEventListener('pointerdown', () => {
@@ -196,6 +193,15 @@ export class CareRunner {
   blackUntilTouched(): void {
     this.manual = true;
     this.syncBlack(this.minuteNow);
+  }
+
+  /** A touch on the black screen, or on what shows over it (the doorbell's window). */
+  touched(): void {
+    if (!this.black) return;
+    if (this.manual) {
+      this.manual = false;
+      this.wake();
+    } else if (calTouchOn()) this.wake();
   }
 
   private wake(): void {

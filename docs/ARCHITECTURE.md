@@ -524,7 +524,8 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   (`liveCam`). It ends at
   `expiresAt`, on `doorbell-end`, or when `hello` / a poll reset names another ring. With `view: "window"` (#85) the
   same element is a window in a corner (`.db-win`, sizes in `--dbw-*`, the camera's shape in `--dbw-ar`) and
-  `html[data-dbwin]` moves what would be under it; nothing covers the page or `#night`. The server side lives in
+  `html[data-dbwin]` moves what would be under it; nothing covers the page or `#night`. The window keeps
+  the touches inside it: they reach nothing behind it and start no gesture, but they wake the screen. The server side lives in
   `server/doorbell.js` (rings in memory, Home Assistant proxy with a 500 ms shared frame cache) and
   `server/core/doorbellCore.js` (validation, ring / extend / dismiss, payload).
 - Widgets (`web/display/widgets/custom.ts`): images and web pages from `DisplayConfig.widgets` in a corner, in the

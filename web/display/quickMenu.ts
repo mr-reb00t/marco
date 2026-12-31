@@ -325,7 +325,7 @@ export function initQuick(h: QuickHost): void {
   }
   applyDim();
   document.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'mouse') setTimeout(showGrip, 60);
+    if (e.pointerType !== 'mouse' && !(e.target as Element | null)?.closest?.('#doorbell')) setTimeout(showGrip, 60);
   }, { passive: true });
   // a mouse has no swipe: the handle shows when it comes near the top
   document.addEventListener('pointermove', (e) => {

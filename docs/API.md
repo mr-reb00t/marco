@@ -2257,8 +2257,8 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
   camera shows no name). No chime unless `"sound": true`, and 20 seconds unless `seconds` says otherwise (the
   doorbell setting's time and sound are for rings). The camera and screens still default to the doorbell setting.
 - **In a window** (`"view": "window"`, or the setting): the camera in its own shape, about a third of the width of a
-  landscape screen and more of a portrait one, with the same label, time and bar. The page behind is not dimmed and still
-  takes taps; announcements and timers move out from under it. At night only the window lights up and the rest stays as
+  landscape screen and more of a portrait one, with the same label, time and bar. The page around it is not dimmed and still
+  takes taps (one on the window itself does nothing); announcements and timers move out from under it. At night only the window lights up and the rest stays as
   dark as it was. A carousel waits for it as for a full screen alert. In the config: `homeassistant.doorbell.view:
   { ring?: "window", motion?: "window" }` and `corner`, each left out while it is the default. Screens get `view` and
   `corner` in the `doorbell` event only for a window.

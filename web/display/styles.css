@@ -1672,6 +1672,9 @@ html.low-power #car-dots i, html.low-power #car-hold, html.low-power #car-press.
   overflow: hidden;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1.6rem 5rem rgb(0 0 0 / 0.5);
 }
+/* the touches inside it are its own: nothing behind it gets them (main.ts), and a held picture opens no menu */
+#doorbell.db-win.show { pointer-events: auto; touch-action: none; }
+#doorbell.db-win > * { pointer-events: none; }
 #doorbell.db-win[data-at='bl'] { inset: auto auto var(--dbw-m) var(--dbw-m); }
 #doorbell.db-win[data-at='tr'] { inset: var(--dbw-m) var(--dbw-m) auto auto; }
 #doorbell.db-win[data-at='tl'] { inset: var(--dbw-m) auto auto var(--dbw-m); }

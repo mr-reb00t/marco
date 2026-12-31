@@ -16,7 +16,7 @@
 // A motion alert (#62, ring.kind 'motion') uses the same overlay with a calmer look: its own icon, label and accent,
 // no swinging bell (and no chime unless the request asked for one). ring.label is written as text, never as HTML.
 // In a window (ring.view 'window') it is the same element, small, with the shape of the camera; the page around it stays
-// as it is (dimmed or black at night), and html[data-dbwin] moves the announcements out from under it (styles.css).
+// as it is (dimmed or black at night), and html[data-dbwin] moves the announcements out from under it (styles.css). It keeps the touches inside it (main.ts).
 import type { DoorbellRing } from '../../shared/types';
 import { formatHM } from '../../shared/i18n';
 import { ctx } from '../ctx';

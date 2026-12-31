@@ -439,7 +439,7 @@ automation then calls `POST /api/hooks/doorbell` with an API token; the fields a
 [API.md](API.md#doorbell-camera).
 
 **Full screen or a window.** The camera takes the whole screen unless you choose *Window*: then it shows in a corner and the
-rest of the screen stays in view and works. The doorbell and motion have their own choice, so a ring can fill the screen
+rest of the screen stays in view and works; a touch on the window itself does nothing. The doorbell and motion have their own choice, so a ring can fill the screen
 and motion stay in the corner; the two test buttons show it. `"view": "window"` or `"view": "full"` in the request changes
 it for that alert.
 

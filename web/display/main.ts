@@ -2941,6 +2941,12 @@ const carGesture = new CarouselGesture({
   },
 });
 
+// the doorbell's window (#85) keeps the touches inside it: they do nothing but wake a dimmed or black screen, as any other
+$('#doorbell').addEventListener('pointerdown', () => {
+  care.touched();
+  if (calTouchOn() || carTouch.swipe || carTouch.hold || navLive() || haFeed.touch()) wakeFromTap();
+});
+
 const gestureSkip = (t: EventTarget | null): boolean => !!(t as Element | null)?.closest?.(GESTURE_SKIP);
 document.addEventListener('pointerdown', (e) => {
   pressAt = { x: e.clientX, y: e.clientY, type: e.pointerType };
