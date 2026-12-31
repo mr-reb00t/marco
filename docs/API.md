@@ -2281,6 +2281,7 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
   dark as it was. A carousel waits for it as for a full screen alert. In the config: `homeassistant.doorbell.view:
   { ring?: "window", motion?: "window" }` and `corner`, each left out while it is the default. Screens get `view` and
   `corner` in the `doorbell` event only for a window.
+- **Private mode**: a motion alert without `screens` leaves out the screens in private mode, and ends on one that turns private. One that names them, and any doorbell ring, shows there too.
 - **Priority**: a screen that already shows an alert keeps it when the new request has a lower `priority`; the answer
   lists that screen in `skipped` (slugs) and leaves it out of `screens`. An equal or higher priority takes over the same
   overlay: its camera, kind, label, size and sound follow the new request and the end time moves to the later of the two.

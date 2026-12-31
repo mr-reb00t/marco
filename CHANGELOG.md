@@ -26,6 +26,7 @@ All notable changes to this project are documented here. The format is based on
   effects. With no videos yet, it says where to upload them. The admin's search finds it with "video background". Screens that
   have a video already keep it as it was.
 - Unsaved work the editor offers to recover now includes the video or effect of the background.
+- A motion alert that names no screens no longer shows on a screen in private mode. Name the screen to show it there. Doorbell rings show everywhere, as before.
 
 ## [1.2.1] - 2026-12-31
 

@@ -472,7 +472,7 @@ then show *Motion* and the camera's name (or your own `"label"`, up to 40 charac
 10, a motion alert 5, and you can send your own `"priority"` from 0 to 100. A screen already showing an alert of a
 higher priority keeps it, and the answer lists that screen in `"skipped"`; an equal or higher priority takes over the
 screen. Skipped alerts are not kept for later. `{"action": "dismiss", "kind": "motion"}` ends only motion alerts. The
-doorbell card has a *Test motion* button.
+doorbell card has a *Test motion* button. A screen in private mode shows a motion alert only when the request names it in `"screens"`; doorbell rings always show.
 
 ```yaml
 # configuration.yaml in Home Assistant

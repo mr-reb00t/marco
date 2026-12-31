@@ -26,6 +26,7 @@ import { syncDisplayKeys, listDisplayLinks, _resetDisplayAccess } from '../displ
 import { _resetPoll } from '../pollHub.js';
 import { createToken } from '../tokens.js';
 import { _resetDoorbell, FRAME_CACHE_MS } from '../doorbell.js';
+import { _resetPrivacy, applyPrivacy } from '../privacy.js';
 
 const HA_TOKEN = 'ha-secret-long-lived-token-0123456789';
 // A tiny JPEG-looking body (the server checks the content type, never decodes the picture).
@@ -335,6 +336,7 @@ async function withServer(fn, { mode = 'private' } = {}) {
   _resetDisplayAccess();
   _resetPoll();
   _resetDoorbell();
+  _resetPrivacy();
   setServerVersion('0.5.0');
   await ensurePassword();
   syncDisplayKeys();
@@ -495,6 +497,45 @@ test('hook (#85): view and corner win over the setting for that alert, and wrong
     const r = await hook({ view: 'tiny' });
     assert.equal(r.status, 400);
     assert.deepEqual(r.json.details, [{ path: 'view', message: 'must be full or window' }]);
+  });
+});
+
+test('private mode: motion that names no screen stays off a private one and ends when it turns private; named motion and rings do not', async () => {
+  await withServer(async ({ hook, frame, poll }) => {
+    const priv = (mode) => applyPrivacy({ mode, screenIds: ['s_kitchen'], by: 'test' });
+    const shows = async () => [(await frame('living-room')).status, (await frame('kitchen')).status];
+    const ring = async (body) => (await hook(body)).json.screens.sort();
+    const clear = () => hook({ action: 'dismiss' });
+    priv('on');
+    for (const body of [{ kind: 'motion' }, { kind: 'motion', screens: [] }]) {
+      assert.deepEqual(await ring(body), ['living-room'], JSON.stringify(body));
+      assert.deepEqual(await shows(), [200, 404]);
+    }
+    await clear();
+    assert.deepEqual(await ring({ kind: 'motion', screens: ['kitchen'] }), ['kitchen'], 'named');
+    assert.deepEqual(await shows(), [404, 200]);
+    await clear();
+    assert.deepEqual(await ring({}), ['kitchen', 'living-room'], 'a doorbell ring');
+    await clear();
+
+    // it turns private while they show
+    for (const [body, stays] of [[{ kind: 'motion' }, false], [{ kind: 'motion', screens: ['kitchen', 'living-room'] }, true], [{}, true]]) {
+      priv('off');
+      assert.deepEqual(await ring(body), ['kitchen', 'living-room']);
+      const { cursor } = await poll('kitchen');
+      priv('on');
+      assert.deepEqual(await shows(), [200, stays ? 200 : 404], JSON.stringify(body));
+      const told = (await poll('kitchen', { cursor })).commands.some((c) => c.type === 'doorbell-end');
+      assert.equal(told, !stays, 'the display is told');
+      await clear();
+    }
+
+    // the same alert, asked for again for that screen in particular
+    priv('off');
+    await ring({ kind: 'motion' });
+    await ring({ kind: 'motion', screens: ['kitchen'] });
+    priv('on');
+    assert.deepEqual(await shows(), [200, 200]);
   });
 });
 
