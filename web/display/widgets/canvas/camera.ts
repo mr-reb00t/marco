@@ -215,7 +215,7 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     else if (lanBlocked) text = ctx.t('haCamLan');
     else if (nosig) text = ctx.t('haNoSignal');
     else if (isPreview && gated()) text = ctx.t('haCamGated');
-    else if (!hasFrame) text = ctx.t('haCamWaiting');
+    else if (!hasFrame && !liveOn) text = ctx.t('haCamWaiting');
     msg.textContent = text;
     msg.hidden = !text;
   };
@@ -284,18 +284,22 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
   const schedule = (ms: number) => {
     clearTimer();
     if (!active()) return;
-    timer = setTimeout(() => void next(), ms);
+    timer = setTimeout(next, ms);
   };
 
-  /** One snapshot (or the live picture when it may run now). */
-  const next = async (): Promise<void> => {
+  /** One snapshot, or the live picture when it may run now. */
+  const next = (): void => {
     timer = null;
     if (!active() || ctl || liveCtl) return;
-    // (one still first: a video takes a few seconds to connect; an MJPEG camera's pictures come right away)
-    if (wantLive() && (marco()?.type === 'mjpeg' || asked)) {
-      triedAt = Date.now();
-      return void openLive();
-    }
+    // a Home Assistant camera: one still first, its video takes a few seconds to connect
+    if (!wantLive() || (!marco() && !asked)) return void still();
+    // (go2rtc: a still meanwhile, that the video never waits for; an MJPEG camera's pictures come right away)
+    if (marco()?.type === 'go2rtc' && !asked) void still();
+    triedAt = Date.now();
+    void openLive();
+  };
+
+  const still = async (): Promise<void> => {
     asked = true;
     const id = item0.id;
     const t0 = Date.now();
@@ -324,13 +328,15 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
         misses = 0;
       }
     } catch {
-      if (!lanBlocked) misses++;
+      if (!lanBlocked && !liveOn) misses++;
     } finally {
       clearTimeout(kill);
       if (ctl === c) ctl = null;
     }
     if (dead) return;
     paint();
+    // (a live picture opened meanwhile goes on)
+    if (liveCtl) return;
     // the interval counts from the start of the request, so a slow camera does not slow it down further
     schedule(asked && wantLive() ? 0 : Math.max(0, wait - (Date.now() - t0)));
   };

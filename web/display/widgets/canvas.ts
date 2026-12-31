@@ -1088,7 +1088,7 @@ export class Canvas {
         if (at !== s.body) slide.insertBefore(s.body, at);
         at = s.body.nextSibling;
         if (m.kind !== 'rotator') continue;
-        // a small Rotativa: its cards in slides of its body, before its dots, then it picks the one on show
+        // a small Rotativa: its cards in slides of its body, before its dots
         const nm = m as DisplayRotatorNested;
         let at2: ChildNode | null = s.body.firstChild;
         for (const y of nm.props.cards ?? []) {
@@ -1096,7 +1096,6 @@ export class Canvas {
           if (at2 !== c.body) s.body.insertBefore(c.body, at2);
           at2 = c.body.nextSibling;
         }
-        s.adapter.slides?.();
       }
     }
     for (const s of old.values()) this.dropSub(s);
@@ -1109,7 +1108,9 @@ export class Canvas {
       if (at !== sl) e.body.insertBefore(sl, at);
       at = sl.nextSibling;
     }
-    e.adapter.slides?.();
+    // (marked first: a card that is off or empty is never picked, not even for a frame)
+    this.marks(e);
+    this.pick(e);
     this.turns(e);
     if (changed) this.relayoutSoon(e.id);
   }
@@ -1199,6 +1200,57 @@ export class Canvas {
     e.adapter.turn();
   }
 
+  /**
+   * What a Rotativa skips: the empty and hidden-by-condition marks of its slides, and the Rotativa's own (empty when
+   * every card is empty or off). A group's slide is empty when all of its cards are, and off with its condition (each
+   * of its cards carries it). A small Rotativa of a group is empty when each of its cards is empty or off, which it
+   * skips as the Rotativa does; then its share of the group is empty.
+   */
+  private marks(e: Entry): void {
+    if (!e.subs?.length) return;
+    const slides = new Map<HTMLElement, { empty: boolean; off: boolean }>();
+    const nests = new Map<Entry, boolean>();
+    for (const s of e.subs) {
+      if (s.kind === 'rotator') {
+        if (!nests.has(s)) nests.set(s, true);
+        continue;
+      }
+      const em = !!s.adapter.empty?.();
+      const off = this.condOff(s.item);
+      const sl = s.slide ?? s.body;
+      s.body.classList.toggle('is-empty', em);
+      if (s.nest) {
+        s.body.classList.toggle('is-cond-off', off);
+        nests.set(s.nest, (nests.get(s.nest) ?? true) && (em || off));
+      } else {
+        const st = slides.get(sl) ?? { empty: true, off: false };
+        st.empty &&= em;
+        st.off ||= off;
+        slides.set(sl, st);
+      }
+    }
+    for (const [n, em] of nests) {
+      n.body.classList.toggle('is-empty', em);
+      const sl = n.slide ?? n.body;
+      const st = slides.get(sl) ?? { empty: true, off: false };
+      st.empty &&= em;
+      slides.set(sl, st);
+    }
+    let all = true;
+    for (const [sl, st] of slides) {
+      sl.classList.toggle('is-empty', st.empty);
+      sl.classList.toggle('is-cond-off', st.off);
+      if (!st.empty && !st.off) all = false;
+    }
+    e.el.classList.toggle('is-empty', all);
+  }
+
+  /** After marks(): the Rotativa and its small ones pick the slide on show. */
+  private pick(e: Entry): void {
+    for (const s of e.subs ?? []) if (s.kind === 'rotator') s.adapter.slides?.();
+    e.adapter.slides?.();
+  }
+
   /** Empty, hidden-by-condition and cramped marks of every card. */
   private flags(): void {
     let blurChanged = false;
@@ -1216,33 +1268,12 @@ export class Canvas {
       const needOf = (b: HTMLElement) => ({ w: Math.round((b.scrollWidth / Math.max(1, b.clientWidth)) * 100) / 100, h: Math.round((b.scrollHeight / Math.max(1, b.clientHeight)) * 100) / 100 });
       let cramped = over(e.body);
       e.need = cramped ? needOf(e.body) : null;
-      // a Rotativa: empty when every card is empty or off by its own condition (it skips those), cramped when one of
-      // its cards is (the most it needs); a group's slide is empty when all of its cards are, and off with its
-      // condition (each of its cards carries it)
-      // (a small Rotativa of a group: empty when each of its cards is empty or off, which it skips as the Rotativa
-      // does; then its share of the group is empty)
+      // a Rotativa: cramped when one of its cards is (the most it needs)
       if (e.subs?.length) {
-        const slides = new Map<HTMLElement, { empty: boolean; off: boolean }>();
-        const nests = new Map<Entry, boolean>();
+        this.marks(e);
         for (const s of e.subs) {
-          if (s.kind === 'rotator') {
-            if (!nests.has(s)) nests.set(s, true);
-            continue;
-          }
-          const em = !!s.adapter.empty?.();
-          const sl = s.slide ?? s.body;
-          s.body.classList.toggle('is-empty', em);
-          if (s.nest) {
-            const off = this.condOff(s.item);
-            s.body.classList.toggle('is-cond-off', off);
-            nests.set(s.nest, (nests.get(s.nest) ?? true) && (em || off));
-          } else {
-            const st = slides.get(sl) ?? { empty: true, off: false };
-            st.empty &&= em;
-            st.off ||= this.condOff(s.item);
-            slides.set(sl, st);
-          }
-          s.cramped = !em && over(s.body);
+          if (s.kind === 'rotator') continue;
+          s.cramped = !s.body.classList.contains('is-empty') && over(s.body);
           s.need = s.cramped ? needOf(s.body) : null;
           if (s.cramped) {
             cramped = true;
@@ -1253,22 +1284,7 @@ export class Canvas {
             this.relayoutSoon(e.id);
           }
         }
-        for (const [n, em] of nests) {
-          n.body.classList.toggle('is-empty', em);
-          const sl = n.slide ?? n.body;
-          const st = slides.get(sl) ?? { empty: true, off: false };
-          st.empty &&= em;
-          slides.set(sl, st);
-          n.adapter.slides?.();
-        }
-        let all = true;
-        for (const [sl, st] of slides) {
-          sl.classList.toggle('is-empty', st.empty);
-          sl.classList.toggle('is-cond-off', st.off);
-          if (!st.empty && !st.off) all = false;
-        }
-        e.el.classList.toggle('is-empty', all);
-        e.adapter.slides?.();
+        this.pick(e);
       }
       this.turns(e);
       e.cramped = cramped;

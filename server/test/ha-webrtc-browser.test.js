@@ -6,6 +6,7 @@
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import * as store from '../store.js';
@@ -61,7 +62,9 @@ const CAMERA = `
 
 const chrome = findChrome();
 describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chrome' }, () => {
-  let dir, server, web, browser, ha, camera;
+  let dir, server, web, browser, ha, camera, go;
+  /** The fake go2rtc: the streams whose still picture is being asked for, and whether they are never answered. */
+  const goStills = { open: [], hang: false };
   before(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-rtc-'));
     globalThis.fetch = (url, opts) => (/^https?:\/\/127\.0\.0\.1[:/]/.test(String(url)) ? realFetch(url, opts) : Promise.reject(new Error('offline test')));
@@ -69,7 +72,25 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
       .concat(['hall', 'yard'].map((n) => ({ entity_id: `binary_sensor.${n}`, state: 'off', attributes: { device_class: 'motion' } }))) });
     ha.state.cameraJpeg = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAF0lEQVR42mOMymtiIAUwMZAIRjXQRAMARxYBXP/o5IYAAAAASUVORK5CYII=', 'base64');
     ha.state.cameraEveryMs = 200;
+    // a go2rtc whose streams play over WebRTC only (its WebSocket is refused), from the same second page
+    go = http.createServer((req, res) => {
+      res.setHeader('access-control-allow-origin', '*');
+      if (req.url.startsWith('/api/frame.jpeg')) {
+        const src = new URL(req.url, 'http://x').searchParams.get('src');
+        goStills.open.push(src);
+        res.on('close', () => goStills.open.splice(goStills.open.indexOf(src), 1));
+        if (!goStills.hang) res.writeHead(200, { 'content-type': 'image/png' }).end(ha.state.cameraJpeg);
+        return;
+      }
+      if (req.method !== 'POST' || !req.url.startsWith('/api/webrtc')) return void res.writeHead(404).end();
+      let sdp = '';
+      req.on('data', (d) => { sdp += d; });
+      req.on('end', async () => res.end(await camera.eval(`window.answer(${JSON.stringify(sdp)})`)));
+    });
+    await new Promise((r) => go.listen(0, '127.0.0.1', r));
     const c = defaultConfig();
+    // (one each: the server remembers for a moment that a camera gave no picture)
+    c.cameras = ['go', 'gorot', 'still'].map((n) => ({ id: `cam_${n}`, name: n, type: 'go2rtc', url: `http://127.0.0.1:${go.address().port}`, stream: n, refreshSec: 5 }));
     c.calendar.sources = [];
     c.news.feeds = [];
     c.security.displayAccess = 'private';
@@ -96,6 +117,14 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
     rotator('sensor', [date(1), date(2), cam({ hold: true }, { showWhen: 'binary_sensor.hall' })]);
     rotator('group', [date(1), { id: 'cv_grp00001', kind: 'group', when: on('hall'), hold: true, props: { dir: 'rows', cards: [cam(), date(2)] } }]);
     rotator('two', [date(1), date(2), cam({ when: on('hall'), hold: true }), date(3, { when: on('yard'), hold: true })], {}, { touch: true });
+    // a small Rotativa of a group, with the camera in it
+    rotator('small', [{ id: 'cv_grp00001', kind: 'group', props: { dir: 'rows', cards: [{ id: 'cv_small001', kind: 'rotator', props: { ...canvasDefaults('rotator'), cards: [date(1), cam({ when: on('hall'), hold: true })] } }, date(2)] } }, date(3)]);
+    // a live go2rtc camera, in a Rotativa and on its own
+    rotator('gorot', [cam({}, { entity: '', camera: 'cam_gorot' }), date(1)]);
+    for (const n of ['go', 'still']) {
+      rotator(n, []);
+      c.screens.at(-1).canvas.items = [{ ...cam({}, { entity: '', camera: `cam_${n}` }), pos: { zone: 'main', x: 0, y: 0, size: 'l' }, style: defaultItemStyle() }];
+    }
     const v = validateConfig(c);
     assert.deepEqual(v.errors ?? [], []);
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(v.value));
@@ -125,6 +154,8 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
     server?.closeAllConnections?.();
     if (server) await new Promise((r) => server.close(r));
     await ha?.close();
+    go?.closeAllConnections?.();
+    if (go) await new Promise((r) => go.close(r));
     globalThis.fetch = realFetch;
     if (dir) fs.rmSync(dir, { recursive: true, force: true });
   });
@@ -293,6 +324,66 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
       }
     });
   }
+
+  /** Every set of slides on show since the page began, in order (what a frame could have painted). */
+  const RECORD = `(() => {
+    window.__shown = [];
+    new MutationObserver(() => {
+      const s = [...document.querySelectorAll('.cv-rot-slide.is-on')].map((x) => x.dataset.card).join(' ');
+      if (s && s !== window.__shown.at(-1)) window.__shown.push(s);
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  })()`;
+  for (const slug of ['when', 'sensor', 'group', 'small']) {
+    test(`from the first frame: no motion, never the camera; motion already on, nothing before it (${slug})`, async () => {
+      const kept = slug === 'group' ? /cv_grp00001/ : /cv_rotcam01/;
+      for (const state of ['off', 'on']) {
+        const p = await browser.page('about:blank', { width: 1280, height: 720 });
+        try {
+          ha.set('binary_sensor.hall', state);
+          await wait(200);
+          await p.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORD });
+          await p.send('Page.navigate', { url: `${web.url}/d/${listDisplayLinks().find((l) => l.slug === slug).key}?lang=es` });
+          await until(() => p.eval('!!window.__shown?.length').catch(() => false), 'a card');
+          await wait(2500);
+          const shown = await p.eval('window.__shown');
+          if (state === 'off') assert.ok(shown.length && !shown.some((s) => kept.test(s)), JSON.stringify(shown));
+          else assert.ok(kept.test(shown.at(-1)) && !shown.some((s) => /cv_date/.test(s)), JSON.stringify(shown));
+        } finally {
+          await p.close();
+        }
+      }
+    });
+  }
+
+  for (const slug of ['go', 'gorot']) {
+    test(`a go2rtc camera whose still picture hangs: the video comes without waiting for it (${slug})`, async () => {
+      goStills.hang = true;
+      const p = await browser.page(`${web.url}/d/${listDisplayLinks().find((l) => l.slug === slug).key}?lang=es`, { width: 1280, height: 720 });
+      const text = () => p.eval(`(() => { const m = document.querySelector('.cv-cam-msg'); return m && !m.hidden ? m.textContent : ''; })()`);
+      try {
+        await until(async () => (await card(p)) && ((await text()) || (await card(p)).video), 'the card says it waits');
+        const c = await until(async () => { const x = await card(p); return x?.video && x; }, 'the video', 9000);
+        assert.deepEqual([c.live, c.w, c.frame, goStills.open.includes(slug)], [true, 320, false, true], 'the still is still on its way');
+        assert.equal(await text(), '', 'nothing written over the video');
+      } finally {
+        await p.close();
+        goStills.hang = false;
+      }
+    });
+  }
+
+  test('a go2rtc camera: the still that comes meanwhile is under the video', async () => {
+    const p = await browser.page(`${web.url}/d/${listDisplayLinks().find((l) => l.slug === 'still').key}?lang=es`, { width: 1280, height: 720 });
+    try {
+      await until(async () => { const x = await card(p); return x?.video && x.frame; }, 'the video over a still');
+      const t = (await card(p)).t;
+      await wait(1500);
+      const x = await card(p);
+      assert.ok(x.live && x.t > t, 'it goes on');
+    } finally {
+      await p.close();
+    }
+  });
 
   test('two cards kept at once take turns between them; a dot goes elsewhere for a while, and then they are back', { timeout: 90_000 }, async () => {
     const p = await openAt('two', '&touchIdle=4000');
