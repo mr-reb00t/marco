@@ -4683,6 +4683,19 @@ export interface DisplayHeartbeat {
   supports?: string[];
   /** how many fingers the screen says it takes, and whether somebody touched it since the page loaded */
   touch?: DisplayTouchReport;
+  /** videos this screen could not show, at most 4 (absent: none) */
+  videoProblems?: VideoProblem[];
+}
+/** A video a screen could not show. */
+export interface VideoProblem {
+  /** the screen that plays it */
+  screenId: string;
+  /** a file of the video library, or the id of a video of Immich or of a photo folder */
+  name: string;
+  /** behind the calendar; the Vídeos layout or a Vídeo card; among the photos */
+  where: 'ambient' | 'videos' | 'photos';
+  /** 'format': the browser cannot open the file; 'unseen': it plays, and the page never gets a picture of it */
+  why: 'format' | 'unseen';
 }
 export interface DisplayTouchReport { points: number; used: boolean }
 
@@ -4731,6 +4744,8 @@ export interface DisplayInfo {
   supports?: string[] | null;
   /** whether it has a touch screen, as far as it knows (older servers and builds: absent or null) */
   touch?: DisplayTouchReport | null;
+  /** videos it could not show and its screens still play; `title`: the file name of a video of Immich or a folder (older servers and Marco Cloud: absent) */
+  videoProblems?: (VideoProblem & { screenName: string; title?: string })[];
   /** how the display got in: private link, paired device, admin session or open mode (no key) */
   access?: DisplayAccessVia;
   deviceId?: string | null;

@@ -5,6 +5,7 @@ import type { DisplayHeartbeat, NightCommand } from '../shared/types';
 import { api } from './api';
 import { clientId, isPreview, screenKey } from './identity';
 import { nativeApp } from './offline/keeper';
+import { videoProblems } from './videoProblems';
 import { CANVAS_KINDS } from '../../server/core/canvasCore.js';
 
 export interface HeartbeatSource {
@@ -59,6 +60,7 @@ export function buildHeartbeat(src: HeartbeatSource): DisplayHeartbeat {
     photoFrame: src.photoFrame?.() ?? null,
     // the admin offers to turn the screen's touch on when there is one
     touch: { points: Math.max(0, Math.min(64, Number(navigator.maxTouchPoints) || 0)), used: touched },
+    ...(videoProblems().length ? { videoProblems: videoProblems() } : {}),
     // Marco's own app shows this page, so it draws every layout and card there is
     ...(nativeApp ? { client: nativeApp, supports: [...src.layouts(), ...Object.keys(CANVAS_KINDS).map((k) => `canvas:${k}`), 'canvas:group'] } : {}),
   };

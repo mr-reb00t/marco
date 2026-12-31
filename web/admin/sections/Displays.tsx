@@ -15,6 +15,7 @@ import { withPollNote } from '../liveNote';
 import { clientLabel } from '../nativeSupport';
 import type { SectionProps } from './common';
 import { PrivacyMenu, usePrivacy } from '../components/Privacy';
+import { DisplayVideoProblems } from '../videoProblems';
 
 function NightMenu({ value, onPick, busy }: { value: NightCommand | null; onPick: (m: NightCommand) => void; busy?: boolean }) {
   const opts: { v: NightCommand; icon: 'moon' | 'sun' | 'clock'; label: string }[] = [
@@ -133,6 +134,7 @@ function DisplayCard({ d, saved, serverVersion, onCmd, onForget, busy }: { d: Di
           <Icon name="alert" size={14} /> {d.lastError}
         </div>
       )}
+      <DisplayVideoProblems problems={d.videoProblems} />
       <footer class="disp__actions">
         {d.connected && has('displayCommands') ? (
           <>

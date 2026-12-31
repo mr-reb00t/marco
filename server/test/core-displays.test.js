@@ -8,6 +8,7 @@ import { EventEmitter } from 'node:events';
 import * as store from '../store.js';
 import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { sseHandler, broadcast, closeAll, clientCount, reresolveClients } from '../sse.js';
+import { MAX_VIDEO_PROBLEMS } from '../core/videoProblems.js';
 import {
   streamInit, streamHello, onStreamOpen, onStreamClose, recordHeartbeat, sanitizeHeartbeat, listDisplays,
   forgetDisplay, runCommand, shortUserAgent, setServerVersion, flushDisplays, _resetDisplays, resolveScreenList,
@@ -149,6 +150,31 @@ test('heartbeat validation: clientId required, fields clamped, junk ignored', ()
   assert.equal(value.uptimeSec, 0);
   assert.equal(value.lastError.length, 200);
   assert.equal(value.screen, '');
+});
+
+test('videos a screen could not show: only names, bounded, listed while a screen plays them there, gone when it says no more', () => {
+  const dir = setup();
+  const id = '00000000-0000-4000-8000-000000000007';
+  const p = (name, where = 'ambient', why = 'format', screenId = 's_main') => ({ screenId, name, where, why });
+  const kept = (list) => sanitizeHeartbeat({ clientId: 'tv-salon-01', videoProblems: list }).value.videoProblems;
+  assert.deepEqual(kept('no'), []);
+  assert.deepEqual(kept([
+    null, p('https://nas/a.mp4'), p('/media/videos/a.mp4?k=secret'), p('mira esto'), p('a.mp4', 'here'), p('a.mp4', 'ambient', 'boring'), p('a.mp4', 'ambient', 'format', 'x'.repeat(65)),
+    { ...p('a.mp4'), url: 'https://nas/a.mp4' }, p('a.mp4'), p(id, 'photos', 'unseen'),
+  ]), [p('a.mp4'), p(id, 'photos', 'unseen')]);
+  assert.equal(kept(Array.from({ length: 40 }, (_, i) => p(`v${i}.mp4`, 'videos'))).length, MAX_VIDEO_PROBLEMS);
+
+  store.updateConfig((c) => { Object.assign(c.screens.find((s) => s.id === 's_main').background, { ambient: 'video', ambientVideo: { source: 'local', file: 'a.mp4', repeat: 'cut', dim: 0.8 } }); });
+  const beat = (videoProblems) => assert.equal(recordHeartbeat({ clientId: 'tv-salon-01', screen: 'living-room', videoProblems }).ok, true);
+  const listed = () => listDisplays()[0].videoProblems.map((x) => [x.name, x.where, x.why, x.screenName]);
+  beat([p('a.mp4'), p('b.mp4'), p('a.mp4', 'videos'), p('a.mp4', 'ambient', 'format', 's_gone')]);
+  assert.deepEqual(listed(), [['a.mp4', 'ambient', 'format', 'Living room']], 'the one that screen plays there');
+  store.updateConfig((c) => { c.screens.find((s) => s.id === 's_main').background.ambientVideo.file = 'b.mp4'; });
+  assert.deepEqual(listed(), [['b.mp4', 'ambient', 'format', 'Living room']], 'another one chosen');
+  beat(undefined);
+  assert.deepEqual(listed(), []);
+  closeAll();
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('display commands: validation, targeting, identify payload per client', () => {

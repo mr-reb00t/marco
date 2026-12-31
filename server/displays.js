@@ -2,7 +2,13 @@
 // See docs/API.md and docs/ARCHITECTURE.md.
 import fs from 'node:fs';
 import { getConfig, paths, writeFileAtomic } from './store.js';
-import { resolveScreen } from './core/screens.js';
+import { resolveScreen, screenPlaysVideo } from './core/screens.js';
+import { MAX_VIDEO_PROBLEMS, VIDEO_PLACES, VIDEO_PROBLEMS } from './core/videoProblems.js';
+import { isVideoFile } from './core/videoCore.js';
+import { IMMICH_ID_RE } from './core/immichCore.js';
+import { FOLDER_PHOTO_RE } from './core/folderCore.js';
+import { videoAsset } from './immich.js';
+import { folderVideoName } from './photoFolders.js';
 import { sessionValid } from './auth.js';
 import { listClients, send, matches } from './sse.js';
 import { publish, recordIdentify, readSince, trackPoller, isPolling, nextDelay, _resetPoll, MAX_POLLERS_PER_IP } from './pollHub.js';
@@ -542,8 +548,25 @@ export function sanitizeHeartbeat(body) {
       client: sanitizeClient(body.client),
       supports: sanitizeSupports(body.supports),
       touch: sanitizeTouch(body.touch),
+      videoProblems: sanitizeVideoProblems(body.videoProblems),
     },
   };
+}
+
+/** A video by its name: a file of the library, or the id of a video of Immich or of a photo folder. Never an address. */
+const isVideoName = (v) => typeof v === 'string' && (isVideoFile(v) || IMMICH_ID_RE.test(v) || FOLDER_PHOTO_RE.test(v));
+
+/** DisplayHeartbeat.videoProblems: the valid entries, each once; [] when there are none. */
+function sanitizeVideoProblems(raw) {
+  const out = [];
+  for (const p of Array.isArray(raw) ? raw.slice(0, 50) : []) {
+    if (out.length >= MAX_VIDEO_PROBLEMS) break;
+    if (!p || !isVideoName(p.name) || !VIDEO_PLACES.includes(p.where) || !VIDEO_PROBLEMS.includes(p.why)) continue;
+    if (typeof p.screenId !== 'string' || !p.screenId || p.screenId.length > 64) continue;
+    if (out.some((x) => x.name === p.name && x.where === p.where && x.screenId === p.screenId)) continue;
+    out.push({ screenId: p.screenId, name: p.name, where: p.where, why: p.why });
+  }
+  return out;
 }
 
 /** What the display knows of its own touch: { points: how many fingers the screen says it takes, used: somebody touched it }. */
@@ -604,12 +627,27 @@ export function recordHeartbeat(body, req) {
     viewport: hb.viewport, screenRes: hb.screenRes, dpr: hb.dpr, webgl: hb.webgl, lite: hb.lite,
     version: hb.version, build: hb.build, night: hb.night, nightOverride: hb.nightOverride,
     uptimeSec: hb.uptimeSec, lastError: hb.lastError, photoFrame: hb.photoFrame,
-    client: hb.client, supports: hb.supports,
+    client: hb.client, supports: hb.supports, videoProblems: hb.videoProblems,
     // once somebody touched it, it is a touch screen: a restart of the page does not forget that
     touch: hb.touch && { points: hb.touch.points, used: hb.touch.used || d.touch?.used === true },
   });
   scheduleSave();
   return { ok: true, now: nowIso, revision: cfg.revision };
+}
+
+/**
+ * What a display could not show and its screens still play, with the name of the screen and, for a video of Immich or a folder,
+ * its file name when it is known.
+ */
+function videoProblemsOf(d, cfg) {
+  const out = [];
+  for (const p of d.videoProblems ?? []) {
+    const screen = cfg.screens.find((s) => s.id === p.screenId);
+    if (!screen || !screenPlaysVideo(screen, p)) continue;
+    const title = isVideoFile(p.name) ? '' : videoAsset(p.name)?.name || folderVideoName(p.name);
+    out.push({ ...p, screenName: screen.name, ...(title ? { title } : {}) });
+  }
+  return out;
 }
 
 /** DisplayInfo for one entry. */
@@ -650,6 +688,7 @@ function toInfo(d, cfg) {
     client,
     supports: Array.isArray(d.supports) ? d.supports : null,
     touch: d.touch ?? null,
+    videoProblems: videoProblemsOf(d, cfg),
     // How the display got in: private link ('key'), paired device ('device'), admin session or open (no key).
     access: d.access || 'open',
     deviceId: d.deviceId || null,

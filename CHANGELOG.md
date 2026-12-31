@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format is based on
   per screen, and the editor tells you before saving when a second one would show pictures instead. A card or group with a
   condition has a new option, *Show at once and keep while it is met*: with a motion sensor, the camera comes on as soon as
   someone moves and stays until it is quiet, then the other cards go on. If several are on at once, they take turns.
+- **A video a screen cannot play is no longer a mystery** ([#83](https://github.com/mr-reb00t/marco/issues/83)): the admin says which
+  screen cannot play which video and what to try, in *Connected devices*, next to the video in *Videos* and where you choose the
+  video behind the calendar. It also says when a TV plays a video that may not be visible there, and when your own browser cannot
+  open one you upload. Behind the calendar you see the video's still picture or the calm look of the aurora, never plain black.
 
 ## [1.2.1] - 2026-12-31
 

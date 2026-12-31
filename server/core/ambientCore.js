@@ -18,7 +18,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /**
  * `background.ambientVideo` cleaned: { source, file? | albumId?, assetId?, repeat, dim }, undefined when there is none. It stays while
- * another effect is chosen. Without a video chosen the screen shows a plain background.
+ * another effect is chosen. Without a video chosen the screen shows the calm look of the aurora.
  */
 export function sanitizeAmbientVideo(raw, { err = () => {}, path = 'ambientVideo', immichAvailable = true } = {}) {
   if (raw === undefined || raw === null) return undefined;

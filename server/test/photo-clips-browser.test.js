@@ -9,6 +9,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import * as store from '../store.js';
 import * as immich from '../immich.js';
+import { listDisplays } from '../displays.js';
 import { albumId, asset, assetId, fakeImmich } from './fakeImmich.js';
 import { findChrome, launchChrome, startWeb } from './browser.js';
 import { until, wait, withApp } from './sourcesServer.js';
@@ -61,7 +62,8 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
         const n = Number.parseInt(id.slice(-12), 16);
         const body = CLIPS[videos[n]];
         const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
-        if (!m || m[1] === '0') asked.push({ n, at: Date.now() });
+        // (`0-0`: the page only looks whether it is there)
+        if (!m || (m[1] === '0' && m[2] !== '0')) asked.push({ n, at: Date.now() });
         if (!body) { res.writeHead(404).end(); return true; }
         const from = m ? Number(m[1]) : 0, to = m?.[2] ? Math.min(Number(m[2]), body.length - 1) : body.length - 1;
         res.writeHead(m ? 206 : 200, { 'content-type': 'video/mp4', 'content-length': to - from + 1, 'accept-ranges': 'bytes', ...(m ? { 'content-range': `bytes ${from}-${to}/${body.length}` } : {}) });
@@ -215,6 +217,8 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       const longest = await p.eval('window.__longest');
       assert.ok(longest > 9.8 && longest < 11.5, `cut at its limit: ${longest} s of 13`);
       assert.ok((await marks(p)).light > 60);
+      // the admin is told of the one that cannot play, by the name it has in Immich
+      if (!plays) assert.deepEqual(listDisplays()[0].videoProblems.map((x) => [x.name, x.title, x.where, x.why]), [[assetId(2), asset(2).originalFileName, 'photos', 'format']]);
     });
   });
 
@@ -331,6 +335,8 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
     await show({ assets: [], folder: { '1.mov': CLIPS.hevc, '2.mov': CLIPS.hevc, '3.mov': CLIPS.hevc, 'foto.jpg': await still(800, 600) }, clips: { videos: 'only' } }, async ({ p }) => {
       if (await p.eval('!!document.createElement("video").canPlayType(\'video/mp4; codecs="hvc1.1.6.L93.B0"\')')) return;
       await until(async () => (await marks(p)).red, 'the photos, as no video opens', 40_000);
+      await until(() => listDisplays()[0]?.videoProblems.length === 3, 'the server knows which', 5000);
+      assert.deepEqual(listDisplays()[0].videoProblems.map((x) => x.title).sort(), ['1.mov', '2.mov', '3.mov']);
     });
   });
 
@@ -347,6 +353,7 @@ describe('photos that move', { skip: !chrome && 'no Chrome' }, () => {
       await until(() => failed() >= 3, 'three videos that did not come', 60_000);
       await wait(1500);
       assert.deepEqual(asks().filter((u) => /[?&]stills=1/.test(u)), [], 'videos are still asked for');
+      assert.deepEqual(listDisplays()[0].videoProblems, [], 'nor is it the screen that cannot');
       // (what counts the videos went with the reload)
       await p.eval('window.__most = 0');
       await p.send('Network.disable');

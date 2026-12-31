@@ -95,7 +95,7 @@ saved without `security` (old admin builds, backups or exports from before 0.3) 
 | `POST /api/display/todo/add` | Add to an own list from a touch screen: `{ list, text }` (2 KB at most; on a shopping list one item per comma) → `{ ok: true }`. Only lists in `todo.addTo` of the display config: a shopping list the screen shows, or a list of tasks of a card with its add button on (`404 not_found` otherwise). The screen needs *Touch screen* on, not private, and a display that may tap: else `403 touch_off`. `409 todo_full`, `429 rate_limited` |
 | `GET /api/display/power?item=&screen=` | Whether the *Salir del kiosko* / *Apagar* card `item` can work on this install: `{ action: "exit" \| "off", ready, reason?: "no_runtime" \| "not_enabled" }`. Only from the kiosk browser of this very machine: `403 { error: "not_local" \| "not_kiosk" }` otherwise. `404 { error: "not_found" }` for a card the screen does not show now. See [Kiosk and power cards](#kiosk-and-power-cards) |
 | `POST /api/display/power` | The second tap on one of those cards: `{ item, action: "exit" \| "off" }` (JSON, 1 KB at most) → `202 { ok: true, already? }`. See [Kiosk and power cards](#kiosk-and-power-cards) |
-| `POST /api/display/heartbeat` | Body `DisplayHeartbeat` (≤ 4 kB: clientId, screen, version, resolution, dpr, webgl, night state, photo frame, and from a native app `client` and `supports`…) → `HeartbeatResponse`. See [Heartbeat](#heartbeat) |
+| `POST /api/display/heartbeat` | Body `DisplayHeartbeat` (≤ 4 kB: clientId, screen, version, resolution, dpr, webgl, night state, photo frame, `videoProblems`, and from a native app `client` and `supports`…) → `HeartbeatResponse`. See [Heartbeat](#heartbeat) |
 | `GET /api/stream?screen=&client=&k=` | Server-Sent Events, see below |
 | `GET /api/display/poll?screen=&client=&cursor=&rev=&hidden=&preview=` | `PollResponse`: the same events as commands, for displays without a stream. See below |
 | `GET /api/display/doorbell/live` | The live picture of the MJPEG Marco camera or the Home Assistant camera this screen rings with, only while it rings (`multipart/x-mixed-replace`, Marco's own boundary). See [Doorbell camera](#doorbell-camera) |
@@ -143,6 +143,15 @@ delete them. See [Starting without the server](ARCHITECTURE.md#starting-without-
 `POST /api/display/heartbeat` takes a `DisplayHeartbeat` of at most 4 kB (see `web/shared/types.ts`). Unknown keys are
 ignored and every field is clamped, so a bad value is dropped instead of failing the request. The admin lists what
 each display sent last in `GET /api/admin/displays`, and the registry keeps it in `data/displays.json`.
+
+- `videoProblems`: the videos this screen could not show, at most 4 (absent: none), each `{ screenId, name, where, why }`. `name` is
+  the `name` of its playlist (a file of the library or the id of an Immich video) or the id of the video in its address among the
+  photos, never an address; anything else is dropped. `where`: `ambient` (behind the calendar), `videos` (the *Vídeos* layout or a card) or
+  `photos`. `why`: `format` (the file is there and the browser cannot open it) or `unseen` (it plays and the page never gets a
+  picture of it: no `requestVideoFrameCallback` and `drawImage` reads nothing. One that reads black is not `unseen`: some TVs draw the
+  video behind the page). A server that does not answer or a file that is gone is not reported. The display sends a heartbeat within
+  2 s of a change of this list, and takes a video off it when it plays. In `GET /api/admin/displays` each one also has `screenName` and, for
+  a video of Immich or a folder, its file name in `title` when it is known; those whose screen no longer plays that video there are left out.
 
 A native app (the Tizen app, for example) draws the same display API with its own views. Two optional fields tell
 the server what it is and what it can draw. The web display sends neither, except inside Marco's Android app

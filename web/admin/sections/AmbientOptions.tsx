@@ -11,6 +11,7 @@ import { Callout, Field, Segmented, Select, Slider } from '../components/ui';
 import { t } from '../i18n';
 import { BOOMERANG_HINT, HEAVY_HINT, REPEAT_LABEL } from './ClipOptions';
 import { AlbumCover, immichErrorText } from './Immich';
+import { PreviewWarning, VideoWarning, useVideoProblems } from '../videoProblems';
 import { VideoThumb, formatDuration } from './Videos';
 
 export type AmbientChoice = Pick<BackgroundConfig, 'ambient' | 'ambientVideo'>;
@@ -65,6 +66,7 @@ function VideoFields({ value, onChange, canvas, privacy }: { value: AmbientVideo
   const { repeat, dim } = value;
   const immich = has('immich');
   const chosen = value.source === 'local' ? value.file : value.assetId;
+  const problems = useVideoProblems();
   return (
     <div class="video-settings">
       {immich && (
@@ -84,7 +86,13 @@ function VideoFields({ value, onChange, canvas, privacy }: { value: AmbientVideo
       ) : (
         <LibraryVideo file={value.file} onChange={(file) => onChange({ source: 'local', file, repeat, dim })} />
       )}
-      {!chosen && <Callout kind="info">{t('Elige un vídeo. Mientras tanto el fondo es liso.')}</Callout>}
+      {!chosen && <Callout kind="info">{t('Elige un vídeo. Mientras tanto se ve la aurora.')}</Callout>}
+      {chosen && (
+        <>
+          <VideoWarning problems={problems} name={chosen} />
+          <PreviewWarning name={chosen} />
+        </>
+      )}
       <Field label={t('Cómo se repite')} hint={repeat === 'boomerang' ? BOOMERANG_HINT() : undefined}>
         <Select value={repeat} options={AMBIENT_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(v) => onChange({ ...value, repeat: v })} />
       </Field>
