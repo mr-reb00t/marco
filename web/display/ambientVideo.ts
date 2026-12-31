@@ -42,7 +42,7 @@ let fails = 0;
 /** it went on after a hidden page: if it hung meanwhile, a new one at once */
 let woke = false;
 let held = false;
-/** it plays and the page gets no picture of it (videoProblems.ts watchDrawn) */
+/** it plays and the page gets no picture of it (videoDrawn.ts watchDrawn) */
 let unseen = false;
 let calmTimer: ReturnType<typeof setTimeout> | undefined;
 

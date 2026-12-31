@@ -1038,7 +1038,7 @@ to see, a layer with the CSS aurora lies over the veil after 4 s, at once when t
 
 `web/display/videoProblems.ts` keeps what this screen could not show, for this video, the players and the clips: the heartbeat takes it
 to the server and the admin's preview posts it to the page around it (`marco:video-problems`). A failed `<video>` gives the same error for a
-format and for a server that is away, so the first byte is asked for before it counts as a format. `watchDrawn` looks once, after 3 s of
+format and for a server that is away, so the first byte is asked for before it counts as a format. `watchDrawn` (`videoDrawn.ts`) looks once, after 3 s of
 playing with no `requestVideoFrameCallback`, at whether `drawImage` reads anything at all.
 
 A clip that repeats is read once: Chrome keeps it in memory, also in the kiosk's incognito window and as a 1 GB device. Measured with one

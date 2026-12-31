@@ -13,7 +13,8 @@
 //   change. The video on screen keeps playing when it is still in the new list.
 import type { VideoItem, VideoPlaylist } from '../shared/types';
 import { isPreview } from './identity';
-import { badFormat, cannotOpen, videoPlays, screenNow, videoUnseen, videosNow, watchDrawn } from './videoProblems';
+import { cannotOpen, watchDrawn } from './videoDrawn';
+import { badFormat, videoPlays, screenNow, videoUnseen, videosNow } from './videoProblems';
 
 export interface PlayerSettings {
   sound: boolean;

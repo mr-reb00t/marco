@@ -10,7 +10,7 @@
 // 'boomerang' plays it forwards and then backwards, from frames kept during the first time round (frameTape.ts). What cannot be
 // kept (longer than 20 s, a light device, one that does not keep up) repeats with the short fade.
 import { FrameTape } from './frameTape';
-import { cannotOpen, watchDrawn } from './videoProblems';
+import { cannotOpen, watchDrawn } from './videoDrawn';
 
 export type VideoRepeat = 'off' | 'cut' | 'fade' | 'fadeLong' | 'boomerang';
 
@@ -111,7 +111,7 @@ export interface VideoLoopOptions {
    * the server does not answer (videoProblems.ts badFormat). It stays as it is until stop().
    */
   onEnd: (played: boolean, closed: boolean) => void;
-  /** once it has played for a while: whether the page gets its pictures (videoProblems.ts watchDrawn) */
+  /** once it has played for a while: whether the page gets its pictures (videoDrawn.ts watchDrawn) */
   onDrawn?: (drawn: boolean) => void;
 }
 

@@ -83,7 +83,7 @@ export function VideoWarning({ devices, name }: { devices: DisplayInfo[]; name: 
 /** What the previews on this page could not show, by their frame. */
 const previews = new Map<MessageEventSource, VideoProblem[]>();
 const listeners = new Set<() => void>();
-window.addEventListener('message', (e) => {
+if (typeof window !== 'undefined') window.addEventListener('message', (e) => {
   if (e.data?.type !== 'marco:video-problems' || !Array.isArray(e.data.problems) || !e.source) return;
   const frames = new Set([...document.querySelectorAll('iframe')].map((f) => f.contentWindow as MessageEventSource | null));
   if (!frames.has(e.source)) return;
