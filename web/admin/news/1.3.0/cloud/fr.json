@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Sonnette",
+      "items": [
+        "L’image de la porte peut s’afficher dans une fenêtre, dans un coin, avec le reste de l’écran visible et utilisable. Elle reste en plein écran tant que vous ne changez rien."
+      ]
+    },
+    {
+      "title": "Écrans Personnalisé",
+      "items": [
+        "Dans une Carte tournante, une carte qui a une condition peut s’afficher aussitôt et rester tant qu’elle est remplie. S’il y en a plusieurs, elles alternent.",
+        "Le travail non enregistré que l’éditeur propose de récupérer comprend maintenant l’effet de l’arrière-plan."
+      ]
+    }
+  ]
+}

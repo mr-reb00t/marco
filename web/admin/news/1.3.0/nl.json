@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "De deurbel, in een hoek",
+      "text": "Als er wordt aangebeld, kan de camera in een venster in een hoek verschijnen. De rest van het scherm blijft zichtbaar en werkt gewoon door.",
+      "points": [
+        "Er verandert niets tot je ‘Venster’ kiest bij ‘Deurbel en beweging’. De hoek kies je ook zelf.",
+        "De deurbel en beweging stel je apart in: de deurbel kan het scherm vullen en beweging in de hoek blijven."
+      ],
+      "button": "Naar Deurbel en beweging"
+    },
+    "camera": {
+      "title": "De camera, als er iets beweegt",
+      "text": "Een Wisselkaart kan nu ook een live camera tussen de andere kaarten hebben. Met een bewegingssensor van Home Assistant verschijnt die meteen en blijft staan zolang er beweging is.",
+      "points": [
+        "Kies in de kaart van de camera de sensor in ‘Alleen tonen als’ en zet ‘Meteen tonen en laten staan zolang het klopt’ aan.",
+        "Het werkt met elke kaart die een voorwaarde heeft. Kloppen er meer tegelijk, dan wisselen ze elkaar af.",
+        "Er kan maar één camera per scherm live zijn."
+      ],
+      "button": "Naar Indeling"
+    },
+    "cameraCloud": {
+      "title": "Een kaart die op het juiste moment komt",
+      "text": "In een Wisselkaart wisselen meerdere kaarten elkaar af op één plek. Nu kan er een meteen verschijnen als de voorwaarde klopt, en blijven staan zolang dat zo is.",
+      "points": [
+        "Zet ‘Meteen tonen en laten staan zolang het klopt’ aan bij een kaart die een voorwaarde heeft.",
+        "Bijvoorbeeld de camera bij de ingang, zolang je huis aan Marco meldt dat er beweging is.",
+        "Kloppen er meer tegelijk, dan wisselen ze elkaar af."
+      ],
+      "button": "Naar Indeling"
+    },
+    "video": {
+      "title": "Een video als achtergrond, beter te vinden",
+      "text": "In de editor van een scherm Aangepast is ‘Video’ nu een eigen achtergrond, naast ‘Foto’, ‘Bewegend’ en ‘Kleur’.",
+      "points": [
+        "Kan een scherm een video niet afspelen, dan staat dat bij ‘Verbonden apparaten’ en naast de video, met wat je kunt proberen.",
+        "Intussen zie je op de achtergrond het stilstaande beeld van de video of de aurora, nooit alleen zwart.",
+        "Marco zegt het ook als je browser een video die je uploadt niet kan openen."
+      ],
+      "button": "Naar Video's"
+    },
+    "ready": {
+      "title": "Klaar",
+      "text": "Zet alleen aan wat je nuttig vindt. Je kunt dit altijd terugzien onder ‘Nieuw’, in het menu van je account."
+    }
+  }
+}

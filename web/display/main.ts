@@ -3350,8 +3350,8 @@ function enterDemo(): void {
   // &doorbell=1 → doorbell ring with a drawn camera picture; &doorbell=nocam → a ring without a picture;
   // &doorbell=window,motion,tl → a motion alert in a window, top left (mockDoorbell.ts)
   const db = params.get('doorbell');
-  if (db) setTimeout(() => doorbell.show(mockDoorbellRing(db)), 900);
-  // &play=touch|event|list → a finger does it by itself (demoPlay.ts)
+  if (db) setTimeout(() => doorbell.show(mockDoorbellRing(db)), lessMotion() ? 0 : 900);
+  // &play=touch|event|list → a finger does it by itself; &play=motion → somebody moves in the hall (demoPlay.ts)
   const act = params.get('play');
   if (act) void import('./demoPlay').then((m) => m.play(act));
 }

@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "El timbre, en una cantonada",
+      "text": "Quan truquen a la porta, la càmera pot sortir en una finestra en una cantonada. La resta de la pantalla continua a la vista i funcionant.",
+      "points": [
+        "No canvia res fins que triïs «Finestra» a «Timbre i moviment». La cantonada també la tries tu.",
+        "El timbre i el moviment van per separat: el timbre pot omplir la pantalla i el moviment quedar-se a la cantonada."
+      ],
+      "button": "Anar a Timbre i moviment"
+    },
+    "camera": {
+      "title": "La càmera, quan alguna cosa es mou",
+      "text": "Una targeta Rotativa ja pot tenir una càmera en directe entre les altres. Amb un sensor de moviment de Home Assistant, surt a l'instant i s'hi queda mentre hi hagi moviment.",
+      "points": [
+        "A la targeta de la càmera, tria el sensor a «Mostrar només quan» i activa «Mostrar a l'instant i mantenir mentre es compleixi».",
+        "Serveix per a qualsevol targeta amb una condició. Si se'n compleixen diverses alhora, es van tornant.",
+        "Només una càmera per pantalla pot anar en directe."
+      ],
+      "button": "Anar a Disseny"
+    },
+    "cameraCloud": {
+      "title": "Una targeta que surt quan toca",
+      "text": "En una targeta Rotativa, diverses es van tornant al mateix lloc. Ara una pot sortir a l'instant quan es compleix la seva condició, i quedar-s'hi mentre es compleixi.",
+      "points": [
+        "Activa «Mostrar a l'instant i mantenir mentre es compleixi» en una targeta que tingui una condició.",
+        "Per exemple, la càmera de l'entrada mentre casa teva diu al Marco que hi ha moviment.",
+        "Si se'n compleixen diverses alhora, es van tornant."
+      ],
+      "button": "Anar a Disseny"
+    },
+    "video": {
+      "title": "Un vídeo de fons, més a mà",
+      "text": "A l'editor d'una pantalla Personalitzat, «Vídeo» és ara una opció més del fons, al costat de «Foto», «Animat» i «Color».",
+      "points": [
+        "Si una pantalla no pot reproduir un vídeo, t'ho diu a «Dispositius connectats» i al costat del vídeo, amb el que pots provar.",
+        "Mentrestant, de fons es veu la imatge fixa del vídeo o l'aurora, mai tot negre.",
+        "També t'avisa si el teu navegador no pot obrir un vídeo que puges."
+      ],
+      "button": "Anar a Vídeos"
+    },
+    "ready": {
+      "title": "Tot a punt",
+      "text": "Encén només el que et serveixi. Pots tornar a veure això quan vulguis, a «Novetats», al menú del teu compte."
+    }
+  }
+}

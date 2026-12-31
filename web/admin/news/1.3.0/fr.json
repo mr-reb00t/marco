@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "La sonnette, dans un coin",
+      "text": "Quand on sonne à la porte, la caméra peut s’afficher dans une fenêtre, dans un coin. Le reste de l’écran reste visible et continue de fonctionner.",
+      "points": [
+        "Rien ne change tant que vous n’avez pas choisi « Fenêtre » dans « Sonnette et mouvement ». Vous choisissez aussi le coin.",
+        "La sonnette et le mouvement se règlent à part : l’une peut remplir l’écran et l’autre rester dans le coin."
+      ],
+      "button": "Aller à Sonnette et mouvement"
+    },
+    "camera": {
+      "title": "La caméra, quand quelque chose bouge",
+      "text": "Une Carte tournante peut maintenant avoir une caméra en direct parmi les autres. Avec un capteur de mouvement de Home Assistant, elle s’affiche aussitôt et reste tant que ça bouge.",
+      "points": [
+        "Dans la carte de la caméra, choisissez le capteur dans « Afficher seulement quand » et activez « Afficher tout de suite et garder tant que la condition est remplie ».",
+        "Cela marche avec toute carte qui a une condition. Si plusieurs sont remplies en même temps, elles alternent.",
+        "Une seule caméra par écran peut être en direct."
+      ],
+      "button": "Aller à Mise en page"
+    },
+    "cameraCloud": {
+      "title": "Une carte qui arrive au bon moment",
+      "text": "Dans une Carte tournante, plusieurs cartes alternent au même endroit. L’une peut maintenant s’afficher dès que sa condition est remplie, et rester tant qu’elle l’est.",
+      "points": [
+        "Activez « Afficher tout de suite et garder tant que la condition est remplie » dans une carte qui a une condition.",
+        "Par exemple, la caméra de l’entrée tant que votre maison signale un mouvement à Marco.",
+        "Si plusieurs conditions sont remplies en même temps, les cartes alternent."
+      ],
+      "button": "Aller à Mise en page"
+    },
+    "video": {
+      "title": "Une vidéo de fond, plus facile à trouver",
+      "text": "Dans l’éditeur d’un écran Personnalisé, « Vidéo » est maintenant un arrière-plan à part entière, à côté de « Photo », « Animé » et « Couleur ».",
+      "points": [
+        "Si un écran ne peut pas lire une vidéo, Marco le dit dans « Appareils connectés » et à côté de la vidéo, et ce que vous pouvez essayer.",
+        "En attendant, on voit derrière l’image fixe de la vidéo ou l’aurore, jamais tout en noir.",
+        "Il vous prévient aussi si votre navigateur ne peut pas ouvrir une vidéo que vous envoyez."
+      ],
+      "button": "Aller à Vidéos"
+    },
+    "ready": {
+      "title": "Tout est prêt",
+      "text": "N’activez que ce qui vous sert. Vous pouvez revoir ceci à tout moment dans « Nouveautés », dans le menu de votre compte."
+    }
+  }
+}

@@ -21,7 +21,7 @@ import { pastOpacity } from '../defaults';
 import { photoStats, toneOf } from './photos';
 import type { NEvent } from '../eventModel';
 import { current, type Tick } from '../time';
-import { isPreview } from '../identity';
+import { lookOnly } from '../identity';
 import { itemCfg, posFor, sideTracks, sidebarSide, sourceFilter } from './canvas/config';
 
 export { sidebarSide };
@@ -1172,9 +1172,9 @@ export class Canvas {
     });
   }
 
-  /** A condition hides the item now (the feed of its source says so; never in the admin's preview). */
+  /** A condition hides the item now (the feed of its source says so; never in the admin's preview, but in a demo in a frame). */
   private condOff(it: DisplayCanvasItem): boolean {
-    if (isPreview || !it.when) return false;
+    if (lookOnly || !it.when) return false;
     return it.when.src === 'ha' ? this.deps.ha.hidden(it.id) : it.when.src === 'value' ? this.deps.values.hidden(it.id) : false;
   }
 

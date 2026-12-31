@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Timbre",
+      "items": [
+        "La foto de la porta pot sortir en una finestra en una cantonada, amb la resta de la pantalla a la vista i funcionant. Continua a pantalla completa fins que ho canviïs."
+      ]
+    },
+    {
+      "title": "Pantalles Personalitzat",
+      "items": [
+        "En una targeta Rotativa, una targeta amb una condició pot sortir a l'instant i quedar-s'hi mentre es compleixi. Si n'hi ha diverses, es van tornant.",
+        "La feina sense desar que l'editor t'ofereix recuperar inclou ara l'efecte del fons."
+      ]
+    }
+  ]
+}

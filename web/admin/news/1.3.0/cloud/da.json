@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Dørklokke",
+      "items": [
+        "Billedet fra døren kan vises i et vindue i et hjørne, mens resten af skærmen er synlig og virker. Det fylder hele skærmen, til du ændrer det."
+      ]
+    },
+    {
+      "title": "Skærme med Tilpasset",
+      "items": [
+        "I et Skiftekort kan et kort med en betingelse komme frem med det samme og blive, så længe den er opfyldt. Er der flere, skiftes de.",
+        "Ændringer, der ikke er gemt, og som editoren tilbyder at hente frem igen, omfatter nu også baggrundens effekt."
+      ]
+    }
+  ]
+}

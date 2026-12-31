@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+The door and what moves outside, without losing the calendar: alerts in a corner, and a live camera that comes on when somebody
+moves, asked for in [#85](https://github.com/mr-reb00t/marco/issues/85). And a video behind the calendar that is easier to find, with a
+word when a screen cannot play it, from [#83](https://github.com/mr-reb00t/marco/issues/83). The window and *Show at once* are off until
+you turn them on. Both were tried in Chrome with simulated cameras, not yet with real cameras, on a Raspberry Pi or on a TV: tell us
+how it goes.
+
 ### Added
 - **The camera in a window** ([#85](https://github.com/mr-reb00t/marco/issues/85)): a doorbell ring or a motion alert can show the
   camera in a window in a corner, with the rest of the screen in view and working, instead of on the whole screen. Choose it

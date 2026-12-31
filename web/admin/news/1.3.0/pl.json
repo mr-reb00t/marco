@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "Dzwonek w rogu ekranu",
+      "text": "Gdy ktoś dzwoni do drzwi, kamera może pojawić się w oknie w rogu. Reszta ekranu jest nadal widoczna i działa.",
+      "points": [
+        "Nic się nie zmieni, dopóki nie wybierzesz „Okno” w sekcji „Dzwonek i ruch”. Róg też wybierasz ty.",
+        "Dzwonek i ruch ustawiasz osobno: dzwonek może zająć cały ekran, a ruch zostać w rogu."
+      ],
+      "button": "Przejdź do Dzwonka i ruchu"
+    },
+    "camera": {
+      "title": "Kamera, gdy coś się rusza",
+      "text": "Karta rotująca może teraz mieć wśród innych także kamerę na żywo. Z czujnikiem ruchu z Home Assistant kamera pojawia się od razu i zostaje, dopóki trwa ruch.",
+      "points": [
+        "W karcie kamery wybierz czujnik w polu „Pokazuj tylko, gdy” i włącz „Pokaż od razu i trzymaj, dopóki warunek jest spełniony”.",
+        "Działa z każdą kartą, która ma warunek. Gdy spełnionych jest kilka naraz, karty pokazują się na zmianę.",
+        "Na ekranie tylko jedna kamera może być na żywo."
+      ],
+      "button": "Przejdź do układu"
+    },
+    "cameraCloud": {
+      "title": "Karta, która pojawia się w porę",
+      "text": "W karcie rotującej kilka kart zmienia się w jednym miejscu. Teraz jedna może pojawić się od razu, gdy jej warunek jest spełniony, i zostać tak długo, jak trzeba.",
+      "points": [
+        "Włącz „Pokaż od razu i trzymaj, dopóki warunek jest spełniony” w karcie, która ma warunek.",
+        "Na przykład kamera przy wejściu, dopóki twój dom zgłasza Marco ruch.",
+        "Gdy spełnionych jest kilka naraz, karty pokazują się na zmianę."
+      ],
+      "button": "Przejdź do układu"
+    },
+    "video": {
+      "title": "Film w tle, łatwiej go znaleźć",
+      "text": "W edytorze ekranu własnego „Film” jest teraz osobnym tłem, obok „Zdjęcie”, „Animowane” i „Kolor”.",
+      "points": [
+        "Jeśli ekran nie może odtworzyć filmu, Marco powie o tym w „Połączone urządzenia” i obok filmu, z podpowiedzią, co zrobić.",
+        "W tym czasie w tle widać nieruchomy obraz z filmu albo zorzę, nigdy samą czerń.",
+        "Marco powie też, gdy twoja przeglądarka nie może otworzyć przesyłanego filmu."
+      ],
+      "button": "Przejdź do filmów"
+    },
+    "ready": {
+      "title": "Gotowe",
+      "text": "Włącz tylko to, co ci się przyda. Możesz tu wrócić w każdej chwili: „Nowości” w menu twojego konta."
+    }
+  }
+}

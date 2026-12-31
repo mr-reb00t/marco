@@ -735,6 +735,7 @@ work; if one does not, please [open an issue](https://github.com/mr-reb00t/marco
 | E-ink panels | The picture, not a real panel |
 | Photos from a NAS (Nextcloud, Synology, QNAP) and MQTT | Simulated servers. A folder of the server itself, for real |
 | Live Photos and videos | A real Immich library, one album with 33 Live Photos and 7 videos. From a folder, only sample files |
+| Alerts in a window, and a live camera inside a *Rotating card* | Chrome with simulated cameras. Not a real camera, a Raspberry Pi or a TV |
 | Carousels on a slow board | The fade between screens, on a real Raspberry Pi |
 | Touch gestures | Touches sent by Chrome, not every panel |
 | When to leave, and reading photos with an online provider | Simulated answers, not a real key |

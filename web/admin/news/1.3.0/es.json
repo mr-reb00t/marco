@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "El timbre, en una esquina",
+      "text": "Cuando llaman a la puerta, la cámara puede salir en una ventana en una esquina. El resto de la pantalla sigue a la vista y funcionando.",
+      "points": [
+        "No cambia nada hasta que elijas «Ventana» en «Timbre y movimiento». La esquina también la eliges tú.",
+        "El timbre y el movimiento van por separado: el timbre puede llenar la pantalla y el movimiento quedarse en la esquina."
+      ],
+      "button": "Ir a Timbre y movimiento"
+    },
+    "camera": {
+      "title": "La cámara, cuando algo se mueve",
+      "text": "Una tarjeta Rotativa ya puede tener una cámara en directo entre las demás. Con un sensor de movimiento de Home Assistant, sale al momento y se queda mientras haya movimiento.",
+      "points": [
+        "En la tarjeta de la cámara, elige el sensor en «Mostrar solo cuando» y enciende «Mostrar al momento y mantener mientras se cumpla».",
+        "Sirve para cualquier tarjeta con una condición. Si se cumplen varias a la vez, se turnan.",
+        "Solo una cámara por pantalla puede ir en directo."
+      ],
+      "button": "Ir a Diseño"
+    },
+    "cameraCloud": {
+      "title": "Una tarjeta que sale cuando toca",
+      "text": "En una tarjeta Rotativa, varias se turnan en el mismo sitio. Ahora una puede salir al momento cuando se cumple su condición, y quedarse mientras se cumpla.",
+      "points": [
+        "Enciende «Mostrar al momento y mantener mientras se cumpla» en una tarjeta que tenga una condición.",
+        "Por ejemplo, la cámara de la entrada mientras tu casa le dice a Marco que hay movimiento.",
+        "Si se cumplen varias a la vez, se turnan."
+      ],
+      "button": "Ir a Diseño"
+    },
+    "video": {
+      "title": "Un vídeo de fondo, más a mano",
+      "text": "En el editor de una pantalla Personalizada, «Vídeo» es ahora una opción más del fondo, junto a «Foto», «Animado» y «Color».",
+      "points": [
+        "Si una pantalla no puede reproducir un vídeo, te lo dice en «Dispositivos conectados» y junto al vídeo, con lo que puedes probar.",
+        "Mientras tanto, de fondo se ve la imagen fija del vídeo o la aurora, nunca todo negro.",
+        "También te avisa si tu navegador no puede abrir un vídeo que subes."
+      ],
+      "button": "Ir a Vídeos"
+    },
+    "ready": {
+      "title": "Todo listo",
+      "text": "Enciende solo lo que te sirva. Puedes volver a ver esto cuando quieras, en «Novedades», en el menú de tu cuenta."
+    }
+  }
+}

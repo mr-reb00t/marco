@@ -89,9 +89,9 @@ data kept in the EU. It has no Home Assistant, and you can move to your own serv
 | **Screens** | 16 ready layouts (month, week, agenda, planner, photo frame, a simple one for older people...) or your own, landscape or portrait. High contrast and easier reading. Several screens from one server. |
 | **Touch** | Add and move events, change the meals, kitchen timers and a quick menu, with a PIN for what you choose. |
 | **Family** | Routines and chores that earn stars, rewards, pocket money, weekly meals (yours or from Mealie), shifts, the school timetable, the bins, and a page on each phone. |
-| **Home** | Home Assistant cards and controls, an integration and an app for it, MQTT, live cameras, doorbell and motion alerts, messages with a chime. |
+| **Home** | Home Assistant cards and controls, an integration and an app for it, MQTT, live cameras, doorbell and motion alerts on the whole screen or in a corner, messages with a chime. |
 | **At a glance** | Weather with official warnings, air and pollen, news, Spotify, commute times, electricity prices, sports, stocks and crypto. |
-| **Photos** | Your gallery, a folder or NAS, Immich albums or stock photos, cropped around faces. Live Photos and videos too. |
+| **Photos** | Your gallery, a folder or NAS, Immich albums or stock photos, cropped around faces. Live Photos and videos too, also behind the calendar. |
 | **Private** | Every screen needs its private link or pairing. Private mode for guests, night mode, a change history and automatic backups. |
 
 It runs on a Raspberry Pi 4 or 5 (a Pi 3 in a lighter mode) and speaks English, Spanish, Portuguese, Dutch, Danish, Polish,

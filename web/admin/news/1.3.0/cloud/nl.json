@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Deurbel",
+      "items": [
+        "De foto van de deur kan in een venster in een hoek verschijnen, terwijl de rest van het scherm zichtbaar blijft en werkt. Het blijft schermvullend tot je het wijzigt."
+      ]
+    },
+    {
+      "title": "Schermen met Aangepast",
+      "items": [
+        "In een Wisselkaart kan een kaart met een voorwaarde meteen verschijnen en blijven staan zolang die klopt. Zijn er meer, dan wisselen ze elkaar af.",
+        "Bij het niet-opgeslagen werk dat de editor kan herstellen, hoort nu ook het effect van de achtergrond."
+      ]
+    }
+  ]
+}

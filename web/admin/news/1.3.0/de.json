@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "Die Klingel in einer Ecke",
+      "text": "Wenn es klingelt, kann die Kamera in einem Fenster in einer Ecke erscheinen. Der Rest des Bildschirms bleibt sichtbar und funktioniert weiter.",
+      "points": [
+        "Es ändert sich nichts, bis du unter „Klingel und Bewegung“ „Fenster“ wählst. Auch die Ecke bestimmst du.",
+        "Klingel und Bewegung stellst du getrennt ein: Die Klingel kann den Bildschirm füllen und die Bewegung in der Ecke bleiben."
+      ],
+      "button": "Zu Klingel und Bewegung"
+    },
+    "camera": {
+      "title": "Die Kamera, wenn sich etwas bewegt",
+      "text": "Eine Wechselkarte kann jetzt auch eine Live-Kamera zeigen. Mit einem Bewegungsmelder aus Home Assistant erscheint sie sofort und bleibt, solange sich etwas bewegt.",
+      "points": [
+        "Wähle in der Karte der Kamera den Sensor unter „Nur anzeigen, wenn“ und schalte „Sofort anzeigen und behalten, solange es zutrifft“ ein.",
+        "Das geht mit jeder Karte, die eine Bedingung hat. Treffen mehrere gleichzeitig zu, wechseln sie sich ab.",
+        "Pro Bildschirm kann nur eine Kamera live sein."
+      ],
+      "button": "Zum Layout"
+    },
+    "cameraCloud": {
+      "title": "Eine Karte, die im richtigen Moment kommt",
+      "text": "In einer Wechselkarte wechseln sich mehrere Karten an einem Platz ab. Jetzt kann eine sofort erscheinen, wenn ihre Bedingung zutrifft, und so lange bleiben.",
+      "points": [
+        "Schalte „Sofort anzeigen und behalten, solange es zutrifft“ in einer Karte ein, die eine Bedingung hat.",
+        "Zum Beispiel die Kamera am Eingang, solange dein Zuhause Marco eine Bewegung meldet.",
+        "Treffen mehrere gleichzeitig zu, wechseln sie sich ab."
+      ],
+      "button": "Zum Layout"
+    },
+    "video": {
+      "title": "Video als Hintergrund, leichter zu finden",
+      "text": "Im Editor eines eigenen Bildschirms ist „Video“ jetzt ein eigener Hintergrund, neben „Foto“, „Animiert“ und „Farbe“.",
+      "points": [
+        "Kann ein Bildschirm ein Video nicht abspielen, steht es unter „Verbundene Geräte“ und neben dem Video, mit einem Tipp.",
+        "Solange siehst du dahinter das Standbild des Videos oder die Aurora, nie nur Schwarz.",
+        "Marco sagt dir auch, wenn dein Browser ein hochgeladenes Video nicht öffnen kann."
+      ],
+      "button": "Zu den Videos"
+    },
+    "ready": {
+      "title": "Alles bereit",
+      "text": "Schalte nur ein, was dir nützt. Du kannst dir das jederzeit wieder ansehen: „Neuigkeiten“ im Menü deines Kontos."
+    }
+  }
+}

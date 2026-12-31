@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Campanello",
+      "items": [
+        "La foto della porta può apparire in una finestra in un angolo, con il resto dello schermo visibile e funzionante. Resta a schermo intero finché non lo cambi."
+      ]
+    },
+    {
+      "title": "Schermi Personalizzato",
+      "items": [
+        "In una scheda A rotazione, una scheda con una condizione può apparire subito e restare finché è soddisfatta. Se ce ne sono più di una, si alternano.",
+        "Il lavoro non salvato che l’editor propone di recuperare ora comprende l’effetto dello sfondo."
+      ]
+    }
+  ]
+}

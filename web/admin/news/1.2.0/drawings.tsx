@@ -40,28 +40,35 @@ export function StarsToMoney() {
 
 const PUFFS = ['0 0 1', '34 9 0.8', '66 -3 1.15', '96 12 0.7'];
 
+/** Clouds that drift, for a screen (.nd-sky__tv). */
+export function Clouds() {
+  return (
+    <div class="nd-sky__clouds">
+      {['far', 'near'].map((k) => (
+        <svg key={k} class={`is-${k}`} viewBox="0 0 130 40" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          {PUFFS.map((p) => {
+            const [x, y, s] = p.split(' ');
+            return (
+              <g key={p} transform={`translate(${x} ${y}) scale(${s})`}>
+                <ellipse cx="12" cy="24" rx="19" ry="9" />
+                <circle cx="6" cy="19" r="8" />
+                <circle cx="17" cy="16" r="10" />
+                <circle cx="26" cy="21" r="7" />
+              </g>
+            );
+          })}
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export function CloudsBehind() {
   const dark = useSteps(1, 1600) === 1;
   return (
     <div class="nd-sky">
       <div class={`nd-sky__tv ${dark ? 'is-dark' : ''}`}>
-        <div class="nd-sky__clouds">
-          {['far', 'near'].map((k) => (
-            <svg key={k} class={`is-${k}`} viewBox="0 0 130 40" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-              {PUFFS.map((p) => {
-                const [x, y, s] = p.split(' ');
-                return (
-                  <g key={p} transform={`translate(${x} ${y}) scale(${s})`}>
-                    <ellipse cx="12" cy="24" rx="19" ry="9" />
-                    <circle cx="6" cy="19" r="8" />
-                    <circle cx="17" cy="16" r="10" />
-                    <circle cx="26" cy="21" r="7" />
-                  </g>
-                );
-              })}
-            </svg>
-          ))}
-        </div>
+        <Clouds />
         <div class="nd-sky__cal">
           {Array.from({ length: 28 }, (_, i) => (
             <span key={i} class={i === 9 ? 'is-today' : ''}>

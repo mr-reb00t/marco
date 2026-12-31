@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Dzwonek",
+      "items": [
+        "Zdjęcie sprzed drzwi może pojawić się w oknie w rogu, a reszta ekranu jest nadal widoczna i działa. Dopóki tego nie zmienisz, zajmuje cały ekran."
+      ]
+    },
+    {
+      "title": "Ekrany własne",
+      "items": [
+        "W karcie rotującej karta z warunkiem może pojawić się od razu i zostać, dopóki jest on spełniony. Jeśli jest ich kilka, pokazują się na zmianę.",
+        "Niezapisane zmiany, które edytor proponuje odzyskać, obejmują teraz także efekt tła."
+      ]
+    }
+  ]
+}

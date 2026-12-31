@@ -309,8 +309,8 @@ function camera(item0: DisplayCanvasItem): CanvasAdapter {
     const kill = setTimeout(() => c.abort(), FRAME_TIMEOUT_MS);
     try {
       let blob: Blob | null;
-      if (isPreview) blob = env.ha.previewFrame(id);
-      else if (env.ha.isDemo()) blob = await demoCameraFrame(++n);
+      if (env.ha.isDemo()) blob = await demoCameraFrame(++n);
+      else if (isPreview) blob = env.ha.previewFrame(id);
       else {
         const r = await fetch(withScreen(`${base()}?n=${++n}`), { headers: authHeaders(), cache: 'no-store', signal: c.signal });
         const err = r.ok ? '' : String(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? '');

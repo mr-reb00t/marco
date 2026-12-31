@@ -216,6 +216,23 @@ test('1.1.0: the e-ink pictures in every language, and nothing of the home netwo
   }
 });
 
+test('1.3.0: in Marco Cloud no live camera, motion alert or video; the window and the card that comes on at once do show', async () => {
+  const [{ slides }] = await loadWebModules('/web/admin/news/1.3.0/slides.tsx');
+  const h = healthBody({ version: '1.3.0', env: {} });
+  const off = ['homeassistant', 'doorbellLive', 'camerasLan', 'videos', 'ambientVideo'];
+  const cloud = capsMod.capsFrom({ ...h, edition: 'cloud', runtime: 'workers', features: { ...h.features, ...Object.fromEntries(off.map((k) => [k, false])) } });
+  for (const lang of LANGS) {
+    const all = JSON.parse(fs.readFileSync(path.join(DIR, '1.3.0', `${lang}.json`), 'utf8'));
+    assert.deepEqual(news.slidesFor(on('1.3.0'), slides, all).slides.map((s) => s.id), ['window', 'camera', 'video', 'ready']);
+    const { slides: shown, text } = news.slidesFor(cloud, slides, all);
+    assert.deepEqual(shown.map((s) => s.id), ['window', 'cameraCloud', 'ready']);
+    assert.equal(text.slides.window.points.length, 1, `${lang}: nothing of motion alerts`);
+    const list = fs.readFileSync(path.join(DIR, '1.3.0', 'cloud', `${lang}.json`), 'utf8');
+    assert.doesNotMatch(JSON.stringify(text) + list, /Home Assistant|v[ií]d[eé]o|wideo|\bfilm|servidor|serveur|[Ss]erver|serwer|GitHub|—/i, lang);
+    if (lang === 'fr') assert.doesNotMatch(JSON.stringify(JSON.parse(list).groups.flatMap((g) => [g.title, ...g.items])).replace(/"/g, ''), /[^\u00a0\d][:;!?»%]|«[^\u00a0]/);
+  }
+});
+
 test('the check before a release: x.y.0 needs one in every language, a patch may say it has none', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-news-check-'));
   const write = (v, lang, text) => fs.writeFileSync(path.join(dir, v, `${lang}.json`), JSON.stringify(text));
