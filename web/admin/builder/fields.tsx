@@ -535,6 +535,8 @@ export function ContentFields({ item, env, patch, nested = false }: { item: Canv
             </p>
           );
         }
+        // (Marco Cloud has no live cameras)
+        if (env.cloud && item.kind === 'ha.camera' && 'k' in s && s.k === 'mode') return null;
         if (marcoCam && 'k' in s && (s.k === 'everySec' || (s.k === 'mode' && marcoCam.type === 'snapshot'))) return null;
         if (s.type === 'html') return <HtmlEditor item={item} haOn={env.ha} states={env.haStates ?? {}} values={env.values ?? []} patch={patch} />;
         if (s.type === 'valueKey')
