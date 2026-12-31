@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "Dørklokken i et hjørne",
+      "text": "Når nogen ringer på, kan kameraet vises i et vindue i et hjørne. Resten af skærmen er stadig synlig og virker som før.",
+      "points": [
+        "Intet ændres, før du vælger “Vindue” i “Dørklokke og bevægelse”. Du vælger også hjørnet.",
+        "Dørklokken og bevægelse indstilles hver for sig: dørklokken kan fylde skærmen, og bevægelse kan blive i hjørnet."
+      ],
+      "button": "Gå til Dørklokke og bevægelse"
+    },
+    "camera": {
+      "title": "Kameraet, når noget bevæger sig",
+      "text": "Et Skiftekort kan nu også have et direkte kamera blandt de andre. Med en bevægelsessensor fra Home Assistant kommer det frem med det samme og bliver, så længe der er bevægelse.",
+      "points": [
+        "Vælg sensoren under “Vis kun når” i kameraets kort, og slå “Vis med det samme, og behold så længe det passer” til.",
+        "Det virker med alle kort, der har en betingelse. Passer flere på samme tid, skiftes de.",
+        "Kun ét kamera pr. skærm kan være direkte."
+      ],
+      "button": "Gå til Layout"
+    },
+    "cameraCloud": {
+      "title": "Et kort, der kommer, når det gælder",
+      "text": "I et Skiftekort skiftes flere kort på samme plads. Nu kan et af dem komme frem, så snart dets betingelse er opfyldt, og blive, så længe den er det.",
+      "points": [
+        "Slå “Vis med det samme, og behold så længe det passer” til i et kort, der har en betingelse.",
+        "For eksempel kameraet ved indgangen, så længe dit hjem melder bevægelse til Marco.",
+        "Passer flere på samme tid, skiftes de."
+      ],
+      "button": "Gå til Layout"
+    },
+    "video": {
+      "title": "En video som baggrund, lettere at finde",
+      "text": "I editoren til en skærm med Tilpasset er “Video” nu sin egen baggrund ved siden af “Foto”, “Animeret” og “Farve”.",
+      "points": [
+        "Kan en skærm ikke afspille en video, står det i “Forbundne enheder” og ved siden af videoen, med hvad du kan prøve.",
+        "Imens ser du videoens stillbillede eller auroraen i baggrunden, aldrig kun sort.",
+        "Marco siger det også, hvis din browser ikke kan åbne en video, du uploader."
+      ],
+      "button": "Gå til Videoer"
+    },
+    "ready": {
+      "title": "Klar",
+      "text": "Slå kun det til, du har brug for. Du kan altid se det her igen under “Nyheder” i din kontomenu."
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Campainha",
+      "items": [
+        "A foto da porta pode aparecer numa janela num canto, com o resto do ecrã à vista e a funcionar. Continua em ecrã inteiro até mudares."
+      ]
+    },
+    {
+      "title": "Ecrãs Personalizados",
+      "items": [
+        "Num cartão Rotativo, um cartão com uma condição pode aparecer logo e ficar enquanto ela se cumprir. Se houver vários, revezam-se.",
+        "O trabalho por guardar que o editor propõe recuperar inclui agora o efeito do fundo."
+      ]
+    }
+  ]
+}

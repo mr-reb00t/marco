@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Klingel",
+      "items": [
+        "Das Bild von der Tür kann in einem Fenster in einer Ecke erscheinen, und der Rest des Bildschirms bleibt sichtbar und bedienbar. Bis du es änderst, füllt es den ganzen Bildschirm."
+      ]
+    },
+    {
+      "title": "Eigene Bildschirme",
+      "items": [
+        "In einer Wechselkarte kann eine Karte mit einer Bedingung sofort erscheinen und bleiben, solange sie zutrifft. Sind es mehrere, wechseln sie sich ab.",
+        "Zu den nicht gespeicherten Änderungen, die der Editor wiederherstellen kann, gehört jetzt auch der Effekt des Hintergrunds."
+      ]
+    }
+  ]
+}

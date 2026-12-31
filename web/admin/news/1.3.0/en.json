@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "The doorbell, in a corner",
+      "text": "When somebody rings, the camera can show in a window in a corner. The rest of the screen stays in view and keeps working.",
+      "points": [
+        "Nothing changes until you choose “Window” in “Doorbell and motion”. You choose the corner too.",
+        "The doorbell and motion are set apart: a ring can fill the screen and motion can stay in the corner."
+      ],
+      "button": "Go to Doorbell and motion"
+    },
+    "camera": {
+      "title": "The camera, when something moves",
+      "text": "A Rotating card can now have a live camera among the others. With a motion sensor of Home Assistant, it comes on at once and stays for as long as there is movement.",
+      "points": [
+        "In the camera’s card, choose the sensor in “Show only when” and turn on “Show at once and keep while it is met”.",
+        "It works for any card with a condition. If several are met at once, they take turns.",
+        "Only one camera per screen can be live."
+      ],
+      "button": "Go to Layout"
+    },
+    "cameraCloud": {
+      "title": "A card that comes up when it matters",
+      "text": "In a Rotating card, several cards take turns in one place. Now one can come on as soon as its condition is met, and stay for as long as it is.",
+      "points": [
+        "Turn on “Show at once and keep while it is met” in a card that has a condition.",
+        "For example, the camera at the entrance while your home tells Marco that something is moving.",
+        "If several are met at once, they take turns."
+      ],
+      "button": "Go to Layout"
+    },
+    "video": {
+      "title": "A video background, easier to find",
+      "text": "In the editor of a Custom screen, “Video” is now a background of its own, next to “Photo”, “Animated” and “Colour”.",
+      "points": [
+        "If a screen cannot play a video, Marco tells you in “Connected devices” and next to the video, and what you can try.",
+        "Meanwhile the background is the video’s still picture or the aurora, never plain black.",
+        "It also tells you when your browser cannot open a video you upload."
+      ],
+      "button": "Go to Videos"
+    },
+    "ready": {
+      "title": "All set",
+      "text": "Turn on only what is useful to you. You can see this again at any time under “What’s new”, in your account menu."
+    }
+  }
+}

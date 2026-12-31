@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Timbre",
+      "items": [
+        "La foto de la puerta puede salir en una ventana en una esquina, con el resto de la pantalla a la vista y funcionando. Sigue a pantalla completa hasta que lo cambies."
+      ]
+    },
+    {
+      "title": "Pantallas Personalizadas",
+      "items": [
+        "En una tarjeta Rotativa, una tarjeta con una condición puede salir al momento y quedarse mientras se cumpla. Si hay varias, se turnan.",
+        "El trabajo sin guardar que el editor te ofrece recuperar incluye ahora el efecto del fondo."
+      ]
+    }
+  ]
+}

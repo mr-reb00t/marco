@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "A campainha, num canto",
+      "text": "Quando tocam à porta, a câmara pode aparecer numa janela num canto. O resto do ecrã continua à vista e a funcionar.",
+      "points": [
+        "Nada muda até escolheres «Janela» em «Campainha e movimento». O canto também és tu que escolhes.",
+        "A campainha e o movimento regulam-se à parte: a campainha pode encher o ecrã e o movimento ficar no canto."
+      ],
+      "button": "Ir para Campainha e movimento"
+    },
+    "camera": {
+      "title": "A câmara, quando algo se mexe",
+      "text": "Um cartão Rotativo já pode ter uma câmara em direto entre os outros. Com um sensor de movimento do Home Assistant, aparece logo e fica enquanto houver movimento.",
+      "points": [
+        "No cartão da câmara, escolhe o sensor em «Mostrar só quando» e liga «Mostrar logo e manter enquanto se cumprir».",
+        "Serve para qualquer cartão com uma condição. Se várias se cumprirem ao mesmo tempo, revezam-se.",
+        "Só uma câmara por ecrã pode estar em direto."
+      ],
+      "button": "Ir para Disposição"
+    },
+    "cameraCloud": {
+      "title": "Um cartão que aparece na hora certa",
+      "text": "Num cartão Rotativo, vários cartões revezam-se no mesmo sítio. Agora um pode aparecer logo que a sua condição se cumpre, e ficar enquanto se cumprir.",
+      "points": [
+        "Liga «Mostrar logo e manter enquanto se cumprir» num cartão que tenha uma condição.",
+        "Por exemplo, a câmara da entrada enquanto a tua casa diz ao Marco que há movimento.",
+        "Se várias se cumprirem ao mesmo tempo, os cartões revezam-se."
+      ],
+      "button": "Ir para Disposição"
+    },
+    "video": {
+      "title": "Um vídeo de fundo, mais à mão",
+      "text": "No editor de um ecrã Personalizado, «Vídeo» é agora mais uma opção do fundo, ao lado de «Foto», «Animado» e «Cor».",
+      "points": [
+        "Se um ecrã não conseguir reproduzir um vídeo, o Marco diz-te em «Dispositivos ligados» e ao lado do vídeo, com o que podes tentar.",
+        "Entretanto, no fundo vê-se a imagem parada do vídeo ou a aurora, nunca tudo preto.",
+        "Também te avisa se o teu navegador não conseguir abrir um vídeo que carregas."
+      ],
+      "button": "Ir para Vídeos"
+    },
+    "ready": {
+      "title": "Tudo pronto",
+      "text": "Liga só o que te servir. Podes voltar a ver isto quando quiseres, em «Novidades», no menu da tua conta."
+    }
+  }
+}

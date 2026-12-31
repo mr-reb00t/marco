@@ -1,0 +1,48 @@
+{
+  "title": "Marco 1.3",
+  "slides": {
+    "window": {
+      "title": "Il campanello, in un angolo",
+      "text": "Quando suonano alla porta, la telecamera può apparire in una finestra in un angolo. Il resto dello schermo resta visibile e continua a funzionare.",
+      "points": [
+        "Non cambia nulla finché non scegli «Finestra» in «Campanello e movimento». Anche l’angolo lo scegli tu.",
+        "Campanello e movimento si regolano a parte: il campanello può riempire lo schermo e il movimento restare nell’angolo."
+      ],
+      "button": "Vai a Campanello e movimento"
+    },
+    "camera": {
+      "title": "La telecamera, quando qualcosa si muove",
+      "text": "Una scheda A rotazione ora può avere una telecamera in diretta tra le altre. Con un sensore di movimento di Home Assistant appare subito e resta finché c’è movimento.",
+      "points": [
+        "Nella scheda della telecamera scegli il sensore in «Mostra solo quando» e attiva «Mostra subito e tieni finché la condizione è soddisfatta».",
+        "Funziona con qualsiasi scheda che abbia una condizione. Se ne valgono più insieme, si alternano.",
+        "Solo una telecamera per schermo può essere in diretta."
+      ],
+      "button": "Vai a Layout"
+    },
+    "cameraCloud": {
+      "title": "Una scheda che appare quando serve",
+      "text": "In una scheda A rotazione, più schede si alternano nello stesso posto. Ora una può apparire appena la sua condizione è soddisfatta, e restare finché lo è.",
+      "points": [
+        "Attiva «Mostra subito e tieni finché la condizione è soddisfatta» in una scheda che abbia una condizione.",
+        "Per esempio, la telecamera dell’ingresso finché la tua casa segnala a Marco che c’è movimento.",
+        "Se più condizioni valgono insieme, le schede si alternano."
+      ],
+      "button": "Vai a Layout"
+    },
+    "video": {
+      "title": "Un video di sfondo, più a portata di mano",
+      "text": "Nell’editor di uno schermo Personalizzato, «Video» ora è uno sfondo a sé, accanto a «Foto», «Animato» e «Colore».",
+      "points": [
+        "Se uno schermo non può riprodurre un video, te lo dice in «Dispositivi connessi» e accanto al video, con cosa provare.",
+        "Intanto sullo sfondo si vede l’immagine fissa del video o l’aurora, mai tutto nero.",
+        "Ti avvisa anche se il tuo browser non può aprire un video che carichi."
+      ],
+      "button": "Vai a Video"
+    },
+    "ready": {
+      "title": "Tutto pronto",
+      "text": "Accendi solo quello che ti serve. Puoi rivedere tutto quando vuoi, in «Novità», nel menu del tuo account."
+    }
+  }
+}

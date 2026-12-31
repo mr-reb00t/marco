@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "title": "Doorbell",
+      "items": [
+        "The picture of the door can show in a window in a corner, with the rest of the screen in view and working. It stays full screen until you change it."
+      ]
+    },
+    {
+      "title": "Custom screens",
+      "items": [
+        "In a Rotating card, a card with a condition can come on at once and stay for as long as it is met. If there are several, they take turns.",
+        "Unsaved work the editor offers to recover now includes the effect of the background."
+      ]
+    }
+  ]
+}
