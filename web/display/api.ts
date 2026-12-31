@@ -1,7 +1,8 @@
 // API client for the public display endpoints (docs/API.md).
 // Every per-screen endpoint gets `?screen=<key>` when the display was opened with one; every request carries the
 // display credential (private-link key or paired-device token) in X-Marco-Key.
-import { clipEnv } from './photoClip';
+import { clipEnv, idOf } from './photoClip';
+import { screenNow, videosNow } from './videoProblems';
 import type {
   CountdownsResponse, DisplayConfig, DisplayEventDetail, DisplayHeartbeat, EventsResponse, FamilyDisplayState, HealthResponse, HeartbeatResponse, NewsResponse,
   PhotosResponse, PollResponse, TimerOp, TimersAnswer, TimersState, WeatherResponse,
@@ -130,7 +131,13 @@ export const api = {
   weather: (screen?: string) => getJSON<WeatherResponse>(paths.weather(screen)),
   news: () => getJSON<NewsResponse>(paths.news()),
   /** `after` = gallery file shown last, so sequential orders continue from there and random avoids repeating it. */
-  photos: (count = 20, after = '', screen?: string, forId?: string) => getJSON<PhotosResponse>(paths.photos(count, after, screen, forId)),
+  photos: async (count = 20, after = '', screen?: string, forId?: string) => {
+    const of = screen || getActiveScreen() || screenNow();
+    const r = await getJSON<PhotosResponse>(paths.photos(count, after, screen, forId));
+    // (a list that leaves the videos out, as none opens here, does not say which are gone; a full one is one batch of more)
+    if (!clipEnv.noVideo) videosNow(of, 'photos', forId ?? '', r.photos.flatMap((p) => (p.clip ? [idOf(p.clip.src)] : [])), r.photos.length < count);
+    return r;
+  },
   countdowns: (screen?: string) => getJSON<CountdownsResponse>(paths.countdowns(screen)),
   /** Familia of a screen (kids layouts): today's routines, stars and the meals of the week. */
   family: (screen?: string) => getJSON<FamilyDisplayState>(withScreen(`/api/display/family${isPreview ? '?preview=1' : ''}`, screen)),

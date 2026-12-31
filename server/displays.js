@@ -8,7 +8,8 @@ import { isVideoFile } from './core/videoCore.js';
 import { IMMICH_ID_RE } from './core/immichCore.js';
 import { FOLDER_PHOTO_RE } from './core/folderCore.js';
 import { videoAsset } from './immich.js';
-import { folderVideoName } from './photoFolders.js';
+import { folderVideo } from './photoFolders.js';
+import { videoVersion } from './videos.js';
 import { sessionValid } from './auth.js';
 import { listClients, send, matches } from './sse.js';
 import { publish, recordIdentify, readSince, trackPoller, isPolling, nextDelay, _resetPoll, MAX_POLLERS_PER_IP } from './pollHub.js';
@@ -564,7 +565,7 @@ function sanitizeVideoProblems(raw) {
     if (!p || !isVideoName(p.name) || !VIDEO_PLACES.includes(p.where) || !VIDEO_PROBLEMS.includes(p.why)) continue;
     if (typeof p.screenId !== 'string' || !p.screenId || p.screenId.length > 64) continue;
     if (out.some((x) => x.name === p.name && x.where === p.where && x.screenId === p.screenId)) continue;
-    out.push({ screenId: p.screenId, name: p.name, where: p.where, why: p.why });
+    out.push({ screenId: p.screenId, name: p.name, where: p.where, why: p.why, ...(typeof p.v === 'string' && /^[\w-]{1,20}$/.test(p.v) ? { v: p.v } : {}) });
   }
   return out;
 }
@@ -635,17 +636,27 @@ export function recordHeartbeat(body, req) {
   return { ok: true, now: nowIso, revision: cfg.revision };
 }
 
+/** A video as it is now: { v, name? }, or null when it is gone or `screen` has it no more. */
+function videoNow(name, screen) {
+  if (!isVideoFile(name)) return videoAsset(name, [screen]) ?? folderVideo(name, [screen]);
+  const v = videoVersion(name);
+  return v === null ? null : { v };
+}
+
 /**
- * What a display could not show and its screens still play, with the name of the screen and, for a video of Immich or a folder,
- * its file name when it is known.
+ * What a display could not show and still plays: on the screen it is bound to, one of its carousel or the one shown in its place,
+ * and the very file it told of. With the name of the screen and, for a video of Immich or a folder, its file name.
  */
 function videoProblemsOf(d, cfg) {
+  if (!d.videoProblems?.length) return [];
+  const mine = new Set([...targetMembers(cfg, d.screenId), shownInstead(cfg, d.screenId)?.id]);
   const out = [];
-  for (const p of d.videoProblems ?? []) {
-    const screen = cfg.screens.find((s) => s.id === p.screenId);
+  for (const p of d.videoProblems) {
+    const screen = mine.has(p.screenId) ? cfg.screens.find((s) => s.id === p.screenId) : null;
     if (!screen || !screenPlaysVideo(screen, p)) continue;
-    const title = isVideoFile(p.name) ? '' : videoAsset(p.name)?.name || folderVideoName(p.name);
-    out.push({ ...p, screenName: screen.name, ...(title ? { title } : {}) });
+    const now = videoNow(p.name, screen);
+    if (!now || (p.v && p.v !== now.v)) continue;
+    out.push({ ...p, screenName: screen.name, ...(now.name ? { title: now.name } : {}) });
   }
   return out;
 }

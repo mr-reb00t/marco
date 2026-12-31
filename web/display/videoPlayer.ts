@@ -13,7 +13,7 @@
 //   change. The video on screen keeps playing when it is still in the new list.
 import type { VideoItem, VideoPlaylist } from '../shared/types';
 import { isPreview } from './identity';
-import { badFormat, cannotOpen, videoPlays, videoUnseen, videosLeft, watchDrawn } from './videoProblems';
+import { badFormat, cannotOpen, videoPlays, screenNow, videoUnseen, videosNow, watchDrawn } from './videoProblems';
 
 export interface PlayerSettings {
   sound: boolean;
@@ -25,6 +25,8 @@ export interface PlayerSettings {
 export type PlayerState = 'loading' | 'playing' | 'empty' | 'error' | 'hidden';
 
 export interface PlayerOptions {
+  /** of a Vídeo card */
+  id?: string;
   /** the playlist (the server's, or the demo's) */
   fetch: () => Promise<VideoPlaylist>;
   /** the address a <video> loads (adds the display key to /media/ addresses) */
@@ -234,10 +236,9 @@ export class VideoPlayer {
       return this.setState('hidden');
     }
     const items = Array.isArray(pl.items) ? pl.items.filter((i) => i && typeof i.src === 'string') : [];
+    videosNow(screenNow(), 'videos', this.opts.id ?? '', items.map((i) => i.name));
     if (pl.hash === this.hash && this.items.length === items.length && this.state !== 'error') return;
     const playing = this.index >= 0 ? this.items[this.index]?.src : undefined;
-    const before = new Set(this.items.map((i) => i.name));
-    videosLeft('videos', (name) => before.has(name) && !items.some((i) => i.name === name));
     this.items = items;
     this.hash = pl.hash;
     this.fails = 0;
@@ -276,7 +277,7 @@ export class VideoPlayer {
     this.unwatch = watchDrawn(this.cur, (drawn) => {
       this.opens.set(src, true);
       if (drawn) videoPlays(name);
-      else videoUnseen('videos', name);
+      else videoUnseen(src, 'videos', name);
     });
   }
 

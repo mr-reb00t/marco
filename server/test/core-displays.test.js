@@ -9,6 +9,8 @@ import * as store from '../store.js';
 import { defaultConfig, defaultScreenProfile } from '../core/defaults.js';
 import { sseHandler, broadcast, closeAll, clientCount, reresolveClients } from '../sse.js';
 import { MAX_VIDEO_PROBLEMS } from '../core/videoProblems.js';
+import { videoVersion } from '../videos.js';
+import { _resetShowing, handleShow } from '../showing.js';
 import {
   streamInit, streamHello, onStreamOpen, onStreamClose, recordHeartbeat, sanitizeHeartbeat, listDisplays,
   forgetDisplay, runCommand, shortUserAgent, setServerVersion, flushDisplays, _resetDisplays, resolveScreenList,
@@ -164,13 +166,40 @@ test('videos a screen could not show: only names, bounded, listed while a screen
   ]), [p('a.mp4'), p(id, 'photos', 'unseen')]);
   assert.equal(kept(Array.from({ length: 40 }, (_, i) => p(`v${i}.mp4`, 'videos'))).length, MAX_VIDEO_PROBLEMS);
 
-  store.updateConfig((c) => { Object.assign(c.screens.find((s) => s.id === 's_main').background, { ambient: 'video', ambientVideo: { source: 'local', file: 'a.mp4', repeat: 'cut', dim: 0.8 } }); });
-  const beat = (videoProblems) => assert.equal(recordHeartbeat({ clientId: 'tv-salon-01', screen: 'living-room', videoProblems }).ok, true);
-  const listed = () => listDisplays()[0].videoProblems.map((x) => [x.name, x.where, x.why, x.screenName]);
-  beat([p('a.mp4'), p('b.mp4'), p('a.mp4', 'videos'), p('a.mp4', 'ambient', 'format', 's_gone')]);
+  fs.mkdirSync(store.paths.videos, { recursive: true });
+  const put = (n, at) => { fs.writeFileSync(path.join(store.paths.videos, n), 'x'); fs.utimesSync(path.join(store.paths.videos, n), at, at); };
+  put('a.mp4', 1000);
+  put('b.mp4', 1000);
+  const v = videoVersion('a.mp4');
+  const behind = (id, file) => store.updateConfig((c) => { Object.assign(c.screens.find((s) => s.id === id).background, { ambient: 'video', ambientVideo: { source: 'local', file, repeat: 'cut', dim: 0.8 } }); });
+  behind('s_main', 'a.mp4');
+  const beat = (videoProblems, screen = 'living-room', clientId = 'tv-salon-01') => assert.equal(recordHeartbeat({ clientId, screen, videoProblems }).ok, true);
+  const listed = (clientId = 'tv-salon-01') => listDisplays().find((d) => d.clientId === clientId).videoProblems.map((x) => [x.name, x.where, x.why, x.screenName]);
+  beat([{ ...p('a.mp4'), v }, p('b.mp4'), p('a.mp4', 'videos'), p('a.mp4', 'ambient', 'format', 's_gone')]);
   assert.deepEqual(listed(), [['a.mp4', 'ambient', 'format', 'Living room']], 'the one that screen plays there');
-  store.updateConfig((c) => { c.screens.find((s) => s.id === 's_main').background.ambientVideo.file = 'b.mp4'; });
+  put('a.mp4', 2000);
+  assert.deepEqual(listed(), [], 'another file with its name');
+  behind('s_main', 'b.mp4');
   assert.deepEqual(listed(), [['b.mp4', 'ambient', 'format', 'Living room']], 'another one chosen');
+  fs.rmSync(path.join(store.paths.videos, 'b.mp4'));
+  assert.deepEqual(listed(), [], 'it is gone');
+
+  // only of the screens the display is bound to: its own, those of its carousel, the one shown in its place
+  behind('s_cocina', 'a.mp4');
+  const kitchen = [p('a.mp4', 'ambient', 'format', 's_cocina')];
+  beat(kitchen);
+  assert.deepEqual(listed(), []);
+  store.updateConfig((c) => { c.carousels = { items: [{ id: 'v_loop', slug: 'loop', name: 'Loop', enabled: true, steps: [{ screenId: 's_main', seconds: 30 }, { screenId: 's_cocina', seconds: 30 }] }] }; });
+  beat(kitchen, 'loop', 'tv-loop-01');
+  assert.deepEqual(listed('tv-loop-01'), [['a.mp4', 'ambient', 'format', 'Cocina']]);
+  _resetShowing();
+  assert.equal(handleShow({ body: { target: 's_main', screen: 's_cocina' } }, 'test')[0], 200);
+  assert.deepEqual(listed(), [['a.mp4', 'ambient', 'format', 'Cocina']]);
+  handleShow({ body: { target: 's_main', screen: null } }, 'test');
+  // an id nobody knows any more
+  store.updateConfig((c) => { Object.assign(c.screens.find((s) => s.id === 's_main').background, { source: 'immich', immich: { albumIds: [id], favoritesOnly: false }, clips: { videos: 'also' } }); });
+  beat([p(id, 'photos')]);
+  assert.deepEqual(listed(), []);
   beat(undefined);
   assert.deepEqual(listed(), []);
   closeAll();

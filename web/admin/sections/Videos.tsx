@@ -9,7 +9,7 @@ import { Button, Callout, Card, Empty, Field, PageHeader, Segmented, Slider, Tog
 import { has } from '../caps';
 import { t } from '../i18n';
 import { formatBytes } from '../util';
-import { VideoWarning, useVideoProblems } from '../videoProblems';
+import { VideoWarning, useLiveDevices } from '../videoProblems';
 import { AlbumCover } from './Immich';
 import type { SectionProps } from './common';
 
@@ -150,7 +150,7 @@ export function VideosSection(_: SectionProps) {
   const [queue, setQueue] = useState<Item[]>([]);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const problems = useVideoProblems();
+  const devices = useLiveDevices();
   const busy = queue.some((i) => i.status === 'waiting' || i.status === 'uploading' || i.status === 'poster');
 
   const load = () =>
@@ -330,7 +330,7 @@ export function VideosSection(_: SectionProps) {
                   <small class="muted">
                     {[formatDuration(v.duration), v.width && v.height ? `${v.width}×${v.height}` : '', formatBytes(v.size)].filter(Boolean).join(' · ')}
                   </small>
-                  <VideoWarning problems={problems} name={v.name} />
+                  <VideoWarning devices={devices} name={v.name} />
                 </span>
                 <Button size="sm" variant="ghost" icon="trash" iconOnly aria-label={t('Borrar')} title={t('Borrar')} onClick={() => void remove(v)} />
               </li>

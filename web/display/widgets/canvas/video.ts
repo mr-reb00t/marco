@@ -37,7 +37,7 @@ function video(item0: DisplayCanvasItem): CanvasAdapter {
       env = e;
       root.classList.add('cv-video');
       sig = listSig();
-      player = new VideoPlayer(root, { fetch: list, src: (u) => mediaUrl(u), calm: () => env.calm(), t: (k) => ctx.t(k) });
+      player = new VideoPlayer(root, { id: item0.id, fetch: list, src: (u) => mediaUrl(u), calm: () => env.calm(), t: (k) => ctx.t(k) });
       apply();
     },
     update() {

@@ -151,7 +151,9 @@ each display sent last in `GET /api/admin/displays`, and the registry keeps it i
   picture of it: no `requestVideoFrameCallback` and `drawImage` reads nothing. One that reads black is not `unseen`: some TVs draw the
   video behind the page). A server that does not answer or a file that is gone is not reported. The display sends a heartbeat within
   2 s of a change of this list, and takes a video off it when it plays. In `GET /api/admin/displays` each one also has `screenName` and, for
-  a video of Immich or a folder, its file name in `title` when it is known; those whose screen no longer plays that video there are left out.
+  a video of Immich or a folder, its file name in `title` when it is known; left out are those whose
+  screen is not one of the display's (its own, one of its carousel or the one shown in its place), no longer plays that video there, or whose
+  file is gone or another one now (`v`, optional: the `?v=` of its address).
 
 A native app (the Tizen app, for example) draws the same display API with its own views. Two optional fields tell
 the server what it is and what it can draw. The web display sends neither, except inside Marco's Android app

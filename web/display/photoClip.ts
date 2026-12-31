@@ -34,7 +34,7 @@ export function mayMove(): boolean {
 export const clipsAllowed = (): boolean => mayMove() && !(loopEnv.light() && clipEnv.behind());
 
 /** The id of the video in its address, as Immich or the folder has it. */
-const idOf = (src: string): string => /\/([\w-]+)(?:\?|$)/.exec(src)?.[1] ?? '';
+export const idOf = (src: string): string => /\/([\w-]+)(?:\?|$)/.exec(src)?.[1] ?? '';
 
 /** A video that starts again for as long as it is on screen. */
 export const repeats = (c: PhotoClip): boolean => c.kind === 'video' && !!c.repeat;
@@ -106,7 +106,7 @@ export class Clip {
         if (closed && isVideo) void badFormat(src, 'photos', idOf(src));
         this.end(played);
       },
-      onDrawn: isVideo ? (drawn) => (drawn ? videoPlays(idOf(src)) : videoUnseen('photos', idOf(src))) : undefined,
+      onDrawn: isVideo ? (drawn) => (drawn ? videoPlays(idOf(src)) : videoUnseen(src, 'photos', idOf(src))) : undefined,
     });
     if (this.due) this.video.start();
   }

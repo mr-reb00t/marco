@@ -6,6 +6,7 @@ import { api } from './api';
 import { Icon } from './components/icons';
 import { Callout } from './components/ui';
 import { t } from './i18n';
+import { clientLabel } from './nativeSupport';
 
 type Problems = NonNullable<DisplayInfo['videoProblems']>;
 
@@ -34,12 +35,12 @@ export function DisplayVideoProblems({ problems }: { problems: Problems | undefi
   );
 }
 
-/** What every device could not show, asked for again while the page is open. */
-export function useVideoProblems(): Problems {
-  const [list, setList] = useState<Problems>([]);
+/** The devices that are connected now, asked for again while the page is open: what one that is gone could not show says nothing. */
+export function useLiveDevices(): DisplayInfo[] {
+  const [list, setList] = useState<DisplayInfo[]>([]);
   useEffect(() => {
     let live = true;
-    const load = () => api.displays().then((r) => live && setList(r.displays.flatMap((d) => d.videoProblems ?? [])), () => undefined);
+    const load = () => api.displays().then((r) => live && setList(r.displays.filter((d) => d.connected)), () => undefined);
     void load();
     const id = setInterval(() => document.visibilityState === 'visible' && void load(), 10_000);
     return () => {
@@ -50,9 +51,16 @@ export function useVideoProblems(): Problems {
   return list;
 }
 
-/** Next to the video `name`: the screens that cannot show it. */
-export function VideoWarning({ problems, name }: { problems: Problems; name: string }) {
-  const on = (why: VideoProblem['why']) => [...new Set(problems.filter((p) => p.name === name && p.why === why).map((p) => p.screenName))].join(', ');
+/** Next to the video `name`: the screens that cannot show it, and which device when a screen has several. */
+export function VideoWarning({ devices, name }: { devices: DisplayInfo[]; name: string }) {
+  const shows = (d: DisplayInfo, id: string) => d.screenId === id || d.showingScreenId === id || !!d.videoProblems?.some((p) => p.screenId === id);
+  const on = (why: VideoProblem['why']) => {
+    const names = devices.flatMap((d) => (d.videoProblems ?? []).filter((p) => p.name === name && p.why === why).map((p) => {
+      const device = d.deviceName || clientLabel(d.client) || d.uaShort;
+      return device && devices.filter((x) => shows(x, p.screenId)).length > 1 ? `${p.screenName} (${device})` : p.screenName;
+    }));
+    return [...new Set(names)].join(', ');
+  };
   const [format, unseen] = [on('format'), on('unseen')];
   return (
     <>
