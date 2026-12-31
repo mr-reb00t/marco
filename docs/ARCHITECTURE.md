@@ -99,7 +99,8 @@ The stored config has **global** sections shared by every screen and a list of *
   "homeassistant": { "enabled": false, "url": "http://homeassistant.local:8123",    // token in secrets.json
                   "doorbell": { "camera": "", "seconds": 60, "screenIds": [], "sound": true } },
                   // doorbell: camera.* entity or a Marco camera id (cam_…; '' = no picture), seconds 10..300, screenIds ([] = all; when every chosen
-                  // screen is deleted it falls back to the default screen, never to all), door chime.
+                  // screen is deleted it falls back to the default screen, never to all), door chime;
+                  // stored only when used (#85): view { ring?: "window", motion?: "window" } and corner "tl" | "tr" | "bl"
                   // cameraLanOnly: false (stored only when off) lets every camera picture (cards, doorbell, motion) and
                   // the cover art answer displays outside the home network (displayAccess.js lanBlocked).
                   // Camera pictures for the doorbell and the Cámara cards come from server/haCamera.js (one shared cache
@@ -521,7 +522,10 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   also plays its camera over the pictures (a Home Assistant one with `haWebrtc.ts`, else the MJPEG stream). A request
   or a video goes on when the same ring is extended; it stops with the ring or when the ring names another camera
   (`liveCam`). It ends at
-  `expiresAt`, on `doorbell-end`, or when `hello` / a poll reset names another ring. The server side lives in
+  `expiresAt`, on `doorbell-end`, or when `hello` / a poll reset names another ring. With `view: "window"` (#85) the
+  same element is a window in a corner (`.db-win`, sizes in `--dbw-*`, the camera's shape in `--dbw-ar`) and
+  `html[data-dbwin]` moves what would be under it; nothing covers the page or `#night`. The window keeps
+  the touches inside it: they reach nothing behind it and start no gesture, but they wake the screen. The server side lives in
   `server/doorbell.js` (rings in memory, Home Assistant proxy with a 500 ms shared frame cache) and
   `server/core/doorbellCore.js` (validation, ring / extend / dismiss, payload).
 - Widgets (`web/display/widgets/custom.ts`): images and web pages from `DisplayConfig.widgets` in a corner, in the

@@ -206,6 +206,11 @@ describe('night mode in a browser', { skip: !findChrome() && 'no Chrome' }, () =
     assert.equal(woken.show, true, JSON.stringify(woken));
     assert.equal(woken.visibility, 'visible');
     assert.match(woken.filter, /brightness\(0\.35\)/);
+    // in a window (#85): only the window, as dim; the rest stays black
+    const small = await look('nightAction=black&doorbell=window', `() => { const d = document.getElementById('doorbell'); return { w: d.getBoundingClientRect().width / innerWidth, filter: getComputedStyle(d).filter, night: document.getElementById('night').style.opacity }; }`, { wait: 1800 });
+    assert.ok(small.w > 0.3 && small.w < 0.7, JSON.stringify(small));
+    assert.match(small.filter, /brightness\(0\.35\)/);
+    assert.equal(small.night, '1');
     const asleep = await look('nightAction=black&doorbell=1&nightWake=0', probe, { wait: 1800 });
     assert.equal(asleep.show, true, JSON.stringify(asleep));
     assert.equal(asleep.visibility, 'hidden');

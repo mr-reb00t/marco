@@ -301,7 +301,7 @@ function hideGrip(): void {
 }
 /** The handle for a moment after a touch, and only while nothing is open over the screen. */
 function showGrip(): void {
-  if (!available() || open || pinOpen() || document.querySelector('#cal-sheet.show, #kbd, #doorbell.show')) return hideGrip();
+  if (!available() || open || pinOpen() || document.querySelector('#cal-sheet.show, #kbd, #doorbell.show:not(.db-win)')) return hideGrip();
   if (!grip) {
     grip = document.createElement('button');
     grip.id = 'q-grip';
@@ -325,7 +325,7 @@ export function initQuick(h: QuickHost): void {
   }
   applyDim();
   document.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'mouse') setTimeout(showGrip, 60);
+    if (e.pointerType !== 'mouse' && !(e.target as Element | null)?.closest?.('#doorbell')) setTimeout(showGrip, 60);
   }, { passive: true });
   // a mouse has no swipe: the handle shows when it comes near the top
   document.addEventListener('pointermove', (e) => {

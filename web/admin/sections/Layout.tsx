@@ -14,7 +14,7 @@ import { has } from '../caps';
 import { t } from '../i18n';
 import { supportGaps, type SupportConfig, type SupportTarget } from '../nativeSupport';
 import { allSourceOptions, MAX_SCREEN_WIDGETS, moveItem } from '../util';
-import type { SectionProps } from './common';
+import { CORNERS, type SectionProps } from './common';
 import { FamilyScreenOptions } from './Family';
 import { SpotifyAccountSelect } from './Spotify';
 
@@ -771,13 +771,6 @@ const PLANNER_BARS: { value: PlannerBar; label: string }[] = [
   { value: 'side', label: 'Al lado' },
   { value: 'top', label: 'Arriba' },
   { value: 'bottom', label: 'Abajo' },
-];
-
-const CORNERS: { value: FrameCorner; label: string }[] = [
-  { value: 'tl', label: 'Arriba izquierda' },
-  { value: 'tr', label: 'Arriba derecha' },
-  { value: 'bl', label: 'Abajo izquierda' },
-  { value: 'br', label: 'Abajo derecha' },
 ];
 
 const SIZES: { value: WidgetPlacement['size']; label: string }[] = [

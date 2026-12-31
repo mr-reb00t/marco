@@ -298,8 +298,8 @@ The admin and the display read these fields to decide which sections, actions an
   from a folder or a WebDAV server, `/api/admin/photo-folders*`), `mqtt` (the MQTT client, `/api/admin/mqtt*`) and `eink` (the
   [e-ink image](#e-ink-image) of a screen; Marco Cloud answers `false` to these three), `touchActions`
   (`screen.touchMore`: the quick menu, moving events, meals and Undo, see [Touch screens](#touch-screens)), `touchPin`
-  (`/api/admin/touch-pin`), `timers` (kitchen timers, `/api/hooks/timers`) and `ambientVideo` (a video as the ambient effect, see
-  [Videos](#videos); Marco Cloud answers `false`). A self-hosted server turns all of them on, except `haApp`,
+  (`/api/admin/touch-pin`), `timers` (kitchen timers, `/api/hooks/timers`), `ambientVideo` (a video as the ambient effect, see
+  [Videos](#videos); Marco Cloud answers `false`) and `doorbellWindow` (alerts in a window, see [Doorbell camera](#doorbell-camera)). A self-hosted server turns all of them on, except `haApp`,
   `googleCalendar` and `googleLogin` (on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set),
   `microsoftCalendar` (Outlook and Microsoft 365 calendars, on when `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` are set), `accountMenu`, `accountSettings` and `feedback` (always off). `updates` is the update banner,
@@ -344,7 +344,7 @@ The admin and the display read these fields to decide which sections, actions an
 Clients treat a response with no `features` field (servers older than 0.5.0) as having every feature on, except
 `accountMenu`, `microsoftCalendar`, `updates`, `feedback`, `privacy`, `doorbell`, `doorbellLive`, `carousels`,
 `immich`, `family`, `widgets`, `webWidgets`, `priceWidgets`, `familyPhotos`, `twoFactor`, `accountSettings` and the
-newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`, `ambientVideo`). A key missing
+newer opt-in keys (`screenBuilder`, `familyAccess`, `spotify`, `sourceRefresh`, `photoSources`, `commute`, `kioskPower`, `mealie`, `videos`, `eventNotes`, `cameras`, `camerasLan`, `configHistory`, `caldav`, `calendarWrite`, `calendarWriteAccounts`, `calendarFeed`, `ownLists`, `designGallery`, `haIntegration`, `haApp`, `guestWifi`, `bins`, `notes`, `shifts`, `timetable`, `weatherWarnings`, `airQuality`, `reminders`, `watch`, `eventImport`, `mcp`, `photoFolders`, `mqtt`, `eink`, `touchActions`, `touchPin`, `timers`, `ambientVideo`, `doorbellWindow`). A key missing
 from `features` counts as off only when `edition` is not `'self-hosted'`, and a missing opt-in key (the ones just
 listed) is always off.
 
@@ -957,7 +957,7 @@ requests per minute with the same token.
 | `POST /api/hooks/show` | `{ target, screen }`: slugs or ids; `screen` `null` (or the target itself) = its own content again | `{ ok, showing, delivered }` (`showing`: the id of the screen it shows, `null` = its own). `400` for one that does not exist |
 | `GET /api/hooks/privacy` | none | `{ screens: [{ screenId, slug, name, active, until, by, resumesAt, scheduled }] }` |
 | `POST /api/hooks/privacy` | `mode` (`on`/`off`/`toggle`), at most one of `hours` (0 to 744), `until` (ISO date and time) or `untilTime` (`HH:MM`, the next time it comes round in the configured time zone); none = until turned off. `screens` (slugs or ids; omitted = all) | `{ ok, changed, screens }` (`changed`: ids of the screens that turned on or off) |
-| `POST /api/hooks/doorbell` | `{ action?: "ring"\|"dismiss", seconds?, screens?, camera?, sound?, kind?: "ring"\|"motion", priority?, label? }`, see [Doorbell camera](#doorbell-camera) | `{ ok, action, delivered, screens, kind?, expiresAt?, skipped? }` |
+| `POST /api/hooks/doorbell` | `{ action?: "ring"\|"dismiss", seconds?, screens?, camera?, sound?, kind?: "ring"\|"motion", priority?, label?, view?: "full"\|"window", corner?: "tl"\|"tr"\|"bl"\|"br" }`, see [Doorbell camera](#doorbell-camera) | `{ ok, action, delivered, screens, kind?, expiresAt?, skipped? }` |
 | `POST /api/hooks/values` | `{ values: [{ key, value, unit?, label? }] }` (a single `{ key, value, unit?, label? }` too), see [Pushed values](#pushed-values-valor) | `{ ok, stored, waiting }` |
 | `GET /api/hooks/values` | none | `{ values: [{ key, value, unit?, label?, updatedAt, screens }] }` (`screens`: slugs of the screens that show it) |
 | `DELETE /api/hooks/values/:key` | none | `{ ok }`, `404` when there is no such value |
@@ -2234,7 +2234,7 @@ Admin routes (session, CSRF, JSON):
 
 ### Doorbell camera
 
-`POST /api/hooks/doorbell` puts the doorbell camera full screen on the screens for a while. Omitted fields take the
+`POST /api/hooks/doorbell` puts the doorbell camera on the screens for a while, full screen or in a window. Omitted fields take the
 values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` in the config).
 
 | Field | Meaning |
@@ -2247,6 +2247,8 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
 | `kind` | `"ring"` (default, the doorbell) or `"motion"` (a motion alert, see below). On a dismiss: end only the alerts of that kind |
 | `priority` | a whole number from 0 to 100 (default: `ring` 10, `motion` 5). A screen showing an alert of a higher priority keeps it |
 | `label` | plain text, at most 40 characters (new lines become spaces), shown next to *Door* or *Motion* on the screens |
+| `view` | `"full"` (the whole screen) or `"window"` (a window in a corner), for this alert only (default: the setting for its `kind`, full screen unless changed). Anything else is `400` |
+| `corner` | with a window: `"tl"`, `"tr"`, `"bl"` or `"br"` (top or bottom, left or right; default: the setting, `"br"`) |
 
 - A ring while the screen is already ringing keeps the same ring and moves its end to the later of the two times
   (it never gets shorter), and the screens chime again.
@@ -2254,13 +2256,19 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
   bell), labelled *Motion* and the `label`, or the name of the Marco camera when there is no `label` (a Home Assistant
   camera shows no name). No chime unless `"sound": true`, and 20 seconds unless `seconds` says otherwise (the
   doorbell setting's time and sound are for rings). The camera and screens still default to the doorbell setting.
+- **In a window** (`"view": "window"`, or the setting): the camera in its own shape, about a third of the width of a
+  landscape screen and more of a portrait one, with the same label, time and bar. The page around it is not dimmed and still
+  takes taps (one on the window itself does nothing); announcements and timers move out from under it. At night only the window lights up and the rest stays as
+  dark as it was. A carousel waits for it as for a full screen alert. In the config: `homeassistant.doorbell.view:
+  { ring?: "window", motion?: "window" }` and `corner`, each left out while it is the default. Screens get `view` and
+  `corner` in the `doorbell` event only for a window.
 - **Priority**: a screen that already shows an alert keeps it when the new request has a lower `priority`; the answer
   lists that screen in `skipped` (slugs) and leaves it out of `screens`. An equal or higher priority takes over the same
-  overlay: its camera, kind, label and sound follow the new request and the end time moves to the later of the two.
+  overlay: its camera, kind, label, size and sound follow the new request and the end time moves to the later of the two.
   With the defaults a ring replaces a motion alert and a motion alert never replaces a ring. Nothing is queued: when
   the alert on screen ends, a skipped one does not come back.
 - A server whose doorbell route does not handle motion alerts yet answers `400` with `not available on this server`
-  for `kind`, `priority` and `label`.
+  for `kind`, `priority`, `label`, `view` and `corner`; one without windows (`features.doorbellWindow` off) for the last two.
 - `{ ok, action: "ring", kind, delivered, screens: [slug], expiresAt, skipped? }`; `{ ok, action: "dismiss",
   delivered, screens }` lists the screens that were ringing. Each call is logged in *Activity* (`display.doorbell`,
   with `kind`, `priority` and `skipped` for a ring).
@@ -2269,7 +2277,7 @@ values of *Admin → Alerts → Doorbell and motion* (`homeassistant.doorbell` i
   ask within 500 ms share one picture, so Home Assistant gets about two requests a second whatever the number of
   screens. Pictures are kept in memory only for those 500 ms and never written to disk. The token and the camera
   entity never reach a screen. Rings are kept in memory: after a server restart nothing rings.
-- The overlay shows above night mode: a dimmed screen is fully lit while it rings and goes back to night mode when the
+- The overlay shows above night mode: a dimmed screen is fully lit while it rings full screen and goes back to night mode when the
   ring ends. A screen turned off by an HDMI schedule (`deploy/screen-schedule.sh`) stays off.
 - The chime uses the screen's alert volume (*Alerts*). The kiosk (`deploy/kiosk.sh`) starts Chromium with
   `--autoplay-policy=no-user-gesture-required`, so it plays without a tap; other browsers may stay silent until

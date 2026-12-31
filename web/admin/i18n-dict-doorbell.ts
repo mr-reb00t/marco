@@ -2,9 +2,9 @@
 export const ROWS_DOORBELL: [string, string, string][] = [
   ['Timbre y cámara', 'Doorbell and camera', 'Campainha e câmara'],
   [
-    'Cuando llaman a la puerta, Home Assistant avisa a Marco y las pantallas muestran la cámara a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.',
-    'When someone rings, Home Assistant tells Marco and the screens show the camera full screen for a few seconds, with a door chime. It also wakes screens in night mode while it lasts.',
-    'Quando tocam à porta, o Home Assistant avisa o Marco e os ecrãs mostram a câmara em ecrã inteiro durante uns segundos, com som de campainha. Também acorda os ecrãs em modo noite enquanto dura.',
+    'Cuando llaman a la puerta, Home Assistant avisa a Marco y las pantallas muestran la cámara durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.',
+    'When someone rings, Home Assistant tells Marco and the screens show the camera for a few seconds, with a door chime. It also wakes screens in night mode while it lasts.',
+    'Quando tocam à porta, o Home Assistant avisa o Marco e os ecrãs mostram a câmara durante uns segundos, com som de campainha. Também acorda os ecrãs em modo noite enquanto dura.',
   ],
   ['Cámara (camera.*)', 'Camera (camera.*)', 'Câmara (camera.*)'],
   ['Sin cámara, las pantallas muestran solo el aviso.', 'Without a camera, the screens only show the notice.', 'Sem câmara, os ecrãs mostram só o aviso.'],
@@ -29,9 +29,9 @@ export const ROWS_DOORBELL: [string, string, string][] = [
   // servers that show the snapshot Home Assistant sends (Marco Cloud): the card in API & webhooks
   ['Timbre', 'Doorbell', 'Campainha'],
   [
-    'Cuando llaman a la puerta, Home Assistant manda a Marco una foto de la cámara y las pantallas la muestran a pantalla completa durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.',
-    'When someone rings, Home Assistant sends Marco a picture from the camera and the screens show it full screen for a few seconds, with a door chime. It also wakes screens in night mode while it lasts.',
-    'Quando tocam à porta, o Home Assistant manda ao Marco uma foto da câmara e os ecrãs mostram-na em ecrã inteiro durante uns segundos, com som de campainha. Também acorda os ecrãs em modo noite enquanto dura.',
+    'Cuando llaman a la puerta, Home Assistant manda a Marco una foto de la cámara y las pantallas la muestran durante unos segundos, con sonido de timbre. También despierta las pantallas en modo noche mientras dura.',
+    'When someone rings, Home Assistant sends Marco a picture from the camera and the screens show it for a few seconds, with a door chime. It also wakes screens in night mode while it lasts.',
+    'Quando tocam à porta, o Home Assistant manda ao Marco uma foto da câmara e os ecrãs mostram-na durante uns segundos, com som de campainha. Também acorda os ecrãs em modo noite enquanto dura.',
   ],
   ['Probar sin foto', 'Test without a picture', 'Testar sem foto'],
   ['Probar con una foto de ejemplo', 'Test with a sample picture', 'Testar com uma foto de exemplo'],

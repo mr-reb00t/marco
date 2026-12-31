@@ -91,6 +91,9 @@ const chrome = findChrome();
 describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
   let dir, server, web, browser, cam, camHits = 0;
   const PIC = picture();
+  const TALL = picture(360, 640);
+  /** the MJPEG cameras send nothing more for now */
+  let silent = false;
   before(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-cams-ui-'));
     globalThis.fetch = (url, opts) => (/^https?:\/\/127\.0\.0\.1[:/]/.test(String(url)) ? realFetch(url, opts) : Promise.reject(new Error('offline test')));
@@ -99,7 +102,8 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
       if (req.url.startsWith('/mjpeg')) {
         // an MJPEG camera (the doorbell's live picture): a PNG part every 200 ms
         res.writeHead(200, { 'content-type': 'multipart/x-mixed-replace; boundary=camframe' });
-        const part = () => res.write(Buffer.concat([Buffer.from(`--camframe\r\nContent-Type: image/png\r\nContent-Length: ${PIC.length}\r\n\r\n`), PIC, Buffer.from('\r\n')]));
+        const pic = req.url === '/mjpeg-tall' ? TALL : PIC;
+        const part = () => silent || res.write(Buffer.concat([Buffer.from(`--camframe\r\nContent-Type: image/png\r\nContent-Length: ${pic.length}\r\n\r\n`), pic, Buffer.from('\r\n')]));
         part();
         const timer = setInterval(part, 200);
         res.on('close', () => clearInterval(timer));
@@ -418,6 +422,64 @@ describe('Marco cameras in a browser', { skip: !chrome && 'no Chrome' }, () => {
     } finally {
       await p.close();
       _resetDoorbell();
+    }
+  });
+
+  test('in a window (#85): an MJPEG camera plays live in its own shape, keeps its last picture when it stops, and gives way to a live ring', async () => {
+    const key = listDisplayLinks()[0].key;
+    const sid = store.getConfig().screens[0].id;
+    _resetDoorbell();
+    const p = await browser.page(`${web.url}/d/${key}?lang=es`, { width: 1280, height: 720 });
+    // a portrait camera, for this test only
+    const before = store.getConfig().cameras;
+    const wide = before.find((c) => c.id === 'cam_mjpeg');
+    store.saveConfig({ ...store.getConfig(), cameras: [...before, { ...wide, id: 'cam_tall', name: 'Portal', url: `${wide.url}-tall` }] });
+    const live = async (ids, what) => {
+      const end = Date.now() + 25000 * PATIENCE;
+      for (;;) {
+        const now = cameraLiveStats().cameras.filter((c) => c.clients).map((c) => c.id);
+        if (JSON.stringify(now) === JSON.stringify(ids)) return;
+        if (Date.now() > end) throw new Error(`${what}: ${JSON.stringify(cameraLiveStats())}`);
+        await wait(100);
+      }
+    };
+    const box = () => p.eval(`(() => { const d = document.querySelector('#doorbell'); const r = d.getBoundingClientRect(); return { w: r.width, h: r.height, win: d.classList.contains('db-win'), frame: d.classList.contains('has-frame') }; })()`);
+    const PLAYS = `document.querySelector('#doorbell.show.has-frame .db-live.on')`;
+    const motion = { action: 'ring', screenIds: [sid], screensGiven: true, seconds: 120, camera: 'cam_tall', sound: false, kind: 'motion', kindGiven: true, priority: 5, label: '', view: 'window', corner: 'br' };
+    try {
+      await until(p, `!!document.querySelector('.cv-item[data-kind="ha.camera"]')`);
+      await wait(800);
+      runDoorbell(motion);
+      await until(p, `!!${PLAYS}`);
+      await live(['cam_tall'], 'the window plays it live');
+      let b = await box();
+      assert.equal(b.win, true);
+      assert.ok(Math.abs(b.w / b.h - 9 / 16) < 0.02, `the camera's shape: ${b.w} × ${b.h}`);
+      await shot(p, 'display-window-mjpeg');
+      // the camera goes silent: the last picture stays in the window; it plays again when it is back
+      silent = true;
+      await live([], 'the stream let go');
+      b = await box();
+      assert.deepEqual([b.win, b.frame], [true, true]);
+      assert.ok(Math.abs(b.w / b.h - 9 / 16) < 0.02);
+      silent = false;
+      await live(['cam_tall'], 'live again');
+      await until(p, `!!${PLAYS}`);
+      // a live ring with another camera: the whole screen, and one stream only
+      runDoorbell({ ...motion, kind: 'ring', camera: 'cam_mjpeg', priority: 10, view: 'full' });
+      await until(p, `!!document.querySelector('#doorbell.show:not(.db-win) .db-frame.on') && document.querySelector('#doorbell .db-frame.on').naturalWidth === 640`);
+      await live(['cam_mjpeg'], 'the ring plays, the motion camera is closed');
+      b = await box();
+      assert.deepEqual([b.w, b.h], [1280, 720]);
+      await wait(1500);
+      await live(['cam_mjpeg'], 'still only that one');
+      runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
+      await live([], 'closed with the ring');
+    } finally {
+      silent = false;
+      await p.close();
+      _resetDoorbell();
+      store.saveConfig({ ...store.getConfig(), cameras: before });
     }
   });
 

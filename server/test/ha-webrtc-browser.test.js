@@ -43,7 +43,7 @@ const CAMERA = `
   const cv = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });
   const g = cv.getContext('2d');
   let n = 0;
-  setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ' 80% 50%)'; g.fillRect(0, 0, 320, 180); }, 66);
+  setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ' 80% 50%)'; g.fillRect(0, 0, cv.width, cv.height); }, 66);
   window.answer = async (sdp) => {
     const pc = new RTCPeerConnection();
     peers.push(pc);
@@ -186,7 +186,7 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
   });
 
   // ---- the doorbell and motion alerts (#74)
-  const alert = (camera, kind = 'motion') => runDoorbell({ action: 'ring', screenIds: [store.getConfig().screens[0].id], screensGiven: true, seconds: 60, camera, sound: false, kind });
+  const alert = (camera, kind = 'motion', more = {}) => runDoorbell({ action: 'ring', screenIds: [store.getConfig().screens[0].id], screensGiven: true, seconds: 60, camera, sound: false, kind, ...more });
   const dismiss = () => runDoorbell({ action: 'dismiss', screenIds: [], screensGiven: false });
   const overlay = (p) => p.eval(`(() => {
     const r = document.querySelector('#doorbell');
@@ -255,6 +255,69 @@ describe('a live Home Assistant camera over WebRTC', { skip: !chrome && 'no Chro
       } finally {
         await p.close();
       }
+    }
+  });
+
+  test('in a window (#85): the still until the video plays, the shape of each, stills again when it stops, and a live ring over it leaves one connection', async () => {
+    const win = { view: 'window', corner: 'tl' };
+    const shape = (p) => p.eval(`(() => { const d = document.querySelector('#doorbell'); const r = d.getBoundingClientRect(); return { win: d.classList.contains('db-win'), w: r.width, ratio: r.width / r.height, videos: d.querySelectorAll('video').length }; })()`);
+    /** The connections of the camera's side that are not closed. */
+    const connected = () => camera.eval(`peers.filter((x) => x.connectionState === 'connected').length`);
+    const offered = () => ha.wsLog.filter((m) => m.type === 'camera/webrtc/offer');
+    const left = () => offered().filter((o) => !ha.wsLog.some((m) => m.type === 'unsubscribe_events' && m.subscription === o.id)).map((o) => o.entity_id);
+    const p = await openQuiet();
+    // a video of another shape than the stills (16 × 9), that starts when the test says
+    await camera.eval('peers.splice(0).forEach((x) => x.close()); cv.width = 180; cv.height = 320; true');
+    const answer = ha.state.onWebrtcOffer;
+    let go;
+    const gate = new Promise((r) => { go = r; });
+    ha.state.onWebrtcOffer = async (m, emit) => { await gate; return answer(m, emit); };
+    try {
+      alert('camera.porch', 'motion', win);
+      await until(async () => { const x = await overlay(p); return x.on && x.frame && offered().length === 1; }, 'a still while the video is on its way');
+      let s = await shape(p);
+      assert.equal((await overlay(p)).video, false);
+      assert.ok(s.win && Math.abs(s.ratio - 16 / 9) < 0.02, `the still's shape: ${s.ratio}`);
+      go();
+      await until(async () => (await overlay(p)).video, 'the video');
+      s = await until(async () => { const x = await shape(p); return Math.abs(x.ratio - 9 / 16) < 0.02 && x; }, "the video's shape");
+      assert.equal(s.win, true);
+      const t = (await overlay(p)).t;
+      await wait(700);
+      assert.ok((await overlay(p)).t > t, 'it moves');
+      if (process.env.MARCO_SHOT_DIR) fs.writeFileSync(path.join(process.env.MARCO_SHOT_DIR, 'display-window-webrtc.png'), await p.screenshot());
+
+      // the camera goes: the stills, in their own shape; then the video again
+      await camera.eval('peers.at(-1).getSenders().forEach((x) => x.replaceTrack(null)), true');
+      await until(async () => { const x = await overlay(p); return x.on && !x.video && x.frame; }, 'stills again');
+      await until(async () => Math.abs((await shape(p)).ratio - 16 / 9) < 0.02, "the still's shape again");
+      await until(async () => offered().length === 2 && (await overlay(p)).video, 'the video again');
+
+      // the same camera rings: full screen, and the video goes on
+      alert('camera.porch', 'ring');
+      await until(async () => !(await shape(p)).win, 'full screen');
+      await wait(700);
+      assert.equal((await shape(p)).w, 1280);
+      assert.deepEqual([(await overlay(p)).video, offered().length], [true, 2]);
+
+      // motion in the window, then a ring with another camera
+      dismiss();
+      await until(async () => !left().length && !(await overlay(p)).on, 'ended');
+      alert('camera.porch', 'motion', win);
+      await until(async () => (await overlay(p)).video, 'the motion video');
+      alert('camera.drive', 'ring');
+      await until(async () => offersOf('camera.drive') === 1 && (await overlay(p)).video, 'the video of the ring');
+      s = await shape(p);
+      assert.deepEqual([s.win, s.w, s.videos], [false, 1280, 1]);
+      await until(() => JSON.stringify(left()) === '["camera.drive"]', 'only the ring is left at Home Assistant');
+      await until(async () => (await connected()) === 1, 'and one connection to the camera', 40000);
+      dismiss();
+      await until(async () => !left().length && !(await overlay(p)).video, 'ended with the alert');
+      assert.equal(ha.liveStreams().length, 0);
+    } finally {
+      go();
+      await camera.eval('cv.width = 320; cv.height = 180; true');
+      await p.close();
     }
   });
 

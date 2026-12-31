@@ -1,4 +1,5 @@
-// Doorbell overlay: someone rang, the camera picture fills the screen for a while (docs/ARCHITECTURE.md).
+// Doorbell overlay: someone rang, the camera picture fills the screen for a while, or shows in a window in a corner
+// (#85, docs/ARCHITECTURE.md).
 // It sits above the night dim layer on purpose, so a ring wakes a dimmed screen for its duration and the screen goes
 // back to night mode when it ends. The picture comes from a FrameSource: on a display that is
 // GET /api/display/doorbell/frame, asked again every `refreshMs` with a counter so nothing caches it. The overlay does
@@ -14,6 +15,8 @@
 // mode); without WebRTC for it, or when its video does not get here, as an MJPEG camera through the server.
 // A motion alert (#62, ring.kind 'motion') uses the same overlay with a calmer look: its own icon, label and accent,
 // no swinging bell (and no chime unless the request asked for one). ring.label is written as text, never as HTML.
+// In a window (ring.view 'window') it is the same element, small, with the shape of the camera; the page around it stays
+// as it is (dimmed or black at night), and html[data-dbwin] moves the announcements out from under it (styles.css). It keeps the touches inside it (main.ts).
 import type { DoorbellRing } from '../../shared/types';
 import { formatHM } from '../../shared/i18n';
 import { ctx } from '../ctx';
@@ -78,6 +81,11 @@ const RETRY_MS = 2000;
 const CHIME_FRESH_MS = 15_000;
 /** The "live" dot goes grey when the last good frame is older than this. */
 const STALE_MS = 4000;
+/** Shapes (width / height) a window takes; a camera beyond them gets thin bands. */
+const SHAPE_MIN = 0.56;
+const SHAPE_MAX = 2.4;
+/** The shape without a picture. */
+const SHAPE = 16 / 9;
 /** An alert's priority (#62): the one it was sent with, else its kind's default (ring 10, motion 5). */
 export const alertPriority = (r: DoorbellRing): number => (Number.isInteger(r.priority) ? (r.priority as number) : r.kind === 'motion' ? 5 : 10);
 
@@ -118,6 +126,7 @@ export class DoorbellOverlay {
   /** by ring.liveCam: until then this camera is not asked for WebRTC */
   private rtcAfter = new Map<string, number>();
   private video: HTMLVideoElement | null = null;
+  private shape = 0;
 
   constructor(private root: HTMLElement, private source: FrameSource, onChange: (on: boolean) => void = () => undefined, private live: DoorbellLive | null = null) {
     this.onChange = onChange;
@@ -177,8 +186,10 @@ export class DoorbellOverlay {
       for (const i of [0, 1] as const) this.setUrl(i, '');
     }
     this.ring = { ...r };
-    // the kind and label follow the latest request (a ring that replaces a motion alert keeps its id)
+    // the kind, label and size follow the latest request (a ring that replaces a motion alert keeps its id)
     this.setKind(r);
+    this.setView(r);
+    if (!r.frames) this.setShape(SHAPE);
     this.maybeChime(r);
     this.arm();
     this.progress();
@@ -236,6 +247,8 @@ export class DoorbellOverlay {
     this.reset();
     this.root.classList.remove('show');
     document.documentElement.classList.remove('doorbell-on');
+    // (the window keeps its size and place while it fades)
+    delete document.documentElement.dataset.dbwin;
     this.onChange(false);
     // free the pictures once the fade is over
     setTimeout(() => {
@@ -280,6 +293,27 @@ export class DoorbellOverlay {
       ic.textContent = '🔔';
       big.textContent = '🔔';
     }
+  }
+
+  /** Full screen, or in a window in a corner (#85). */
+  private setView(r: DoorbellRing): void {
+    const win = r.view === 'window';
+    this.root.classList.toggle('db-win', win);
+    if (!win) {
+      delete document.documentElement.dataset.dbwin;
+      return;
+    }
+    const at = r.corner === 'tl' || r.corner === 'tr' || r.corner === 'bl' ? r.corner : 'br';
+    this.root.dataset.at = at;
+    document.documentElement.dataset.dbwin = at;
+  }
+
+  /** The shape of the picture (width / height), so a window has no black bands. */
+  private setShape(ratio: number): void {
+    const v = Math.round(Math.min(SHAPE_MAX, Math.max(SHAPE_MIN, ratio)) * 1000) / 1000;
+    if (!Number.isFinite(v) || v === this.shape) return;
+    this.shape = v;
+    document.documentElement.style.setProperty('--dbw-ar', String(v));
   }
 
   private maybeChime(r: DoorbellRing): void {
@@ -558,6 +592,9 @@ export class DoorbellOverlay {
       v.playsInline = true;
       v.hidden = true;
       v.setAttribute('aria-hidden', 'true');
+      v.addEventListener('resize', () => {
+        if (!v.hidden) this.setShape(v.videoWidth / v.videoHeight);
+      });
       this.root.querySelector('.db-stage')!.append(v);
       this.video = v;
     }
@@ -571,6 +608,7 @@ export class DoorbellOverlay {
     await pl.play();
     if (this.liveCtl !== c) return pl.stop();
     v.hidden = false;
+    this.setShape(v.videoWidth / v.videoHeight);
     this.liveStarted();
     // the video plays without the overlay seeing its pictures: the "live" dot stays red while it does
     this.liveWatch = setInterval(() => {
@@ -590,10 +628,12 @@ export class DoorbellOverlay {
     } catch {
       throw new Error('bad frame');
     }
+    this.setShape(img.naturalWidth / img.naturalHeight);
     img.classList.add('on');
     this.imgs[this.front].classList.remove('on');
     this.front = back;
-    if (!ctx.lite) this.back.src = url;
+    // (a window has no bands to fill)
+    if (!ctx.lite && this.ring?.view !== 'window') this.back.src = url;
   }
 
   private setUrl(i: 0 | 1, url: string): void {

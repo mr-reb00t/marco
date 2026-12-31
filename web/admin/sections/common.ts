@@ -1,4 +1,4 @@
-import type { AppConfig, AuthMeResponse, Lang, ListsState, StoredConfig } from '../../shared/types';
+import type { AppConfig, AuthMeResponse, FrameCorner, Lang, ListsState, StoredConfig } from '../../shared/types';
 import type { Errors } from '../util';
 
 export interface SectionProps {
@@ -42,3 +42,11 @@ export interface SectionProps {
   /** Change the admin's language (and the account's, on servers with an account menu). */
   setLang?: (l: Lang) => void;
 }
+
+/** The corners of the screen, with their labels (the Spanish key of t()). */
+export const CORNERS: { value: FrameCorner; label: string }[] = [
+  { value: 'tl', label: 'Arriba izquierda' },
+  { value: 'tr', label: 'Arriba derecha' },
+  { value: 'bl', label: 'Abajo izquierda' },
+  { value: 'br', label: 'Abajo derecha' },
+];

@@ -430,13 +430,18 @@ To show the cameras screen in the hall while the alarm is set:
 
 ### Doorbell camera
 
-When someone rings, Home Assistant tells Marco and the screens show the camera full screen for a few seconds, with a
+When someone rings, Home Assistant tells Marco and the screens show the camera for a few seconds, with a
 door chime. It also wakes screens in night mode while it lasts. Set it up in *Alerts → Doorbell
 and motion*: the camera (`camera.*`; without one the screens only show the notice), the time on screen (10 to 300
 seconds; ringing again makes it longer), which screens, the door chime, and a test button. The camera can also be
 one of [Marco's own cameras](#cameras-without-home-assistant), and any doorbell or script can ring. Your Home Assistant
 automation then calls `POST /api/hooks/doorbell` with an API token; the fields and examples are in
 [API.md](API.md#doorbell-camera).
+
+**Full screen or a window.** The camera takes the whole screen unless you choose *Window*: then it shows in a corner and the
+rest of the screen stays in view and works; a touch on the window itself does nothing. The doorbell and motion have their own choice, so a ring can fill the screen
+and motion stay in the corner; the two test buttons show it. `"view": "window"` or `"view": "full"` in the request changes
+it for that alert.
 
 To pick one of Marco's cameras for a single ring, send its id (`"camera": "cam_…"`, shown with a *Copy* button on
 *Home Assistant → Cameras*) or its name (`"camera": "Front door"`, any case):

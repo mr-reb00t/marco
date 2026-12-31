@@ -44,7 +44,7 @@ test('sanitizeDoorbell: defaults from the settings, clamping, overrides and erro
   const resolve = (keys) => resolveScreenList(cfg, keys);
   const settings = { camera: 'camera.front_door', seconds: 45, screenIds: ['s_kitchen'], sound: true };
   let v = sanitizeDoorbell({}, settings, resolve);
-  const base = { kind: 'ring', kindGiven: false, priority: 10, label: '' };
+  const base = { kind: 'ring', kindGiven: false, priority: 10, label: '', view: 'full', corner: 'br' };
   assert.deepEqual(v.value, { action: 'ring', seconds: 45, screenIds: ['s_kitchen'], screensGiven: false, camera: 'camera.front_door', sound: true, ...base });
   v = sanitizeDoorbell(undefined, settings, resolve);
   assert.equal(v.ok, true, 'an empty body rings with the settings');
@@ -202,6 +202,35 @@ test('sanitizeDoorbell with opts.motion false (a server that does not pass the n
   assert.equal(sanitizeDoorbell({ kind: 'motion' }, settings, resolve, {}).ok, true, 'on by default');
 });
 
+test('in a window (#85): the setting of each kind, what a request may change, and the servers that cannot', () => {
+  const resolve = (keys) => resolveScreenList(cfgLike(), keys);
+  const settings = { camera: '', seconds: 60, screenIds: [], sound: true, view: { motion: 'window' }, corner: 'tl' };
+  const look = (body, s = settings) => { const { view, corner } = sanitizeDoorbell(body, s, resolve).value; return [view, corner]; };
+  assert.deepEqual(look({}), ['full', 'tl'], 'a ring stays full screen');
+  assert.deepEqual(look({ kind: 'motion' }), ['window', 'tl']);
+  assert.deepEqual(look({ kind: 'motion' }, { camera: '' }), ['full', 'br'], 'settings from before');
+  assert.deepEqual(look({ kind: 'motion', view: 'full' }), ['full', 'tl']);
+  assert.deepEqual(look({ view: 'window', corner: 'tr' }), ['window', 'tr']);
+  for (const [f, bad] of [['view', 'small'], ['view', ''], ['view', true], ['corner', 'middle'], ['corner', 1]]) {
+    assert.deepEqual(sanitizeDoorbell({ [f]: bad }, settings, resolve).details?.map((d) => d.path), [f], `${f}: ${bad}`);
+  }
+  for (const opts of [{ view: false }, { motion: false }]) {
+    assert.deepEqual(sanitizeDoorbell({ view: 'window', corner: 'tl' }, settings, resolve, opts).details, ['view', 'corner'].map((path) => ({ path, message: 'not available on this server' })));
+  }
+  assert.equal(sanitizeDoorbell({ kind: 'motion' }, settings, resolve, { view: false }).ok, true);
+
+  // the size follows the latest alert, on the same overlay; a full screen one is sent as before
+  const rings = {};
+  const t0 = Date.parse('2026-10-11T10:00:00Z');
+  const on = (req) => ringPayload(ringScreens(rings, { screenIds: ['s_main'], seconds: 60, ...req }, t0).rings[0]);
+  const motion = on({ kind: 'motion', view: 'window', corner: 'tl' });
+  assert.deepEqual([motion.view, motion.corner], ['window', 'tl']);
+  const bell = on({ kind: 'ring' });
+  assert.equal(bell.id, motion.id);
+  assert.equal('view' in bell || 'corner' in bell, false);
+  assert.equal('corner' in on({ view: 'window' }), false, 'bottom right is the default');
+});
+
 test('targetScreens and frameType', () => {
   const cfg = cfgLike();
   assert.deepEqual(targetScreens(cfg, []), ['s_main', 's_kitchen']);
@@ -229,6 +258,18 @@ test('config: homeassistant.doorbell validation and deleted screens', () => {
     const r = validateConfig(x);
     assert.equal(r.ok, false, `${k}=${bad}`);
     assert.ok(r.errors.some((e) => e.path === `homeassistant.doorbell.${k}`), k);
+  }
+  // #85: only what is not the default is kept
+  const view = (more) => {
+    const x = cfgLike();
+    Object.assign(x.homeassistant.doorbell, more);
+    return validateConfig(x);
+  };
+  assert.deepEqual(view({ view: { ring: 'full', motion: 'window' }, corner: 'tr' }).value.homeassistant.doorbell, { camera: '', seconds: 60, screenIds: [], sound: true, view: { motion: 'window' }, corner: 'tr' });
+  assert.deepEqual(view({ view: { ring: 'full', motion: 'full' }, corner: 'br' }).value.homeassistant.doorbell, { camera: '', seconds: 60, screenIds: [], sound: true });
+  for (const [more, at] of [[{ view: 'window' }, 'view'], [{ view: { ring: 'big' } }, 'view.ring'], [{ corner: 'top' }, 'corner']]) {
+    const r = view(more);
+    assert.deepEqual(r.errors.map((e) => e.path), [`homeassistant.doorbell.${at}`]);
   }
   // the only chosen screen was deleted: the default screen, never "every screen"
   const gone = cfgLike();
@@ -427,6 +468,28 @@ test('hook (#62): motion then ring replaces it; ring then motion is skipped; dis
     r = await hook({ action: 'dismiss', kind: 'ring' });
     assert.deepEqual(r.json.screens, ['kitchen']);
     assert.equal(listActivity({ type: 'display.doorbell' }).items[0].data.kind, 'ring');
+  });
+});
+
+test('hook (#85): view and corner win over the setting for that alert, and wrong ones are refused', async () => {
+  await withServer(async ({ hook, poll }) => {
+    const c = structuredClone(store.getConfig());
+    c.homeassistant.doorbell.view = { motion: 'window' };
+    store.saveConfig(c);
+    await poll('kitchen');
+    const last = async (body) => {
+      assert.equal((await hook({ screens: ['kitchen'], ...body })).status, 200);
+      const { view, corner } = (await poll('kitchen')).commands.filter((x) => x.type === 'doorbell').at(-1);
+      return [view, corner];
+    };
+    assert.deepEqual(await last({ kind: 'motion' }), ['window', undefined]);
+    assert.deepEqual(await last({ kind: 'motion', view: 'full' }), [undefined, undefined]);
+    assert.deepEqual(await last({ kind: 'motion', corner: 'tl' }), ['window', 'tl']);
+    assert.deepEqual(await last({}), [undefined, undefined], 'a ring: full screen, as set');
+    assert.deepEqual(await last({ view: 'window' }), ['window', undefined]);
+    const r = await hook({ view: 'tiny' });
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.json.details, [{ path: 'view', message: 'must be full or window' }]);
   });
 });
 
