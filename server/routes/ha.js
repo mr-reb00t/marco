@@ -793,7 +793,8 @@ function liveStillAllowed(screenId, itemId, entity) {
   const cfg = getConfig();
   const screen = cfg.screens.find((x) => x.id === screenId);
   if (!screen || screen.layout?.preset !== 'canvas' || !ha.haUsable()) return false;
-  const it = screen.canvas?.items?.find((x) => x.id === itemId && !x.hidden);
+  // a card inside a Rotativa too, as screenItem finds it
+  const it = canvasCards(screen.canvas?.items).find((x) => x.id === itemId && !x.hidden);
   if (!it || it.kind !== 'ha.camera' || it.props?.mode !== 'live' || it.props?.entity !== entity) return false;
   if (gatedOff(it) || hiddenItems(cfg, screen).has(it.id)) return false;
   return !screenPrivacy(cfg, screen).active;

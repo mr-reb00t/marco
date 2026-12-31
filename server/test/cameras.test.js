@@ -753,14 +753,19 @@ test('a camera that signs in by query gets the stored user and password there, n
   });
 });
 
-test('a Cámara card inside a Rotativa shows stills only: no live picture is opened for it', async () => {
-  await withApp(async ({ display, live, cam }) => {
+test('a live camera inside a Rotativa: its live picture, cut and refused once the Rotativa is hidden', async () => {
+  await withApp(async ({ display, live, call, login }) => {
     assert.equal((await display('/api/display/camera/cv_rotcam01', 'odd2')).status, 200, 'its pictures');
     const a = await live('cv_rotcam01', 'odd2');
-    assert.equal(a.status, 404);
-    assert.equal(a.json.error, 'not_live');
+    assert.equal(a.status, 200);
+    await until(() => a.parts.length >= 2, 3000, 'frames');
+    const cookie = await login();
+    const cfg = (await call('GET', '/api/admin/config', { headers: { cookie } })).json;
+    cfg.screens.find((x) => x.slug === 'odd2').canvas.items.find((x) => x.id === 'cv_rot00001').hidden = true;
+    assert.equal((await call('PUT', '/api/admin/config', { body: cfg, headers: { cookie } })).status, 200);
+    await until(() => a.ended, 8000, 'cut');
     assert.equal(cameraLiveStats().clients, 0);
-    void cam;
+    assert.equal((await live('cv_rotcam01', 'odd2')).status, 404);
   }, {
     mutate: (c) => {
       c.screens.find((x) => x.slug === 'odd2').canvas.items.push({

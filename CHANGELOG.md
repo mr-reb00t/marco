@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format is based on
   camera in a window in a corner, with the rest of the screen in view and working, instead of on the whole screen. Choose it
   for each of the two, and the corner, in *Alerts → Doorbell and motion*. A webhook can say it for one alert (`"view": "window"`).
   Full screen as before unless you change it.
+- **A live camera inside a Rotating card** ([#85](https://github.com/mr-reb00t/marco/issues/85)): *Live* now works there too, also
+  in its groups. The video is open only while it is the camera's turn, with a still picture until it starts. Still one live camera
+  per screen, and the editor tells you before saving when a second one would show pictures instead. A card or group with a
+  condition has a new option, *Show at once and keep while it is met*: with a motion sensor, the camera comes on as soon as
+  someone moves and stays until it is quiet, then the other cards go on. If several are on at once, they take turns.
 
 ## [1.2.0] - 2026-12-30
 

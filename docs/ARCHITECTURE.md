@@ -569,6 +569,11 @@ flagged by a local event or a style rule (nearest occurrence per title), sorted 
   slide coming in, `.is-in`, and the one going out, `.is-out`, only while they move) or a cut (`.no-motion`). A slow
   device keeps the fade and the slide (both run on the compositor); only lite mode, `canvas.perf: "low"` and reduced
   motion make it a cut (`AdapterEnv.calm()`, not `low()`).
+  A card or group with `hold` (#85) comes on when its condition turns on and stays while it holds (`rotator.ts` `arrive`).
+  `AdapterEnv.stage()` tells an adapter whether its card is on show, waiting behind another slide or hidden by a condition,
+  and `turn()` is called when that changes: the Cámara card opens its live picture only while it is on show. Closing it
+  because the turn ended is no failure (no retry delay); the time it spent connecting adds up over the turns, so a video
+  that never arrives still falls back to the server's live picture.
 - The display page (`/`, `/index.html`, `/pair`, `/d/<key>`) is sent with
   `Content-Security-Policy: script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none';
   form-action 'none'; frame-ancestors 'self'` (`server/app.js displayCsp`). While some screen has a custom HTML card

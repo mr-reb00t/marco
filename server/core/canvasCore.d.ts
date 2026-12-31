@@ -42,6 +42,8 @@ export function isNestedRotator(m: unknown): m is RotatorNested;
 export function rotatorLeaves<T extends { kind: string }>(cards: readonly (T | RotatorGroup)[] | null | undefined): T[];
 /** Everything of a Rotativa's cards that has an id: cards, groups, their cards, a small Rotativa and its cards. */
 export function rotatorNodes(cards: readonly unknown[] | null | undefined): { id: string; kind: string; when?: CanvasCondition }[];
+/** A card or group of a Rotativa can have `hold` (#85): it has a condition, or is a Cámara card with its own sensor. */
+export function rotatorHoldOk(cd: unknown): boolean;
 /** A new group (no ids yet) of cards of `kinds` with their defaults. */
 export function groupDefaults(kinds?: string[], dir?: 'rows' | 'cols'): RotatorGroup;
 /** Every item and, after a Rotativa, its cards as items (sharing its hiding, schedule, condition and place; a group's cards with `group`). */

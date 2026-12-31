@@ -2002,9 +2002,14 @@ export interface RotatorCard {
   props: Record<string, unknown>;
   /** its own "Mostrar solo si": while it does not hold, the Rotativa skips the card */
   when?: CanvasCondition;
+  /**
+   * (#85) "Mostrar al momento y mantener mientras se cumpla": the Rotativa goes to it when its condition (`when`, or a
+   * Cámara card's `showWhen`) turns on and stays while it holds; several of them take turns. Absent: off.
+   */
+  hold?: boolean;
 }
 /** A plain card of a Rotativa's group: a kind of its own with its own props (the group has the condition). */
-export type RotatorPlainMember = Omit<RotatorCard, 'when'>;
+export type RotatorPlainMember = Omit<RotatorCard, 'when' | 'hold'>;
 /**
  * A small Rotativa inside a group (#19): its cards (plain cards, each with its own condition, never a group or another
  * Rotativa) one after another in the group's share of the box, with its own "Cambiar cada" and dots.
@@ -2025,6 +2030,8 @@ export interface RotatorGroup {
   kind: 'group';
   props: { dir: 'rows' | 'cols'; cards: RotatorMember[] };
   when?: CanvasCondition;
+  /** (#85) "Mostrar al momento y mantener mientras se cumpla", only with a condition. Absent: off. */
+  hold?: boolean;
 }
 /** One card of a Rotativa's list: a card or a group of cards. */
 export type RotatorEntry = RotatorCard | RotatorGroup;
@@ -2048,6 +2055,8 @@ export interface DisplayRotatorCard {
   props: Record<string, unknown>;
   /** it has a condition of its own: the feed of that source says whether it is skipped now */
   when?: { src: 'ha' | 'value' };
+  /** (#85) the Rotativa goes to it when its condition turns on and stays while it holds */
+  hold?: boolean;
   v: string;
   disabled?: 'feature' | 'privacy' | 'setup';
 }
@@ -2066,6 +2075,8 @@ export interface DisplayRotatorGroup {
   kind: 'group';
   props: { dir: 'rows' | 'cols'; cards: (DisplayRotatorCard | DisplayRotatorNested)[] };
   when?: { src: 'ha' | 'value' };
+  /** (#85) the Rotativa goes to it when its condition turns on and stays while it holds */
+  hold?: boolean;
   v: string;
   disabled?: undefined;
 }

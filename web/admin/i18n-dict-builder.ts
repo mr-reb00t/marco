@@ -2184,6 +2184,43 @@ const ROWS: [string, string, string, string, string, string, string][] = [
   ['Escribe las direcciones', 'Write the addresses', 'Escreve as moradas', 'Vul de adressen in', 'Skriv adresserne', 'Gib die Adressen ein', 'Escriu les adreces'],
   ['Hay demasiadas rutas en uso ahora. Prueba de nuevo en unos minutos.', 'Too many routes are in use right now. Try again in a few minutes.', 'Há demasiadas rotas em uso agora. Tenta de novo daqui a uns minutos.', 'Er zijn nu te veel routes in gebruik. Probeer het over een paar minuten opnieuw.', 'Der er for mange ruter i brug lige nu. Prøv igen om et par minutter.', 'Gerade sind zu viele Routen in Gebrauch. Versuche es in ein paar Minuten noch einmal.', "Ara hi ha massa rutes en ús. Torna-ho a provar d'aquí a uns minuts."],
   ['Demasiadas pruebas seguidas. Espera un minuto y vuelve a probar.', 'Too many tests in a row. Wait a minute and try again.', 'Demasiados testes seguidos. Espera um minuto e tenta de novo.', 'Te veel tests achter elkaar. Wacht een minuut en probeer het opnieuw.', 'For mange test i træk. Vent et minut, og prøv igen.', 'Zu viele Tests hintereinander. Warte eine Minute und versuche es noch einmal.', 'Massa proves seguides. Espera un minut i torna-ho a provar.'],
+  // (#85) a card a Rotativa shows at once, and a second live camera
+  [
+    'Mostrar al momento y mantener mientras se cumpla',
+    'Show at once and keep while it is met',
+    'Mostrar logo e manter enquanto se cumprir',
+    'Meteen tonen en laten staan zolang het klopt',
+    'Vis med det samme, og behold så længe det passer',
+    'Sofort anzeigen und behalten, solange es zutrifft',
+    "Mostrar a l'instant i mantenir mentre es compleixi",
+  ],
+  [
+    'La Rotativa pasa aquí en cuanto se cumple la condición y se queda hasta que deja de cumplirse. Si hay varias así, se turnan entre ellas.',
+    'The Rotating card goes here as soon as the condition is met and stays until it no longer is. If there are several like this, they take turns.',
+    'O cartão rotativo passa para aqui assim que a condição se cumpre e fica até deixar de se cumprir. Se houver vários assim, revezam-se.',
+    'De wisselende kaart gaat hierheen zodra aan de voorwaarde is voldaan en blijft tot dat niet meer zo is. Zijn er meer zoals deze, dan wisselen ze elkaar af.',
+    'Det skiftende kort går hertil, så snart betingelsen er opfyldt, og bliver, til den ikke er det mere. Er der flere som dette, skiftes de.',
+    'Die Wechselkarte springt hierher, sobald die Bedingung erfüllt ist, und bleibt, bis sie es nicht mehr ist. Gibt es mehrere davon, wechseln sie sich ab.',
+    "La Rotativa passa aquí tan bon punt es compleix la condició i s'hi queda fins que deixa de complir-se. Si n'hi ha diverses així, es van tornant.",
+  ],
+  [
+    'Solo una cámara por pantalla puede ir en directo. Al guardar quedará esta; las demás mostrarán una imagen cada pocos segundos.',
+    'Only one camera per screen can be live. When you save it will be this one; the others will show a picture every few seconds.',
+    'Só uma câmara por ecrã pode estar em direto. Ao guardar será esta; as outras vão mostrar uma imagem a cada poucos segundos.',
+    'Er kan maar één camera per scherm live zijn. Bij het opslaan wordt dat deze; de andere tonen om de paar seconden een beeld.',
+    'Kun ét kamera pr. skærm kan være direkte. Når du gemmer, bliver det dette; de andre viser et billede med få sekunders mellemrum.',
+    'Pro Bildschirm kann nur eine Kamera live sein. Beim Speichern ist es diese; die anderen zeigen alle paar Sekunden ein Bild.',
+    'Només una càmera per pantalla pot anar en directe. En desar serà aquesta; les altres mostraran una imatge cada pocs segons.',
+  ],
+  [
+    'Ya hay otra cámara en directo en esta pantalla y solo puede haber una. Al guardar, esta mostrará una imagen cada pocos segundos. Para verla en directo, cambia antes la otra.',
+    'Another camera on this screen is already live and there can only be one. When you save, this one will show a picture every few seconds. To see it live, change the other one first.',
+    'Já há outra câmara em direto neste ecrã e só pode haver uma. Ao guardar, esta vai mostrar uma imagem a cada poucos segundos. Para a ver em direto, muda primeiro a outra.',
+    'Er is al een andere camera live op dit scherm en er kan er maar één zijn. Bij het opslaan toont deze om de paar seconden een beeld. Wil je deze live zien, wijzig dan eerst de andere.',
+    'Der er allerede et andet direkte kamera på denne skærm, og der kan kun være ét. Når du gemmer, viser dette et billede med få sekunders mellemrum. Vil du se det direkte, så skift det andet først.',
+    'Auf diesem Bildschirm ist schon eine andere Kamera live, und es kann nur eine geben. Beim Speichern zeigt diese alle paar Sekunden ein Bild. Damit sie live ist, ändere zuerst die andere.',
+    "Ja hi ha una altra càmera en directe en aquesta pantalla i només n'hi pot haver una. En desar, aquesta mostrarà una imatge cada pocs segons. Per veure-la en directe, canvia abans l'altra.",
+  ],
 ];
 
 export const ROWS_BUILDER: [string, string, string][] = ROWS.map(([es, en, pt]) => [es, en, pt]);

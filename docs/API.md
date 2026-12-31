@@ -2049,14 +2049,21 @@ Rotativa of the two forecasts fits four cells wide) (so each card fits, in its c
 small), at most the largest any of them takes; a new one starts at its first card's default size. A Rotativa's cards share its hiding, schedule and condition: every feed walks them like items
 (`canvasCards(items)`), so a card inside gets its Home Assistant states under aliases of its own id (`<cardId>:<n>`),
 its values, its data, its widget and its calendars, and gets nothing while its Rotativa is hidden. They are never touch
-controls (a control on one answers `not_found`); a camera inside shows pictures. In the display config each card is
+controls (a control on one answers `not_found`). A camera inside can be live (#85): the screen's cap of one live camera
+counts the cards of its Rotativas, groups and small Rotativas in the order of `items`, and the ones past it are saved with
+`mode: "snapshot"`; the display opens the live picture only while that card is on show. In the display config each card is
 projected like an item (`{ id, kind, props, v, disabled? }`, entity ids replaced by aliases, `privacy` placeholders
 on a private screen). A card can also have a condition of its own (`when`, the shape of an item's *Mostrar solo si*,
 #19): while it does not hold the Rotativa skips that card, as it skips an empty one, at once when the state changes;
 with one card left it stays on it with no dots, and with none it is hidden like an empty card. Its entity counts
 towards the screen's 80 and is followed like an item's (`conditionEntities`), `conditionHidden` lists the card's id,
 and in the display config the card carries `when: { src }` like an item. An export empties its entity, and an import
-where Home Assistant is not offered drops it (counted in `conditions`).
+where Home Assistant is not offered drops it (counted in `conditions`). `hold: true` (#85, *Mostrar al momento y
+mantener mientras se cumpla*; absent: off) on a card or a group with a `when`, or on a Cámara card with a `showWhen`
+(`rotatorHoldOk`; dropped on save without either): the Rotativa goes to it as soon as its condition turns on and stays
+while it holds, then the turns go on. Several that hold at once take turns among themselves, every `everySec`, also with
+`swipeOnly`. A swipe or a tap on a dot goes elsewhere for the touch idle time. In a small Rotativa it works inside that
+one only. The display gets `hold` on the card, except on a placeholder or while the condition has nothing chosen.
 
 **Groups inside a Rotativa.** A card of `cards` can also be a group (#19), so a Rotativa swaps a space for another (a
 camera while someone moves, three entity cards while all is clear): `{ id, kind: "group", props: { dir, cards: [{ id,
@@ -2127,7 +2134,8 @@ Home Assistant conditions), and validates the result like a save; nothing is sto
 
 **Cameras.** A Cámara card shows a picture of a Home Assistant camera, new every 2 to 60 s (every 10 s at the
 fastest in lite mode or on a slow device), and nothing while the page is hidden. After 3 pictures in a row that did
-not come it says *Sin señal*. One live camera (*En directo*) per screen, never in the editor's preview. *En directo*
+not come it says *Sin señal*. One live camera (*En directo*) per screen, inside a Rotativa or not, never in the editor's
+preview. *En directo*
 is WebRTC when Home Assistant has it for the camera (2024.11 or later: go2rtc, built in, serves most cameras with a
 stream): Marco passes on only the setup, over `/api/display/ha/camera/<itemId>/webrtc/*` and the `webrtc` event, and the
 video goes straight from Home Assistant to the display, so the display has to reach Home Assistant (port 8555 for its

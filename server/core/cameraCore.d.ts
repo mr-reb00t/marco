@@ -11,6 +11,8 @@ export function isPrivateHost(hostname: string): boolean;
 export function cameraUrlError(url: string, opts?: { lan?: boolean }): string | null;
 export function cameraOrigin(url: string): string;
 export function cameraFetchUrl(url: string, creds: { username: string; password: string } | null): string;
+/** The camera has a live picture (MJPEG or go2rtc). */
+export function cameraHasLive(cam: { type: string } | null | undefined): boolean;
 export function go2rtcBase(url: string): string;
 export function sanitizeCameras(
   raw: unknown,

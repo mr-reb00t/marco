@@ -37,7 +37,7 @@ import { Inspector, type InspectorTab } from './Inspector';
 import { CardList } from './CardList';
 import { HOUSE_FEATURE, itemKindName } from './kinds';
 import {
-  addItem, autoPortrait, boxCells, cardCount, maxCards, duplicateItem, fitContent, editPortrait, itemOf, nudge, omittedInPortrait, placeInPortrait, placements, readOnly, removeItem,
+  addItem, autoPortrait, boxCells, cardCount, maxCards, duplicateItem, fitContent, editPortrait, itemOf, liveCameras, nudge, omittedInPortrait, placeInPortrait, placements, readOnly, removeItem,
   setCells, setSidebarSide, sideItems, sideOf, stepSize, toMain, toSide, voidIds, type MainDrop, type Orient, type Refusal, type Result,
 } from './model';
 import { Palette } from './Palette';
@@ -667,7 +667,7 @@ export function BuilderModal(props: SectionProps & { onClose: () => void; startW
       cramped={rects.cramped}
       noBlur={rects.noBlur}
       onFit={(id) => fit(id)}
-      env={{ ...fieldEnv, cardsLeft: maxCards(cv) - count }}
+      env={{ ...fieldEnv, cardsLeft: maxCards(cv) - count, liveCams: liveCameras(cv, fieldEnv.cameras) }}
       haStates={haPv?.states ?? {}}
       haRaw={haPv?.raw ?? {}}
       openMode={full.security?.displayAccess === 'open'}
