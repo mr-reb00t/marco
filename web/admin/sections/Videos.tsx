@@ -9,6 +9,7 @@ import { Button, Callout, Card, Empty, Field, PageHeader, Segmented, Slider, Tog
 import { has } from '../caps';
 import { t } from '../i18n';
 import { formatBytes } from '../util';
+import { VideoWarning, useVideoProblems } from '../videoProblems';
 import { AlbumCover } from './Immich';
 import type { SectionProps } from './common';
 
@@ -137,6 +138,8 @@ interface Item {
   status: Status;
   pct: number;
   error?: string;
+  /** this browser could not open it */
+  closed?: boolean;
 }
 
 let seq = 0;
@@ -147,6 +150,7 @@ export function VideosSection(_: SectionProps) {
   const [queue, setQueue] = useState<Item[]>([]);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const problems = useVideoProblems();
   const busy = queue.some((i) => i.status === 'waiting' || i.status === 'uploading' || i.status === 'poster');
 
   const load = () =>
@@ -187,7 +191,7 @@ export function VideosSection(_: SectionProps) {
         if (g.poster || g.duration || g.width) {
           await uploadVideoPoster(r.name, g.poster, { duration: g.duration, width: g.width, height: g.height }).catch(() => undefined);
         }
-        patch(id, { status: 'done' });
+        patch(id, { status: 'done', closed: !g.poster && !g.width });
       } catch (e) {
         const err = e as ApiError;
         patch(id, { status: 'error', error: err.status === 415 ? t('No es un vídeo MP4, MOV o WebM') : err.status === 413 ? t('Demasiado grande (máximo 2 GB)') : err.message });
@@ -290,6 +294,11 @@ export function VideosSection(_: SectionProps) {
                               ? t('Omitido')
                               : i.error}
                   </span>
+                  {i.closed && (
+                    <span class="uq__note">
+                      <Icon name="alert" size={13} /> {t('Este navegador no puede abrir el vídeo, y puede que las pantallas tampoco. Prueba con un MP4 (H.264) a 1080p y 30 fps.')}
+                    </span>
+                  )}
                   {i.status === 'uploading' && (
                     <span class="progress progress--thin">
                       <span style={{ transform: `scaleX(${i.pct})` }} />
@@ -321,6 +330,7 @@ export function VideosSection(_: SectionProps) {
                   <small class="muted">
                     {[formatDuration(v.duration), v.width && v.height ? `${v.width}×${v.height}` : '', formatBytes(v.size)].filter(Boolean).join(' · ')}
                   </small>
+                  <VideoWarning problems={problems} name={v.name} />
                 </span>
                 <Button size="sm" variant="ghost" icon="trash" iconOnly aria-label={t('Borrar')} title={t('Borrar')} onClick={() => void remove(v)} />
               </li>

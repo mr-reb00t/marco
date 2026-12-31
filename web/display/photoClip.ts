@@ -13,6 +13,7 @@ import { lessMotion } from './legible';
 import type { PicRect } from './photoFit';
 import { VideoLoop, dropVideo, frameOf, loopEnv, makeVideo } from './videoLoop';
 import { videosHeld } from './videoPlayer';
+import { badFormat, videoPlays, videoUnseen } from './videoProblems';
 
 export const clipEnv = {
   /** a device with very little memory, or a screen set to save (main.ts) */
@@ -31,6 +32,9 @@ export function mayMove(): boolean {
 }
 /** So may a clip over a photo: a light device has no room for one next to the video behind the calendar. */
 export const clipsAllowed = (): boolean => mayMove() && !(loopEnv.light() && clipEnv.behind());
+
+/** The id of the video in its address, as Immich or the folder has it. */
+const idOf = (src: string): string => /\/([\w-]+)(?:\?|$)/.exec(src)?.[1] ?? '';
 
 /** A video that starts again for as long as it is on screen. */
 export const repeats = (c: PhotoClip): boolean => c.kind === 'video' && !!c.repeat;
@@ -90,13 +94,19 @@ export class Clip {
     slot = this;
     this.pic.replaceChildren();
     const { src, repeat, loop, maxSec, sound, volume = 60 } = this.clip;
+    // (a Live Photo is seen all the same, as a photo)
+    const isVideo = this.clip.kind === 'video';
     this.video = new VideoLoop(this.pic, {
       src: mediaUrl(src),
       repeat: repeat ?? (loop ? 'cut' : 'off'),
       maxSec,
       volume: sound ? volume / 100 : undefined,
       onShow: () => this.box.classList.add('is-on'),
-      onEnd: (played) => this.end(played),
+      onEnd: (played, closed) => {
+        if (closed && isVideo) void badFormat(src, 'photos', idOf(src));
+        this.end(played);
+      },
+      onDrawn: isVideo ? (drawn) => (drawn ? videoPlays(idOf(src)) : videoUnseen('photos', idOf(src))) : undefined,
     });
     if (this.due) this.video.start();
   }
@@ -253,27 +263,16 @@ export function stillUrl(p: Pick<Photo, 'url' | 'clip'>): string | Promise<strin
 
 /** The video is there and this browser cannot show it. */
 class NoDecoder extends Error {}
-/** A failed <video> gives the same error for a format it cannot open and for a server that does not answer: ask. */
-async function isThere(src: string): Promise<boolean> {
-  const c = new AbortController();
-  try {
-    return (await fetch(mediaUrl(src), { headers: { range: 'bytes=0-0' }, signal: c.signal })).ok;
-  } catch {
-    return false;
-  } finally {
-    c.abort();
-  }
-}
 
 async function firstFrame(src: string): Promise<string> {
   const v = makeVideo(mediaUrl(src));
   try {
     await new Promise<void>((res, rej) => {
       const t = setTimeout(() => rej(new Error('video did not load')), FRAME_MS);
-      v.onloadeddata = () => { clearTimeout(t); if (v.videoWidth) res(); else rej(new NoDecoder('no picture')); };
+      v.onloadeddata = () => { clearTimeout(t); if (v.videoWidth) return res(); void badFormat(src, 'photos', idOf(src)); rej(new NoDecoder('no picture')); };
       v.onerror = () => {
         clearTimeout(t);
-        void isThere(src).then((there) => rej(there ? new NoDecoder('video cannot be played') : new Error('video did not come')));
+        void badFormat(src, 'photos', idOf(src)).then((bad) => rej(bad ? new NoDecoder('video cannot be played') : new Error('video did not come')));
       };
     });
     const c = frameOf(v);

@@ -544,6 +544,11 @@ many browsers. The *Videos* layout plays them on the whole screen, and the *Vide
 card. Each picks all of them or some, the order, the fit and the sound, which is off by default. Many TVs do not play sound
 until somebody touches the screen.
 
+When a screen cannot play a video, the admin says so: on that device in *Screens → Connected devices*, and next to the video in
+*Photos and videos → Videos* and where the video behind the calendar is chosen. Try an MP4 with H.264 at 1080p and 30 fps: videos of
+an iPhone are often HEVC, which many screens do not open. Some TVs play a video and tell Marco nothing of its picture; then it says that it may
+not be visible there, and only looking at the screen tells. An upload that your own browser cannot open is kept, with a note next to it.
+
 ### A video behind the calendar
 
 *This screen → Background → Ambient effect → Video*. Under the tiles, choose one video of this server or of an Immich album, how it
@@ -555,6 +560,8 @@ and it starts at 50 % because the cards have a surface of their own, or at 80 % 
 
 - It shows where the aurora does: not in *Photo frame*, *Big time*, *Simple day*, *Bedside* or the kids layouts, nor with a photo behind
   the whole screen.
+- When it has no picture to show (it cannot play, or it takes more than a few seconds), its still picture is there, or the calm look of
+  the aurora until it plays.
 - It has no sound. Its last picture stays still at night, in lite mode, with less motion and on a page nobody sees. In private mode with
   the photos hidden it is gone.
 - A Raspberry Pi or a TV stick moves one video at a time: with this one, the clips among the photos stay still, and next to a *Video*

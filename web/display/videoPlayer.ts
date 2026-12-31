@@ -7,10 +7,13 @@
 // - One video loops by itself. A list goes on to the next one when a video ends; the next one is loaded in a second
 //   <video> meanwhile, so the change has no black gap.
 // - A video that fails, or does not move for 20 seconds, is skipped. When every video of the list failed in a row,
-//   the player stops, says so calmly and tries the list again later (30 s, then longer, up to 5 minutes).
+//   the player stops, says so calmly and tries the list again later (30 s, then longer, up to 5 minutes). It says that
+//   this screen cannot play them when that is why.
 // - The list is asked for again every 10 minutes, when the server says the videos changed and when the settings
 //   change. The video on screen keeps playing when it is still in the new list.
 import type { VideoItem, VideoPlaylist } from '../shared/types';
+import { isPreview } from './identity';
+import { badFormat, cannotOpen, videoPlays, videoUnseen, videosLeft, watchDrawn } from './videoProblems';
 
 export interface PlayerSettings {
   sound: boolean;
@@ -91,6 +94,9 @@ export class VideoPlayer {
   private wakeTimer: ReturnType<typeof setTimeout> | null = null;
   private loading: Promise<void> | null = null;
   private dead = false;
+  private unwatch: (() => void) | null = null;
+  /** by src: it played here, or this browser cannot open its format */
+  private opens = new Map<string, boolean>();
   /** sound wanted, but the browser said no: the next touch turns it on */
   private soundBlocked = false;
 
@@ -108,6 +114,8 @@ export class VideoPlayer {
     for (const [i, v] of this.vids.entries()) {
       v.addEventListener('ended', () => this.onEnded(i));
       v.addEventListener('error', () => this.onError(i));
+      // (sound only: a picture it cannot open)
+      v.addEventListener('loadeddata', () => cannotOpen(v) && this.onError(i));
       v.addEventListener('timeupdate', () => this.onProgress(i));
       v.addEventListener('playing', () => this.onProgress(i));
     }
@@ -228,6 +236,8 @@ export class VideoPlayer {
     const items = Array.isArray(pl.items) ? pl.items.filter((i) => i && typeof i.src === 'string') : [];
     if (pl.hash === this.hash && this.items.length === items.length && this.state !== 'error') return;
     const playing = this.index >= 0 ? this.items[this.index]?.src : undefined;
+    const before = new Set(this.items.map((i) => i.name));
+    videosLeft('videos', (name) => before.has(name) && !items.some((i) => i.name === name));
     this.items = items;
     this.hash = pl.hash;
     this.fails = 0;
@@ -254,8 +264,30 @@ export class VideoPlayer {
     v.loop = this.items.length === 1;
     this.lastMove = Date.now();
     this.lastTime = -1;
+    this.look();
     void this.play(v);
     this.prepareNext();
+  }
+
+  /** Whether the page gets the pictures of the video on screen. */
+  private look(): void {
+    this.unwatch?.();
+    const { src, name } = this.items[this.index];
+    this.unwatch = watchDrawn(this.cur, (drawn) => {
+      this.opens.set(src, true);
+      if (drawn) videoPlays(name);
+      else videoUnseen('videos', name);
+    });
+  }
+
+  /** It cannot be opened: is that its format? */
+  private async judge(v: HTMLVideoElement): Promise<void> {
+    const item = this.items.find((x) => this.opts.src(x.src) === v.dataset.src);
+    // (one that played and then broke is no format)
+    if (!item || !cannotOpen(v) || this.opens.get(item.src) || !(await badFormat(item.src, 'videos', item.name))) return;
+    this.opens.set(item.src, false);
+    if (this.dead) return;
+    if (this.state === 'error') this.relabel();
   }
 
   private load(v: HTMLVideoElement, item: VideoItem): void {
@@ -323,6 +355,7 @@ export class VideoPlayer {
   }
 
   private onError(i: number): void {
+    void this.judge(this.vids[i]);
     // only the video on screen counts; a next one that fails is found when its turn comes
     if (i !== this.front || !this.items.length) return;
     this.skip();
@@ -356,6 +389,7 @@ export class VideoPlayer {
     v.loop = this.items.length === 1;
     this.lastMove = Date.now();
     this.lastTime = -1;
+    this.look();
     void this.play(v);
     this.root.classList.toggle('vp--calm', !!this.opts.calm?.());
     v.classList.add('is-on');
@@ -364,8 +398,8 @@ export class VideoPlayer {
     this.root.dataset.index = String(this.index);
     this.prepareNext();
     // the next one failed while it was loading in the background (its error event was not for the screen then)
-    if (v.error) setTimeout(() => {
-      if (this.cur === v && v.error && !this.dead) this.skip();
+    if (cannotOpen(v)) setTimeout(() => {
+      if (this.cur === v && cannotOpen(v) && !this.dead) this.skip();
     }, 0);
   }
 
@@ -385,6 +419,7 @@ export class VideoPlayer {
 
   private stop(): void {
     this.index = -1;
+    this.unwatch?.();
     for (const v of this.vids) {
       v.pause();
       v.removeAttribute('src');
@@ -402,7 +437,8 @@ export class VideoPlayer {
     this.root.dataset.index = String(Math.max(0, this.index));
     const words: Partial<Record<PlayerState, [string, string]>> = {
       empty: [this.opts.t('videoEmpty'), this.opts.t('videoEmptyHint')],
-      error: [this.opts.t('videoRetry'), ''],
+      error: !this.items.length || this.items.some((i) => this.opens.get(i.src) !== false) ? [this.opts.t('videoRetry'), '']
+        : isPreview ? [this.opts.t('videoFormatHere'), this.opts.t('videoFormatHereHint')] : [this.opts.t('videoFormat'), this.opts.t('videoFormatHint')],
       hidden: [this.opts.t('videoHidden'), ''],
     };
     const w = words[s];

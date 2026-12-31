@@ -252,9 +252,19 @@ body {
 #app.preset-canvas > .amb-video { background: #000; }
 .amb-video__pic { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
 .amb-video__pic.is-on { opacity: 1; }
+/* nothing to see of it: the calm look of the aurora, in place of the veil's plain colour */
+.amb-video__calm, .amb-video__calm::before, .amb-video__calm::after { position: absolute; inset: 0; }
+.amb-video__calm { z-index: 1; animation: amb-in 1.2s ease; transition: opacity 1.2s ease; }
+@keyframes amb-in { from { opacity: 0; } }
+.amb-video__calm.is-out { opacity: 0; }
+.amb-video__calm::before, .amb-video__calm::after { content: ''; }
+.amb-video__calm::after { animation: amb-breathe 36s ease-in-out infinite alternate; }
+.amb-video__calm.is-still, .amb-video__calm.is-still::after { animation: none; }
+.amb-video__calm.is-still::after { opacity: 0.7; }
+.theme-light .main > .amb-video .amb-video__calm::before { opacity: 0.55; }
 .amb-video__still, .amb-video__pic > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* aurora: green and teal curtains low in the sky, violet and a touch of magenta above */
-.amb-aurora #app.preset-canvas::before, .amb-aurora #app:not(.preset-canvas) .main::before {
+.amb-video__calm::before, .amb-aurora #app.preset-canvas::before, .amb-aurora #app:not(.preset-canvas) .main::before {
   background:
     radial-gradient(ellipse 48% 22% at 26% 62%, rgb(56 255 140 / 0.17), transparent 72%),
     radial-gradient(ellipse 42% 18% at 64% 52%, rgb(31 217 204 / 0.14), transparent 72%),
@@ -262,7 +272,7 @@ body {
     radial-gradient(ellipse 34% 22% at 84% 22%, rgb(217 82 199 / 0.08), transparent 70%),
     linear-gradient(to top, rgb(26 77 64 / 0.12), transparent 55%);
 }
-.amb-aurora #app.preset-canvas::after, .amb-aurora #app:not(.preset-canvas) .main::after {
+.amb-video__calm::after, .amb-aurora #app.preset-canvas::after, .amb-aurora #app:not(.preset-canvas) .main::after {
   background:
     radial-gradient(ellipse 36% 16% at 40% 70%, rgb(56 255 140 / 0.12), transparent 72%),
     radial-gradient(ellipse 50% 20% at 78% 64%, rgb(56 255 140 / 0.09), transparent 72%),

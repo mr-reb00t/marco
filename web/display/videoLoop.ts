@@ -10,6 +10,7 @@
 // 'boomerang' plays it forwards and then backwards, from frames kept during the first time round (frameTape.ts). What cannot be
 // kept (longer than 20 s, a light device, one that does not keep up) repeats with the short fade.
 import { FrameTape } from './frameTape';
+import { cannotOpen, watchDrawn } from './videoProblems';
 
 export type VideoRepeat = 'off' | 'cut' | 'fade' | 'fadeLong' | 'boomerang';
 
@@ -105,8 +106,13 @@ export interface VideoLoopOptions {
   volume?: number;
   /** its first frame is on screen */
   onShow: () => void;
-  /** it played to its end (true), or could not play or go on (false). It stays as it is until stop(). */
-  onEnd: (played: boolean) => void;
+  /**
+   * it played to its end (true), or could not play or go on (false); `closed`: it never showed, as this browser cannot open it or
+   * the server does not answer (videoProblems.ts badFormat). It stays as it is until stop().
+   */
+  onEnd: (played: boolean, closed: boolean) => void;
+  /** once it has played for a while: whether the page gets its pictures (videoProblems.ts watchDrawn) */
+  onDrawn?: (drawn: boolean) => void;
 }
 
 export class VideoLoop {
@@ -130,6 +136,7 @@ export class VideoLoop {
   private waking = false;
   private last: boolean;
   private over = false;
+  private unwatch: (() => void) | undefined;
   private moved = performance.now();
   private at = -1;
   private tick = setInterval(() => this.check(), TICK_MS);
@@ -192,6 +199,7 @@ export class VideoLoop {
     this.over = true;
     clearInterval(this.tick);
     clearTimeout(this.turn);
+    this.unwatch?.();
     this.tail?.remove();
     for (const v of [this.v, this.twin]) {
       if (!v) continue;
@@ -222,7 +230,7 @@ export class VideoLoop {
     this.over = true;
     clearInterval(this.tick);
     clearTimeout(this.turn);
-    this.o.onEnd(played);
+    this.o.onEnd(played, !played && !this.seen && cannotOpen(this.v));
   }
 
   private async play(): Promise<void> {
@@ -230,6 +238,7 @@ export class VideoLoop {
     if (!this.due || this.asked || this.over || v.readyState < 2) return;
     this.asked = true;
     this.moved = performance.now();
+    if (this.o.onDrawn) this.unwatch = watchDrawn(v, this.o.onDrawn);
     if ('requestVideoFrameCallback' in v) this.frames(v);
     else (v as HTMLVideoElement).addEventListener('timeupdate', () => this.shown(), { once: true });
     if (this.o.repeat === 'boomerang' && !onlyOne && !loopEnv.light() && FrameTape.takes(v, this.stopAt(v))) {

@@ -11,6 +11,7 @@ import { Callout, Field, Segmented, Select, Slider } from '../components/ui';
 import { t } from '../i18n';
 import { BOOMERANG_HINT, HEAVY_HINT, REPEAT_LABEL } from './ClipOptions';
 import { AlbumCover, immichErrorText } from './Immich';
+import { PreviewWarning, VideoWarning, useVideoProblems } from '../videoProblems';
 import { VideoThumb, formatDuration } from './Videos';
 
 interface EffectTile<V extends AmbientChoice['ambient']> {
@@ -63,6 +64,8 @@ export function DrawnEffectFields({ value, onChange }: { value: AmbientChoice['a
 export function VideoFields({ value, onChange, canvas, privacy, go }: { value: AmbientVideo; onChange: (v: AmbientVideo, merge?: string) => void; canvas: boolean; privacy: boolean; go?: (route: string) => void }) {
   const { repeat, dim } = value;
   const immich = has('immich');
+  const chosen = value.source === 'local' ? value.file : value.assetId;
+  const problems = useVideoProblems();
   return (
     <div class="video-settings">
       {immich && (
@@ -83,6 +86,12 @@ export function VideoFields({ value, onChange, canvas, privacy, go }: { value: A
         <LibraryVideo go={go} file={value.file} onChange={(file) => onChange({ source: 'local', file, repeat, dim })} />
       )}
       {value.source === 'immich' && !value.assetId && pickOne()}
+      {chosen && (
+        <>
+          <VideoWarning problems={problems} name={chosen} />
+          <PreviewWarning name={chosen} />
+        </>
+      )}
       <Field label={t('Cómo se repite')} hint={repeat === 'boomerang' ? BOOMERANG_HINT() : undefined}>
         <Select value={repeat} options={AMBIENT_REPEAT.map((v) => ({ value: v, label: REPEAT_LABEL[v]() }))} onChange={(v) => onChange({ ...value, repeat: v })} />
       </Field>
@@ -94,7 +103,7 @@ export function VideoFields({ value, onChange, canvas, privacy, go }: { value: A
   );
 }
 
-const pickOne = () => <Callout kind="info">{t('Elige un vídeo. Mientras tanto el fondo es liso.')}</Callout>;
+const pickOne = () => <Callout kind="info">{t('Elige un vídeo. Mientras tanto se ve la aurora.')}</Callout>;
 const gone = () => <Callout kind="warn">{t('Ese vídeo ya no está. Elige otro.')}</Callout>;
 
 /** A link to another page of the admin. */

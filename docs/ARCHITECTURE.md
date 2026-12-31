@@ -1033,7 +1033,13 @@ kept while another effect is chosen). `screenVideoBlocks` (`core/screens.js`) li
 rules of the *Vídeos* layout hold for its file: that one video, that screen, none while private mode hides the photos. An admin session may also
 load what the picker offered, for the preview (`?pick=`). `web/display/ambientVideo.ts` puts one layer in `.main`, or in `#app` on a
 *Personalizado* screen: the poster, the video (`videoLoop.ts`) and a veil of `--panel` at `dim`. `mayMove()` (`photoClip.ts`) says when it moves. With
-`loopEnv.light` a clip over a photo waits while it moves, and it waits while a video player is on the screen.
+`loopEnv.light` a clip over a photo waits while it moves, and it waits while a video player is on the screen. With no poster and no frame
+to see, a layer with the CSS aurora lies over the veil after 4 s, at once when the video failed, and still where nothing may move.
+
+`web/display/videoProblems.ts` keeps what this screen could not show, for this video, the players and the clips: the heartbeat takes it
+to the server and the admin's preview posts it to the page around it (`marco:video-problems`). A failed `<video>` gives the same error for a
+format and for a server that is away, so the first byte is asked for before it counts as a format. `watchDrawn` looks once, after 3 s of
+playing with no `requestVideoFrameCallback`, at whether `drawImage` reads anything at all.
 
 A clip that repeats is read once: Chrome keeps it in memory, also in the kiosk's incognito window and as a 1 GB device. Measured with one
 `<video>`: up to 80 MB nothing is read after the second round, of 150 MB between 30 and 150 MB each round. The admin says so (`HEAVY_HINT`).

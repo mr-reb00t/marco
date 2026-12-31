@@ -3374,6 +3374,20 @@ h1 .scope {
 .uq--done .uq__status {
   color: var(--ok);
 }
+/* what a screen or this browser cannot show (videoProblems.tsx) */
+.uq__note, .video-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.uq__note .ico, .video-warn .ico {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
 .uq--error {
   border-color: color-mix(in srgb, var(--err) 35%, var(--border));
 }

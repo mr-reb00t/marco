@@ -11,7 +11,8 @@ import { boardOf, listsOf, listView } from './listsCore.js';
 import { isOwnPhotoSource, photoSourceSig, pickedFiles, rulesAlbumIds, rulesGalleryFiles, withoutFolders } from './photoSource.js';
 import { displayCommuteOptions } from './commuteCore.js';
 import { AMBIENT_PRESETS, ambientVideoBlock } from './ambientCore.js';
-import { videoBlockPlaysFile } from './videoCore.js';
+import { isVideoFile, videoBlockPlaysFile } from './videoCore.js';
+import { wantsVideos } from './clipsCore.js';
 import { SHIFTS_COLOR, shiftsInCalendar } from './shiftsCore.js';
 import { t } from './lib/i18n.js';
 
@@ -369,6 +370,19 @@ export function screenPhotoBlocks(screen) {
   for (const it of ownCards(screen)) out.push({ key: it.id, block: it.props.photoSource });
   if (sidebarOwn(screen)) out.push({ key: 'sidebar', block: screen.canvas.sidebar.photoSource });
   return out;
+}
+
+/**
+ * The screen, as it is saved, still plays the video `name` (a library file, or the id of a video of Immich or a folder) there:
+ * 'ambient', 'videos' or 'photos' (core/videoProblems.js). Which videos an album or a folder has is not known here.
+ */
+export function screenPlaysVideo(screen, { name, where }) {
+  if (where === 'photos') {
+    const moves = (b) => ['immich', 'folder'].includes(b?.source) && wantsVideos(b.clips);
+    return screenPhotoBlocks(screen).some(({ block }) => moves(block) || (Array.isArray(block.rules) && block.rules.some((r) => moves(r?.photos))));
+  }
+  return screenVideoBlocks(screen).some(({ key, block }) => (key === AMBIENT_KEY) === (where === 'ambient')
+    && (isVideoFile(name) ? videoBlockPlaysFile(block, name) : block.source === 'immich' && (!block.assetId || block.assetId === name)));
 }
 
 // a block with photos of its choosing (#47) shows only those: they count with the rules' files below

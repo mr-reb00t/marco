@@ -6,6 +6,7 @@ import { draftWidgetPreviews } from './livePreview';
 import { postDraftWeather } from './weatherPreview';
 import { displayValues, useHookValues } from './builder/valuesPreview';
 import { has } from './caps';
+import './videoProblems'; // (it hears what the frame could not show from the start)
 
 /** Tested widget copies already read as Blobs (previewUrl → Blob), so a draft change does not read them again. */
 const widgetBlobs = new Map<string, Promise<Blob | null>>();

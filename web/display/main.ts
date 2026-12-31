@@ -130,6 +130,7 @@ import { touchScroll } from './touchScroll';
 import { showPhoto } from './photoTouch';
 import { clipEnv, stopClips } from './photoClip';
 import { ambientMoves, setAmbientVideo } from './ambientVideo';
+import { onVideoProblems, videoProblems } from './videoProblems';
 import { loopEnv } from './videoLoop';
 import { AMBIENT_PRESETS } from '../../server/core/ambientCore.js';
 import { isTap } from './taps';
@@ -3707,6 +3708,13 @@ const heartbeat = new Heartbeat(
     if (!offlineBoot) serverSeen();
   },
 );
+// a video that cannot be shown here: the server knows soon; the admin's preview tells the page around it
+const tellVideoProblems = () => {
+  if (isPreview) window.parent.postMessage({ type: 'marco:video-problems', problems: videoProblems() }, '*');
+  else heartbeat.soon(1500);
+};
+onVideoProblems(tellVideoProblems);
+if (isPreview) tellVideoProblems();
 // The admin preview shows unsaved settings: the admin posts this screen's config as it would be once saved, and it is
 // laid over what the server sends until the admin takes it back (null) or reloads the preview after a save. Only the
 // page that frames this preview (frame-ancestors keeps that to the admin) is listened to. What only the server knows

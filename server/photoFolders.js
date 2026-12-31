@@ -563,6 +563,9 @@ function findClip(id, screens) {
   return null;
 }
 
+/** The file name of the video `id` that some screen plays, or ''. */
+export const folderVideoName = (id) => path.posix.basename(findClip(id, null)?.it.p ?? '');
+
 /** What a browser is told: a .mov it can play is an MP4 in all but the name, and some refuse "video/quicktime" unseen. */
 const clipType = (name) => (/\.webm$/i.test(name) ? 'video/webm' : 'video/mp4');
 
