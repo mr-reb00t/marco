@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Fixed
 - **Uploaded MP4 videos on some Samsung TVs and monitors** failed at once because their address ended in `.mp4`. It no longer does.
+- **Videos in an app that keeps several pages open** stop while their page is hidden and go on when it is back, and where the screen
+  does not let a page read a video, nothing black shows between its end and its start.
 
 ## [1.2.0] - 2026-12-30
 

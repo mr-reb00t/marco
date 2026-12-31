@@ -86,15 +86,25 @@ describe('a video behind the calendar', { skip: !chrome && 'no Chrome' }, () => 
     });
   });
 
-  test('it shows on a TV that draws videos outside the page and never tells of a frame', { timeout: 60_000 }, async () => {
+  test('a TV that draws videos outside the page: it shows with no word of a frame, and no black picture of it is put over it or left', { timeout: 90_000 }, async () => {
     await run(async ({ web }) => {
       const p = await show(web);
-      await p.send('Page.addScriptToEvaluateOnNewDocument', { source: 'HTMLVideoElement.prototype.requestVideoFrameCallback = () => 0;' });
+      await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `HTMLVideoElement.prototype.requestVideoFrameCallback = () => 0;
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (s, ...a) { if (s instanceof HTMLVideoElement) this.fillRect(0, 0, this.canvas.width, this.canvas.height); else draw.call(this, s, ...a); };` });
+      await p.send('Emulation.setUserAgentOverride', PI);
       await p.eval('window.__old = 1; location.reload()').catch(() => undefined);
       await until(() => p.eval('!window.__old && !!document.querySelector("#app:not(.booting)")').catch(() => false), 'the screen again', 20_000);
       await until(() => plays(p), 'it is on screen', 20_000);
+      await p.eval(`window.__seen = 0; window.__back = 0; window.__v = document.querySelector('.amb-video video'); window.__v.addEventListener('seeked', () => { window.__back++; });
+        new MutationObserver(() => { if (document.querySelector('.amb-video canvas')) window.__seen++; }).observe(document.querySelector('.amb-video'), { childList: true, subtree: true }); 0`);
+      await until(() => p.eval('window.__back >= 2'), 'it starts again, twice', 20_000);
+      assert.equal(await p.eval('window.__seen'), 0);
+      await p.eval("document.documentElement.classList.add('night'); 0");
+      await until(async () => !(await videos(p)), 'the night stops it');
+      assert.equal(await p.eval('!!document.querySelector(".amb-video canvas")'), false);
       await p.close();
-    });
+    }, (s) => { s.background.ambientVideo.repeat = 'fade'; });
   });
 
   test('nothing moves with lite mode or less motion, nor where the effects do not show', { timeout: 120_000 }, async () => {

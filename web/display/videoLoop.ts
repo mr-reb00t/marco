@@ -74,6 +74,19 @@ export function frameOf(v: HTMLVideoElement, layers: Iterable<Element> = [v], c 
   }
   return c;
 }
+/** This page can read the picture of a video (not known until one was read). */
+let readable = false;
+/** As frameOf, or null where a page cannot read a video: some TVs draw it outside the page, and the canvas stays black. */
+export function pictureOf(...args: Parameters<typeof frameOf>): HTMLCanvasElement | null {
+  const c = frameOf(...args);
+  if (readable) return c;
+  const probe = document.createElement('canvas');
+  probe.width = probe.height = 8;
+  const g = probe.getContext('2d')!;
+  g.drawImage(c, 0, 0, 8, 8);
+  readable = g.getImageData(0, 0, 8, 8).data.some((n, i) => i % 4 !== 3 && n > 0);
+  return readable ? c : null;
+}
 const lost = (v: HTMLVideoElement): [number, number] => {
   const q = v.getVideoPlaybackQuality?.();
   return q ? [q.droppedVideoFrames, q.totalVideoFrames] : [0, 0];
@@ -144,7 +157,7 @@ export class VideoLoop {
   /** What shows now, or null when there is nothing yet. */
   picture(): HTMLCanvasElement | null {
     try {
-      return this.v.videoWidth ? frameOf(this.v, [...this.root.children].filter((e) => e === this.v || e === this.twin || e === this.tail)) : null;
+      return this.v.videoWidth ? pictureOf(this.v, [...this.root.children].filter((e) => e === this.v || e === this.twin || e === this.tail)) : null;
     } catch {
       return null;
     }
@@ -345,10 +358,11 @@ export class VideoLoop {
     };
     if (this.turning) return;
     if (this.tape) return void this.backwards(this.tape);
-    if (!this.fades) return back();
+    const tail = this.fades && pictureOf(v, [v], this.tail ?? undefined);
+    if (!this.fades || !tail) return back();
+    this.tail = tail;
     this.turning = true;
     const ms = Math.min(this.fades.still, v.currentTime * FADE_PART) * 1000;
-    const tail = (this.tail = frameOf(v, [v], this.tail ?? undefined));
     tail.style.opacity = '1';
     if (!tail.isConnected) v.after(tail);
     v.addEventListener('seeked', () => {
