@@ -96,6 +96,7 @@ describe('writing events', () => {
   let prev;
   before(() => { prev = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]])); Object.assign(process.env, env); });
   after(() => { for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  let run = 0;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marco-write-'));
     const c = defaultConfig();
@@ -103,7 +104,8 @@ describe('writing events', () => {
     c.calendar.sources = [];
     c.family.enabled = true;
     c.family.members = [{ id: 'm_lu', name: 'Lucía', color: '#ff6f91', avatar: '🦄', kid: true, calendarId: null }, { id: 'm_an', name: 'Ana', color: '#4ea8de', avatar: '', kid: false, calendarId: null }];
-    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(validateConfig(c).value));
+    // (a revision of its own: the events of a day are kept by it, and two tests may use the same day)
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ ...validateConfig(c).value, revision: (run += 1000) }));
     store.initStore(dir);
     _resetPending();
     google = fakeGoogle();
